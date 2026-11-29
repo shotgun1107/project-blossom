@@ -1,0 +1,17 @@
+# Godot가 자동으로 만드는 캐시 (Godot 프로젝트는 game/ 아래에 둔다)
+/game/.godot/
+/game/*.translation
+
+# 운영체제와 편집기가 만드는 잡파일
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+
+# 개인 도구 설정 (옵시디언은 각자 쓰는 도구라 올리지 않는다)
+.obsidian/
+
+# AI 도구의 개인 설정
+.claude/settings.local.json
+CLAUDE.local.md
