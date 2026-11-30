@@ -1,0 +1,58 @@
+name: 슬랙 아침 일정
+
+on:
+  schedule:
+    - cron: '17 0 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: 대상 KST 날짜 (YYYY-MM-DD)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  clock:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.clock.outputs.day }}
+      at: ${{ steps.clock.outputs.at }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - id: clock
+        env:
+          TARGET_DATE: ${{ inputs.target_date }}
+        run: python3 -B -m tools.slack_bot clock
+
+  publish:
+    needs: clock
+    runs-on: ubuntu-latest
+    concurrency:
+      group: slack-morning-${{ needs.clock.outputs.day }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.14'
+      - name: 한글 글꼴과 렌더러 준비
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk
+          fc-match -f '%{family}\n' 'Noto Sans CJK KR' | grep -Fx 'Noto Sans CJK KR'
+          python -m pip install -r tools/slack_bot/requirements.txt
+      - env:
+          BOT_AT: ${{ needs.clock.outputs.at }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_ROLLUP_FUNCTION: ${{ vars.NOTION_ROLLUP_FUNCTION }}
+          NOTION_ROLLUP_UNIT: ${{ vars.NOTION_ROLLUP_UNIT }}
+          NOTION_SLACK_OWNERS: ${{ vars.NOTION_SLACK_OWNERS }}
+        run: python3 -B -m tools.slack_bot morning --at "$BOT_AT"

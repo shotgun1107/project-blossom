@@ -7,12 +7,12 @@ import os
 from pathlib import Path
 import sys
 
-from . import canvas
+from . import alert, canvas, morning
 from .fixtures import snapshot_from_fixture
 from .http import Http
 from .model import BotError, KST, instant, milestone_delays, today_tasks, windows
 from .notion import Notion
-from .settings import ANNOUNCEMENTS, board_urls, required
+from .settings import ANNOUNCEMENTS, DAILY, board_urls, owners_from, required
 from .slack import Slack
 
 
@@ -55,7 +55,7 @@ def notion_snapshot(http):
 
 
 def run_preview(args, at):
-    snapshot, _ = snapshot_from_fixture(args.fixture)
+    snapshot, owners = snapshot_from_fixture(args.fixture)
     result = {key: len(tasks) for key, tasks in windows(snapshot.tasks, at.date()).items()}
     result["today"] = len(today_tasks(snapshot.tasks, at.date()))
     delays, missing = milestone_delays(snapshot.milestones, at.date())
@@ -63,6 +63,9 @@ def run_preview(args, at):
     args.out.mkdir(parents=True, exist_ok=True)
     markdown = canvas.render(snapshot, at, "https://example.test/tasks", "https://example.test/milestones")
     (args.out / "canvas.md").write_text(markdown + "\n", encoding="utf-8")
+    (args.out / "gantt.png").write_bytes(morning.gantt(snapshot.milestones, at.date()))
+    write_json(args.out / "morning.json", morning.plan(snapshot.tasks, owners, at.date()))
+    write_json(args.out / "alert.json", alert.plan(snapshot, at.date()))
     write_json(args.out / "summary.json", result)
     return ", ".join(f"{field}={count}" for field, count in result.items())
 
@@ -73,8 +76,23 @@ def run_job(args, at):
         return "기준 시각 설정"
     http = Http()
     slack = Slack(http, required("SLACK_BOT_TOKEN"))
-    task_url, milestone_url = board_urls()
+    if args.feature == "morning":
+        owners = owners_from(required("NOTION_SLACK_OWNERS"))
+        snapshot = notion_snapshot(http)
+        planned = morning.plan(snapshot.tasks, owners, at.date())
+        result = morning.publish(
+            slack, DAILY, at.date(), planned, lambda: morning.gantt(snapshot.milestones, at.date()),
+        )
+        return f"{result} · 전체 {planned['tasks']}건"
     snapshot = notion_snapshot(http)
+    if args.feature == "alert":
+        planned = alert.plan(snapshot, at.date())
+        alert.publish(slack, ANNOUNCEMENTS, at.date(), planned)
+        return (
+            f"판정 {planned['evaluated']}건 · 날짜 미정 {planned['missing_dates']}건 "
+            f"· 경보 {planned['alerts']}건"
+        )
+    task_url, milestone_url = board_urls()
     content = canvas.render(snapshot, at, task_url, milestone_url)
     canvas.publish(slack, ANNOUNCEMENTS, content, at, initialize=args.initialize)
     return f"작업 {len(snapshot.tasks)}건 · 마일스톤 {len(snapshot.milestones)}건"
@@ -89,6 +107,8 @@ def parser():
     preview.add_argument("--at", required=True)
     preview.add_argument("--out", required=True, type=Path)
     commands.add_parser("clock").add_argument("--at")
+    for name in ("morning", "alert"):
+        commands.add_parser(name).add_argument("--at")
     canvas_parser = commands.add_parser("canvas")
     canvas_parser.add_argument("--at")
     canvas_parser.add_argument("--initialize", action="store_true")
