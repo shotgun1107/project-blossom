@@ -1,0 +1,58 @@
+name: 슬랙 일정 캔버스
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: 대상 KST 날짜 (YYYY-MM-DD)
+        required: true
+        type: string
+      initialize:
+        description: 기존 캔버스에 일정 문단을 최초 추가
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  clock:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.clock.outputs.day }}
+      at: ${{ steps.clock.outputs.at }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - id: clock
+        env:
+          TARGET_DATE: ${{ inputs.target_date }}
+        run: python3 -B -m tools.slack_bot clock
+
+  publish:
+    needs: clock
+    runs-on: ubuntu-latest
+    concurrency:
+      group: slack-canvas-announcements
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - env:
+          BOT_AT: ${{ needs.clock.outputs.at }}
+          INITIALIZE: ${{ inputs.initialize }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_TASKS_URL: ${{ vars.NOTION_TASKS_URL }}
+          NOTION_MILESTONES_URL: ${{ vars.NOTION_MILESTONES_URL }}
+          NOTION_ROLLUP_FUNCTION: ${{ vars.NOTION_ROLLUP_FUNCTION }}
+          NOTION_ROLLUP_UNIT: ${{ vars.NOTION_ROLLUP_UNIT }}
+        run: |
+          args=()
+          if [[ "$INITIALIZE" == true ]]; then args+=(--initialize); fi
+          python3 -B -m tools.slack_bot canvas --at "$BOT_AT" "${args[@]}"

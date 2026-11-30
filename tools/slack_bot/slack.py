@@ -40,13 +40,14 @@ class Slack:
         self.headers = {"Authorization": f"Bearer {token}"}
         self._author = None
 
-    def call(self, method, *, read=False, **payload):
+    def call(self, method, *, read=False, post=False, **payload):
         url = BASE + method
-        if read and payload:
+        get = read and not post
+        if get and payload:
             url += "?" + urlencode(payload)
         value = self.http.request(
-            "GET" if read else "POST", url, service="slack", headers=self.headers,
-            data=None if read else payload, read=read,
+            "GET" if get else "POST", url, service="slack", headers=self.headers,
+            data=None if get else payload, read=read,
         )
         if value.get("ok") is not True:
             code = value.get("error")
