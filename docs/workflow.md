@@ -18,6 +18,12 @@
 | 설계 방식 | 결정(2026-11-29): 처음에 둘이 뼈대 설계 → 큰 기능만 한 장 설계 문서 → 확정 뒤 작업 카드로 쪼갠다 |
 | AI 실수 대응 | 결정(2026-11-30): AI가 같은 실수를 두 번 하면 `AGENTS.md`에 문장을 늘리지 않고 코드 구조나 검사 규칙으로 못 하게 막는다. 투자 순서는 코드 구조 → 검사기 → 실행 검증 → `AGENTS.md`. 검사기의 에러 메시지에 우회 대신 고치는 방법을 적는다. 근거는 아래 "근거: 결정적 제약" |
 | 조사 | 결정(2026-11-29): 조사는 GPT Luna(xhigh, fast)가 사실만 모은다. 판단은 Claude가 한다. 조사 원문은 Git에 넣지 않고 필요한 사실만 이 문서 근거에 옮긴다 |
+| AI 규칙 파일 | 결정(2026-11-30): 루트 `AGENTS.md` 하나가 정본. `CLAUDE.md`는 첫 줄 `@AGENTS.md`와 Claude 전용 몇 줄만 둔다(Windows라 링크 파일은 쓰지 않는다). Godot 규칙은 `game/AGENTS.md`에 따로 둔다. 사람이 직접 짧게 쓰고(200줄 아래) 자동 생성하지 않는다. 자동 검사가 줄 수와 파일 안에 적힌 경로가 실제로 있는지 확인한다. 근거는 아래 "근거: AI 도구" |
+| 게임 검증 수단 | 결정(2026-11-30): Godot 공식 명령줄(화면 없는 실행, `--write-movie` 녹화)과 gdUnit4 씬 실행기(입력 흉내)로 자동 검사가 게임을 켜서 모든 선택지 경로를 돌리고 영상·스크린샷·로그를 남긴다. Godot 4.7.2에서 실제로 되는지는 빈 프로젝트 단계에서 확인한다 |
+| 훅 | 결정(2026-11-30): Claude Code와 Codex 훅으로 파일을 고칠 때마다 검사기를 돌리고 프로젝트 폴더 밖 쓰기를 막는다 |
+| 스킬 | 결정(2026-11-30): Superpowers의 끝내기 전 검증, 계획 쓰기, 리뷰 요청, 브랜치 마무리를 시험 도입한다. 우리 전용 "Godot 실행 검증" 스킬은 Anthropic `skill-creator`로 만든다. 도입 방식(플러그인 통째 설치 또는 필요한 스킬만 저장소에 복사)과 두 도구의 스킬 폴더 공유 방법은 미결정 |
+| MCP | 결정(2026-11-30): 노션 공식 MCP는 쓴다. 슬랙 공식 MCP는 워크스페이스를 만들어 무료 플랜에서 연결되는지 시험한 뒤 정한다. Godot MCP는 팀 도구로 쓰지 않는다(각자 디버깅용은 허용). GitHub MCP는 쓰지 않고 `gh`를 쓴다 |
+| ACP | 결정(2026-11-30): 쓰지 않는다. 편집기와 AI를 잇는 규격이고 우리는 터미널과 Paseo로 일한다 |
 | 자기 구역 PR을 사람 승인 없이 합칠지 | 미결정 |
 | Godot 버전 | 미결정. 둘이 같은 버전을 쓴다 |
 | 그림·스토리 담당 | 미결정 |
@@ -114,6 +120,27 @@
 | 자동화 전에 반복 실수를 막는 린트 → 기존 안티패턴 정리 → 검증 체계 순서로 기반을 다진다. 기반 없이 자동화하면 저품질 코드와 토큰 비용만 늘어난다 | 같은 발표 |
 
 발표 내용은 오너가 붙여 준 요약으로 확인했다. 총괄은 영상을 직접 보지 않았다. 발표의 성과 수치(PR 수, 되돌림 비율)는 발표자 자체 보고다.
+
+## 근거: AI 도구
+
+조사일 2026-11-30. Luna가 원문을 열었다고 보고한 자료다. 총괄이 원문을 다시 대조하지는 않았다. 조사 원문은 Git 밖 `build/research/06~08`에 있다.
+
+| 사실 | 출처 |
+|---|---|
+| Anthropic은 `CLAUDE.md`를 파일당 200줄 아래로 두라고 하고, 길면 문맥을 더 쓰고 지시 준수가 떨어질 수 있다고 쓴다. `AGENTS.md`를 함께 쓰려면 `CLAUDE.md` 첫 줄에 `@AGENTS.md`를 두라고 하며, Windows에서는 링크 파일 대신 이 방식을 쓰라고 한다 | [Claude Code 메모리 문서](https://code.claude.com/docs/en/memory) |
+| Codex는 루트부터 현재 폴더까지의 `AGENTS.md`를 합쳐 읽고 기본 합산 한도는 32 KiB다. 하위 폴더 파일로 범위를 나눌 수 있다 | [Codex AGENTS.md 문서](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
+| `AGENTS.md`가 있을 때 Codex의 실행 시간 중앙값이 28.64%, 출력 토큰이 16.58% 줄었다(10개 저장소, 124개 PR) | [arXiv 2601.20404](https://arxiv.org/abs/2601.20404) (2026-01-28) |
+| 생성된 규칙 파일과 개발자가 쓴 규칙 파일 모두 성공률을 올리지 못했고 추론 비용은 20% 넘게 늘었다 | [arXiv 2602.11988](https://arxiv.org/abs/2602.11988) (2026-02-12) |
+| 조사한 규칙 파일의 40.4%는 수정 기록이 한 번뿐이었다. 여러 형식을 같이 둔 저장소의 대응 섹션 16.1%가 서로 달랐다 | [arXiv 2611.02383](https://arxiv.org/abs/2611.02383) (2026-11-02) |
+| 공개 저장소 2,500개 이상의 `AGENTS.md`를 보니 실행 명령, 금지선, 실제 코드 예시가 반복해서 나타났다 | [GitHub 블로그](https://github.blog/ai-and-ml/github-copilot/how-to-write-a-great-agents-md-lessons-from-over-2500-repositories/) (2025-11-19) |
+| Godot 4.7 명령줄은 `--headless`, `--write-movie`, `--quit-after`, `--fixed-fps`를 제공한다. 화면 없는 실행은 화면 확인을 대신하지 못한다 | [Godot 명령줄 문서](https://docs.godotengine.org/en/4.7/tutorials/editor/command_line_tutorial.html), [Movie Maker 문서](https://docs.godotengine.org/en/4.7/tutorials/animation/creating_movies.html) |
+| gdUnit4 씬 실행기는 키보드·마우스 입력을 흉내 내고 GitHub Actions와 연동된다. 화면이 필요한 테스트는 리눅스에서 가상 디스플레이(`xvfb-run`)로 돌리라고 안내한다 | [gdUnit4 README](https://github.com/godot-gdunit-labs/gdUnit4/blob/master/README.md) |
+| 확인한 Godot MCP 8개는 모두 개인·소규모 저장소(별 0~102개)였고 4.7.2를 실제로 검증한 기록이 없었다. 대부분 편집기 안에서 임의 코드를 실행할 수 있고, 한 저장소는 자기 토큰이 샌드박스가 아니라고 밝혔다 | [NPGameDev/godot-mcp-toolkit](https://github.com/NPGameDev/godot-mcp-toolkit), [rackrot/godot-mcp](https://github.com/rackrot/godot-mcp) 외 6개 |
+| MCP 도구가 많으면 도구 설명이 문맥을 차지해 비용과 지연이 늘 수 있고, MCP 입력을 통한 프롬프트 주입 위험이 있다 | [OpenAI MCP 문서](https://developers.openai.com/api/docs/guides/tools-connectors-mcp) |
+| Superpowers는 Jesse Vincent가 만든 MIT 스킬 모음이다. 별 약 31만 6천 개, v7.0.0은 2026-10-10 릴리스 | [obra/superpowers](https://github.com/obra/superpowers) |
+| 스킬 폴더는 Claude Code가 `.claude/skills/`, Codex가 `.agents/skills/`로 서로 다르다. 한 폴더를 두 도구가 함께 읽는다는 공식 안내는 없다 | [Claude Code 스킬](https://code.claude.com/docs/en/skills), [Codex 스킬](https://developers.openai.com/codex/skills) |
+| ACP는 Zed와 JetBrains가 만든 편집기와 코딩 에이전트 사이의 통신 규격이다 | [ACP 소개](https://agentclientprotocol.com/get-started/introduction) |
+| 슬랙 공식 MCP가 무료 워크스페이스에서 되는지 공식 문서에 명시가 없다 | [슬랙 MCP 안내](https://slack.com/help/articles/48855576908307-Guide-to-the-Slack-MCP-server) |
 
 ## 근거: 저장소 공개
 
