@@ -23,6 +23,7 @@
 | 훅 | 결정(2026-11-30): Claude Code와 Codex 훅으로 파일을 고칠 때마다 검사기를 돌리고 프로젝트 폴더 밖 쓰기를 막는다 |
 | 스킬 | 결정(2026-11-30): Superpowers의 끝내기 전 검증, 계획 쓰기, 리뷰 요청, 브랜치 마무리를 시험 도입한다. 우리 전용 "Godot 실행 검증" 스킬은 Anthropic `skill-creator`로 만든다. 도입 방식(플러그인 통째 설치 또는 필요한 스킬만 저장소에 복사)과 두 도구의 스킬 폴더 공유 방법은 미결정 |
 | MCP | 결정(2026-11-30): 노션 공식 MCP는 쓴다. 슬랙 공식 MCP는 워크스페이스를 만들어 무료 플랜에서 연결되는지 시험한 뒤 정한다. Godot MCP는 팀 도구로 쓰지 않는다(각자 디버깅용은 허용). GitHub MCP는 쓰지 않고 `gh`를 쓴다 |
+| 하네스 | 결정(2026-11-30): 둘 다 Claude Code와 Codex를 쓴다. 규칙 파일·스킬·훅을 이 둘에 맞춰 만든다. Oh My Pi는 쓰지 않는다. Pi를 API 키로 시험할지는 미결정. 근거는 아래 "근거: 하네스" |
 | ACP | 결정(2026-11-30): 쓰지 않는다. 편집기와 AI를 잇는 규격이고 우리는 터미널과 Paseo로 일한다 |
 | 자기 구역 PR을 사람 승인 없이 합칠지 | 미결정 |
 | Godot 버전 | 미결정. 둘이 같은 버전을 쓴다 |
@@ -141,6 +142,19 @@
 | 스킬 폴더는 Claude Code가 `.claude/skills/`, Codex가 `.agents/skills/`로 서로 다르다. 한 폴더를 두 도구가 함께 읽는다는 공식 안내는 없다 | [Claude Code 스킬](https://code.claude.com/docs/en/skills), [Codex 스킬](https://developers.openai.com/codex/skills) |
 | ACP는 Zed와 JetBrains가 만든 편집기와 코딩 에이전트 사이의 통신 규격이다 | [ACP 소개](https://agentclientprotocol.com/get-started/introduction) |
 | 슬랙 공식 MCP가 무료 워크스페이스에서 되는지 공식 문서에 명시가 없다 | [슬랙 MCP 안내](https://slack.com/help/articles/48855576908307-Guide-to-the-Slack-MCP-server) |
+
+## 근거: 하네스
+
+조사일 2026-11-30. Luna가 원문을 열었다고 보고한 자료다. 총괄이 원문을 다시 대조하지는 않았다. 조사 원문은 Git 밖 `build/research/09~10`에 있다.
+
+| 사실 | 출처 |
+|---|---|
+| Pi는 libGDX 제작자 Mario Zechner가 만든 최소 하네스다. 기본 도구 4개(read, bash, edit, write), MIT, 별 약 12만 5천, v1.7.0(2026-11-27). `AGENTS.md`·`CLAUDE.md`와 Claude·Codex 스킬 폴더를 읽고, 훅·확장·MCP를 지원한다. 하위 에이전트는 기본 기능에 없다 | [earendil-works/pi](https://github.com/earendil-works/pi), [제작자 글](https://mariozechner.at/2025-11-30-pi-coding-agent) |
+| Oh My Pi는 Pi의 포크다. LSP, 디버거, 브라우저, 내장 도구 31개, 하위 에이전트, 승인 모드를 더했다. MIT, 별 약 4만, v19.3.0(2026-11-29) | [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi) |
+| Anthropic은 Claude 구독(Pro/Max) 로그인을 제3자 도구에서 쓰는 것을 허용하지 않는다고 공식 문서에 적었다. Pi와 Oh My Pi는 이 로그인을 기술적으로 제공하지만 약관상 쓸 수 없다. ChatGPT 로그인을 두 도구에서 써도 되는지는 확인되지 않았다 | [Claude Code 법률·인증 문서](https://code.claude.com/docs/en/legal-and-compliance) |
+| 같은 모델(DeepSeek V4 Flash)로 앱 작업 30개를 돌렸을 때 Pi 20개, Oh My Pi 17개 성공. 평균 토큰은 Oh My Pi가 33% 많았다. 추론 수준 설정이 달라 완전히 같은 조건은 아니다 | [Composio 비교](https://composio.dev/content/pi-vs-omp) (2026-09-01) |
+| 같은 모델이라도 하네스에 따라 해결률이 최대 44%p 달랐고, 모델이 바뀌면 하네스 순위도 바뀌었다(하네스 6개 × 모델 3개, 1,800회) | [arXiv 2610.32131](https://arxiv.org/abs/2610.32131) |
+| 그 밖에 활발한 하네스: OpenCode, GitHub Copilot CLI, Gemini CLI, Goose, Crush, Cline CLI, Amp. 하네스마다 규칙 파일 이름, 스킬 폴더, 훅 형식이 다르고 Paseo는 이를 서로 바꿔주지 않는다 | [Paseo 공급자 문서](https://paseo.sh/docs/providers), 각 공식 문서 |
 
 ## 근거: 저장소 공개
 
