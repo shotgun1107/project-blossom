@@ -113,15 +113,19 @@ class Slack:
             raise BotError("slack_message_too_long")
         if existing is not None and existing.get("text") == text:
             return existing
-        payload = {"channel": channel, "text": text, "unfurl_links": False, "unfurl_media": False}
-        if parent:
-            payload["thread_ts"] = parent
-        if existing is not None:
+        payload = {"channel": channel, "text": text}
+        if existing is None:
+            payload.update(unfurl_links=False, unfurl_media=False)
+            if parent:
+                payload["thread_ts"] = parent
+        else:
             payload["ts"] = existing["ts"]
         try:
             value = self.call("chat.update" if existing is not None else "chat.postMessage", **payload)
-            if value.get("channel") == channel and value.get("ts"):
-                return value["message"]
+            message = value.get("message")
+            if (value.get("channel") == channel and isinstance(message, dict)
+                    and value.get("ts") and message.get("ts") == value["ts"]):
+                return message
         except UncertainWrite:
             pass
 

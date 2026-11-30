@@ -146,21 +146,26 @@ def plan(tasks, owners, day):
 
 def parent_message(slack, channel, day, file_id=None):
     matches = []
+    target = marker(day) + "\n"
     for message in slack.history(channel, oldest=int(day_start(day).timestamp())):
         files = [f for f in message.get("files", []) if f.get("name") == filename(day)]
-        if not files:
-            continue
-        if not slack.owned(message) and not all(
-            f.get("user") == slack.author[1] for f in files
-        ):
-            continue
-        if len(files) != 1 or (file_id and files[0].get("id") != file_id):
-            raise BotError("morning_file_conflict")
         text = message.get("text", "")
+        if not files:
+            if text.startswith(target) and slack.owned(message):
+                raise BotError("morning_file_unconfirmed")
+            continue
+        bot, user = slack.author
+        owned_file = any(f.get("user") == user or f.get("bot_id") == bot for f in files)
+        owned_message = slack.owned(message)
+        if not owned_file and not owned_message:
+            continue
+        if (len(files) != 1 or not owned_file or not owned_message
+                or (file_id and files[0].get("id") != file_id)):
+            raise BotError("morning_file_conflict")
         comment = files[0].get("initial_comment")
-        if not text.startswith(marker(day) + "\n") and isinstance(comment, dict):
+        if not text.startswith(target) and isinstance(comment, dict):
             text = comment.get("comment", "")
-        if not text.startswith(marker(day) + "\n"):
+        if not text.startswith(target):
             raise BotError("morning_comment_unconfirmed")
         matches.append({**message, "text": text})
     if len(matches) > 1:
@@ -177,13 +182,16 @@ def complete_replies(slack, channel, day, parent, planned):
         return
     thread = parent["ts"]
     history = list(slack.replies(channel, thread))
-    missing = [
-        number for number in range(1, expected + 1)
-        if slack.find_message(history, reply_marker(day, number)) is None
-    ]
+    existing = {
+        number: slack.find_message(history, reply_marker(day, number))
+        for number in range(1, expected + 1)
+    }
+    missing = [number for number, message in existing.items() if message is None]
     if not missing:
         return
-    if expected != len(planned["replies"]) or parent["text"] != planned["initial_comment"]:
+    if (expected != len(planned["replies"]) or parent["text"] != planned["initial_comment"]
+            or any(message and message["text"] != planned["replies"][number - 1]
+                   for number, message in existing.items())):
         raise BotError("morning_resume_input_changed")
     for number in missing:
         key = reply_marker(day, number)

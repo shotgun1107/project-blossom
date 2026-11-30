@@ -7,7 +7,7 @@ from slack_bot import alert, morning
 from slack_bot.fixtures import snapshot_from_fixture
 from slack_bot.fixtures_http import FixtureHttp
 from slack_bot.http import UncertainWrite
-from slack_bot.model import day_start, instant
+from slack_bot.model import BotError, day_start, instant
 from slack_bot.slack import Slack
 
 
@@ -67,6 +67,17 @@ class MorningTests(TestCase):
         self.assertEqual(len(uploads), 1)
         self.assertNotIn("Authorization", uploads[0][2]["headers"])
 
+    def test_existing_bot_marker_without_owned_file_is_unconfirmed(self):
+        planned = morning.plan(self.snapshot.tasks, self.owners, self.day)
+        owned = {"user": "UDEMO", "text": planned["initial_comment"]}
+        http = FixtureHttp({
+            ("POST", "slack.com", "/api/auth.test"): {"ok": True, "bot_id": "BDEMO", "user_id": "UDEMO"},
+            ("GET", "slack.com", "/api/conversations.history"): {"ok": True, "messages": [owned]},
+        })
+        with self.assertRaisesRegex(BotError, "morning_file_unconfirmed"):
+            morning.publish(Slack(http, "fixture"), "CDEMO", self.day, planned, lambda: b"test PNG")
+        self.assertTrue(all("Upload" not in path for (_, _, path), _, _ in http.calls))
+
     def test_empty_list_keeps_zero_for_each_person(self):
         result = morning.plan((), self.owners, self.day)
         self.assertEqual(result["tasks"], 0)
@@ -96,3 +107,4 @@ class AlertTests(TestCase):
         request, _, options = http.calls[-1]
         self.assertEqual(request[-1], "/api/chat.update")
         self.assertIn("지연 경보 해소", options["data"]["text"])
+        self.assertEqual(set(options["data"]), {"channel", "text", "ts"})
