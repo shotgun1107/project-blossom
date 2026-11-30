@@ -1,0 +1,20 @@
+{
+  "members": {
+    "code_story": "shotgun1107",
+    "art": "lcww070513-blip"
+  },
+  "files": {
+    "game/docs/concept.md": "code_story"
+  },
+  "directories": [
+    {"path": "game/docs/", "zone": "shared"},
+    {
+      "path": "game/",
+      "zone": "shared",
+      "suffixes": [".ogg", ".wav", ".mp3"],
+      "note": "소리 주인은 미정이다. 담당이 정해지면 이 항목의 zone만 고친다."
+    },
+    {"path": "game/", "zone": "code_story", "suffixes": [".gd", ".gd.uid"]},
+    {"path": "game/", "zone": "art", "suffixes": [".png", ".jpg", ".jpeg", ".webp", ".svg"]}
+  ]
+}

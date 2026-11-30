@@ -1,0 +1,56 @@
+name: PR 구역
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: review-zones-${{ github.event.pull_request.number }}-${{ github.event.pull_request.base.sha }}-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: 구역 검사 테스트
+    if: github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools
+      - working-directory: tools
+        run: python3 -B -m unittest -v test_check_pr_review
+  preview:
+    name: 구역 검사 미리보기
+    if: github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools
+      - name: 이 PR에 필요한 승인 확인
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git cat-file -e "$BASE_SHA:tools/check_pr_review.py"; then
+            echo 'main의 검사기를 읽을 수 없어 구역 판정을 보류합니다.'
+            exit 1
+          fi
+          git restore --source="$BASE_SHA" --worktree -- tools/check_pr_review.py .github/review-zones.json
+          python3 -I -B tools/check_pr_review.py "$GITHUB_EVENT_PATH"
