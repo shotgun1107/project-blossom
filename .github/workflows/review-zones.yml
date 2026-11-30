@@ -54,3 +54,5 @@ jobs:
           fi
           git restore --source="$BASE_SHA" --worktree -- tools/check_pr_review.py .github/review-zones.json
           python3 -I -B tools/check_pr_review.py "$GITHUB_EVENT_PATH"
+
+# 코드 오너 리뷰 확인용
