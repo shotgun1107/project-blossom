@@ -3,7 +3,7 @@
 import re
 from urllib.parse import urlencode
 
-from .model import BotError
+from .model import BotError, instant
 
 BASE = "https://api.github.com"
 
@@ -43,3 +43,28 @@ class GitHub:
             pull["base"]["repo"]["full_name"].casefold() == repo
             and pull["html_url"].casefold() == expected
         )
+
+
+    def updated_pulls(self, start):
+        size = 100
+        page = 1
+        seen = set()
+        previous_update = None
+        while True:
+            batch = self.call("", {
+                "state": "all", "sort": "updated", "direction": "desc",
+                "per_page": size, "page": page,
+            }, array=True)
+            for pull in batch:
+                updated = instant(pull["updated_at"])
+                if previous_update is not None and updated > previous_update:
+                    raise BotError("github_pulls_out_of_order")
+                if pull["number"] in seen or not self.is_own_pull(pull):
+                    raise BotError("github_invalid_pulls_page")
+                previous_update = updated
+                seen.add(pull["number"])
+                if updated >= start:
+                    yield pull
+            if len(batch) < size or (previous_update is not None and previous_update < start):
+                return
+            page += 1

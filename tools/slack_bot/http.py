@@ -25,7 +25,7 @@ class Http:
         self.wait = wait
         self.jitter = jitter
 
-    def request(self, method, url, *, service, headers=None, data=None, read=False, raw=False):
+    def request(self, method, url, *, service, headers=None, data=None, read=False, raw=False, array=False):
         headers = dict(headers or {})
         if isinstance(data, dict):
             data = json.dumps(data, allow_nan=False).encode()
@@ -39,7 +39,7 @@ class Http:
                             raise BotError(f"{service}_http_{response.status}")
                         return None
                     value = json.loads(response.read())
-                    if not isinstance(value, dict):
+                    if not isinstance(value, list if array else dict):
                         raise ValueError()
                     return value
             except HTTPError as exc:

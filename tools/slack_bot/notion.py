@@ -117,7 +117,7 @@ class Notion:
             raise BotError("notion_rollup_configuration")
         tasks = self.schema(self.task_source)
         milestones = self.schema(self.milestone_source)
-        task_status, pr = self.task_write_schema(tasks)
+        _, pr = self.task_write_schema(tasks)
         relation = column(
             tasks, "relation", matches=lambda prop: (
                 uuid(prop["relation"]["data_source_id"]) == self.milestone_source
@@ -159,6 +159,24 @@ class Notion:
                 progress=self.progress(item["id"], fields[progress], rollup_function, unit),
             ))
         return Snapshot(tuple(task_rows), tuple(milestone_rows))
+
+    def edited(self, start, at):
+        filters = {"filter": {"and": [
+            {"timestamp": "last_edited_time", "last_edited_time": {"on_or_after": start.isoformat()}},
+            {"timestamp": "last_edited_time", "last_edited_time": {"on_or_before": at.isoformat()}},
+        ]}}
+        for source in (self.task_source, self.milestone_source):
+            schema = self.schema(source)
+            title = column(schema, "title")["id"]
+            status = column(schema, "status")["id"]
+            for page in self.query(source, filters):
+                fields = self.page_fields(page, source)
+                edited_at = instant(page["last_edited_time"])
+                state = fields[status]["status"]["name"]
+                if state not in STATES:
+                    raise BotError("unexpected_status")
+                if start <= edited_at <= at:
+                    yield edited_at, richtext(fields[title]["title"]), state, https_url(page["url"])
 
     def update_task_pr(self, page_id, pr_url):
         state_id, pr_id = self.task_write_schema(self.schema(self.task_source))

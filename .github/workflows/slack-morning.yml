@@ -54,5 +54,5 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_ROLLUP_FUNCTION: ${{ vars.NOTION_ROLLUP_FUNCTION }}
           NOTION_ROLLUP_UNIT: ${{ vars.NOTION_ROLLUP_UNIT }}
-          NOTION_SLACK_OWNERS: ${{ vars.NOTION_SLACK_OWNERS }}
+          NOTION_SLACK_OWNERS: ${{ secrets.NOTION_SLACK_OWNERS }}
         run: python3 -B -m tools.slack_bot morning --at "$BOT_AT"
