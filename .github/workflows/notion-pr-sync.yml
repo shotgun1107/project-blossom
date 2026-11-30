@@ -1,0 +1,61 @@
+name: 병합 PR 노션 동기화
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: main에 병합된 PR 번호
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      card: ${{ steps.pr.outputs.card }}
+      at: ${{ steps.pr.outputs.at }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: pr
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: python3 -B -m tools.slack_bot pr-prepare --number "$PR_NUMBER"
+
+  sync:
+    needs: validate
+    if: needs.validate.outputs.card != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    concurrency:
+      group: notion-pr-${{ needs.validate.outputs.card }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          EXPECTED_CARD: ${{ needs.validate.outputs.card }}
+          BOT_AT: ${{ needs.validate.outputs.at }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: python3 -B -m tools.slack_bot pr-sync --number "$PR_NUMBER" --expected "$EXPECTED_CARD" --at "$BOT_AT"

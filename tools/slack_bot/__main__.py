@@ -7,8 +7,11 @@ import os
 from pathlib import Path
 import sys
 
-from . import alert, canvas, morning
+from . import alert, canvas, morning, pr_sync
+from .fixture_notion import NotionFixture, PR_NUMBER
 from .fixtures import snapshot_from_fixture
+from .fixtures_http import FixtureHttp
+from .github import GitHub
 from .http import Http
 from .model import BotError, KST, instant, milestone_delays, today_tasks, windows
 from .notion import Notion
@@ -66,6 +69,11 @@ def run_preview(args, at):
     (args.out / "gantt.png").write_bytes(morning.gantt(snapshot.milestones, at.date()))
     write_json(args.out / "morning.json", morning.plan(snapshot.tasks, owners, at.date()))
     write_json(args.out / "alert.json", alert.plan(snapshot, at.date()))
+    fixture = NotionFixture(args.fixture, at)
+    http = FixtureHttp(fixture.routes())
+    sync = pr_sync.prepare(fixture.github(http), PR_NUMBER)
+    pr_sync.apply(fixture.notion(http), sync, pr_sync.card_key(sync.page_id))
+    write_json(args.out / "pr-patch.json", fixture.patch)
     write_json(args.out / "summary.json", result)
     return ", ".join(f"{field}={count}" for field, count in result.items())
 
@@ -75,6 +83,14 @@ def run_job(args, at):
         github_output(day=at.date(), at=at.isoformat())
         return "기준 시각 설정"
     http = Http()
+    if args.feature in ("pr-prepare", "pr-sync"):
+        github = GitHub(http, required("GITHUB_TOKEN"), required("GITHUB_REPOSITORY"))
+        synced = pr_sync.prepare(github, args.number)
+        if args.feature == "pr-prepare":
+            github_output(card=pr_sync.card_key(synced.page_id) if synced.page_id else "", at=synced.merged_at.isoformat())
+            return "카드 검증 완료" if synced.page_id else "해당 없음 · 명시적으로 제외"
+        notion = Notion(http, required("NOTION_TOKEN"))
+        return pr_sync.apply(notion, synced, args.expected)
     slack = Slack(http, required("SLACK_BOT_TOKEN"))
     if args.feature == "morning":
         owners = owners_from(required("NOTION_SLACK_OWNERS"))
@@ -107,6 +123,12 @@ def parser():
     preview.add_argument("--at", required=True)
     preview.add_argument("--out", required=True, type=Path)
     commands.add_parser("clock").add_argument("--at")
+    for name in ("pr-prepare", "pr-sync"):
+        action = commands.add_parser(name)
+        action.add_argument("--at")
+        action.add_argument("--number", required=True)
+        if name == "pr-sync":
+            action.add_argument("--expected", required=True)
     for name in ("morning", "alert"):
         commands.add_parser(name).add_argument("--at")
     canvas_parser = commands.add_parser("canvas")
