@@ -1,0 +1,55 @@
+# 일정 봇 설치와 복구
+
+GitHub Actions가 노션의 작업과 마일스톤을 읽어 슬랙에 게시한다. 일정은 노션에서 수정한다. PR을 main에 병합하면 지정한 작업의 상태와 PR 링크를 갱신한다.
+
+## Slack 앱
+
+대상은 공개 채널 #공지와 #데일리다. 아래 manifest로 내부 앱을 설치하고 두 채널에 봇을 초대한다.
+
+~~~yaml
+display_information:
+  name: Blossom 일정
+features:
+  bot_user:
+    display_name: Blossom 일정
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - channels:read
+      - channels:history
+      - canvases:read
+      - canvases:write
+      - files:write
+      - chat:write
+settings:
+  socket_mode_enabled: false
+  org_deploy_enabled: false
+~~~
+
+## Notion 연결과 Actions 설정
+
+Notion 연결에 Read content와 Update content를 부여하고 작업·마일스톤 원본 DB를 공유한다. 설치 시 두 데이터 소스 ID, 작업의 상태 옵션과 관계 대상, PR 링크의 URL 타입을 확인한다. 진행률 rollup의 실제 계산 함수와 단위를 검증한 뒤 값을 설정한다.
+
+- Secrets에 `SLACK_BOT_TOKEN`과 `NOTION_TOKEN`을 등록한다. 저녁 요약을 켜는 날에는 선택한 제공자의 `ANTHROPIC_API_KEY` 또는 `OPENAI_API_KEY`를 등록한다.
+- Actions 변수 `NOTION_TASKS_URL`과 `NOTION_MILESTONES_URL`에 각각 작업·마일스톤 보드의 HTTPS 링크를 넣는다.
+- `NOTION_ROLLUP_FUNCTION`에 확인한 API 함수명을 넣는다. `NOTION_ROLLUP_UNIT`에 비율은 `ratio`, 0~100 수치는 `percent`를 넣는다.
+- `NOTION_SLACK_OWNERS`에 Notion 사용자 UUID를 키로, `name`과 `slack_id`를 가진 객체를 값으로 하는 JSON을 넣는다.
+- `AI_SUMMARY_ENABLED`는 기본 `false`다. 활성화 시 `AI_PROVIDER`에 `anthropic` 또는 `openai`를, `AI_MODEL`에 사용할 모델 ID를 설정한다.
+
+## 복구
+
+Actions 실행 요약에서 KST 대상일, 오류 코드와 건수를 확인한다. 예약이 누락되거나 동일 대상일 작업이 취소되면 main의 해당 워크플로에서 대상일을 지정해 수동 실행한다. 이전 날짜 재실행은 현재 읽히는 일정으로 다시 계산한다.
+
+- `notion_source_404_check_sharing_and_id`는 연결의 DB 공유와 데이터 소스 ID를 확인한다. `notion_schema_*` 또는 `notion_rollup_*`는 해당 타입과 진행률 설정을 점검한다.
+- 캔버스 최초 초기화는 운영자가 승인한 시험 캔버스에서 수행한다. 표식 양쪽의 안내 문단, 채널 탭, 하나의 섹션에서 두 차례 반복 교체가 보존되는지 확인한다. 워크스페이스 플랜에서 편집이 가능한지도 확인한다.
+- 아침 게시가 불확실하면 #데일리에서 해당 날짜의 고정 파일과 제목을 먼저 확인한다. 채널에서 자동 판정이 안 되는 경우 게시 상태를 직접 확인한 뒤 재실행한다.
+- PR 동기화 실패는 병합 PR의 본문을 보완하고 main에서 PR 번호로 복구한다. 다른 PR 링크가 있는 카드는 기존 연결을 확인한다.
+- 저녁 요약을 켜기 전에 공개 채널의 오래된 스레드까지 봇 토큰으로 읽을 수 있는지 확인한다. 오류는 워크플로에 기록된다.
+
+실제 카드, 이미지, 채팅, PR 본문과 모델 입력은 공개 Actions 로그나 artifact에 남기지 않는다. 로컬 미리보기는 다음 가상 데이터 명령으로 만든다.
+
+~~~sh
+python -m tools.slack_bot preview --dry-run --fixture demo --at 2026-12-07T09:17:00+09:00 --out "build/slack-bot/demo"
+python -m unittest discover -s tools
+~~~
