@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "slack": {
+      "source": {
+        "source": "github",
+        "repo": "slackapi/slack-skills-plugin"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "slack@slack": true
+  }
+}
