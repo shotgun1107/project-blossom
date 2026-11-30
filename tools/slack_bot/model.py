@@ -73,7 +73,7 @@ class ScheduleItem:
     edited_at: datetime | None = None
 
     def __post_init__(self):
-        if self.status not in STATES:
+        if not isinstance(self.status, str) or not self.status.strip():
             raise BotError("unexpected_status")
         if self.end and (not self.start or self.end < self.start):
             raise BotError("invalid_period")
@@ -89,6 +89,11 @@ class Task(ScheduleItem):
     milestones: tuple[str, ...] = ()
     priority: str | None = None
     pr_url: str | None = None
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.status not in STATES:
+            raise BotError("unexpected_status")
 
 
 @dataclass(frozen=True)

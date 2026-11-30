@@ -48,7 +48,7 @@ class MorningTests(TestCase):
             raise UncertainWrite("fixture_lost_reply")
 
         http = FixtureHttp({
-            ("GET", "slack.com", "/api/auth.test"): dict(ok=True, bot_id="BDEMO", user_id="UDEMO"),
+            ("POST", "slack.com", "/api/auth.test"): dict(ok=True, bot_id="BDEMO", user_id="UDEMO"),
             ("GET", "slack.com", "/api/conversations.history"): lambda *_: dict(ok=True, messages=public),
             ("GET", "slack.com", "/api/conversations.replies"): lambda *_: dict(ok=True, messages=replies),
             ("POST", "slack.com", "/api/files.getUploadURLExternal"): {
@@ -84,7 +84,7 @@ class AlertTests(TestCase):
         self.assertIn("달빛 정류장", planned["text"])
         old = {"bot_id": "BDEMO", "text": planned["text"], "ts": str(day_start(today).timestamp())}
         http = FixtureHttp({
-            ("GET", "slack.com", "/api/auth.test"): dict(ok=True, bot_id="BDEMO", user_id="UDEMO"),
+            ("POST", "slack.com", "/api/auth.test"): dict(ok=True, bot_id="BDEMO", user_id="UDEMO"),
             ("GET", "slack.com", "/api/conversations.history"): {"ok": True, "messages": [old]},
             ("POST", "slack.com", "/api/chat.update"): lambda _, options: {
                 "ok": True, "channel": "CDEMO", "ts": old["ts"], "message": options["data"],

@@ -29,8 +29,9 @@ def wrap(title, font, width):
     lines, line = [], ""
     for character in " ".join(title.split()):
         if line and font.getlength(line + character) > width:
-            lines.append(line.rstrip())
-            line = ""
+            prefix, space, suffix = line.rpartition(" ")
+            lines.append(prefix if space else line)
+            line = suffix if space else ""
         if line or not character.isspace():
             line += character
     return lines + [line]
@@ -40,9 +41,18 @@ def gantt(milestones, today):
     try:
         from PIL import Image, ImageDraw, ImageFont
         filename, index = font_spec()
-        large = ImageFont.truetype(filename, 35, index=index)
-        body = ImageFont.truetype(filename, 27, index=index)
-        small = ImageFont.truetype(filename, 23, index=index)
+        def load_font(size, weight):
+            font = ImageFont.truetype(filename, size, index=index)
+            try:
+                font.set_variation_by_name(weight)
+            except (OSError, ValueError):
+                # The Linux CJK collection uses static faces.
+                pass
+            return font
+
+        large = load_font(35, "Bold")
+        body = load_font(27, "Medium")
+        small = load_font(23, "Regular")
         if bytes(body.getmask("한")) == bytes(body.getmask("\uffff")):
             raise BotError("gantt_korean_font_missing")
     except (ImportError, OSError, ValueError):

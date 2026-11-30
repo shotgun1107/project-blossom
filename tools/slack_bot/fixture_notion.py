@@ -22,13 +22,19 @@ def schema(source):
         columns.update({
             "담당자": ("people", "people", {}),
             "마일스톤": ("relation", "relation", {"data_source_id": MILESTONES}),
-            "우선순위": ("priority", "select", {}),
+            "우선순위": ("priority", "select", {"options": [{"name": "높음"}]}),
+            "영역": ("area", "select", {}),
+            "종류": ("category", "select", {}),
+            "크기": ("size", "select", {}),
             "PR 링크": ("pr", "url", {}),
         })
     else:
+        del columns["상태"]
         columns.update({
             "진행률": ("progress", "rollup", {"function": ROLLUP}),
             "목표": ("goal", "rich_text", {}),
+            "비고": ("notes", "rich_text", {}),
+            "단계": ("phase", "select", {"options": [{"name": v} for v in ("제작", "준비", "기획")]}),
         })
     return {
         "object": "data_source", "id": source,
@@ -53,16 +59,22 @@ def page(value, source, at):
         fields.update({
             "담당자": prop("people", "people", [{"id": owner} for owner in value.people]),
             "마일스톤": prop("relation", "relation", [{"id": ms} for ms in value.milestones]),
-            "우선순위": prop("priority", "select", None),
+            "우선순위": prop("priority", "select", {"name": "높음"}),
+            "영역": prop("area", "select", {"name": "가상 영역"}),
+            "종류": prop("category", "select", {"name": "가상 종류"}),
+            "크기": prop("size", "select", {"name": "가상 크기"}),
             "PR 링크": prop("pr", "url", value.pr_url),
         })
     else:
+        del fields["상태"]
         fields.update({
             "진행률": prop("progress", "rollup", {
                 "function": ROLLUP, "type": "number",
                 "number": float(value.progress / 100) if value.progress is not None else None,
             }),
-            "목표": prop("goal", "rich_text", []),
+            "목표": prop("goal", "rich_text", [{"plain_text": "가상 화면 확인"}]),
+            "비고": prop("notes", "rich_text", [{"plain_text": "가상 비고"}]),
+            "단계": prop("phase", "select", {"name": value.status}),
         })
     return {
         "object": "page", "id": value.id, "url": value.url,

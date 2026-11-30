@@ -20,6 +20,27 @@ def column(properties, kind, *, name=None, matches=lambda prop: True):
     return candidates[0]
 
 
+def milestone_state(properties):
+    candidates = [
+        prop for name, prop in properties.items()
+        if name in ("상태", "단계") and prop["type"] in ("status", "select")
+    ]
+    if len(candidates) != 1:
+        raise BotError("notion_schema_milestone_state")
+    return candidates[0]
+
+
+def state_of(fields, state):
+    kind = state["type"]
+    field = fields[state["id"]]
+    if field["type"] != kind or field[kind] is None:
+        raise BotError("notion_invalid_state_property")
+    value = field[kind]["name"]
+    if value not in {option["name"] for option in state[kind]["options"]}:
+        raise BotError("notion_unexpected_state_option")
+    return value
+
+
 def richtext(value):
     return "".join(part["plain_text"] for part in value)
 
@@ -49,7 +70,7 @@ class Notion:
             raise
 
     def task_write_schema(self, properties):
-        state = column(properties, "status")
+        state = column(properties, "status", name="상태")
         if {option["name"] for option in state["status"]["options"]} != set(STATES):
             raise BotError("notion_schema_status_options")
         return state["id"], column(properties, "url", name="PR 링크")["id"]
@@ -127,23 +148,26 @@ class Notion:
             milestones, "rollup", matches=lambda prop: prop["rollup"]["function"] == rollup_function,
         )["id"]
         people = column(tasks, "people")["id"]
-        priority = column(tasks, "select")["id"]
-        goal = column(milestones, "rich_text")["id"]
+        priority = column(tasks, "select", name="우선순위")["id"]
+        goal = column(milestones, "rich_text", name="목표")["id"]
 
-        def common(page, source, properties):
+        task_state = column(tasks, "status", name="상태")
+        phase = milestone_state(milestones)
+
+        def common(page, source, properties, state):
             fields = self.page_fields(page, source)
             period = fields[column(properties, "date")["id"]]["date"] or {}
             return fields, dict(
                 id=uuid(page["id"]), url=https_url(page["url"]),
                 title=richtext(fields[column(properties, "title")["id"]]["title"]),
-                status=fields[column(properties, "status")["id"]]["status"]["name"],
+                status=state_of(fields, state),
                 start=local_day(period.get("start")), end=local_day(period.get("end")),
                 edited_at=instant(page["last_edited_time"]),
             )
 
         task_rows = []
         for page in self.query(self.task_source):
-            fields, item = common(page, self.task_source, tasks)
+            fields, item = common(page, self.task_source, tasks, task_state)
             task_rows.append(Task(
                 **item,
                 priority=(fields[priority]["select"] or {}).get("name"),
@@ -153,7 +177,7 @@ class Notion:
             ))
         milestone_rows = []
         for page in self.query(self.milestone_source):
-            fields, item = common(page, self.milestone_source, milestones)
+            fields, item = common(page, self.milestone_source, milestones, phase)
             milestone_rows.append(Milestone(
                 **item, goal=richtext(fields[goal]["rich_text"]),
                 progress=self.progress(item["id"], fields[progress], rollup_function, unit),
@@ -168,15 +192,16 @@ class Notion:
         for source in (self.task_source, self.milestone_source):
             schema = self.schema(source)
             title = column(schema, "title")["id"]
-            status = column(schema, "status")["id"]
+            state = (column(schema, "status", name="상태") if source == self.task_source
+                     else milestone_state(schema))
+            if source == self.task_source and {item["name"] for item in state["status"]["options"]} != set(STATES):
+                raise BotError("notion_schema_status_options")
             for page in self.query(source, filters):
                 fields = self.page_fields(page, source)
                 edited_at = instant(page["last_edited_time"])
-                state = fields[status]["status"]["name"]
-                if state not in STATES:
-                    raise BotError("unexpected_status")
+                label = state_of(fields, state)
                 if start <= edited_at <= at:
-                    yield edited_at, richtext(fields[title]["title"]), state, https_url(page["url"])
+                    yield edited_at, richtext(fields[title]["title"]), label, https_url(page["url"])
 
     def update_task_pr(self, page_id, pr_url):
         state_id, pr_id = self.task_write_schema(self.schema(self.task_source))

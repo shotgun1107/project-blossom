@@ -1,10 +1,10 @@
 from unittest import TestCase
 
 from slack_bot import pr_sync
-from slack_bot.fixture_notion import MILESTONES, NotionFixture, PR_NUMBER, TASKS
+from slack_bot.fixture_notion import MILESTONES, NotionFixture, PR_NUMBER, ROLLUP, TASKS
 from slack_bot.fixtures_http import FixtureHttp
 from slack_bot.http import UncertainWrite
-from slack_bot.model import BotError, instant
+from slack_bot.model import BotError, day_start, instant
 
 
 class PRSyncTests(TestCase):
@@ -13,6 +13,28 @@ class PRSyncTests(TestCase):
         self.http = FixtureHttp(self.fixture.routes())
         self.github = self.fixture.github(self.http)
         self.notion = self.fixture.notion(self.http)
+
+    def test_matching_columns_with_other_selects_and_milestone_state_options(self):
+        at = instant("2026-12-07T09:17+09:00")
+        for kind in ("select", "status"):
+            with self.subTest(kind=kind):
+                fixture = NotionFixture("demo", at)
+                routes = fixture.routes()
+                if kind == "status":
+                    schema = routes["GET", "api.notion.com", f"/v1/data_sources/{MILESTONES}"]["properties"]
+                    phase = schema["단계"]
+                    phase["type"] = kind
+                    phase[kind] = phase.pop("select")
+                    for page in fixture.sources[MILESTONES]:
+                        field = page["properties"]["단계"]
+                        field["type"] = kind
+                        field[kind] = field.pop("select")
+                notion = fixture.notion(FixtureHttp(routes))
+                snapshot = notion.load(ROLLUP, "ratio")
+                self.assertEqual(snapshot.tasks[0].priority, "높음")
+                self.assertEqual(snapshot.milestones[0].goal, "가상 화면 확인")
+                self.assertEqual(snapshot.milestones[0].status, "제작")
+                self.assertIn("제작", [label for _, _, label, _ in notion.edited(day_start(at.date()), at)])
 
     def test_current_format_and_legacy_paths_and_query_fragment(self):
         card = self.fixture.card

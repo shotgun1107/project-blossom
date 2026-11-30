@@ -3,6 +3,7 @@ from io import BytesIO
 from unittest import TestCase
 from unittest.mock import Mock
 from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs
 
 from slack_bot.fixtures_http import FixtureHttp
 from slack_bot.http import Http, UncertainWrite
@@ -40,6 +41,27 @@ class TransportTests(TestCase):
         with self.assertRaisesRegex(UncertainWrite, "^test_write_uncertain$"):
             http.request("POST", "https://example.test", service="test")
         self.assertEqual(opener.open.call_count, 2)
+
+    def test_upload_ticket_uses_post_form_and_auth_test_uses_post(self):
+        opener = Mock()
+        opener.open.side_effect = [
+            BytesIO(b'{"ok":true,"upload_url":"https://files.slack.com/upload/fixture","file_id":"FDEMO"}'),
+            BytesIO(b'{"ok":true,"bot_id":"BDEMO","user_id":"UDEMO"}'),
+        ]
+        slack = Slack(Http(opener), "fixture")
+        ticket = slack.call(
+            "files.getUploadURLExternal", filename="blossom-gantt-2026-12-07.png",
+            length=321, alt_txt="가상 일정",
+        )
+        request = opener.open.call_args.args[0]
+        self.assertEqual(ticket["file_id"], "FDEMO")
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(request.get_header("Content-type"), "application/x-www-form-urlencoded")
+        self.assertEqual(parse_qs(request.data.decode("ascii")), {
+            "filename": ["blossom-gantt-2026-12-07.png"], "length": ["321"], "alt_txt": ["가상 일정"],
+        })
+        self.assertEqual(slack.author, ("BDEMO", "UDEMO"))
+        self.assertEqual(opener.open.call_args.args[0].get_method(), "POST")
 
     def test_notion_pagination_and_incomplete_rollup(self):
         source = "30000000-0000-4000-8000-000000000001"

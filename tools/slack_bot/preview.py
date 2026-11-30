@@ -94,7 +94,7 @@ class SlackFixture:
 
     def routes(self):
         return {
-            ("GET", "slack.com", "/api/auth.test"): {"ok": True, "bot_id": "BDEMO", "user_id": "UDEMO"},
+            ("POST", "slack.com", "/api/auth.test"): {"ok": True, "bot_id": "BDEMO", "user_id": "UDEMO"},
             ("GET", "slack.com", "/api/conversations.info"): {"ok": True, "channel": {
                 "id": ANNOUNCEMENTS, "properties": {"canvas": {"file_id": "FDEMO"}},
             }},

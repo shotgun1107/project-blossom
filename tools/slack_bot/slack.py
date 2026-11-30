@@ -45,9 +45,13 @@ class Slack:
         get = read and not post
         if get and payload:
             url += "?" + urlencode(payload)
+        headers = self.headers
+        data = None if get else payload
+        if method == "files.getUploadURLExternal":
+            headers = {**headers, "Content-Type": "application/x-www-form-urlencoded"}
+            data = urlencode(payload).encode("ascii")
         value = self.http.request(
-            "GET" if get else "POST", url, service="slack", headers=self.headers,
-            data=None if get else payload, read=read,
+            "GET" if get else "POST", url, service="slack", headers=headers, data=data, read=read,
         )
         if value.get("ok") is not True:
             code = value.get("error")
@@ -84,7 +88,7 @@ class Slack:
     @property
     def author(self):
         if self._author is None:
-            value = self.call("auth.test", read=True)
+            value = self.call("auth.test", read=True, post=True)
             bot, user = value.get("bot_id"), value.get("user_id")
             if not bot or not user:
                 raise BotError("slack_bot_identity")

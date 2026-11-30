@@ -29,7 +29,7 @@ settings:
 
 ## Notion 연결과 Actions 설정
 
-Notion 연결에 Read content와 Update content를 부여하고 작업·마일스톤 원본 DB를 공유한다. 설치 시 두 데이터 소스 ID, 작업의 상태 옵션과 관계 대상, PR 링크의 URL 타입을 확인한다. 진행률 rollup의 실제 계산 함수와 단위를 검증한 뒤 값을 설정한다.
+Notion 연결에 Read content와 Update content를 부여하고 작업·마일스톤 원본 DB를 공유한다. 설치 시 두 데이터 소스 ID, 작업 상태의 여섯 옵션과 관계 대상을 확인한다. 작업 우선순위는 select, PR 링크는 URL, 마일스톤 목표는 rich_text 속성이다. 마일스톤의 상태 또는 단계는 해당 보드의 status 또는 select 옵션을 사용한다. 진행률 rollup의 실제 계산 함수와 단위를 검증한 뒤 값을 설정한다.
 
 - Secrets에 `SLACK_BOT_TOKEN`과 `NOTION_TOKEN`을 등록한다. 저녁 요약을 켜는 날에는 선택한 제공자의 `ANTHROPIC_API_KEY` 또는 `OPENAI_API_KEY`를 등록한다.
 - Actions 변수 `NOTION_TASKS_URL`과 `NOTION_MILESTONES_URL`에 각각 작업·마일스톤 보드의 HTTPS 링크를 넣는다.
