@@ -32,12 +32,26 @@ class ZoneTests(unittest.TestCase):
             "docs/cover.png", "AGENTS.md", "CLAUDE.md", "README.md", ".mcp.json",
             ".claude/settings.json", ".github/review-zones.json", ".github/workflows/review-zones.yml",
             "tools/check_pr_review.py", "game/AGENTS.md", "game/docs/design/diagram.png",
-            "game/docs/charter.md", "game/project.godot", "game/bgm.ogg",
+            "game/docs/charter.md", "game/project.godot", "game/bgm.ogg", "game/소리/문.WAV", "game/곡.mp3",
         ]
         for author, peer in [(CODE, ART), (ART, CODE)]:
             for path in paths:
                 with self.subTest(author=author, path=path):
                     self.assertEqual(required_reviewer(author, [path], POLICY), (peer, path))
+
+    def test_code_owner_patterns_leave_personal_zones_open(self):
+        lines = ZONE_FILE.with_name("CODEOWNERS").read_text(encoding="utf-8").splitlines()
+        entries = [line.split() for line in lines if line.strip() and not line.lstrip().startswith("#")]
+        patterns = [pattern for pattern, *_ in entries]
+        self.assertCountEqual(patterns, ["/.github/workflows/", "/.github/CODEOWNERS"])
+        for _, *owners in entries:
+            self.assertCountEqual(owners, [f"@{CODE}", f"@{ART}"])
+        for path in ["/game/start.gd", "/game/docs/concept.md", "/game/배경/밤.png"]:
+            with self.subTest(path=path):
+                self.assertFalse(any(
+                    path.startswith(pattern) if pattern.endswith("/") else path == pattern
+                    for pattern in patterns
+                ))
 
     def test_diff_keeps_both_names_and_filename_whitespace(self):
         paths = ["game/옛 그림.png", "game/새\n이름.gd"]

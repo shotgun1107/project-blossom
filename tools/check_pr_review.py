@@ -26,7 +26,7 @@ def required_reviewer(author, paths, policy):
     members = policy["members"]
     roles = {login.casefold(): role for role, login in members.items()}
     if author.casefold() not in roles:
-        raise ValueError("팀원 외 작성자의 승인 기준은 아직 정해지지 않았습니다.")
+        raise ValueError("팀원 외 계정이 작성한 PR은 판정을 보류합니다. 이 PR은 합칠 수 없습니다.")
     if not paths:
         raise ValueError("변경 경로가 없습니다. PR의 대상 브랜치와 커밋을 확인해 주세요.")
     author_role = roles[author.casefold()]
