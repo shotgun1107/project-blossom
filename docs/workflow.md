@@ -219,3 +219,5 @@ PR 브랜치에 최신 main을 가져오는 것은 선택이다. 합칠 때는 �
 |---|---|
 | GitHub 무료 계정의 비공개 저장소는 브랜치 보호와 룰셋을 쓸 수 없다. 공개 저장소는 쓸 수 있다 | [GitHub 보호 브랜치 문서](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) |
 | 무료 계정 비공개 저장소의 Actions는 월 2,000분, 공개 저장소의 표준 러너는 무료다 | [GitHub Actions 요금](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
+
+<!-- 공용 구역의 승인 조건 확인용 -->
