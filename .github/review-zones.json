@@ -1,0 +1,14 @@
+{
+  "members": {
+    "code_story": "shotgun1107",
+    "art": "lcww070513-blip"
+  },
+  "files": {
+    "game/docs/concept.md": "code_story"
+  },
+  "directories": [
+    {"path": "game/docs/", "zone": "shared"},
+    {"path": "game/", "zone": "code_story", "suffixes": [".gd", ".gd.uid"]},
+    {"path": "game/", "zone": "art", "suffixes": [".png", ".jpg", ".jpeg", ".webp", ".svg"]}
+  ]
+}

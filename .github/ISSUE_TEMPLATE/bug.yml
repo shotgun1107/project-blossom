@@ -1,0 +1,24 @@
+name: 버그 보고
+description: 문제가 생긴 장면과 다시 보는 방법을 알려 주세요.
+title: "[버그] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: 어떻게 하면 문제가 생기나요?
+      placeholder: 1장 첫 선택지에서 두 번째 답을 고른 뒤 저장을 눌렀어요.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 예상한 결과와 실제 결과가 어떻게 달랐나요?
+      placeholder: 저장 목록이 열릴 줄 알았는데 대화가 처음으로 돌아갔어요.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 어디에서 실행했나요? (선택)
+      placeholder: Windows 실행 파일, Godot 편집기 등
