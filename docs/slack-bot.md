@@ -54,7 +54,7 @@ Actions 실행 요약에서 KST 대상일, 오류 코드와 건수를 확인한�
 - `notion_source_404_check_sharing_and_id`는 연결의 DB 공유와 데이터 소스 ID를 확인한다. `notion_schema_*`는 해당 속성 타입과 설정을 점검한다.
 - `missing_SLACK_CANVAS_ID` 또는 `invalid_SLACK_CANVAS_ID`가 나오면 위의 캔버스 변수 설정을 확인한다. `slack_canvas_not_found`가 나오면 ID와 봇의 캔버스 편집 권한을 확인한다.
 - `slack_canvas_marker_missing`이 나오면 대상 캔버스와 초기화 여부를 확인한다. `slack_canvas_section_ambiguous` 또는 `slack_canvas_section_split`이 나오면 운영자가 표식을 확인하고 한 문단에 시작·끝 표식 한 쌍만 남긴 뒤 다시 실행한다.
-- `slack_canvas_section_boundary_unconfirmed`가 나오면 시작·끝 표식이 일정 문단의 첫 줄과 마지막 줄인지 확인한다. 같은 문단에 붙은 안내 문구는 별도 문단으로 옮긴 뒤 다시 실행한다.
+- `slack_canvas_section_boundary_unconfirmed`가 나오면 표식에 인접한 안내의 섹션 ID를 확인할 수 없거나 일정과 같은 섹션에 있다는 뜻이다. 일정은 시작·끝 표식이 있는 독립 문단에 두고, 안내는 별도 문단으로 옮긴 뒤 다시 실행한다.
 - 아침 게시가 불확실하면 #데일리에서 해당 날짜의 고정 파일과 제목을 먼저 확인한다. 채널에서 자동 판정이 안 되는 경우 게시 상태를 직접 확인한 뒤 재실행한다.
 - PR의 `노션 작업 카드`에는 `https://app.notion.com/p/<UUID>` 또는 `notion.so`, `www.notion.so`의 HTTPS 카드 링크 한 개를 적는다. 카드가 없으면 `해당 없음`을 쓴다. 동기화 실패는 병합 PR의 본문을 보완하고 main에서 PR 번호로 복구한다. 다른 PR 링크가 있는 카드는 기존 연결을 확인한다.
 - 저녁 요약을 켜기 전에 공개 채널의 오래된 스레드까지 봇 토큰으로 읽을 수 있는지 확인한다. 오류는 워크플로에 기록된다.

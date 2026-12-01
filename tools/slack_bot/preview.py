@@ -1,5 +1,6 @@
 """Run each integration against an in-memory server with synthetic data."""
 
+from html import escape
 import json
 from urllib.parse import parse_qs
 
@@ -74,8 +75,11 @@ class SlackFixture:
         return payload
 
     def get_content(self, query, options):
-        self.canvas_payload(options)
-        return {"ok": True, "content": "\n\n".join(self.sections.values())}
+        if self.canvas_payload(options)["content_type"] != "html":
+            raise AssertionError("expected fixture canvas HTML")
+        return {"ok": True, "content": "".join(
+            "<p>" + escape(value).replace("\n", "<br>") + "</p>" for value in self.sections.values()
+        )}
 
     def lookup(self, query, options):
         text = self.canvas_payload(options)["criteria"]["contains_text"]

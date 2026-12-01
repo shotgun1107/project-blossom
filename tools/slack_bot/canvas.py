@@ -1,5 +1,6 @@
 """Manage the schedule section of a configured Slack canvas."""
 
+from html.parser import HTMLParser
 import re
 
 from .http import UncertainWrite, poll, rows
@@ -59,17 +60,22 @@ def render(snapshot, at, task_url, milestone_url):
     return "  \n".join(lines)
 
 
-def section(slack, target, text):
+def matching_sections(slack, target, text):
     response = slack.call(
         "canvases.sections.lookup", read=True, post=True,
         canvas_id=target, criteria={"contains_text": text},
     )
     matches = rows(response, "sections", "slack")
-    if not matches:
-        return None
-    if len(matches) != 1 or not isinstance(matches[0].get("id"), str) or not matches[0]["id"]:
+    if any(not isinstance(match.get("id"), str) or not match["id"] for match in matches):
         raise BotError("slack_canvas_section_ambiguous")
-    return matches[0]["id"]
+    return [match["id"] for match in matches]
+
+
+def section(slack, target, text):
+    matches = matching_sections(slack, target, text)
+    if len(matches) > 1:
+        raise BotError("slack_canvas_section_ambiguous")
+    return matches[0] if matches else None
 
 
 def schedule_section(slack, target):
@@ -80,23 +86,54 @@ def schedule_section(slack, target):
     return start
 
 
-def has_open_code_fence(markdown_prefix):
-    opened = ""
-    for candidate, rest in re.findall(r"^ {0,3}(`{3,}|~{3,})([^\r\n]*)", markdown_prefix, re.MULTILINE):
-        if opened:
-            if candidate.startswith(opened) and not rest.strip():
-                opened = ""
-        elif candidate.startswith("~") or "`" not in rest:
-            opened = candidate
-    return bool(opened)
+class CanvasText(HTMLParser):
+    LINE_TAGS = {
+        "article", "blockquote", "br", "div", "figcaption", "figure",
+        "h1", "h2", "h3", "h4", "h5", "h6", "li", "ol", "p", "pre",
+        "section", "table", "td", "th", "tr", "ul",
+    }
+    NON_TEXT_TAGS = {"audio", "embed", "hr", "iframe", "img", "input", "object", "svg", "video"}
+    IGNORED_TAGS = {"head", "script", "style"}
+    NON_TEXT = "\ufffc"
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.ignored_tag = None
+
+    def handle_starttag(self, tag, attrs):
+        if self.ignored_tag is not None:
+            return
+        if tag in self.IGNORED_TAGS:
+            self.ignored_tag = tag
+        if tag in self.LINE_TAGS:
+            self.parts.append("\n")
+        if tag in self.NON_TEXT_TAGS:
+            self.parts.append(self.NON_TEXT)
+
+    def handle_endtag(self, tag):
+        if self.ignored_tag is not None:
+            if tag == self.ignored_tag:
+                self.ignored_tag = None
+            return
+        if tag in self.LINE_TAGS:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if self.ignored_tag is None:
+            self.parts.append(data)
 
 
 def check_markers(slack, target, current):
-    response = slack.call("canvases.getContent", read=True, post=True, canvas_id=target, content_type="markdown")
+    response = slack.call("canvases.getContent", read=True, post=True, canvas_id=target, content_type="html")
     content = response.get("content")
     if not isinstance(content, str):
         raise BotError("slack_invalid_canvas_content")
-    counts = (content.count(MARKER), content.count(END_MARKER))
+    parser = CanvasText()
+    parser.feed(content)
+    parser.close()
+    canvas_text = "".join(parser.parts)
+    counts = (canvas_text.count(MARKER), canvas_text.count(END_MARKER))
     # Looking up sections cannot distinguish repeats inside one section.
     if max(counts) > 1:
         raise BotError("slack_canvas_section_ambiguous")
@@ -104,17 +141,20 @@ def check_markers(slack, target, current):
     if counts != (expected, expected):
         raise BotError("slack_canvas_section_split")
     if current is not None:
-        # Slack replaces the entire section. Require an isolated Markdown paragraph
-        # so the replace cannot also remove text before or after the markers.
-        paragraphs = re.split(r"\r?\n[ \t]*\r?\n", content)
-        paragraph = next(part for part in paragraphs if MARKER in part)
-        lines = paragraph.splitlines()
-        if (
-            lines[0].rstrip() not in (MARKER, MARKER + "\\")
-            or lines[-1].rstrip() != END_MARKER
-            or has_open_code_fence(content.partition(MARKER)[0])
-        ):
+        before, _, rest = canvas_text.partition(MARKER)
+        _, end, after = rest.partition(END_MARKER)
+        if not end:
             raise BotError("slack_canvas_section_boundary_unconfirmed")
+        neighbors = (before.rstrip().rsplit("\n", 1)[-1], after.lstrip().split("\n", 1)[0])
+        # An HTML line or paragraph break does not prove a different Slack section.
+        for neighbor in (line.strip() for line in neighbors):
+            if not neighbor:
+                continue
+            if CanvasText.NON_TEXT in neighbor:
+                raise BotError("slack_canvas_section_boundary_unconfirmed")
+            matches = matching_sections(slack, target, neighbor)
+            if not matches or current in matches:
+                raise BotError("slack_canvas_section_boundary_unconfirmed")
 
 
 def publish(slack, target, content, at, *, initialize=False):

@@ -1,4 +1,5 @@
 from contextlib import redirect_stdout
+from html import escape
 from io import StringIO
 import os
 from unittest import TestCase
@@ -27,8 +28,11 @@ class CanvasFixture:
         return payload
 
     def get_content(self, query, options):
-        self.canvas_payload(options)
-        return {"ok": True, "content": "\n\n".join(self.sections.values())}
+        if self.canvas_payload(options)["content_type"] != "html":
+            raise AssertionError("expected fixture canvas HTML")
+        return {"ok": True, "content": "".join(
+            "<p>" + escape(value).replace("\n", "<br>") + "</p>" for value in self.sections.values()
+        )}
 
     def lookup(self, query, options):
         needle = self.canvas_payload(options)["criteria"]["contains_text"]
@@ -77,7 +81,7 @@ class CanvasTests(TestCase):
                 self.assertIn("Actions → Variables", output.getvalue())
 
     def test_initialization_requires_opt_in_then_replaces_only_one_section(self):
-        existing = {"A": "기존 안내 첫 문단", "B": "```text\n기존 안내 예시\n```"}
+        existing = {"A": "기존 안내 첫 문단", "B": "기존 안내 마지막 문단"}
         fixture = CanvasFixture(existing)
         slack = fixture.slack()
         with self.assertRaisesRegex(BotError, "slack_canvas_marker_missing"):
@@ -97,11 +101,14 @@ class CanvasTests(TestCase):
         ):
             self.assertEqual(cli.main(["canvas", "--at", self.at.isoformat(), "--initialize"]), 0)
         self.assertEqual(list(fixture.sections.items()), [*existing.items(), ("SECTION2", self.body)])
+        fixture.sections["AFTER"] = "일정 아래에 따로 있는 안내 문단"
         for minute, initialize in ((47, False), (49, True)):
             at = self.at.replace(minute=minute)
             body = render(self.snapshot, at, "https://example.test/tasks", "https://example.test/m")
             publish(slack, TARGET, body, at, initialize=initialize)
-            self.assertEqual(list(fixture.sections.items()), [*existing.items(), ("SECTION2", body)])
+            self.assertEqual(list(fixture.sections.items()), [
+                *existing.items(), ("SECTION2", body), ("AFTER", "일정 아래에 따로 있는 안내 문단"),
+            ])
         self.assertEqual([c["operation"] for c in fixture.calls], ["insert_at_end", "replace", "replace"])
         self.assertEqual([c.get("section_id") for c in fixture.calls], [None, "SECTION2", "SECTION2"])
 
@@ -129,7 +136,8 @@ class CanvasTests(TestCase):
             self.body + "  \n수정 금지 안내",
             "수정 금지 안내 " + self.body,
             self.body + " 수정 금지 안내",
-            f"```text\n수정 금지 안내\n\n{self.body}\n\n수정 금지 안내\n```",
+            "수정 금지 안내  \n  \n" + self.body,
+            self.body + "  \n  \n수정 금지 안내",
         ):
             with self.subTest(contents=contents):
                 sections = {"SECTION": contents}
@@ -138,6 +146,17 @@ class CanvasTests(TestCase):
                     publish(fixture.slack(), TARGET, self.body, self.at)
                 self.assertFalse(fixture.calls)
                 self.assertEqual(fixture.sections, sections)
+
+    def test_neighbor_without_a_matching_section_fails_before_write(self):
+        sections = {"SECTION": self.body}
+        fixture = CanvasFixture(sections)
+        schedule = escape(self.body).replace("\n", "<br>")
+        exported = {"ok": True, "content": f"<p>조회되지 않는 안내</p><p>{schedule}</p>"}
+        with patch.object(fixture, "get_content", return_value=exported):
+            with self.assertRaisesRegex(BotError, "slack_canvas_section_boundary_unconfirmed"):
+                publish(fixture.slack(), TARGET, self.body, self.at)
+        self.assertFalse(fixture.calls)
+        self.assertEqual(fixture.sections, sections)
 
     def test_short_lists_and_schedule_links(self):
         self.assertIn("■■□□□□□□□□ 25%", self.body)
