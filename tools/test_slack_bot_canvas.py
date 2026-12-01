@@ -77,7 +77,7 @@ class CanvasTests(TestCase):
                 self.assertIn("Actions → Variables", output.getvalue())
 
     def test_initialization_requires_opt_in_then_replaces_only_one_section(self):
-        existing = {"A": "기존 안내 첫 문단", "B": "기존 안내 마지막 문단"}
+        existing = {"A": "기존 안내 첫 문단", "B": "```text\n기존 안내 예시\n```"}
         fixture = CanvasFixture(existing)
         slack = fixture.slack()
         with self.assertRaisesRegex(BotError, "slack_canvas_marker_missing"):
@@ -122,6 +122,22 @@ class CanvasTests(TestCase):
                 with self.assertRaisesRegex(BotError, "slack_canvas_section_split"):
                     publish(fixture.slack(), TARGET, self.body, self.at, initialize=True)
                 self.assertFalse(fixture.calls)
+
+    def test_user_text_outside_markers_in_same_section_fails_before_write(self):
+        for contents in (
+            "수정 금지 안내  \n" + self.body,
+            self.body + "  \n수정 금지 안내",
+            "수정 금지 안내 " + self.body,
+            self.body + " 수정 금지 안내",
+            f"```text\n수정 금지 안내\n\n{self.body}\n\n수정 금지 안내\n```",
+        ):
+            with self.subTest(contents=contents):
+                sections = {"SECTION": contents}
+                fixture = CanvasFixture(sections)
+                with self.assertRaisesRegex(BotError, "slack_canvas_section_boundary_unconfirmed"):
+                    publish(fixture.slack(), TARGET, self.body, self.at)
+                self.assertFalse(fixture.calls)
+                self.assertEqual(fixture.sections, sections)
 
     def test_short_lists_and_schedule_links(self):
         self.assertIn("■■□□□□□□□□ 25%", self.body)

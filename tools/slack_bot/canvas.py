@@ -80,8 +80,19 @@ def schedule_section(slack, target):
     return start
 
 
+def has_open_code_fence(markdown_prefix):
+    opened = ""
+    for candidate, rest in re.findall(r"^ {0,3}(`{3,}|~{3,})([^\r\n]*)", markdown_prefix, re.MULTILINE):
+        if opened:
+            if candidate.startswith(opened) and not rest.strip():
+                opened = ""
+        elif candidate.startswith("~") or "`" not in rest:
+            opened = candidate
+    return bool(opened)
+
+
 def check_markers(slack, target, current):
-    response = slack.call("canvases.getContent", read=True, post=True, canvas_id=target)
+    response = slack.call("canvases.getContent", read=True, post=True, canvas_id=target, content_type="markdown")
     content = response.get("content")
     if not isinstance(content, str):
         raise BotError("slack_invalid_canvas_content")
@@ -92,6 +103,18 @@ def check_markers(slack, target, current):
     expected = 0 if current is None else 1
     if counts != (expected, expected):
         raise BotError("slack_canvas_section_split")
+    if current is not None:
+        # Slack replaces the entire section. Require an isolated Markdown paragraph
+        # so the replace cannot also remove text before or after the markers.
+        paragraphs = re.split(r"\r?\n[ \t]*\r?\n", content)
+        paragraph = next(part for part in paragraphs if MARKER in part)
+        lines = paragraph.splitlines()
+        if (
+            lines[0].rstrip() not in (MARKER, MARKER + "\\")
+            or lines[-1].rstrip() != END_MARKER
+            or has_open_code_fence(content.partition(MARKER)[0])
+        ):
+            raise BotError("slack_canvas_section_boundary_unconfirmed")
 
 
 def publish(slack, target, content, at, *, initialize=False):
