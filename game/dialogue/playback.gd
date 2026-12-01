@@ -22,6 +22,8 @@ func _init(path: String) -> void:
 
 
 func load_history() -> bool:
+	if _path.is_empty():
+		return true
 	var file := FileAccess.open(_path, FileAccess.READ)
 	if file == null and _missing(_path):
 		# Windows에서 교체가 중단되었으면 이전에 검증한 파일을 읽는다.
@@ -62,7 +64,7 @@ func confirm(key: String) -> void:
 	if not has_read(key):
 		_read[key] = true
 		_dirty = true
-	if not _dirty or not load_history():
+	if _path.is_empty() or not _dirty or not load_history():
 		return
 
 	var temp_path := "%s.%d.tmp" % [_path, OS.get_process_id()]

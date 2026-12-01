@@ -21,6 +21,7 @@ func _run() -> void:
 		quit(1)
 		return
 	await process_frame
+	_headless_default()
 	await _read_only(program)
 	await _skip_all_and_auto(program)
 	await _live_auto(program)
@@ -31,6 +32,14 @@ func _run() -> void:
 	if _failures == 0:
 		print("대사 재생 검사 통과")
 	quit(0 if _failures == 0 else 1)
+
+
+func _headless_default() -> void:
+	var view := ViewScene.instantiate() as View
+	view.autostart = false
+	root.add_child(view)
+	_check(view.read_path.is_empty(), "헤드리스 씬의 기본 경로는 사용자 파일을 사용하지 않는다")
+	view.free()
 
 
 func _read_only(program: Dictionary) -> void:

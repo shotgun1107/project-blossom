@@ -5,6 +5,7 @@ const Playback = preload("res://dialogue/playback.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
+const READ_PATH := "user://read.json"
 
 class WaitPoint:
 	signal completed
@@ -30,7 +31,7 @@ class WaitPoint:
 @export var autostart := true
 
 var playback_settings := Playback.Settings.new()
-var read_path := "user://read.json"
+var read_path := ""
 var _history := History.new()
 var _program: Dictionary
 var _wait: WaitPoint
@@ -42,6 +43,9 @@ var _rewinding := false
 
 
 func _ready() -> void:
+	# 헤드리스 시험은 경로를 명시한 경우에만 읽음 파일을 사용한다.
+	if read_path.is_empty() and DisplayServer.get_name() != "headless":
+		read_path = READ_PATH
 	var read_history := Playback.new(read_path)
 	read_history.read_error.connect(_show_read_error)
 	read_history.load_history()
