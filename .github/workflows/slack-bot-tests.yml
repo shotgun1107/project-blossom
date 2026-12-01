@@ -1,0 +1,30 @@
+name: 일정 봇 검사
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  fixtures:
+    name: 일정 봇 fixture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.14'
+      - name: 한글 글꼴과 렌더러 준비
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk
+          fc-match -f '%{family}\n' 'Noto Sans CJK KR' | grep -Fx 'Noto Sans CJK KR'
+          python -m pip install -r tools/slack_bot/requirements.txt
+      - name: 고정 fixture로 다섯 경로 미리보기
+        run: python -B -m tools.slack_bot preview --dry-run --fixture demo --at 2026-12-07T09:17:00+09:00 --out "build/slack-bot/demo"
+      - name: 전체 도구 단위 테스트
+        run: python -B -m unittest discover -s tools

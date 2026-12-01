@@ -1,0 +1,48 @@
+name: 슬랙 마일스톤 경보
+
+on:
+  schedule:
+    - cron: '37 0 * * *'
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: 대상 KST 날짜 (YYYY-MM-DD)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  clock:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.clock.outputs.day }}
+      at: ${{ steps.clock.outputs.at }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - id: clock
+        env:
+          TARGET_DATE: ${{ inputs.target_date }}
+        run: python3 -B -m tools.slack_bot clock
+
+  publish:
+    needs: clock
+    runs-on: ubuntu-latest
+    concurrency:
+      group: slack-alert-${{ needs.clock.outputs.day }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - env:
+          BOT_AT: ${{ needs.clock.outputs.at }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_ROLLUP_FUNCTION: ${{ vars.NOTION_ROLLUP_FUNCTION }}
+          NOTION_ROLLUP_UNIT: ${{ vars.NOTION_ROLLUP_UNIT }}
+        run: python3 -B -m tools.slack_bot alert --at "$BOT_AT"

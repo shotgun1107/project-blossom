@@ -56,6 +56,7 @@
 - 1시간 막히면 해당 작업 채널에 올린다.
 - 연동: GitHub(`#알림-github`), Notion(링크 미리보기, 메시지를 작업 카드로), Google Drive(링크 미리보기). Claude·ChatGPT·Codex 슬랙 봇은 못 쓴다: Claude는 Team·Enterprise 전용이고, Codex 앱은 "Slack에 추가"를 누르면 ChatGPT 워크스페이스 관리자 설정 문서로만 넘어간다(2026-11-30 시도, `@Codex`는 `@ChatGPT` 회사용 앱으로 바뀌는 중). 조사 원문은 `build/research/11-slack-apps.md`.
 - 데일리: 슬랙 기본 리마인더(`/remind`)가 평일 오전 10시에 `#데일리`에 알림을 올린다. 각자 그 메시지 스레드에 어제 한 것, 오늘 할 것, 막힌 것을 적는다. 워크플로 템플릿은 주 1회만 돼서 쓰지 않았다.
+- 일정 봇의 채널 게시와 PR 동기화는 [일정 봇 설치와 복구](slack-bot.md)에 정리한다.
 - 슬랙 "Project Blossom 안내" 캔버스는 이 절을 옮긴 사본이다. 바뀌면 여기를 먼저 고치고 캔버스를 맞춘다.
 
 ## 드라이브

@@ -1,0 +1,55 @@
+name: 슬랙 저녁 요약
+
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: 대상 KST 날짜 (YYYY-MM-DD)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  clock:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.clock.outputs.day }}
+      at: ${{ steps.clock.outputs.at }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - id: clock
+        env:
+          TARGET_DATE: ${{ inputs.target_date }}
+        run: python3 -B -m tools.slack_bot clock
+
+  publish:
+    needs: clock
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    concurrency:
+      group: slack-evening-${{ needs.clock.outputs.day }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - env:
+          BOT_AT: ${{ needs.clock.outputs.at }}
+          AI_SUMMARY_ENABLED: ${{ vars.AI_SUMMARY_ENABLED || 'false' }}
+          AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          SLACK_BOT_TOKEN: ${{ vars.AI_SUMMARY_ENABLED == 'true' && secrets.SLACK_BOT_TOKEN || '' }}
+          NOTION_TOKEN: ${{ vars.AI_SUMMARY_ENABLED == 'true' && secrets.NOTION_TOKEN || '' }}
+          GITHUB_TOKEN: ${{ vars.AI_SUMMARY_ENABLED == 'true' && github.token || '' }}
+          ANTHROPIC_API_KEY: ${{ vars.AI_SUMMARY_ENABLED == 'true' && vars.AI_PROVIDER == 'anthropic' && secrets.ANTHROPIC_API_KEY || '' }}
+          OPENAI_API_KEY: ${{ vars.AI_SUMMARY_ENABLED == 'true' && vars.AI_PROVIDER == 'openai' && secrets.OPENAI_API_KEY || '' }}
+        run: python3 -B -m tools.slack_bot evening --at "$BOT_AT"
