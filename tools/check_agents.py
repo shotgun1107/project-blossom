@@ -7,13 +7,21 @@ from pathlib import Path, PurePosixPath
 
 MAX_LINES = 200
 INLINE_CODE = re.compile(r"`([^`]+)`")
-PATH = re.compile(r"^(?:[\w.-]+/|[^\s/]+\.[^\W\d_][\w.-]*$|\.[\w.-]+$)")
+PATH = re.compile(r"(?:[^\s/:][^/:]*/.*|[^\s/:][^/:]*\.[^\W\d_][\w.-]*|\.[\w.-]+)")
 PLACEHOLDER = re.compile(r"[*?]|\[[^\]]+\]|<[^>]+>")
+COMMAND = re.compile(
+    r"^(?:gh|git|python(?:3(?:\.\d+)?)?)\s|\s--?[a-zA-Z0-9][\w-]*(?=$|[=\s])"
+)
 
 
 def repo_path(code):
     code = code.replace("\\", "/")
-    if not PATH.match(code) or PLACEHOLDER.search(code) or code.startswith(".."):
+    if (
+        not PATH.fullmatch(code)
+        or PLACEHOLDER.search(code)
+        or COMMAND.search(code)
+        or code.startswith("..")
+    ):
         return None
     return code.removeprefix("./")
 

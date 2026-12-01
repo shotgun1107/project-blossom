@@ -96,6 +96,19 @@ class AgentsTests(TestCase):
         ):
             self.assertIn(f"{line}행의 `{path}`", error)
 
+    def test_checks_paths_with_spaces(self):
+        self.files.add("game assets/title art.png")
+        contents = "`game assets/title art.png`와 `game assets/missing.png`"
+        errors = check_agents.check(contents, self.files, self.ignored)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("`game assets/missing.png`", errors[0])
+
+    def test_ignores_a_tracked_script_invoked_with_arguments(self):
+        self.files.add("tools/check_game.py")
+        contents = "`tools/check_game.py --help`"
+        self.assertEqual(check_agents.check(contents, self.files, self.ignored), [])
+        self.ignored.assert_not_called()
+
     def test_ignores_patterns_commands_external_paths_and_ignored_outputs(self):
         contents = (
             "`docs/*.md` `docs/file?.md` `docs/[ab].md` `docs/<작업 ID>/` "
