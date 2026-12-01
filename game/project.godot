@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Project Blossom"
-run/main_scene="res://scenes/title_screen.tscn"
+run/main_scene="res://scenes/dialogue/view.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
