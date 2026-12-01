@@ -91,7 +91,7 @@ class AlertTests(TestCase):
         today = instant("2026-12-07T09:37+09:00").date()
         planned = alert.plan(snapshot, today)
         self.assertEqual(planned["alerts"], 1)
-        self.assertIn("기대 50% / 실제 30% · 격차 20%p", planned["text"])
+        self.assertIn("기대 50% / 실제 25% · 격차 25%p", planned["text"])
         self.assertIn("달빛 정류장", planned["text"])
         old = {"bot_id": "BDEMO", "text": planned["text"], "ts": str(day_start(today).timestamp())}
         http = FixtureHttp({

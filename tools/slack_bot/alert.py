@@ -1,8 +1,6 @@
 """Consolidate delayed milestones into one dated Slack message."""
 
-from decimal import Decimal
-
-from .model import day_start, milestone_delays, task_key
+from .model import day_start, milestone_delays, percent, progress_text, task_key
 from .slack import link
 
 
@@ -10,16 +8,12 @@ def marker(day):
     return f"Blossom 마일스톤 경보 {day}"
 
 
-def percent(value):
-    return format(value.quantize(Decimal("0.01")), "f").rstrip("0").rstrip(".")
-
-
 def plan(snapshot, day):
     delays, missing = milestone_delays(snapshot.milestones, day)
     lines = [marker(day)]
     for delay in delays:
         m = delay.milestone
-        actual = "산정 전" if m.progress is None else percent(m.progress) + "%"
+        actual = progress_text(m.progress)
         gap = "미정" if delay.gap is None else percent(delay.gap) + "%p"
         lines.append(
             f"{link(m.url, m.title)} · 기대 {percent(delay.expected)}% / 실제 {actual} "

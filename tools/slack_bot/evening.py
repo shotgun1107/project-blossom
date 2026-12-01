@@ -8,7 +8,7 @@ import re
 
 from . import alert
 from .http import rows
-from .model import BotError, KST, day_start, instant
+from .model import BotError, KST, day_start, instant, milestone_key, progress_text
 from .settings import ANNOUNCEMENTS, DAILY, boolean, required
 from .slack import escape, link, timestamp
 
@@ -104,13 +104,14 @@ def pr_evidence(github, start, at):
             yield Evidence("GitHub PR", max(when for when, _ in events), f"{labels} · {pr['title']}", pr["html_url"])
 
 
-def collect(slack, github, notion, at, *, channels=(ANNOUNCEMENTS, DAILY)):
+def collect(slack, github, snapshot, at, *, channels=(ANNOUNCEMENTS, DAILY)):
     start = day_start(at.date())
     result = list(slack_evidence(slack, start, at, channels))
     result.extend(pr_evidence(github, start, at))
     result.extend(
-        Evidence("노션 편집", edited_at, f"{title} · 현재 상태 {status}", url)
-        for edited_at, title, status, url in notion.edited(start, at)
+        Evidence("노션 편집", item.edited_at, f"{item.title} · 현재 상태 {item.status}", item.url)
+        for item in (*snapshot.tasks, *snapshot.milestones)
+        if item.edited_at is not None and start <= item.edited_at <= at
     )
     return result
 
@@ -197,9 +198,15 @@ def marker(day):
     return f"Blossom 저녁 요약 {day}"
 
 
-def plan(http, provider, token, model, evidence, day):
+def plan(http, provider, token, model, evidence, day, *, milestones=()):
     selected, payload, omitted, shortened = limit(evidence)
     pieces = [marker(day), f"입력 {len(evidence)}건 · 사용 {len(payload)}건 · 제외 {omitted}건 · 잘림 {shortened}건"]
+    if milestones:
+        pieces.append("*마일스톤 진행률*")
+        pieces.extend(
+            f"• {link(m.url, scrub(m.title))} · {progress_text(m.progress)}"
+            for m in sorted(milestones, key=milestone_key)
+        )
     if payload:
         result = ask(http, provider, token, model, payload)
         for key in KINDS:

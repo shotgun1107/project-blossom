@@ -76,7 +76,9 @@ class CanvasTests(TestCase):
         self.assertFalse(fixture.calls)
 
     def test_short_lists_and_schedule_links(self):
-        self.assertIn("■■■□□□□□□□ 30%", self.body)
+        self.assertIn("■■□□□□□□□□ 25%", self.body)
+        self.assertIn("□□□□□□□□□□ 0%", self.body)
+        self.assertIn("■■■■■■■■■■ 100%", self.body)
         self.assertIn("D-day", self.body)
         self.assertIn("산정 전", self.body)
         self.assertNotIn("\n\n", self.body)

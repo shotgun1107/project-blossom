@@ -1,10 +1,11 @@
+from decimal import Decimal
 from unittest import TestCase
 
 from slack_bot import pr_sync
-from slack_bot.fixture_notion import MILESTONES, NotionFixture, PR_NUMBER, ROLLUP, TASKS
+from slack_bot.fixture_notion import MILESTONES, NotionFixture, PR_NUMBER, TASKS
 from slack_bot.fixtures_http import FixtureHttp
 from slack_bot.http import UncertainWrite
-from slack_bot.model import BotError, day_start, instant
+from slack_bot.model import BotError, instant
 
 
 class PRSyncTests(TestCase):
@@ -30,11 +31,37 @@ class PRSyncTests(TestCase):
                         field["type"] = kind
                         field[kind] = field.pop("select")
                 notion = fixture.notion(FixtureHttp(routes))
-                snapshot = notion.load(ROLLUP, "ratio")
+                snapshot = notion.load()
                 self.assertEqual(snapshot.tasks[0].priority, "높음")
                 self.assertEqual(snapshot.milestones[0].goal, "가상 화면 확인")
                 self.assertEqual(snapshot.milestones[0].status, "제작")
-                self.assertIn("제작", [label for _, _, label, _ in notion.edited(day_start(at.date()), at)])
+
+    def test_milestone_progress_uses_task_status_without_rollup(self):
+        self.assertEqual([m.progress for m in self.notion.load().milestones], [
+            Decimal(25), Decimal(0), None, Decimal(100),
+        ])
+        card = self.fixture.card
+        card["properties"]["상태"]["status"]["name"] = "완료"
+        after = self.notion.load()
+        self.assertEqual(after.milestones[0].progress, Decimal(50))
+        self.assertEqual(after.milestones[1].progress, Decimal(100) / 3)
+
+    def test_milestone_progress_reads_all_pages_of_task_relations(self):
+        card = self.fixture.sources[TASKS][-1]
+        relation = card["properties"]["마일스톤"]
+        first, last = relation["relation"]
+        relation.update(relation=[first], has_more=True)
+        endpoint = ("GET", "api.notion.com", f"/v1/pages/{card['id']}/properties/relation")
+        routes = self.fixture.routes()
+        routes[endpoint] = [
+            {"object": "list", "results": [{"relation": first}], "has_more": True, "next_cursor": "next"},
+            {"object": "list", "results": [{"relation": last}], "has_more": False},
+        ]
+        http = FixtureHttp(routes)
+        self.assertEqual(self.fixture.notion(http).load().milestones[3].progress, Decimal(100))
+        self.assertEqual([url for key, url, _ in http.calls if key == endpoint], [
+            "page_size=100", "page_size=100&start_cursor=next",
+        ])
 
     def test_current_format_and_legacy_paths_and_query_fragment(self):
         card = self.fixture.card

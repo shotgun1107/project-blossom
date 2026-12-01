@@ -63,27 +63,15 @@ class TransportTests(TestCase):
         self.assertEqual(slack.author, ("BDEMO", "UDEMO"))
         self.assertEqual(opener.open.call_args.args[0].get_method(), "POST")
 
-    def test_notion_pagination_and_incomplete_rollup(self):
+    def test_notion_query_pagination(self):
         source = "30000000-0000-4000-8000-000000000001"
         query = "/v1/data_sources/" + source + "/query"
-        prop = "/v1/pages/" + source + "/properties/prog"
         http = FixtureHttp({
             ("POST", "api.notion.com", query): [page([{"id": 1}], "more"), page([{"id": 2}])],
-            ("GET", "api.notion.com", prop): [
-                page([], "next", property_item={"rollup": {"type": "incomplete"}}),
-                page([], property_item={"rollup": {"type": "number", "function": "percent_checked", "number": 0.3}}),
-            ],
         })
         notion = Notion(http, "fixture")
         self.assertEqual([p["id"] for p in notion.query(source)], [1, 2])
         self.assertEqual(http.calls[1][2]["data"]["start_cursor"], "more")
-        self.assertEqual(
-            notion.progress(source, {"id": "prog", "rollup": {"type": "incomplete"}}, "percent_checked", "ratio"),
-            30,
-        )
-        self.assertIn("start_cursor=next", http.calls[3][1])
-        with self.assertRaisesRegex(BotError, "notion_rollup_type"):
-            notion.progress(source, {"rollup": {"type": "unsupported"}}, "percent_checked", "ratio")
         with self.assertRaises(AssertionError):
             notion.query("no-route").__next__()
 

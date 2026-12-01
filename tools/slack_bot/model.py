@@ -1,5 +1,6 @@
 """Shared calendar and schedule rules."""
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
@@ -132,6 +133,23 @@ def task_key(task):
 
 def milestone_key(milestone):
     return milestone.start or date.max, milestone.due or date.max, milestone.title, milestone.id
+
+
+def progress_by_milestone(tasks):
+    total, completed = Counter(), Counter()
+    for task in tasks:
+        total.update(task.milestones)
+        if task.status == "완료":
+            completed.update(task.milestones)
+    return {milestone: Decimal(100 * completed[milestone]) / count for milestone, count in total.items()}
+
+
+def percent(value):
+    return format(value.quantize(Decimal("0.01")), "f").rstrip("0").rstrip(".")
+
+
+def progress_text(value):
+    return "산정 전" if value is None else percent(value) + "%"
 
 
 def windows(tasks, today):

@@ -44,9 +44,7 @@ def scheduled_at(at):
 
 def notion_snapshot(http):
     token = required("NOTION_TOKEN")
-    function = required("NOTION_ROLLUP_FUNCTION")
-    unit = required("NOTION_ROLLUP_UNIT")
-    return Notion(http, token).load(function, unit)
+    return Notion(http, token).load()
 
 
 def run_preview(args, at):
@@ -75,9 +73,9 @@ def run_job(args, at):
     if args.feature == "evening":
         slack = Slack(http, required("SLACK_BOT_TOKEN"))
         github = GitHub(http, required("GITHUB_TOKEN"), required("GITHUB_REPOSITORY"))
-        notion = Notion(http, required("NOTION_TOKEN"))
-        evidence = evening.collect(slack, github, notion, at)
-        planned = evening.plan(http, *ai, evidence, at.date())
+        snapshot = notion_snapshot(http)
+        evidence = evening.collect(slack, github, snapshot, at)
+        planned = evening.plan(http, *ai, evidence, at.date(), milestones=snapshot.milestones)
         evening.publish(slack, ANNOUNCEMENTS, at.date(), planned)
         return (
             f"입력 {planned['inputs']}건 · 사용 {planned['used']}건 "
