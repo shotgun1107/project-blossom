@@ -32,12 +32,25 @@ MOVIE_FRAMES = 60
 DIALOGUE_CHECK = """\
 extends SceneTree
 
-const Locales = preload("res://dialogue/locales.gd")
 const Search = preload("res://dialogue/search.gd")
 const PROGRAM := "res://generated/dialogue/program.json"
 
 
 func _initialize() -> void:
+	_check_dialogue.call_deferred()
+
+
+func _check_dialogue() -> void:
+	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	if change_scene_to_file(main_scene) != OK:
+		push_error("내보낸 시작 씬을 열 수 없습니다: " + main_scene)
+		quit(1)
+		return
+	await scene_changed
+	if not _check_korean_texts():
+		quit(1)
+		return
+
 	var file := FileAccess.open(PROGRAM, FileAccess.READ)
 	if file == null:
 		push_error("내보낸 대본 JSON이 없습니다: " + PROGRAM)
@@ -48,13 +61,27 @@ func _initialize() -> void:
 		push_error("내보낸 대본 JSON을 읽을 수 없습니다: " + PROGRAM)
 		quit(1)
 		return
-	TranslationServer.set_locale("ko")
-	if Locales.register_korean() != OK:
-		quit(1)
-		return
 	var report := Search.explore(parser.data)
 	print(JSON.stringify(report))
 	quit(0 if report["ok"] and report["complete"] else 1)
+
+
+func _check_korean_texts() -> bool:
+	if not TranslationServer.get_loaded_locales().has("ko"):
+		push_error("시작 씬에서 한국어 대본 번역이 등록되지 않았습니다.")
+		return false
+	var texts := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.READ)
+	if texts == null or texts.get_csv_line() != PackedStringArray(["keys", "ko"]):
+		push_error("비교할 한국어 대본 CSV를 읽을 수 없습니다.")
+		return false
+	while texts.get_position() < texts.get_length():
+		var row := texts.get_csv_line()
+		var translated := current_scene.tr(row[0])
+		if translated != StringName(row[1]):
+			push_error("시작 씬 번역 불일치: %s (기대: %s, 실제: %s)" % [row[0], row[1], translated])
+			return false
+	print("시작 씬 한국어 번역 확인 · 현재 언어: ", TranslationServer.get_locale())
+	return true
 """
 
 
@@ -173,8 +200,10 @@ def check(work, results, system):
     headless("게임만 내보내기", "--export-pack", "Windows Desktop", str(pack))
     dialogue_check = work / "check_dialogue.gd"
     dialogue_check.write_text(DIALOGUE_CHECK, encoding="utf-8", newline="\n")
+    korean_csv = game / "generated" / "dialogue" / "texts.csv"
     run("내보낸 대본 분기 탐색", [
-        editor, "--headless", "--main-pack", str(pack), "--script", str(dialogue_check),
+        editor, "--headless", "--language", "en", "--main-pack", str(pack), "--script", str(dialogue_check),
+        "--", str(korean_csv),
     ], work, env, log)
 
     install_tests(work, game)
