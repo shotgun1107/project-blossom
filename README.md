@@ -7,7 +7,8 @@
 | [game/](game/) | Godot 프로젝트. 이 폴더만 떼어도 열리고 빌드된다 |
 | [game/docs/charter.md](game/docs/charter.md) | 게임의 목적, 범위, 날짜 |
 | [game/docs/concept.md](game/docs/concept.md) | 게임 컨셉: 장르, 인물, 공략 구조 |
-| [docs/workflow.md](docs/workflow.md) | 작업 방식: 결정 상태, 그라운드 룰, 폴더, 문서 규칙, 일하는 흐름 |
+| [AGENTS.md](AGENTS.md) | 사람과 AI가 같이 따르는 작업 규칙: 역할, 이슈·브랜치·커밋·PR 흐름, 금지, 문서 규칙 |
+| [docs/workflow.md](docs/workflow.md) | 작업 방식의 결정 상태와 근거, 그라운드 룰, 슬랙·드라이브 사용법, 자동 검사와 구역 |
 | `build/` | Git 제외. 실행 파일, 로그, 임시 파일 |
 
 일정, 할 일, 회의록, 에셋 목록은 노션에 있다.
