@@ -4,7 +4,7 @@ import json
 from urllib.parse import parse_qs
 
 from . import alert, canvas, evening, morning, pr_sync
-from .fixture_notion import NotionFixture, PR_NUMBER, ROLLUP
+from .fixture_notion import NotionFixture, PR_NUMBER
 from .fixtures_http import FixtureHttp
 from .model import day_start
 from .slack import Slack
@@ -121,7 +121,7 @@ def run(fixture, at, output):
     notion, github = database.notion(http), database.github(http)
     slack = Slack(http, "fixture")
     day = at.date()
-    snapshot = notion.load(ROLLUP, "ratio")
+    snapshot = notion.load()
     text = canvas.render(snapshot, at, "https://example.test/tasks", "https://example.test/milestones")
     canvas.publish(slack, ANNOUNCEMENTS, text, at)
     png = morning.gantt(snapshot.milestones, day)
@@ -131,8 +131,11 @@ def run(fixture, at, output):
     alert.publish(slack, ANNOUNCEMENTS, day, alarms)
     sync = pr_sync.prepare(github, PR_NUMBER)
     pr_sync.apply(notion, sync, pr_sync.card_key(sync.page_id))
-    record = evening.collect(slack, github, notion, at, channels=(ANNOUNCEMENTS, DAILY))
-    digest = evening.plan(http, "openai", "fixture", "fixture-model", record, day)
+    evening_snapshot = notion.load()
+    record = evening.collect(slack, github, evening_snapshot, at, channels=(ANNOUNCEMENTS, DAILY))
+    digest = evening.plan(
+        http, "openai", "fixture", "fixture-model", record, day, milestones=evening_snapshot.milestones,
+    )
     parent = evening.publish(slack, ANNOUNCEMENTS, day, digest)
     result = {
         "date": str(day), "tasks": len(snapshot.tasks), "milestones": len(snapshot.milestones),

@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from slack_bot import alert, evening
 from slack_bot.__main__ import main
+from slack_bot.fixture_notion import MILESTONES, NotionFixture
 from slack_bot.fixtures_http import FixtureHttp
 from slack_bot.http import UncertainWrite
 from slack_bot.model import BotError, day_start, instant
@@ -86,6 +87,30 @@ class EveningTests(TestCase):
             self.assertEqual(evening.publish(slack, ANNOUNCEMENTS, day, planned), alarm["ts"])
         self.assertEqual(len(self.workspace.messages[ANNOUNCEMENTS]), 1)
         self.assertEqual(len(self.workspace.threads[ANNOUNCEMENTS, alarm["ts"]]), 1)
+
+    def test_summary_shows_live_progress_even_if_milestone_was_not_edited_today(self):
+        at = self.at
+        database = NotionFixture("demo", at)
+        database.card["properties"]["상태"]["status"]["name"] = "완료"
+        for page in database.sources[MILESTONES]:
+            page["last_edited_time"] = (day_start(at.date()) - timedelta(seconds=1)).isoformat()
+        http = FixtureHttp({
+            **database.routes(), **self.workspace.routes(),
+            ("POST", "api.openai.com", "/v1/responses"): fixed_summary("openai"),
+        })
+        snapshot = database.notion(http).load()
+        evidence = evening.collect(
+            Slack(http, "fixture"), database.github(http), snapshot, at, channels=(ANNOUNCEMENTS, DAILY),
+        )
+        edited = {entry.url for entry in evidence if entry.kind == "노션 편집"}
+        self.assertIn(database.card["url"], edited)
+        self.assertTrue(edited.isdisjoint(m.url for m in snapshot.milestones))
+
+        planned = evening.plan(
+            http, "openai", "fixture", "fixture-model", evidence, at.date(), milestones=snapshot.milestones,
+        )
+        for milestone, actual in zip(snapshot.milestones, ("50%", "33.33%", "산정 전", "100%"), strict=True):
+            self.assertIn(f"<{milestone.url}|{milestone.title}> · {actual}", planned["text"])
 
     def test_resume_after_parent_only(self):
         day = self.at.date()

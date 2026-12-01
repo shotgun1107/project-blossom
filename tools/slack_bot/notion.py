@@ -1,10 +1,11 @@
 """Notion data source validation, complete reads, and conditional task updates."""
 
-from decimal import Decimal
 from urllib.parse import quote, unquote, urlencode
 
 from .http import UncertainWrite, poll, rows
-from .model import BotError, Milestone, Snapshot, STATES, Task, https_url, instant, local_day, uuid
+from .model import (
+    BotError, Milestone, Snapshot, STATES, Task, https_url, instant, local_day, progress_by_milestone, uuid,
+)
 from .settings import MILESTONE_SOURCE, TASK_SOURCE
 
 BASE = "https://api.notion.com/v1"
@@ -91,9 +92,9 @@ class Notion:
             seen.add(cursor)
             yield result
 
-    def query(self, source, filters=None):
+    def query(self, source):
         path = f"/data_sources/{source}/query"
-        for page in self.paginate(lambda cursor: self.call("POST", path, {**(filters or {}), **cursor})):
+        for page in self.paginate(lambda cursor: self.call("POST", path, cursor)):
             yield from rows(page, "results", "notion")
 
     def property_pages(self, page, column_id):
@@ -111,21 +112,6 @@ class Notion:
             ]
         return tuple(dict.fromkeys(uuid(item["id"]) for item in value))
 
-    def progress(self, page, prop, function, unit):
-        value = prop["rollup"]
-        if value["type"] == "incomplete" or prop.get("has_more"):
-            for response in self.property_pages(page, prop["id"]):
-                rows(response, "results", "notion")
-            value = response["property_item"]["rollup"]
-        if value["type"] != "number" or value["function"] != function:
-            raise BotError("notion_rollup_type_or_function")
-        number = value["number"]
-        if number is None:
-            return None
-        if type(number) not in (int, float):
-            raise BotError("notion_rollup_number")
-        return Decimal(str(number)) * (100 if unit == "ratio" else 1)
-
     def page_fields(self, page, source):
         if (page["object"] != "page" or page.get("archived") or page.get("in_trash")
                 or page["parent"]["type"] != "data_source_id"
@@ -133,9 +119,7 @@ class Notion:
             raise BotError("notion_wrong_or_inactive_page")
         return {prop["id"]: prop for prop in page["properties"].values()}
 
-    def load(self, rollup_function, unit):
-        if unit not in ("ratio", "percent") or not rollup_function:
-            raise BotError("notion_rollup_configuration")
+    def load(self):
         tasks = self.schema(self.task_source)
         milestones = self.schema(self.milestone_source)
         _, pr = self.task_write_schema(tasks)
@@ -143,9 +127,6 @@ class Notion:
             tasks, "relation", matches=lambda prop: (
                 uuid(prop["relation"]["data_source_id"]) == self.milestone_source
             ),
-        )["id"]
-        progress = column(
-            milestones, "rollup", matches=lambda prop: prop["rollup"]["function"] == rollup_function,
         )["id"]
         people = column(tasks, "people")["id"]
         priority = column(tasks, "select", name="우선순위")["id"]
@@ -175,33 +156,15 @@ class Notion:
                 milestones=self.people_or_relation(item["id"], fields[relation], "relation"),
                 pr_url=fields[pr]["url"],
             ))
+        progress = progress_by_milestone(task_rows)
         milestone_rows = []
         for page in self.query(self.milestone_source):
             fields, item = common(page, self.milestone_source, milestones, phase)
             milestone_rows.append(Milestone(
                 **item, goal=richtext(fields[goal]["rich_text"]),
-                progress=self.progress(item["id"], fields[progress], rollup_function, unit),
+                progress=progress.get(item["id"]),
             ))
         return Snapshot(tuple(task_rows), tuple(milestone_rows))
-
-    def edited(self, start, at):
-        filters = {"filter": {"and": [
-            {"timestamp": "last_edited_time", "last_edited_time": {"on_or_after": start.isoformat()}},
-            {"timestamp": "last_edited_time", "last_edited_time": {"on_or_before": at.isoformat()}},
-        ]}}
-        for source in (self.task_source, self.milestone_source):
-            schema = self.schema(source)
-            title = column(schema, "title")["id"]
-            state = (column(schema, "status", name="상태") if source == self.task_source
-                     else milestone_state(schema))
-            if source == self.task_source and {item["name"] for item in state["status"]["options"]} != set(STATES):
-                raise BotError("notion_schema_status_options")
-            for page in self.query(source, filters):
-                fields = self.page_fields(page, source)
-                edited_at = instant(page["last_edited_time"])
-                label = state_of(fields, state)
-                if start <= edited_at <= at:
-                    yield edited_at, richtext(fields[title]["title"]), label, https_url(page["url"])
 
     def update_task_pr(self, page_id, pr_url):
         state_id, pr_id = self.task_write_schema(self.schema(self.task_source))

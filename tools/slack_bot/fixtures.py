@@ -1,10 +1,9 @@
 """Synthetic fixture inputs for offline runs."""
 
-from decimal import Decimal
 import json
 from pathlib import Path
 
-from .model import BotError, Milestone, Snapshot, Task, local_day
+from .model import BotError, Milestone, Snapshot, Task, local_day, progress_by_milestone
 from .settings import owners_from
 
 
@@ -32,19 +31,18 @@ def snapshot_from_fixture(name):
             start=local_day(row.get("start")), end=local_day(row.get("end")),
         )
 
-    milestones = tuple(
-        Milestone(
-            **common(row),
-            progress=Decimal(row["progress"]) if row["progress"] is not None else None,
-        )
-        for row in source["milestones"]
-    )
+    milestone_ids = [row["id"] for row in source["milestones"]]
     tasks = tuple(
         Task(
             **common(row),
             people=tuple(person_id(n) for n in row.get("people", [])),
-            milestones=tuple(milestones[n - 1].id for n in row.get("milestones", [])),
+            milestones=tuple(milestone_ids[n - 1] for n in row.get("milestones", [])),
         )
         for row in source["tasks"]
+    )
+    progress = progress_by_milestone(tasks)
+    milestones = tuple(
+        Milestone(**common(row), progress=progress.get(row["id"]))
+        for row in source["milestones"]
     )
     return Snapshot(tasks, milestones), owners_from(json.dumps(source["owners"]))

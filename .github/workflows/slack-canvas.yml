@@ -50,8 +50,6 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_TASKS_URL: ${{ vars.NOTION_TASKS_URL }}
           NOTION_MILESTONES_URL: ${{ vars.NOTION_MILESTONES_URL }}
-          NOTION_ROLLUP_FUNCTION: ${{ vars.NOTION_ROLLUP_FUNCTION }}
-          NOTION_ROLLUP_UNIT: ${{ vars.NOTION_ROLLUP_UNIT }}
         run: |
           args=()
           if [[ "$INITIALIZE" == true ]]; then args+=(--initialize); fi

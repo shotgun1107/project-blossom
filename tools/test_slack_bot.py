@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 import unittest
@@ -38,16 +39,16 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(windows((), self.day), {"overdue": [], "upcoming": [], "blocked": []})
 
     def test_exactly_twenty_percentage_points(self):
-        delays, missing = milestone_delays(self.snapshot.milestones, self.day)
-        self.assertEqual(missing, 1)
+        milestone = replace(self.snapshot.milestones[0], progress=Decimal(30))
+        delays, missing = milestone_delays((milestone,), self.day)
+        self.assertEqual(missing, 0)
         self.assertEqual(len(delays), 1)
         self.assertEqual(delays[0].expected, 50)
         self.assertEqual(delays[0].gap, 20)
-        m = Milestone("m", "", "시범", "진행 중", date(2026, 12, 2), date(2026, 12, 11), progress=Decimal(31))
-        self.assertEqual(milestone_delays((m,), self.day), ([], 0))
+        self.assertEqual(milestone_delays((replace(milestone, progress=Decimal(31)),), self.day), ([], 0))
 
     def test_single_day_and_overdue_unknown(self):
-        milestone = self.snapshot.milestones[1]
+        milestone = replace(self.snapshot.milestones[1], progress=None)
         self.assertEqual(milestone.start, milestone.due)
         self.assertEqual(milestone_delays((milestone,), self.day), ([], 0))
         delayed, _ = milestone_delays((milestone,), date(2026, 12, 8))

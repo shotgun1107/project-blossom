@@ -3,7 +3,7 @@
 import re
 
 from .http import UncertainWrite, poll, rows
-from .model import BotError, https_url, milestone_key, windows
+from .model import BotError, https_url, milestone_key, progress_text, windows
 
 MARKER = "Blossom 일정 현황 · 자동 생성"
 END_MARKER = "Blossom 일정 현황 · 끝"
@@ -38,11 +38,10 @@ def render(snapshot, at, task_url, milestone_url):
     lines = [MARKER, reference(at), link(milestone_url, "마일스톤 보드")]
     for m in sorted(snapshot.milestones, key=milestone_key):
         period = f"{m.start} ~ {m.due}" if m.start else "미정"
-        if m.progress is None:
-            progress = "산정 전"
-        else:
+        progress = progress_text(m.progress)
+        if m.progress is not None:
             blocks = int(m.progress / 10)
-            progress = "■" * blocks + "□" * (10 - blocks) + f" {m.progress:g}%"
+            progress = "■" * blocks + "□" * (10 - blocks) + f" {progress}"
         lines.append(
             f"{link(m.url, m.title)} · {period} · {m.status} · {progress} · {remaining(m.due, at.date())}"
         )

@@ -9,7 +9,6 @@ TASKS = "40000000-0000-4000-8000-000000000001"
 MILESTONES = "40000000-0000-4000-8000-000000000002"
 REPO = "fixture/blossom"
 PR_NUMBER = 17
-ROLLUP = "percent_checked"
 
 
 def schema(source):
@@ -31,7 +30,6 @@ def schema(source):
     else:
         del columns["상태"]
         columns.update({
-            "진행률": ("progress", "rollup", {"function": ROLLUP}),
             "목표": ("goal", "rich_text", {}),
             "비고": ("notes", "rich_text", {}),
             "단계": ("phase", "select", {"options": [{"name": v} for v in ("제작", "준비", "기획")]}),
@@ -68,10 +66,6 @@ def page(value, source, at):
     else:
         del fields["상태"]
         fields.update({
-            "진행률": prop("progress", "rollup", {
-                "function": ROLLUP, "type": "number",
-                "number": float(value.progress / 100) if value.progress is not None else None,
-            }),
             "목표": prop("goal", "rich_text", [{"plain_text": "가상 화면 확인"}]),
             "비고": prop("notes", "rich_text", [{"plain_text": "가상 비고"}]),
             "단계": prop("phase", "select", {"name": value.status}),
