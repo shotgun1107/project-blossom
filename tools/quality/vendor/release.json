@@ -1,0 +1,10 @@
+{
+  "@pi-quality/core": {
+    "file": "pi-quality-core-0.1.0.tgz",
+    "sha256": "b6c432f6ca0b68b1cbc28b3cd56e336590d61721090a5e4f031b2e6e1df0c58a"
+  },
+  "@pi-quality/extension": {
+    "file": "pi-quality-extension-0.1.0.tgz",
+    "sha256": "10c9ea002dc88e0e9f51d187ce4755f86ac00652ceb0a11a6989e86b363e9976"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "test_files": [
+    "game/tests/**"
+  ],
+  "policy_files": [
+    "tools/quality/**",
+    "tools/check_game.py",
+    "tools/check_game_scripts.gd"
+  ],
+  "checks": [
+    {
+      "id": "core-imports",
+      "stage": "edit",
+      "scope": "changed_files",
+      "baseline": "new_only",
+      "required": true,
+      "timeout_sec": 5,
+      "command": [
+        "python",
+        "tools/quality/gd_rules.py",
+        "{files_json}"
+      ],
+      "report_path": "report.json"
+    },
+    {
+      "id": "game-smoke",
+      "stage": "finish",
+      "required": true,
+      "min_tests": 1,
+      "timeout_sec": 480,
+      "command": [
+        "python",
+        "tools/quality/game_check.py"
+      ],
+      "report_path": "report.json",
+      "artifacts": [
+        "results.xml",
+        "title.avi"
+      ]
+    }
+  ]
+}

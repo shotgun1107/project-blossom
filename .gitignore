@@ -1,5 +1,8 @@
 # 생성물, 로그, 임시 파일, 조사 원문
 /build/
+/.quality/
+/tools/quality/node_modules/
+/tools/quality/vendor/*.tgz
 
 # Godot가 자동으로 만드는 캐시
 /game/.godot/

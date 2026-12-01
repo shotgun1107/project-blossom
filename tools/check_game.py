@@ -31,13 +31,19 @@ FFMPEG_WHEELS = {
 MOVIE_FRAMES = 60
 
 
+class GameValidationError(RuntimeError):
+    """The game or its tests violate a checked requirement."""
+
+
+
 def sha256(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def download(work, name, url, checksum):
-    cached = BUILD / "toolchain" / name
+    cache = Path(os.environ.get("BLOSSOM_TOOLCHAIN_DIR", BUILD / "toolchain"))
+    cached = cache / name
     if cached.is_file() and sha256(cached) == checksum:
         return cached
     print(f"받는 중 · {name}", flush=True)
@@ -99,7 +105,8 @@ def run(label, args, cwd, env, log):
         stream.write(f"\n{label}\n{output}")
     # Godot은 리소스나 스크립트 오류가 있어도 종료 코드 0을 돌려줄 수 있다.
     if proc.returncode or re.search(r"^\s*(?:SCRIPT ERROR|ERROR):", output, re.MULTILINE):
-        raise RuntimeError(f"{label} 실패 (종료 코드 {proc.returncode})\n{output}")
+        error = GameValidationError if re.search(r"(?m)^\s*(?:SCRIPT ERROR|ERROR: (?:Failed to load script|Parse Error))", output) else RuntimeError
+        raise error(f"{label} 실패 (종료 코드 {proc.returncode})\n{output}")
     return output
 
 
@@ -111,12 +118,12 @@ def check_movie(movie, decoder, work, env, log):
     darkest = re.findall(r"lavfi\.signalstats\.YMIN=(\d+)", stats)
     brightest = re.findall(r"lavfi\.signalstats\.YMAX=(\d+)", stats)
     if len(darkest) != MOVIE_FRAMES or len(brightest) != MOVIE_FRAMES:
-        raise ValueError(f"녹화에서 {MOVIE_FRAMES}프레임을 읽을 수 없습니다. 첫 씬의 실행 시간을 확인해 주세요.")
+        raise GameValidationError(f"녹화에서 {MOVIE_FRAMES}프레임을 읽을 수 없습니다. 첫 씬의 실행 시간을 확인해 주세요.")
     if darkest == brightest:
-        raise ValueError("녹화 내내 단색 화면입니다. 첫 씬에 제목이 그려지는지 확인해 주세요.")
+        raise GameValidationError("녹화 내내 단색 화면입니다. 첫 씬에 제목이 그려지는지 확인해 주세요.")
 
 
-def check(work, results, system):
+def check(work, results, system, *, logic_only=False):
     editor = get_editor(work, system)
     game = work / "game"
     shutil.copytree(ROOT / "game", game, ignore=shutil.ignore_patterns(".godot"))
@@ -148,9 +155,11 @@ def check(work, results, system):
             shutil.copyfile(report, junit)
     cases = ET.parse(junit).findall(".//testcase") if junit.is_file() else []
     if not any(case.find("skipped") is None for case in cases):
-        raise ValueError("실행된 테스트가 없습니다. game/tests/에 gdUnit4 테스트가 있는지 확인해 주세요.")
+        raise GameValidationError("실행된 테스트가 없습니다. game/tests/에 gdUnit4 테스트가 있는지 확인해 주세요.")
     if any(case.find("failure") is not None or case.find("error") is not None for case in cases):
-        raise ValueError(f"실패한 테스트가 있습니다. {junit}을 확인해 주세요.")
+        raise GameValidationError(f"실패한 테스트가 있습니다. {junit}을 확인해 주세요.")
+    if logic_only:
+        return
 
     movie = results / "title.avi"
     run("첫 씬 녹화", [

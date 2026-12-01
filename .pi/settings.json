@@ -1,0 +1,5 @@
+{
+  "packages": [
+    "../tools/quality/node_modules/@pi-quality/extension"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "blossom-quality-tools",
+  "private": true,
+  "dependencies": {
+    "@pi-quality/core": "file:vendor/pi-quality-core-0.1.0.tgz",
+    "@pi-quality/extension": "file:vendor/pi-quality-extension-0.1.0.tgz"
+  }
+}
