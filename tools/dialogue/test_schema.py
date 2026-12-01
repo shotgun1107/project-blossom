@@ -38,6 +38,17 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(doc.location(("객잔_인사",), key=True).column, 1)
         self.assertEqual(doc.location(("객잔_인사",)).column, 8)
 
+    def test_asset_path_requires_exact_case_in_filenames_and_directories(self):
+        file = self._temp_file()
+        paths = ["valid/소리/시험 파일.TXT", "VALID/소리/시험 파일.txt", "VALID/소리/시험 파일.TXT"]
+        for path in paths:
+            with self.subTest(path=path):
+                file.write_text(f"평온:\n  종류: 음악\n  경로: res://{path}\n", encoding="utf-8")
+                with self.assertRaisesRegex(DialogueError, "대소문자") as caught:
+                    validate_assets(load_yaml(file), FIXTURES)
+                self.assertIn("res://valid/소리/시험 파일.txt", str(caught.exception))
+                self.assertEqual(caught.exception.location, SourceLocation(file, 3, 7, ("평온", "경로")))
+
     def test_rejected_fixtures_report_file_line_column_and_field(self):
         cases = [
             ("duplicate.yml", load_yaml, 3, 7, (0, "선택", 0, "글"), "이미 있습니다"),

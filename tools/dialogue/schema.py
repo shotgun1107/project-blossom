@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .loader import DialogueError, FieldPath, YamlDocument, YamlValue, load_yaml
+from .loader import DialogueError, FieldPath, SourceLocation, YamlDocument, YamlValue, load_yaml
 
 _ID_PART = r"[가-힣A-Za-z][가-힣A-Za-z0-9_]*"
 _ID = re.compile(_ID_PART)
@@ -120,6 +120,32 @@ def validate_variables(doc: YamlDocument) -> dict[str, dict[str, str | int | boo
     return variables
 
 
+def _find_asset(game_dir: Path, parts: list[str], location: SourceLocation) -> str | None:
+    root = game_dir.resolve()
+    target = root
+    for part in parts:
+        if not target.is_dir():
+            return None
+        names = {entry.name for entry in target.iterdir()}
+        if part not in names:
+            folded = part.casefold()
+            matches = sorted(name for name in names if name.casefold() == folded)
+            if not matches:
+                return None
+            if len(matches) > 1:
+                choices = ", ".join(repr(name) for name in matches)
+                raise DialogueError(
+                    location, f"{part!r}와 대소문자만 다른 이름이 여럿입니다. {choices} 중 실제 이름을 쓰세요."
+                )
+            part = matches[0]
+        target /= part
+        if not target.resolve().is_relative_to(root):
+            return None
+    if target.is_file():
+        return "res://" + target.relative_to(root).as_posix()
+    return None
+
+
 def _asset_path(doc: YamlDocument, field: FieldPath, value: str, game_dir: Path) -> None:
     location = doc.location(field)
     prefix, separator, relative = value.partition("://")
@@ -130,13 +156,13 @@ def _asset_path(doc: YamlDocument, field: FieldPath, value: str, game_dir: Path)
     ):
         raise DialogueError(location, "자원 경로 형식이 잘못됐습니다. res://폴더/파일 형식으로 game/ 안의 파일을 지정하세요.")
     try:
-        game_dir = game_dir.resolve()
-        target = game_dir.joinpath(*parts).resolve()
-        if target.is_relative_to(game_dir) and target.is_file():
-            return
-    except (OSError, RuntimeError, ValueError) as exc:
+        actual = _find_asset(game_dir, parts, location)
+    except (OSError, RuntimeError) as exc:
         raise DialogueError(location, "자원 파일을 확인할 수 없습니다. game/ 안의 읽을 수 있는 파일을 지정하세요.") from exc
-    raise DialogueError(location, "game/ 안에서 해당 자원 파일을 찾을 수 없습니다. 경로를 고치거나 파일을 추가하세요.")
+    if actual is None:
+        raise DialogueError(location, "game/ 안에서 해당 자원 파일을 찾을 수 없습니다. 경로를 고치거나 파일을 추가하세요.")
+    if actual != value:
+        raise DialogueError(location, f"자원 경로의 대소문자가 실제 이름과 다릅니다. {actual!r}을 쓰세요.")
 
 
 def validate_assets(doc: YamlDocument, game_dir: Path) -> dict[str, dict[str, str]]:
