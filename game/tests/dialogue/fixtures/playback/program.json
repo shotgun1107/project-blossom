@@ -1,0 +1,14 @@
+{
+  "entry": "시작",
+  "variables": {},
+  "characters": {},
+  "scenes": {
+    "시작": [
+      {"op": "대사", "인물": null, "글": "playback_intro"},
+      {"op": "대사", "인물": null, "글": "playback_unread"},
+      {"op": "선택", "값": [{"글": "playback_choice"}]},
+      {"op": "대사", "인물": null, "글": "playback_branch"},
+      {"op": "엔딩", "값": "도착"}
+    ]
+  }
+}
