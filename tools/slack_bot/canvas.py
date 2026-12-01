@@ -1,4 +1,4 @@
-"""Manage a single section of the announcements channel canvas."""
+"""Manage the schedule section of a configured Slack canvas."""
 
 import re
 
@@ -59,19 +59,6 @@ def render(snapshot, at, task_url, milestone_url):
     return "  \n".join(lines)
 
 
-def canvas_id(slack, channel):
-    value = slack.call("conversations.info", read=True, channel=channel)["channel"]
-    if value["id"] != channel:
-        raise BotError("slack_wrong_channel")
-    canvas = (value.get("properties") or {}).get("canvas")
-    if not canvas:
-        return None
-    result = canvas.get("file_id") if isinstance(canvas, dict) else canvas
-    if not isinstance(result, str) or not re.fullmatch(r"F[A-Z0-9]+", result):
-        raise BotError("slack_invalid_canvas")
-    return result
-
-
 def section(slack, target, text):
     response = slack.call(
         "canvases.sections.lookup", read=True, post=True,
@@ -93,29 +80,34 @@ def schedule_section(slack, target):
     return start
 
 
-def publish(slack, channel, content, at, *, initialize=False):
-    target = canvas_id(slack, channel)
-    document = {"type": "markdown", "markdown": content}
-    if target is None:
-        try:
-            response = slack.call("conversations.canvases.create", channel_id=channel, document_content=document)
-            expected = response["canvas_id"]
-        except UncertainWrite:
-            expected = None
-        target = poll(lambda: canvas_id(slack, channel), wait=slack.http.wait)
-        if not target or (expected is not None and target != expected):
-            raise BotError("slack_canvas_tab_unconfirmed")
+def check_markers(slack, target, current):
+    response = slack.call("canvases.getContent", read=True, post=True, canvas_id=target)
+    content = response.get("content")
+    if not isinstance(content, str):
+        raise BotError("slack_invalid_canvas_content")
+    counts = (content.count(MARKER), content.count(END_MARKER))
+    # Looking up sections cannot distinguish repeats inside one section.
+    if max(counts) > 1:
+        raise BotError("slack_canvas_section_ambiguous")
+    expected = 0 if current is None else 1
+    if counts != (expected, expected):
+        raise BotError("slack_canvas_section_split")
+
+
+def publish(slack, target, content, at, *, initialize=False):
+    current = schedule_section(slack, target)
+    check_markers(slack, target, current)
+    if current is None and not initialize:
+        raise BotError("slack_canvas_marker_missing")
+    change = {"document_content": {"type": "markdown", "markdown": content}}
+    if current is None:
+        change["operation"] = "insert_at_end"
     else:
-        current = schedule_section(slack, target)
-        if not current and not initialize:
-            raise BotError("slack_canvas_marker_missing")
-        change = {"operation": "replace" if current else "insert_at_end", "document_content": document}
-        if current:
-            change["section_id"] = current
-        try:
-            slack.call("canvases.edit", canvas_id=target, changes=[change])
-        except UncertainWrite:
-            pass
+        change.update(operation="replace", section_id=current)
+    try:
+        slack.call("canvases.edit", canvas_id=target, changes=[change])
+    except UncertainWrite:
+        pass
 
     def confirmed():
         marker = schedule_section(slack, target)

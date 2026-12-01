@@ -11,8 +11,7 @@ UNCERTAIN = {"request_timeout", "internal_error", "fatal_error", "service_unavai
 KNOWN_ERRORS = {
     "not_authed", "invalid_auth", "token_revoked", "token_expired", "missing_scope",
     "not_in_channel", "channel_not_found", "thread_not_found", "access_denied",
-    "not_allowed_token_type", "channel_canvas_already_exists", "cant_update_message",
-    "team_tier_cannot_create_channel_canvases", "canvas_not_found",
+    "not_allowed_token_type", "cant_update_message", "canvas_not_found",
 }
 
 
@@ -59,8 +58,6 @@ class Slack:
                 raise UncertainWrite("slack_write_uncertain")
             raise BotError(f"slack_{code}" if code in KNOWN_ERRORS else "slack_api_error")
         warnings = value.get("response_metadata", {}).get("warnings", [])
-        if value.get("warning") == "failed_adding_canvas_to_tab" or "failed_adding_canvas_to_tab" in warnings:
-            raise BotError("slack_failed_adding_canvas_to_tab")
         if value.get("warning") == "message_truncated" or "message_truncated" in warnings:
             raise BotError("slack_message_truncated")
         return value
