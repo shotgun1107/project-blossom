@@ -12,6 +12,10 @@ import check_game
 
 
 def main():
+    # Pi and CI capture these streams as UTF-8, including on Western Windows runners.
+    for stream in (sys.stdout, sys.stderr):
+        if not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     out = Path(os.environ["QUALITY_RUN_DIR"])
     os.environ.setdefault("BLOSSOM_TOOLCHAIN_DIR", str(Path(os.environ["QUALITY_PROJECT_ROOT"]) / "build/toolchain"))
     tmp = check_game.BUILD / "tmp"
