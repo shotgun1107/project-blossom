@@ -1,0 +1,51 @@
+name: PR 기본 검사
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    name: PR 규칙
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: 브랜치·제목·연결 이슈 검사
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/check_pr_rules.py < "$GITHUB_EVENT_PATH"
+
+  style:
+    name: 코드 스타일과 AGENTS.md 검사
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.14'
+      - name: 검사기 단위 시험
+        run: python -B -m unittest discover -s tools -p test_workflow_checks.py
+      - name: AGENTS.md 줄 수와 경로 검사
+        run: python -B tools/check_agents.py
+      - name: 고정 버전의 린트 도구 설치
+        run: python -m pip install -r tools/requirements-lint.txt
+      - name: Python 포맷과 린트 검사
+        run: |
+          python -m ruff format --check .
+          python -m ruff check .
+      - name: GDScript 포맷과 린트 검사
+        shell: bash
+        run: |
+          git ls-files -z --format='./%(path)' -- '*.gd' | xargs -0 -r gdformat --check
+          git ls-files -z --format='./%(path)' -- '*.gd' | xargs -0 -r gdlint

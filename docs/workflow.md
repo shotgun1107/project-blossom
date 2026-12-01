@@ -89,6 +89,30 @@ Project Blossom/
 - 할 일은 GitHub 이슈의 "작업 지시서" 양식으로 연다. 노션 작업 카드에는 담당·날짜·이슈 링크만 둔다. 카드 하나는 반나절 크기.
 - 버그는 "버그 보고" 양식으로 연다.
 
+### PR 기본 검사
+
+`PR 규칙`은 main으로 보내는 PR의 브랜치 이름과 제목을 대조하고, 본문 첫 줄의 `Closes #<번호>`가 이 저장소의 열린 이슈를 가리키는지 확인한다. 제목이나 본문을 고치면 다시 검사한다. GitHub CLI에 로그인한 뒤 저장소 루트의 Git Bash에서 PR 번호를 지정해 같은 검사를 실행할 수 있다.
+
+```bash
+read -r -p 'PR 번호: ' pr_number
+gh api "repos/{owner}/{repo}/pulls/${pr_number}" --jq '{pull_request: .}' |
+  python -B tools/check_pr_rules.py
+```
+
+`코드 스타일과 AGENTS.md 검사`는 검사기 단위 시험, 규칙 문서 검사, Python과 GDScript의 포맷 및 린트를 실행한다. 규칙 문서의 경로는 Git에 추가된 파일과 폴더를 기준으로 확인한다. 표의 첫 칸이 폴더이면 같은 행의 파일 이름을 그 폴더에서도 찾는다. 와일드카드, 자리 표시, Git이 무시하는 생성물과 개인 설정 경로는 건너뛴다.
+
+저장소 루트에서 Python 3.11 이상과 Git Bash를 사용한다. 가상 환경을 쓰는 경우 활성화한 뒤 명령을 실행한다. CI와 로컬 모두 같은 파일에서 린트 도구 버전을 읽는다.
+
+```bash
+python -B -m unittest discover -s tools -p test_workflow_checks.py
+python -B tools/check_agents.py
+python -m pip install -r tools/requirements-lint.txt
+python -m ruff format --check .
+python -m ruff check .
+git ls-files -z --format='./%(path)' -- '*.gd' | xargs -0 -r gdformat --check
+git ls-files -z --format='./%(path)' -- '*.gd' | xargs -0 -r gdlint
+```
+
 ### 게임 실행 검사
 
 Python 3.11 이상을 설치한 Windows x64에서 저장소 루트의 `python tools/check_game.py`를 실행한다. Linux x86_64에서는 화면을 쓸 수 있는 세션에서 `python3 tools/check_game.py`를 쓴다. 처음 필요한 도구는 `build/toolchain/`에 받는다.
