@@ -25,12 +25,15 @@ func run_line(line: Dictionary) -> void:
 	var name_key: String = line["name_key"]
 	_speaker.visible = not name_key.is_empty()
 	_speaker.text = tr(name_key) if _speaker.visible else ""
-	_body.text = tr(line["글"])
+	var text := tr(line["글"])
+	var substitutions: Dictionary = line.get("substitutions", {})
+	_body.text = text if substitutions.is_empty() else String(text).format(substitutions)
 	_revealed = 0.0
-	_body.visible_characters = -1 if instant_text else 0
+	var show_all: bool = instant_text or line.get("restored", false)
+	_body.visible_characters = -1 if show_all else 0
 	$Line.show()
 	_advance.grab_focus()
-	set_process(not instant_text)
+	set_process(not show_all)
 	await line_confirmed
 
 
@@ -49,7 +52,7 @@ func _on_line_input(event: InputEvent) -> void:
 
 func _on_advance() -> void:
 	var frame := Engine.get_process_frames()
-	if not $Line.visible or frame == _last_click_frame:
+	if not $Line.is_visible_in_tree() or frame == _last_click_frame:
 		return
 	_last_click_frame = frame
 	if _body.visible_characters != -1:
@@ -57,6 +60,24 @@ func _on_advance() -> void:
 		return
 	$Line.hide()
 	line_confirmed.emit()
+
+
+func cancel_line() -> void:
+	_last_click_frame = Engine.get_process_frames()
+	if $Line.visible:
+		$Line.hide()
+		set_process(false)
+		line_confirmed.emit()
+
+
+func focus_current() -> bool:
+	if $Line.visible:
+		_advance.grab_focus()
+	elif _choices != null:
+		_choices.get_child(0).grab_focus()
+	else:
+		return false
+	return true
 
 
 func _reveal_all() -> void:
@@ -85,7 +106,7 @@ func cancel_options() -> void:
 
 
 func _finish_options(index: int, choices: VBoxContainer) -> void:
-	if choices != _choices:
+	if choices != _choices or (index >= 0 and not $Options.is_visible_in_tree()):
 		return
 	_choices = null
 	$Options.hide()
