@@ -1,4 +1,4 @@
-"""게임만 복사해 가져오기, 스크립트, 첫 씬과 녹화를 검사한다."""
+"""게임만 복사해 대본, 가져오기, 스크립트, 첫 씬과 녹화를 검사한다."""
 
 import hashlib
 import os
@@ -29,6 +29,33 @@ FFMPEG_WHEELS = {
     "Linux": ("manylinux2014_x86_64", "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282"),
 }
 MOVIE_FRAMES = 60
+DIALOGUE_CHECK = """\
+extends SceneTree
+
+const Locales = preload("res://dialogue/locales.gd")
+const Search = preload("res://dialogue/search.gd")
+const PROGRAM := "res://generated/dialogue/program.json"
+
+
+func _initialize() -> void:
+	var file := FileAccess.open(PROGRAM, FileAccess.READ)
+	if file == null:
+		push_error("내보낸 대본 JSON이 없습니다: " + PROGRAM)
+		quit(1)
+		return
+	var parser := JSON.new()
+	if parser.parse(file.get_as_text()) != OK or not parser.data is Dictionary:
+		push_error("내보낸 대본 JSON을 읽을 수 없습니다: " + PROGRAM)
+		quit(1)
+		return
+	TranslationServer.set_locale("ko")
+	if Locales.register_korean() != OK:
+		quit(1)
+		return
+	var report := Search.explore(parser.data)
+	print(JSON.stringify(report))
+	quit(0 if report["ok"] and report["complete"] else 1)
+"""
 
 
 def sha256(path):
@@ -117,9 +144,13 @@ def check_movie(movie, decoder, work, env, log):
 
 
 def check(work, results, system):
-    editor = get_editor(work, system)
+    source_game = ROOT / "game"
     game = work / "game"
-    shutil.copytree(ROOT / "game", game, ignore=shutil.ignore_patterns(".godot"))
+
+    def ignore_generated(folder, _names):
+        return {".godot", "dialogue"} if Path(folder) == source_game / "generated" else {".godot"}
+
+    shutil.copytree(source_game, game, ignore=ignore_generated)
     private = work / "userdata"
     private.mkdir()
     env = os.environ.copy()
@@ -127,6 +158,11 @@ def check(work, results, system):
                 "TMPDIR", "TEMP", "TMP"):
         env[key] = str(private)
     log = results / "check.log"
+    run("대본 변환과 배치", [
+        sys.executable, "-X", "utf8", "-B", "-m", "tools.dialogue.build", "--game", str(game),
+    ], ROOT, env, log)
+
+    editor = get_editor(work, system)
 
     def headless(label, *args):
         return run(label, [editor, "--headless", *args], game, env, log)
@@ -135,6 +171,11 @@ def check(work, results, system):
     headless("게임 스크립트 검사", "--script", str(ROOT / "tools" / "check_game_scripts.gd"))
     pack = work / "blossom.pck"
     headless("게임만 내보내기", "--export-pack", "Windows Desktop", str(pack))
+    dialogue_check = work / "check_dialogue.gd"
+    dialogue_check.write_text(DIALOGUE_CHECK, encoding="utf-8", newline="\n")
+    run("내보낸 대본 분기 탐색", [
+        editor, "--headless", "--main-pack", str(pack), "--script", str(dialogue_check),
+    ], work, env, log)
 
     install_tests(work, game)
     headless("테스트 도구 가져오기", "--import")
