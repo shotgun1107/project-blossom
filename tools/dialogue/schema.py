@@ -1,0 +1,177 @@
+"""인물·상태·자원 정의와 글 파일의 v0 스키마."""
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from .loader import DialogueError, FieldPath, YamlDocument, YamlValue, load_yaml
+
+_ID_PART = r"[가-힣A-Za-z][가-힣A-Za-z0-9_]*"
+_ID = re.compile(_ID_PART)
+_STATE_ID = re.compile(rf"{_ID_PART}(?:\.{_ID_PART})*")
+_DECIMAL = re.compile(r"[+-]?[0-9]+")
+_RESERVED = frozenset("서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩".split())
+_ASSET_KINDS = {"배경", "음악", "효과음"}
+_LOGICAL = {"true": True, "false": False}
+
+
+@dataclass(frozen=True)
+class Definitions:
+    characters: dict[str, dict[str, str | list[str]]]
+    variables: dict[str, dict[str, str | int | bool]]
+    assets: dict[str, dict[str, str]]
+
+
+def _mapping(doc: YamlDocument, field: FieldPath, value: YamlValue) -> dict[str, YamlValue]:
+    if not isinstance(value, dict):
+        raise DialogueError(doc.location(field), "매핑이 필요합니다. 키: 값 형식으로 작성하세요.")
+    return value
+
+
+def _string(doc: YamlDocument, field: FieldPath, value: YamlValue) -> str:
+    if not isinstance(value, str):
+        raise DialogueError(doc.location(field), "스칼라 문자열이 필요합니다. 배열이나 매핑을 단일 값으로 바꾸세요.")
+    return value
+
+
+def _id(doc: YamlDocument, field: FieldPath, value: str, *, state: bool = False, key: bool = False) -> str:
+    pattern = _STATE_ID if state else _ID
+    if not pattern.fullmatch(value):
+        hint = " 상태 ID의 각 조각은 점으로 연결하세요." if state else ""
+        raise DialogueError(
+            doc.location(field, key=key),
+            f"ID {value!r}의 형식이 잘못됐습니다. 한글 음절이나 영문자로 시작하고 이후에는 숫자와 밑줄도 쓸 수 있습니다.{hint}",
+        )
+    return value
+
+
+def _fields(doc: YamlDocument, record: dict[str, YamlValue], field: FieldPath, *expected: str) -> None:
+    for name in record:
+        if name not in expected:
+            raise DialogueError(doc.location((*field, name), key=True), f"허용되지 않는 필드입니다. {', '.join(expected)}만 쓰세요.")
+    for name in expected:
+        if name not in record:
+            raise DialogueError(doc.location(field, key=True), f"필수 필드 {name!r}이 빠졌습니다. 이 항목에 추가하세요.")
+
+
+def validate_characters(doc: YamlDocument) -> dict[str, dict[str, str | list[str]]]:
+    characters: dict[str, dict[str, str | list[str]]] = {}
+    for actor, value in _mapping(doc, (), doc.data).items():
+        _id(doc, (actor,), actor, key=True)
+        if actor in _RESERVED:
+            raise DialogueError(doc.location((actor,), key=True), "인물 ID가 명령 예약어입니다. 다른 인물 ID를 쓰세요.")
+        record = _mapping(doc, (actor,), value)
+        _fields(doc, record, (actor,), "이름", "표정", "설명")
+
+        name_field = (actor, "이름")
+        name = _id(doc, name_field, _string(doc, name_field, record["이름"]))
+        poses = record["표정"]
+        if not isinstance(poses, list):
+            raise DialogueError(doc.location((actor, "표정")), "표정 목록은 배열이어야 합니다. 표정 ID를 배열로 작성하세요.")
+        pose_ids = []
+        for index, pose in enumerate(poses):
+            field = (actor, "표정", index)
+            pose_ids.append(_id(doc, field, _string(doc, field, pose)))
+        description = _string(doc, (actor, "설명"), record["설명"])
+        characters[actor] = {"이름": name, "표정": pose_ids, "설명": description}
+    return characters
+
+
+def _integer(doc: YamlDocument, field: FieldPath, value: YamlValue) -> int:
+    literal = _string(doc, field, value)
+    if not _DECIMAL.fullmatch(literal):
+        raise DialogueError(doc.location(field), "십진 정수 형식이 아닙니다. 부호와 0~9 숫자만 쓰세요.")
+    digits = literal.lstrip("+-").lstrip("0") or "0"
+    # 자리 수부터 검사해 Python의 긴 문자열 정수 변환 제한보다 먼저 진단한다.
+    if len(digits) <= 10:
+        number = int(("-" if literal.startswith("-") else "") + digits)
+        if -(2**31) <= number < 2**31:
+            return number
+    raise DialogueError(doc.location(field), "32비트 정수 범위를 벗어났습니다. -2147483648~2147483647 사이 값을 쓰세요.")
+
+
+def validate_variables(doc: YamlDocument) -> dict[str, dict[str, str | int | bool]]:
+    variables: dict[str, dict[str, str | int | bool]] = {}
+    for state, value in _mapping(doc, (), doc.data).items():
+        _id(doc, (state,), state, state=True, key=True)
+        record = _mapping(doc, (state,), value)
+        if "타입" not in record:
+            raise DialogueError(doc.location((state,), key=True), "필수 필드 '타입'이 빠졌습니다. 정수 또는 논리를 지정하세요.")
+        kind = _string(doc, (state, "타입"), record["타입"])
+        if kind == "정수":
+            _fields(doc, record, (state,), "타입", "기본값", "최소", "최대")
+            default = _integer(doc, (state, "기본값"), record["기본값"])
+            minimum = _integer(doc, (state, "최소"), record["최소"])
+            maximum = _integer(doc, (state, "최대"), record["최대"])
+            if minimum > maximum:
+                raise DialogueError(doc.location((state, "최소")), "최소가 최대보다 큽니다. 최소를 최대 이하로 고치세요.")
+            if not minimum <= default <= maximum:
+                raise DialogueError(doc.location((state, "기본값")), "기본값이 범위를 벗어났습니다. 최소와 최대 사이 값을 쓰세요.")
+            variables[state] = {"타입": kind, "기본값": default, "최소": minimum, "최대": maximum}
+        elif kind == "논리":
+            _fields(doc, record, (state,), "타입", "기본값")
+            field = (state, "기본값")
+            literal = _string(doc, field, record["기본값"])
+            if literal not in _LOGICAL:
+                raise DialogueError(doc.location(field), "논리값 형식이 아닙니다. 소문자 true 또는 false를 쓰세요.")
+            variables[state] = {"타입": kind, "기본값": _LOGICAL[literal]}
+        else:
+            raise DialogueError(doc.location((state, "타입")), f"상태 타입 {kind!r}을 알 수 없습니다. 정수 또는 논리를 쓰세요.")
+    return variables
+
+
+def _asset_path(doc: YamlDocument, field: FieldPath, value: str, game_dir: Path) -> None:
+    location = doc.location(field)
+    prefix, separator, relative = value.partition("://")
+    parts = relative.split("/")
+    if (
+        prefix != "res" or not separator or any(part in {"", ".", ".."} for part in parts)
+        or any(char in relative for char in "\\:\x00")
+    ):
+        raise DialogueError(location, "자원 경로 형식이 잘못됐습니다. res://폴더/파일 형식으로 game/ 안의 파일을 지정하세요.")
+    try:
+        game_dir = game_dir.resolve()
+        target = game_dir.joinpath(*parts).resolve()
+        if target.is_relative_to(game_dir) and target.is_file():
+            return
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise DialogueError(location, "자원 파일을 확인할 수 없습니다. game/ 안의 읽을 수 있는 파일을 지정하세요.") from exc
+    raise DialogueError(location, "game/ 안에서 해당 자원 파일을 찾을 수 없습니다. 경로를 고치거나 파일을 추가하세요.")
+
+
+def validate_assets(doc: YamlDocument, game_dir: Path) -> dict[str, dict[str, str]]:
+    assets: dict[str, dict[str, str]] = {}
+    for asset, value in _mapping(doc, (), doc.data).items():
+        _id(doc, (asset,), asset, key=True)
+        record = _mapping(doc, (asset,), value)
+        _fields(doc, record, (asset,), "종류", "경로")
+        kind_field = (asset, "종류")
+        kind = _string(doc, kind_field, record["종류"])
+        if kind not in _ASSET_KINDS:
+            raise DialogueError(doc.location(kind_field), f"자원 종류 {kind!r}을 알 수 없습니다. 배경, 음악, 효과음 중 하나를 쓰세요.")
+        path_field = (asset, "경로")
+        path = _string(doc, path_field, record["경로"])
+        _asset_path(doc, path_field, path, game_dir)
+        assets[asset] = {"종류": kind, "경로": path}
+    return assets
+
+
+def validate_texts(doc: YamlDocument) -> dict[str, str]:
+    texts: dict[str, str] = {}
+    for key, value in _mapping(doc, (), doc.data).items():
+        _id(doc, (key,), key, key=True)
+        text = _string(doc, (key,), value)
+        if not text:
+            raise DialogueError(doc.location((key,)), "글이 비어 있습니다. 텍스트를 입력하세요.")
+        texts[key] = text
+    return texts
+
+
+def load_definitions(game_dir: Path | str) -> Definitions:
+    game_dir = Path(game_dir)
+    directory = game_dir / "대본" / "정의"
+    return Definitions(
+        characters=validate_characters(load_yaml(directory / "인물.yml")),
+        variables=validate_variables(load_yaml(directory / "상태.yml")),
+        assets=validate_assets(load_yaml(directory / "자원.yml"), game_dir),
+    )
