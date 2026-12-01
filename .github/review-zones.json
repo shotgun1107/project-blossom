@@ -4,10 +4,14 @@
     "art": "lcww070513-blip"
   },
   "files": {
-    "game/docs/concept.md": "code_story"
+    "game/docs/concept.md": "code_story",
+    "game/project.godot": "shared",
+    "game/export_presets.cfg": "shared"
   },
   "directories": [
     {"path": "game/docs/", "zone": "shared"},
+    {"path": "game/tests/", "zone": "shared"},
+    {"path": "game/addons/", "zone": "shared"},
     {
       "path": "game/",
       "zone": "shared",

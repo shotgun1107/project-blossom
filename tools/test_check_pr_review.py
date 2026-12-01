@@ -33,6 +33,8 @@ class ZoneTests(unittest.TestCase):
             ".claude/settings.json", ".github/review-zones.json", ".github/workflows/review-zones.yml",
             "tools/check_pr_review.py", "game/AGENTS.md", "game/docs/design/diagram.png",
             "game/docs/charter.md", "game/project.godot", "game/bgm.ogg", "game/소리/문.WAV", "game/곡.mp3",
+            "game/export_presets.cfg", "game/scenes/title_screen.tscn", "game/tests/title_screen_test.gd",
+            "game/tests/title_screen_test.gd.uid", "game/tests/title.png", "game/addons/plugin.gd", "game/addons/icon.svg",
         ]
         for author, peer in [(CODE, ART), (ART, CODE)]:
             for path in paths:

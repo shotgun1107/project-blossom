@@ -1,0 +1,28 @@
+name: 게임 검사
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    name: 게임 실행
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: 게임 가져오기와 테스트, 녹화
+        shell: bash
+        run: python -B tools/check_game.py
+      - name: 검사 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: game-check
+          path: build/game-check/
+          if-no-files-found: error
