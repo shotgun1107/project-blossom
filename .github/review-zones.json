@@ -9,6 +9,8 @@
     "game/export_presets.cfg": "shared"
   },
   "directories": [
+    {"path": "game/대본/", "zone": "code_story"},
+    {"path": "tools/dialogue/", "zone": "code_story"},
     {"path": "game/docs/", "zone": "shared"},
     {"path": "game/tests/", "zone": "shared"},
     {"path": "game/addons/", "zone": "shared"},
