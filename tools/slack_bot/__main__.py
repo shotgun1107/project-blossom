@@ -11,7 +11,7 @@ from .github import GitHub
 from .http import Http
 from .model import BotError, KST, instant
 from .notion import Notion
-from .settings import ANNOUNCEMENTS, DAILY, board_urls, owners_from, required
+from .settings import ANNOUNCEMENTS, DAILY, board_urls, canvas_target, owners_from, required
 from .slack import Slack
 
 
@@ -56,6 +56,7 @@ def run_job(args, at):
     if args.feature == "clock":
         github_output(day=at.date(), at=at.isoformat())
         return "기준 시각 설정"
+    target = canvas_target() if args.feature == "canvas" else None
     ai = None
     if args.feature == "evening":
         ai = evening.settings()
@@ -100,7 +101,7 @@ def run_job(args, at):
         )
     task_url, milestone_url = board_urls()
     content = canvas.render(snapshot, at, task_url, milestone_url)
-    canvas.publish(slack, ANNOUNCEMENTS, content, at, initialize=args.initialize)
+    canvas.publish(slack, target, content, at, initialize=args.initialize)
     return f"작업 {len(snapshot.tasks)}건 · 마일스톤 {len(snapshot.milestones)}건"
 
 
