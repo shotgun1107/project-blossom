@@ -61,6 +61,10 @@ def _display_text(line: str, location: SourceLocation) -> str | None:
         if not re.fullmatch(rf"{kind} {_NUMBER}", label):
             raise DialogueError(location, f"원고 표기 오류. {kind} 번호를 확인하세요.")
         if kind == "선택 조건":
+            if not text.strip():
+                raise DialogueError(
+                    location, "원고 표기 오류. 선택 조건이 비어 있습니다."
+                )
             return None
     return text
 
@@ -211,19 +215,9 @@ def compare(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--manuscript", action="append", type=Path, required=True, help="확정 원고 파일"
-    )
-    parser.add_argument(
-        "--mapping", type=Path, required=True, help="원고 위치와 글 키 대응표 YAML"
-    )
-    parser.add_argument(
-        "--texts",
-        action="append",
-        type=Path,
-        required=True,
-        help="대조할 한국어 글 YAML",
-    )
+    parser.add_argument("--manuscript", action="append", type=Path, required=True)
+    parser.add_argument("--mapping", type=Path, required=True, help="글 키 대응표 YAML")
+    parser.add_argument("--texts", action="append", type=Path, required=True)
     parser.add_argument(
         "--characters", type=Path, help="공유 이름 키를 선언한 정의/인물.yml"
     )

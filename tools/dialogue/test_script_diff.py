@@ -47,6 +47,18 @@ class ScriptDiffTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("일치", result.stdout)
 
+    def test_whitespace_in_display_text_and_choice_conditions(self):
+        line = "비가 내렸다."
+        source = self.manuscript.read_text(encoding="utf-8").replace(line, f" {line} ")
+        text = self.texts.read_text(encoding="utf-8").replace(line, f"' {line} '")
+        self.manuscript.write_text(source, encoding="utf-8")
+        self.texts.write_text(text, encoding="utf-8")
+        self.assertEqual(compare([self.manuscript], self.mapping, [self.texts]), [])
+        self.manuscript.write_text(source + "선택 조건 ①｜   \n", encoding="utf-8")
+        result = self.run_cli()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"{self.manuscript}:21:1 ($) 원고 표기 오류", result.stderr)
+
     def test_cli_reports_missing_added_and_one_space_change(self):
         text = self.texts.read_text(encoding="utf-8")
         text = text.replace("객잔_서술: 비가 내렸다.\n", "")
@@ -97,9 +109,6 @@ class ScriptDiffTests(unittest.TestCase):
                 self.assertEqual(caught.exception.location.file, self.manuscript)
                 self.assertEqual(caught.exception.location.line, 4)
                 self.assertIn("원고 표기 오류", str(caught.exception))
-        result = self.run_cli()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(f"{self.manuscript}:4:1", result.stderr)
 
     def test_only_declared_character_name_keys_are_excluded(self):
         text = self.texts.read_text(encoding="utf-8")
