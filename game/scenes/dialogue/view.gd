@@ -1,8 +1,11 @@
 extends Control
 
+const History = preload("res://dialogue/history.gd")
+const Playback = preload("res://dialogue/playback.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
+const READ_PATH := "user://read.json"
 
 class WaitPoint:
 	signal completed
@@ -12,21 +15,45 @@ class WaitPoint:
 	var choice := -1
 	var dispatching := true
 	var done := false
+	var invalidated := false
+	var is_options := false
 
 	func _init(count: int) -> void:
 		pending = count
 
 	func complete() -> void:
+		if done:
+			return
 		done = true
 		completed.emit()
 
 
 @export var autostart := true
+
+var playback_settings := Playback.Settings.new()
+var read_path := ""
+var _history := History.new()
+var _program: Dictionary
+var _wait: WaitPoint
+var _running := false
+var _rewinding := false
+
 @onready var parts: Array[Part] = [$Stage, $Dialogue]
 @onready var status: Label = $Status
 
 
 func _ready() -> void:
+	# 헤드리스 시험은 경로를 명시한 경우에만 읽음 파일을 사용한다.
+	if read_path.is_empty() and DisplayServer.get_name() != "headless":
+		read_path = READ_PATH
+	var read_history := Playback.new(read_path)
+	read_history.read_error.connect(_show_read_error)
+	read_history.load_history()
+	$Dialogue.configure_playback(playback_settings, read_history)
+	$HistoryControls/Rewind.pressed.connect(rewind)
+	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
+	$Backlog/Layout/Close.pressed.connect(_close_backlog)
+	_update_history_controls()
 	if autostart:
 		var file := FileAccess.open(PROGRAM_PATH, FileAccess.READ)
 		if file == null:
@@ -39,63 +66,156 @@ func _ready() -> void:
 		play(parser.data)
 
 
+func _show_read_error(message: String) -> void:
+	$ReadError.text = message
+
+
 func play(program: Dictionary) -> Dictionary:
-	status.text = ""
+	if _running:
+		return {"error": "이미 대본이 진행 중입니다."}
+	_history = History.new()
+	_program = program
+	_close_backlog()
+	$Stage.restore({}, program["characters"])
 	var state: Dictionary = {}
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
-	var characters: Dictionary = program["characters"]
-	var cursor: Variant = {"scene": program["entry"], "index": 0}
-	var choice_key: Variant = null
+	var cursor := {"scene": program["entry"], "index": 0}
+	return await _run(_step_to_wait(cursor, state))
+
+
+func rewind() -> bool:
+	if _rewinding or not _history.rewind():
+		return false
+	_rewinding = true
+	var point := _wait
+	if point != null:
+		point.invalidated = true
+	_close_backlog()
+	$Dialogue.cancel_line()
+	if point != null and point.is_options:
+		for part in parts:
+			part.cancel_options()
+	$Stage.restore(_history.current["stage"], _program["characters"])
+	if point != null:
+		point.complete()
+	else:
+		_run("", true)
+	_rewinding = false
+	return true
+
+
+func _run(error: String, restored := false) -> Dictionary:
+	_running = true
+	status.text = ""
+	while error.is_empty():
+		if restored:
+			$Dialogue.stop_playback()
+		_update_history_controls()
+		var current := _history.current
+		var event: Dictionary = current["event"].duplicate(true)
+		if event["op"] == "엔딩":
+			_running = false
+			status.text = "엔딩 · %s" % event["값"]
+			return {"ending": event["값"]}
+
+		var point := WaitPoint.new(parts.size())
+		_wait = point
+		var choice_key: Variant = null
+		if event["op"] == "대사":
+			event["restored"] = restored
+			await _run_line(event, point)
+		else:
+			var options: Array = event["options"]
+			var choice := await _run_options(options, point)
+			if choice != -1:
+				choice_key = options[choice]
+		_wait = null
+		restored = point.invalidated
+		if restored:
+			continue
+		if event["op"] == "선택" and choice_key == null:
+			error = "선택지를 처리할 화면 응답이 없습니다."
+			break
+		_history.remember_current()
+		error = _step_to_wait(current["next_cursor"], current["state"], choice_key)
+
+	_running = false
+	_update_history_controls()
+	status.text = error
+	return {"error": error}
+
+
+func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> String:
+	var characters: Dictionary = _program["characters"]
 	while cursor != null:
-		var result := Runner.step(program, cursor, state, choice_key)
+		var result := Runner.step(_program, cursor, state, choice_key)
 		if not result["ok"]:
-			return _fail(result["error"])
-		cursor = result["cursor"]
+			return result["error"]
+		var next_cursor: Variant = result["cursor"]
 		state = result["state"]
 		choice_key = null
 		var event: Variant = result["event"]
-		if event == null:
-			continue
-		match event["op"]:
-			"대사":
-				var actor: Variant = event["인물"]
-				event["name_key"] = "" if actor == null else characters[actor]["이름"]
-				await _run_line(event)
-			"선택":
-				var options: Array = event["options"]
-				var choice := await _run_options(options)
-				if choice == -1:
-					return _fail("선택지를 처리할 화면 응답이 없습니다.")
-				choice_key = options[choice]
-			"엔딩":
-				status.text = "엔딩 · %s" % event["값"]
-				return {"ending": event["값"]}
-			"등장", "퇴장", "배경", "음악", "효과음":
-				if event["op"] == "등장":
-					event["name_key"] = characters[event["값"]["인물"]]["이름"]
-				for part in parts:
-					part.run_stage(event)
-	return _fail("대본이 엔딩 없이 끝났습니다.")
+		if event != null:
+			match event["op"]:
+				"대사", "선택", "엔딩":
+					if event["op"] == "대사":
+						var actor: Variant = event["인물"]
+						event["name_key"] = "" if actor == null else characters[actor]["이름"]
+					_history.arrive(cursor, next_cursor, state, $Stage.snapshot(), event)
+					return ""
+				"등장", "퇴장", "배경", "음악", "효과음":
+					if event["op"] == "등장":
+						event["name_key"] = characters[event["값"]["인물"]]["이름"]
+					for part in parts:
+						part.run_stage(event)
+		cursor = next_cursor
+	return "대본이 엔딩 없이 끝났습니다."
 
 
-func _run_line(line: Dictionary) -> void:
-	var point := WaitPoint.new(parts.size())
+func _update_history_controls() -> void:
+	$HistoryControls/Rewind.disabled = _history.previous.is_empty()
+	$HistoryControls/OpenBacklog.disabled = _history.current.get("backlog", []).is_empty()
+
+
+func _open_backlog() -> void:
+	var entries: Array = _history.current.get("backlog", [])
+	if entries.is_empty():
+		return
+	$Dialogue.hide()
+	$HistoryControls.hide()
+	$Backlog.open(entries)
+
+
+func _close_backlog() -> void:
+	if $Backlog.visible:
+		$Backlog.hide()
+		$HistoryControls.show()
+		$Dialogue.show()
+		if not $Dialogue.focus_current():
+			$HistoryControls/OpenBacklog.grab_focus()
+
+
+func _run_line(line: Dictionary, point: WaitPoint) -> void:
 	for part in parts:
 		_show_line(part, line, point)
-	if point.pending > 0:
+	if not point.done and point.pending > 0:
 		await point.completed
 
 
 func _show_line(part: Part, line: Dictionary, point: WaitPoint) -> void:
 	await part.run_line(line)
+	if point.invalidated:
+		return
 	point.pending -= 1
 	if point.pending == 0:
 		point.complete()
 
 
-func _run_options(options: Array) -> int:
-	var point := WaitPoint.new(parts.size())
+func _run_options(options: Array, point: WaitPoint = null) -> int:
+	if point == null:
+		point = WaitPoint.new(parts.size())
+	point.is_options = true
 	for part in parts:
 		_ask_part(part, options, point)
 	point.dispatching = false
@@ -108,7 +228,7 @@ func _run_options(options: Array) -> int:
 func _ask_part(part: Part, options: Array, point: WaitPoint) -> void:
 	# 부품 구현에 따라 즉시 반환하거나 입력을 기다린다.
 	var choice: int = await part.call(&"run_options", options)
-	if point.done or point.winner != null:
+	if point.invalidated or point.done or point.winner != null:
 		return
 	point.pending -= 1
 	if choice >= 0 and choice < options.size():
@@ -118,7 +238,9 @@ func _ask_part(part: Part, options: Array, point: WaitPoint) -> void:
 
 
 func _finish_options(point: WaitPoint) -> void:
-	if point.dispatching or point.done or (point.winner == null and point.pending > 0):
+	if point.invalidated or point.dispatching or point.done:
+		return
+	if point.winner == null and point.pending > 0:
 		return
 	if point.winner != null:
 		# 취소가 동기 응답을 내도 먼저 확정한 응답만 사용한다.
@@ -126,8 +248,3 @@ func _finish_options(point: WaitPoint) -> void:
 			if part != point.winner:
 				part.cancel_options()
 	point.complete()
-
-
-func _fail(message: String) -> Dictionary:
-	status.text = message
-	return {"error": message}

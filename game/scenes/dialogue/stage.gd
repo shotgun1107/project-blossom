@@ -6,6 +6,7 @@ var _actors: Dictionary = {}
 var _order: Array[String] = []
 
 @onready var _backdrop: ColorRect = $Backdrop
+@onready var _initial_color := _backdrop.color
 @onready var _stage_label: Label = $StageLabel
 @onready var _music_player: AudioStreamPlayer = $Music
 
@@ -14,11 +15,9 @@ func run_stage(change: Dictionary) -> void:
 	var value: Variant = change["값"]
 	match change["op"]:
 		"배경":
-			_background = value
-			_backdrop.color = Color.from_hsv(posmod(hash(value), 360) / 360.0, 0.42, 0.30)
+			_set_background(value)
 		"음악":
-			_music = value
-			_play_tone(_music_player, value, true)
+			_set_music(value)
 		"효과음":
 			var player := AudioStreamPlayer.new()
 			$Sound.add_child(player)
@@ -34,7 +33,7 @@ func run_stage(change: Dictionary) -> void:
 				_actors.erase(value)
 				_order.erase(value)
 				_place_actors()
-	_stage_label.text = "배경 · %s    음악 · %s" % [_background, _music]
+	_update_stage_label()
 
 
 func snapshot() -> Dictionary:
@@ -47,6 +46,46 @@ func snapshot() -> Dictionary:
 		"expressions": expressions,
 		"order": _order.duplicate(),
 	}
+
+
+func restore(stage: Dictionary, characters: Dictionary) -> void:
+	for id in _order:
+		var actor: Label = _actors[id]["label"]
+		remove_child(actor)
+		actor.queue_free()
+	_actors.clear()
+	_order.clear()
+	for player: AudioStreamPlayer in $Sound.get_children():
+		player.stop()
+		$Sound.remove_child(player)
+		player.queue_free()
+	_set_background(stage.get("background", ""))
+	var music: String = stage.get("music", "")
+	if music != _music:
+		_set_music(music)
+	for id: String in stage.get("order", []):
+		_show_actor(id, stage["expressions"][id], characters[id]["이름"])
+	_update_stage_label()
+
+
+func _set_background(id: String) -> void:
+	_background = id
+	_backdrop.color = _initial_color if id.is_empty() else Color.from_hsv(
+			posmod(hash(id), 360) / 360.0, 0.42, 0.30
+	)
+
+
+func _set_music(id: String) -> void:
+	_music = id
+	if id.is_empty():
+		_music_player.stop()
+		_music_player.stream = null
+	else:
+		_play_tone(_music_player, id, true)
+
+
+func _update_stage_label() -> void:
+	_stage_label.text = "배경 · %s    음악 · %s" % [_background, _music]
 
 
 func _show_actor(id: String, expression: String, name_key: String) -> void:
