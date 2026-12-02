@@ -3,6 +3,7 @@ extends Window
 signal save_requested(slot: int)
 signal load_requested(slot: int)
 
+const SlotStore = preload("res://dialogue/slots.gd")
 const COUNT := 3
 
 var _message := Label.new()
@@ -20,15 +21,10 @@ func _ready() -> void:
 	layout.add_theme_constant_override("separation", 8)
 	margin.add_child(layout)
 	for slot in range(1, COUNT + 1):
-		var row := HBoxContainer.new()
-		row.name = "Slot%d" % slot
-		layout.add_child(row)
-		var label := Label.new()
-		label.text = "슬롯 %d" % slot
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(label)
-		_add_button(row, "Save", "저장", func() -> void: save_requested.emit(slot))
-		_add_button(row, "Load", "불러오기", func() -> void: load_requested.emit(slot))
+		_add_slot(layout, slot, "Slot%d" % slot, true)
+	layout.add_child(HSeparator.new())
+	_add_slot(layout, SlotStore.AUTO, "Auto", false)
+	_add_slot(layout, SlotStore.QUICK, "Quick", false)
 	_message.name = "Message"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -39,11 +35,24 @@ func _ready() -> void:
 
 func open() -> void:
 	show_message("")
-	popup_centered(Vector2i(460, 260))
+	popup_centered(Vector2i(460, 350))
 
 
 func show_message(text: String) -> void:
 	_message.text = text
+
+
+func _add_slot(layout: Control, slot: int, node_name: String, can_save: bool) -> void:
+	var row := HBoxContainer.new()
+	row.name = node_name
+	layout.add_child(row)
+	var label := Label.new()
+	label.text = SlotStore.slot_label(slot)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	if can_save:
+		_add_button(row, "Save", "저장", func() -> void: save_requested.emit(slot))
+	_add_button(row, "Load", "불러오기", func() -> void: load_requested.emit(slot))
 
 
 func _add_button(parent: Control, node_name: String, caption: String, action: Callable) -> void:
