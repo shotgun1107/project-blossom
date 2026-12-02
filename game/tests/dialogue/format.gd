@@ -57,6 +57,9 @@ func _format_scene() -> void:
 	_check(Format.render("{이름}", {"이름": "{다른자리}", "다른자리": "다시 치환"}) == "{다른자리}", "끼워 넣은 이름은 다시 치환하지 않는다")
 
 	var view := _new_view()
+	view.slots_path = ProjectSettings.globalize_path("res://../build/tmp").path_join(
+		"format-slot-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()],
+	)
 	var program := {"entry": "시작", "variables": {}, "characters": CHARACTERS, "scenes": {
 		"시작": [
 			{"op": "대사", "인물": null, "글": "format_line"},
@@ -64,10 +67,11 @@ func _format_scene() -> void:
 			{"op": "엔딩", "값": "완료"},
 		],
 	}}
-	view.play(program)
+	view.play(program, "format-fixture")
 	var expected := "채운이 설화와 만나 하늘로 간다. 설화도 간다."
 	var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
 	_check(body.text == expected, "대사창이 번역된 이름과 ㄹ 받침 예외를 표시한다")
+	view._save_slot(1)
 	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 	var button := _choice(view, 0)
 	if _check(button != null, "포맷 시험의 선택지가 보인다"):
@@ -81,9 +85,47 @@ func _format_scene() -> void:
 		_check(rows.get_child(0).text == expected, "백로그가 표시 당시의 이름과 조사를 보존한다")
 	_check(view.rewind() and view.rewind(), "대사까지 되감는다")
 	_check(body.text == expected, "되감은 대사도 표시 당시의 치환값을 쓴다")
+	_check_slot_restore(view, body, expected)
 	view.queue_free()
 	await process_frame
 	TranslationServer.remove_translation(translation)
+
+
+func _check_slot_restore(view: View, body: Label, expected: String) -> void:
+	var path := view.slots_path.path_join("1.json")
+	var original := FileAccess.get_file_as_string(path)
+	if not _check(not original.is_empty(), "치환값이 있는 대사를 슬롯에 저장한다"):
+		return
+	var result := view._slot_store.load_slot(1)
+	if _check(result.has("history"), "치환값이 있는 슬롯을 읽는다"):
+		var previous_history := view._history
+		view._load_slot(1)
+		_check(view._history != previous_history, "불러오기가 슬롯의 스냅샷으로 교체한다")
+		_check(body.text == expected, "불러온 대사는 번역이 바뀌어도 저장 시점의 치환값을 표시한다")
+		var values: Dictionary = view._history.current["backlog"][0]["substitutions"]
+		_check(values["둘째:이/가"] == "채운이", "복원된 백로그도 저장 시점의 값을 보존한다")
+	var before := view._history
+	for corrupt_value: Variant in [42, "다른 이름"]:
+		var data: Dictionary = JSON.parse_string(original)
+		var current: Dictionary = data["current"]
+		current["event"]["substitutions"]["둘째:이/가"] = corrupt_value
+		if corrupt_value is int:
+			# 두 곳이 같아도 문자열이 아닌 값은 거부해야 한다.
+			current["backlog"][0]["substitutions"]["둘째:이/가"] = corrupt_value
+		var damaged := JSON.stringify(data)
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if not _check(file != null, "시험 슬롯을 손상시킬 수 있다"):
+			break
+		file.store_string(damaged)
+		file.close()
+		var error: String = view._slot_store.load_slot(1).get("error", "")
+		var reason := "치환값" if corrupt_value is int else "백로그 마지막 항목"
+		_check(error.contains("슬롯 1 · current") and error.contains(reason), "손상된 치환값을 거부한다 · " + reason)
+		view._load_slot(1)
+		_check(view._history == before and body.text == expected, "손상 슬롯은 현재 게임을 보존한다")
+		_check(FileAccess.get_file_as_string(path) == damaged, "손상 슬롯의 원본을 보존한다")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(view.slots_path)
 
 
 func _check_demo_fit(index: int) -> void:

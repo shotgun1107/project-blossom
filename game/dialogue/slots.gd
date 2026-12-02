@@ -115,9 +115,15 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 	elif not _valid_cursor(next) or next["scene"] != expected_next["scene"] or int(next["index"]) != expected_next["index"]:
 		return "다음 커서가 대기점과 일치하지 않습니다."
 	var event: Dictionary = expected["event"]
+	var saved_event: Variant = snapshot["event"]
+	if not saved_event is Dictionary:
+		return "표시 이벤트가 대기점과 일치하지 않습니다."
 	if event["op"] == "대사":
 		event["name_key"] = _speaker(event["인물"])
-	if not snapshot["event"] is Dictionary or snapshot["event"] != event:
+		# 표시 당시 치환값은 아래에서 검증한 마지막 백로그 항목과 대조한다.
+		if saved_event.has("substitutions"):
+			event["substitutions"] = saved_event["substitutions"]
+	if saved_event != event:
 		return "표시 이벤트가 대기점과 일치하지 않습니다."
 	if not _valid_stage(snapshot["stage"]):
 		return "무대의 자원, 표정 또는 인물 순서가 잘못되었습니다."
@@ -193,7 +199,7 @@ func _valid_entry(entry: Variant) -> bool:
 	if _speakers.get(entry["text_key"]) != entry["name_key"]:
 		return false
 	for value: Variant in entry["substitutions"].values():
-		if not (value is String or value is bool or (value is float and is_finite(value)) or value is int):
+		if not value is String:
 			return false
 	return true
 
