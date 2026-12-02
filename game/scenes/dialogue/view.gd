@@ -1,5 +1,7 @@
 extends Control
 
+signal title_requested
+
 const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
@@ -36,6 +38,7 @@ class WaitPoint:
 
 @export var autostart := true
 
+var program_path := PROGRAM_PATH
 var playback_settings := Playback.Settings.new()
 var read_path := ""
 var settings_path := ""
@@ -78,14 +81,43 @@ func _ready() -> void:
 	$HistoryControls/Rewind.pressed.connect(rewind)
 	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
 	$Backlog/Layout/Close.pressed.connect(_close_backlog)
+	$HistoryControls/ReturnToTitle.pressed.connect(title_requested.emit)
+	$HistoryControls/ReturnToTitle.visible = not title_requested.get_connections().is_empty()
 	_update_history_controls()
-	if autostart:
-		var result := await play_file(PROGRAM_PATH)
+	if not _history.current.is_empty():
+		$Dialogue.characters = _program["characters"]
+		_restore_current()
+	elif autostart:
+		var result := await play_file(program_path)
 		if result.has("error"):
 			status.text = result["error"]
 
 
 func play_file(path: String) -> Dictionary:
+	var data := _read_program(path)
+	if data.has("error"):
+		return data
+	return await play(data["program"], data["hash"])
+
+
+func prepare_slot_start(saved: Dictionary) -> void:
+	_program = saved["program"]
+	_slot_store = saved["store"]
+	_history = saved["history"]
+
+
+static func read_slot_start(path: String, directory: String, slot: int) -> Dictionary:
+	var data := _read_program(path)
+	if data.has("error"):
+		return data
+	var store := SlotStore.new(directory, data["program"], data["hash"])
+	var result := store.load_slot(slot)
+	if result.has("error"):
+		return result
+	return {"program": data["program"], "store": store, "history": result["history"]}
+
+
+static func _read_program(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return {"error": "시험 대본을 먼저 변환해 주세요."}
@@ -97,7 +129,7 @@ func play_file(path: String) -> Dictionary:
 	var hash_context := HashingContext.new()
 	if hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(bytes) != OK:
 		return {"error": "실행 대본의 해시를 계산할 수 없습니다."}
-	return await play(parser.data, hash_context.finish().hex_encode())
+	return {"program": parser.data, "hash": hash_context.finish().hex_encode()}
 
 
 func _show_read_error(message: String) -> void:
