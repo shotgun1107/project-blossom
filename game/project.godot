@@ -9,12 +9,20 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 DialogueLocales="*res://dialogue/locales.gd"
+DialogueSystemSettings="*res://scenes/dialogue/settings.runtime.gd"
 
 [display]
 
 window/size/viewport_width=960
 window/size/viewport_height=540
 window/stretch/mode="canvas_items"
+
+[input]
+
+blossom_fullscreen={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"alt_pressed":true,"keycode":4194309), Object(InputEventKey,"alt_pressed":true,"keycode":4194310)]
+}
 
 [internationalization]
 
