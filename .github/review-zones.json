@@ -5,14 +5,15 @@
   },
   "files": {
     "game/docs/concept.md": "code_story",
-    "game/project.godot": "shared",
+    "game/project.godot": "code_story",
     "game/export_presets.cfg": "shared"
   },
   "directories": [
     {"path": "game/대본/", "zone": "code_story"},
     {"path": "tools/dialogue/", "zone": "code_story"},
     {"path": "game/docs/", "zone": "shared"},
-    {"path": "game/tests/", "zone": "shared"},
+    {"path": "game/tests/", "zone": "code_story"},
+    {"path": "game/scenes/dialogue/", "zone": "code_story"},
     {"path": "game/addons/", "zone": "shared"},
     {
       "path": "game/",
