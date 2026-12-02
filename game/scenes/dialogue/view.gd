@@ -241,10 +241,20 @@ func _quick_load() -> void:
 		$SaveMessage.text = _restore_slot(SlotStore.QUICK)
 
 
-func save_auto_slot() -> String:
+func save_before_title() -> bool:
+	if _save_auto_slot():
+		return true
+	$Dialogue.stop_playback()
+	return false
+
+
+func _save_auto_slot() -> bool:
 	if not _slots_available() or _history.current.is_empty():
-		return ""
-	return _slot_store.save_slot(SlotStore.AUTO, _history)
+		return true
+	var error := _slot_store.save_slot(SlotStore.AUTO, _history)
+	if not error.is_empty():
+		$SaveMessage.text = error
+	return error.is_empty()
 
 
 func _on_slots_visibility_changed() -> void:
@@ -337,9 +347,7 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 								event["substitutions"] = values
 					_history.arrive(cursor, next_cursor, state, $Stage.snapshot(), event)
 					if autosave_on_scene_entry and entering_scene and event["op"] != "엔딩":
-						var error := save_auto_slot()
-						if not error.is_empty():
-							$SaveMessage.text = error
+						_save_auto_slot()
 					return ""
 				"등장", "퇴장", "배경", "음악", "효과음":
 					if event["op"] == "등장":

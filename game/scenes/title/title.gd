@@ -82,15 +82,13 @@ func _load_game(slot: int) -> void:
 func _show_dialogue(view: View) -> void:
 	$Title.hide()
 	_menu.hide()
-	view.title_requested.connect(_return_to_title.bind(view), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	view.title_requested.connect(_return_to_title.bind(view), CONNECT_DEFERRED)
 	add_child(view)
 
 
 func _return_to_title(view: View) -> void:
-	var error := view.save_auto_slot()
+	if view.get_parent() != self or not view.save_before_title():
+		return
 	remove_child(view)
 	view.queue_free()
 	_show_menu()
-	if not error.is_empty():
-		_slots.open()
-		_slots.show_message(error)

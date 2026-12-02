@@ -134,8 +134,10 @@ func _exercise_menu(directory: String) -> void:
 	)
 	_check(DirAccess.remove_absolute(slot_path + ".bak") == OK, "특수 슬롯만 검사하도록 일반 슬롯을 제거한다")
 	_advance(view)
-	view.get_node(RETURN_BUTTON).pressed.emit()
-	await process_frame
+	if not await _retry_title_after_save_error(title, view, auto_path):
+		title.queue_free()
+		await process_frame
+		return
 	view = _continue_special(title, "Auto", "자동")
 	if view != null:
 		_check(view._history.current["event"]["op"] == "선택", "타이틀에서 자동 슬롯의 선택 대기점을 복원한다")
@@ -155,6 +157,52 @@ func _exercise_menu(directory: String) -> void:
 			_check(view._history.current["event"]["op"] == "선택", "타이틀에서 빠른 슬롯의 선택 대기점을 복원한다")
 	title.queue_free()
 	await process_frame
+
+
+func _retry_title_after_save_error(title: Title, view: View, auto_path: String) -> bool:
+	var backup := auto_path + ".bak"
+	var contents := FileAccess.get_file_as_string(auto_path)
+	if not _check(
+		(
+			DirAccess.rename_absolute(auto_path, backup) == OK
+			and DirAccess.make_dir_absolute(auto_path) == OK
+		),
+		"이전 자동 저장을 남겨 둔 채 자동 슬롯 경로에 쓰기를 막는다"
+	):
+		return false
+	var current := view._history.current.duplicate(true)
+	var previous := view._history.previous.duplicate(true)
+	var return_button: Button = view.get_node(RETURN_BUTTON)
+	return_button.pressed.emit()
+	await process_frame
+	if not _check(is_instance_valid(view) and view.get_parent() == title, "저장 실패 때 대사 화면을 유지한다"):
+		return false
+	var message: Label = view.get_node("SaveMessage")
+	_check(
+		message.is_visible_in_tree() and "자동 · 슬롯 파일을 만들 수 없습니다" in message.text,
+		"자동 저장 오류를 대사 화면에 표시한다"
+	)
+	_check(
+		(
+			view._history.current == current
+			and view._history.previous == previous
+			and view.get_node("Dialogue/Options").is_visible_in_tree()
+			and not view.get_node("HistoryControls/OpenSlots").disabled
+		),
+		"선택지와 이력을 유지하고 게임 중 슬롯 창을 사용할 수 있다"
+	)
+	_check(FileAccess.get_file_as_string(backup) == contents, "쓰기 실패 때 이전 자동 저장을 보존한다")
+	if not _check(
+		(
+			DirAccess.remove_absolute(auto_path) == OK
+			and DirAccess.rename_absolute(backup, auto_path) == OK
+		),
+		"자동 슬롯을 다시 쓸 수 있게 복구한다"
+	):
+		return false
+	return_button.pressed.emit()
+	await process_frame
+	return _check(not title.has_node("DialogueView"), "복구한 뒤 같은 버튼으로 타이틀에 돌아간다")
 
 
 func _continue_special(title: Title, row: String, caption: String) -> View:
@@ -191,6 +239,7 @@ func _cleanup(directory: String) -> void:
 		"saves/1.json",
 		"saves/1.json.bak",
 		"saves/auto.json",
+		"saves/auto.json.bak",
 		"saves/quick.json",
 		"saves",
 		"settings.json",
