@@ -2,31 +2,44 @@
 
 import hashlib
 import os
-from pathlib import Path
 import platform
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from urllib.request import urlopen
 import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.request import urlopen
 from zipfile import ZipFile
-
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 GODOT = "Godot_v4.7.2-stable"
-GODOT_RELEASE = "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable"
+GODOT_RELEASE = (
+    "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable"
+)
 GODOT_BUILDS = {
-    "Windows": ("win64.exe", "731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953"),
-    "Linux": ("linux.x86_64", "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4"),
+    "Windows": (
+        "win64.exe",
+        "731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953",
+    ),
+    "Linux": (
+        "linux.x86_64",
+        "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4",
+    ),
 }
 GDUNIT_COMMIT = "f2e4f8679ebd28e27ef523a4fb7b09e8337bfce9"  # v6.2.3
 GDUNIT_SHA256 = "0c0da9141049a79314c43d404b73d25ef6277daface95964495b8a4e2243492b"
 FFMPEG_WHEELS = {
-    "Windows": ("win_amd64", "02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a"),
-    "Linux": ("manylinux2014_x86_64", "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282"),
+    "Windows": (
+        "win_amd64",
+        "02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a",
+    ),
+    "Linux": (
+        "manylinux2014_x86_64",
+        "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282",
+    ),
 }
 MOVIE_FRAMES = 60
 DIALOGUE_MOVIE_FRAMES = 420
@@ -188,7 +201,9 @@ def download(work, name, url, checksum):
     with urlopen(url, timeout=90) as response, pending.open("wb") as output:
         shutil.copyfileobj(response, output)
     if sha256(pending) != checksum:
-        raise ValueError(f"{name}의 SHA-256이 배포본과 다릅니다. 다운로드를 다시 시도해 주세요.")
+        raise ValueError(
+            f"{name}의 SHA-256이 배포본과 다릅니다. 다운로드를 다시 시도해 주세요."
+        )
     cached.parent.mkdir(parents=True, exist_ok=True)
     pending.replace(cached)
     return cached
@@ -227,7 +242,11 @@ def get_ffmpeg(work, system):
     wheel = f"imageio_ffmpeg-0.6.0-py3-none-{tag}.whl"
     url = f"https://files.pythonhosted.org/packages/py3/i/imageio-ffmpeg/{wheel}"
     with ZipFile(download(work, wheel, url, checksum)) as bundle:
-        binary, = [name for name in bundle.namelist() if name.startswith("imageio_ffmpeg/binaries/ffmpeg-")]
+        (binary,) = [
+            name
+            for name in bundle.namelist()
+            if name.startswith("imageio_ffmpeg/binaries/ffmpeg-")
+        ]
         decoder = Path(bundle.extract(binary, work))
     decoder.chmod(0o755)
     return decoder
@@ -235,22 +254,51 @@ def get_ffmpeg(work, system):
 
 def run(label, args, cwd, env, log):
     print(label, flush=True)
-    proc = subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          encoding="utf-8", errors="replace", timeout=180)
+    proc = subprocess.run(
+        args,
+        cwd=cwd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        errors="replace",
+        timeout=180,
+    )
     output = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", proc.stdout)
     with log.open("a", encoding="utf-8") as stream:
         stream.write(f"\n{label}\n{output}")
     # Godot은 리소스나 스크립트 오류가 있어도 종료 코드 0을 돌려줄 수 있다.
-    if proc.returncode or re.search(r"^\s*(?:SCRIPT ERROR|ERROR):", output, re.MULTILINE):
+    if proc.returncode or re.search(
+        r"^\s*(?:SCRIPT ERROR|ERROR):", output, re.MULTILINE
+    ):
         raise RuntimeError(f"{label} 실패 (종료 코드 {proc.returncode})\n{output}")
     return output
 
 
 def check_movie(movie, frames, decoder, work, env, log):
-    stats = run("녹화 프레임 확인", [
-        decoder, "-v", "error", "-xerror", "-i", str(movie), "-map", "0:v:0",
-        "-vf", "scale=160:-2,signalstats,metadata=print:file=-", "-fps_mode", "passthrough", "-f", "null", "-",
-    ], work, env, log)
+    stats = run(
+        "녹화 프레임 확인",
+        [
+            decoder,
+            "-v",
+            "error",
+            "-xerror",
+            "-i",
+            str(movie),
+            "-map",
+            "0:v:0",
+            "-vf",
+            "scale=160:-2,signalstats,metadata=print:file=-",
+            "-fps_mode",
+            "passthrough",
+            "-f",
+            "null",
+            "-",
+        ],
+        work,
+        env,
+        log,
+    )
     darkest = re.findall(r"lavfi\.signalstats\.YMIN=(\d+)", stats)
     brightest = re.findall(r"lavfi\.signalstats\.YMAX=(\d+)", stats)
     if len(darkest) != frames or len(brightest) != frames:
@@ -264,19 +312,44 @@ def check(work, results, system):
     game = work / "game"
 
     def ignore_generated(folder, _names):
-        return {".godot", "dialogue"} if Path(folder) == source_game / "generated" else {".godot"}
+        return (
+            {".godot", "dialogue"}
+            if Path(folder) == source_game / "generated"
+            else {".godot"}
+        )
 
     shutil.copytree(source_game, game, ignore=ignore_generated)
     private = work / "userdata"
     private.mkdir()
     env = os.environ.copy()
-    for key in ("APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME",
-                "TMPDIR", "TEMP", "TMP"):
+    for key in (
+        "APPDATA",
+        "LOCALAPPDATA",
+        "XDG_DATA_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+        "TMPDIR",
+        "TEMP",
+        "TMP",
+    ):
         env[key] = str(private)
     log = results / "check.log"
-    run("대본 변환과 배치", [
-        sys.executable, "-X", "utf8", "-B", "-m", "tools.dialogue.build", "--game", str(game),
-    ], ROOT, env, log)
+    run(
+        "대본 변환과 배치",
+        [
+            sys.executable,
+            "-X",
+            "utf8",
+            "-B",
+            "-m",
+            "tools.dialogue.build",
+            "--game",
+            str(game),
+        ],
+        ROOT,
+        env,
+        log,
+    )
 
     editor = get_editor(work, system)
 
@@ -284,8 +357,16 @@ def check(work, results, system):
         return run(label, [editor, "--headless", *args], game, env, log)
 
     headless("게임 가져오기", "--import")
-    headless("게임 스크립트 검사", "--script", str(ROOT / "tools" / "check_game_scripts.gd"))
-    slots_output = headless("세이브 슬롯 검사", "--script", "res://tests/dialogue/slots.gd", "--", str(private))
+    headless(
+        "게임 스크립트 검사", "--script", str(ROOT / "tools" / "check_game_scripts.gd")
+    )
+    slots_output = headless(
+        "세이브 슬롯 검사",
+        "--script",
+        "res://tests/dialogue/slots.gd",
+        "--",
+        str(private),
+    )
     if "세이브 슬롯 검사 통과" not in slots_output:
         raise ValueError("세이브 슬롯 검사가 끝까지 실행되지 않았습니다.")
     pack = work / "blossom.pck"
@@ -293,32 +374,74 @@ def check(work, results, system):
     dialogue_check = work / "check_dialogue.gd"
     dialogue_check.write_text(DIALOGUE_CHECK, encoding="utf-8", newline="\n")
     korean_csv = game / "generated" / "dialogue" / "texts.csv"
-    run("내보낸 대본 분기 탐색", [
-        editor, "--headless", "--language", "en", "--main-pack", str(pack), "--script", str(dialogue_check),
-        "--", str(korean_csv),
-    ], work, env, log)
+    run(
+        "내보낸 대본 분기 탐색",
+        [
+            editor,
+            "--headless",
+            "--language",
+            "en",
+            "--main-pack",
+            str(pack),
+            "--script",
+            str(dialogue_check),
+            "--",
+            str(korean_csv),
+        ],
+        work,
+        env,
+        log,
+    )
 
     install_tests(work, game)
     headless("테스트 도구 가져오기", "--import")
     reports = work / "reports"
     junit = results / "results.xml"
     try:
-        headless("gdUnit4", "--script", "res://addons/gdUnit4/bin/GdUnitCmdTool.gd",
-                 "-a", "res://tests", "--ignoreHeadlessMode", "-rd", reports.as_posix())
+        headless(
+            "gdUnit4",
+            "--script",
+            "res://addons/gdUnit4/bin/GdUnitCmdTool.gd",
+            "-a",
+            "res://tests",
+            "--ignoreHeadlessMode",
+            "-rd",
+            reports.as_posix(),
+        )
     finally:
         for report in reports.glob("report_*/results.xml"):
             shutil.copyfile(report, junit)
     cases = ET.parse(junit).findall(".//testcase") if junit.is_file() else []
     if not any(case.find("skipped") is None for case in cases):
-        raise ValueError("실행된 테스트가 없습니다. game/tests/에 gdUnit4 테스트가 있는지 확인해 주세요.")
-    if any(case.find("failure") is not None or case.find("error") is not None for case in cases):
+        raise ValueError(
+            "실행된 테스트가 없습니다. game/tests/에 gdUnit4 테스트가 있는지 확인해 주세요."
+        )
+    if any(
+        case.find("failure") is not None or case.find("error") is not None
+        for case in cases
+    ):
         raise ValueError(f"실패한 테스트가 있습니다. {junit}을 확인해 주세요.")
 
     movie = results / "title.avi"
-    run("첫 씬 녹화", [
-        editor, "--main-pack", str(pack), "--audio-driver", "Dummy", "--write-movie", str(movie),
-        "--fixed-fps", "30", "--quit-after", str(MOVIE_FRAMES),
-    ], work, env, log)
+    run(
+        "첫 씬 녹화",
+        [
+            editor,
+            "--main-pack",
+            str(pack),
+            "--audio-driver",
+            "Dummy",
+            "--write-movie",
+            str(movie),
+            "--fixed-fps",
+            "30",
+            "--quit-after",
+            str(MOVIE_FRAMES),
+        ],
+        work,
+        env,
+        log,
+    )
     decoder = get_ffmpeg(work, system)
     check_movie(movie, MOVIE_FRAMES, decoder, work, env, log)
 
@@ -327,11 +450,29 @@ def check(work, results, system):
     dialogue_data = private / "dialogue"
     dialogue_data.mkdir()
     movie = results / "dialogue.avi"
-    output = run("대사 진행 녹화", [
-        editor, "--main-pack", str(pack), "--script", str(movie_script), "--audio-driver", "Dummy",
-        "--write-movie", str(movie), "--fixed-fps", "30", "--quit-after", str(DIALOGUE_MOVIE_FRAMES),
-        "--", str(dialogue_data),
-    ], work, env, log)
+    output = run(
+        "대사 진행 녹화",
+        [
+            editor,
+            "--main-pack",
+            str(pack),
+            "--script",
+            str(movie_script),
+            "--audio-driver",
+            "Dummy",
+            "--write-movie",
+            str(movie),
+            "--fixed-fps",
+            "30",
+            "--quit-after",
+            str(DIALOGUE_MOVIE_FRAMES),
+            "--",
+            str(dialogue_data),
+        ],
+        work,
+        env,
+        log,
+    )
     if DIALOGUE_MOVIE_DONE not in output:
         raise ValueError("녹화에서 대사 진행의 마지막 단계에 도달하지 못했습니다.")
     check_movie(movie, DIALOGUE_MOVIE_FRAMES, decoder, work, env, log)
@@ -339,7 +480,10 @@ def check(work, results, system):
 
 def main():
     system = platform.system()
-    if system not in GODOT_BUILDS or platform.machine().lower() not in {"amd64", "x86_64"}:
+    if system not in GODOT_BUILDS or platform.machine().lower() not in {
+        "amd64",
+        "x86_64",
+    }:
         sys.exit("Windows 또는 Linux x86_64에서 실행해 주세요.")
     tmp = BUILD / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)

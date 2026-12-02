@@ -23,16 +23,21 @@ def plan(snapshot, day):
             (t for t in snapshot.tasks if t.status == "막힘" and m.id in t.milestones),
             key=task_key,
         )
-        lines.append("막힌 카드 " + (", ".join(link(t.url, t.title) for t in blocked) or "0건"))
+        lines.append(
+            "막힌 카드 " + (", ".join(link(t.url, t.title) for t in blocked) or "0건")
+        )
     return {
-        "evaluated": len(snapshot.milestones) - missing, "missing_dates": missing,
-        "alerts": len(delays), "text": "\n".join(lines) if delays else None,
+        "evaluated": len(snapshot.milestones) - missing,
+        "missing_dates": missing,
+        "alerts": len(delays),
+        "text": "\n".join(lines) if delays else None,
     }
 
 
 def find(slack, channel, day):
     return slack.find_message(
-        slack.history(channel, oldest=int(day_start(day).timestamp())), marker(day),
+        slack.history(channel, oldest=int(day_start(day).timestamp())),
+        marker(day),
     )
 
 
@@ -44,4 +49,9 @@ def publish(slack, channel, day, planned):
     if text := planned["text"]:
         slack.message(channel, text, search, existing=previous)
     elif previous:
-        slack.message(channel, f"{marker(day)}\n지연 경보 해소 · 현재 0건", search, existing=previous)
+        slack.message(
+            channel,
+            f"{marker(day)}\n지연 경보 해소 · 현재 0건",
+            search,
+            existing=previous,
+        )

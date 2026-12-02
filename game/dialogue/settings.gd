@@ -83,13 +83,18 @@ func _valid(key: String, value: Variant) -> bool:
 		"instant_text", "auto_advance":
 			return value is bool
 		"skip_mode":
-			return typeof(value) in [TYPE_INT, TYPE_FLOAT] \
+			return (
+				typeof(value) in [TYPE_INT, TYPE_FLOAT]
 				and (value == Playback.SkipMode.READ_ONLY or value == Playback.SkipMode.ALL_LINES)
+			)
 	return false
 
 
 func _missing(path: String) -> bool:
-	return FileAccess.get_open_error() == ERR_FILE_NOT_FOUND and not DirAccess.dir_exists_absolute(path)
+	return (
+		FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
+		and not DirAccess.dir_exists_absolute(path)
+	)
 
 
 func _write(data: Dictionary) -> bool:

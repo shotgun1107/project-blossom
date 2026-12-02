@@ -17,9 +17,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	create_timer(10).timeout.connect(func() -> void:
-		push_error("대사 포맷 검사가 시간 안에 완료되지 않았습니다.")
-		quit(1)
+	create_timer(10).timeout.connect(
+		func() -> void:
+			push_error("대사 포맷 검사가 시간 안에 완료되지 않았습니다.")
+			quit(1)
 	)
 	TranslationServer.set_locale("ko")
 	var viewport_size := Vector2i(
@@ -45,28 +46,46 @@ func _format_scene() -> void:
 	translation.add_message("format_choice", "{둘째:으로/로} 검색한다.")
 	TranslationServer.add_translation(translation)
 	var pairs := {
-		"이/가": ["채운이", "설화가"], "은/는": ["채운은", "설화는"],
-		"을/를": ["채운을", "설화를"], "과/와": ["채운과", "설화와"],
-		"으로/로": ["채운으로", "설화로"], "이나/나": ["채운이나", "설화나"],
-		"이랑/랑": ["채운이랑", "설화랑"], "아/야": ["채운아", "설화야"],
+		"이/가": ["채운이", "설화가"],
+		"은/는": ["채운은", "설화는"],
+		"을/를": ["채운을", "설화를"],
+		"과/와": ["채운과", "설화와"],
+		"으로/로": ["채운으로", "설화로"],
+		"이나/나": ["채운이나", "설화나"],
+		"이랑/랑": ["채운이랑", "설화랑"],
+		"아/야": ["채운아", "설화야"],
 	}
 	for pair: String in pairs:
 		var template := "{둘째:%s} {첫째:%s}" % [pair, pair]
 		var values := Format.capture(template, CHARACTERS, translation.get_message)
 		_check(Format.render(template, values) == " ".join(pairs[pair]), "조사 쌍 %s의 받침 유무" % pair)
-	_check(Format.render("{이름}", {"이름": "{다른자리}", "다른자리": "다시 치환"}) == "{다른자리}", "끼워 넣은 이름은 다시 치환하지 않는다")
+	_check(
+		Format.render("{이름}", {"이름": "{다른자리}", "다른자리": "다시 치환"}) == "{다른자리}",
+		"끼워 넣은 이름은 다시 치환하지 않는다"
+	)
 
 	var view := _new_view()
-	view.slots_path = ProjectSettings.globalize_path("res://../build/tmp").path_join(
-		"format-slot-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()],
+	view.slots_path = (
+		ProjectSettings
+		. globalize_path("res://../build/tmp")
+		. path_join(
+			"format-slot-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()],
+		)
 	)
-	var program := {"entry": "시작", "variables": {}, "characters": CHARACTERS, "scenes": {
-		"시작": [
-			{"op": "대사", "인물": null, "글": "format_line"},
-			{"op": "선택", "값": [{"글": "format_choice"}]},
-			{"op": "엔딩", "값": "완료"},
-		],
-	}}
+	var program := {
+		"entry": "시작",
+		"variables": {},
+		"characters": CHARACTERS,
+		"scenes":
+		{
+			"시작":
+			[
+				{"op": "대사", "인물": null, "글": "format_line"},
+				{"op": "선택", "값": [{"글": "format_choice"}]},
+				{"op": "엔딩", "값": "완료"},
+			],
+		}
+	}
 	view.play(program, "format-fixture")
 	var expected := "채운이 설화와 만나 하늘로 간다. 설화도 간다."
 	var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
@@ -120,7 +139,9 @@ func _check_slot_restore(view: View, body: Label, expected: String) -> void:
 		file.close()
 		var error: String = view._slot_store.load_slot(1).get("error", "")
 		var reason := "치환값" if corrupt_value is int else "백로그 마지막 항목"
-		_check(error.contains("슬롯 1 · current") and error.contains(reason), "손상된 치환값을 거부한다 · " + reason)
+		_check(
+			error.contains("슬롯 1 · current") and error.contains(reason), "손상된 치환값을 거부한다 · " + reason
+		)
 		view._load_slot(1)
 		_check(view._history == before and body.text == expected, "손상 슬롯은 현재 게임을 보존한다")
 		_check(FileAccess.get_file_as_string(path) == damaged, "손상 슬롯의 원본을 보존한다")
@@ -140,8 +161,14 @@ func _check_demo_fit(index: int) -> void:
 			var button := _choice(view, option)
 			if _check(button != null and button.is_visible_in_tree(), "시험 대본의 선택지가 보인다"):
 				var minimum := button.get_minimum_size()
-				_check(button.size.x >= minimum.x and button.size.y >= minimum.y, "선택지 글이 버튼에 들어간다 · " + button.text)
-				_check(box.get_global_rect().encloses(button.get_global_rect()), "버튼이 선택창에 들어간다 · " + button.text)
+				_check(
+					button.size.x >= minimum.x and button.size.y >= minimum.y,
+					"선택지 글이 버튼에 들어간다 · " + button.text
+				)
+				_check(
+					box.get_global_rect().encloses(button.get_global_rect()),
+					"버튼이 선택창에 들어간다 · " + button.text
+				)
 		_check(view.get_global_rect().encloses(box.get_global_rect()), "선택창이 화면 안에 들어간다")
 		var choice := _choice(view, index)
 		if choice != null:
@@ -160,7 +187,10 @@ func _check_line_fit(view: View) -> bool:
 	var body: Label = box.get_node("Margin/Text/Body")
 	if not _check(body.is_visible_in_tree(), "시험 대본의 한국어 대사가 보인다"):
 		return false
-	_check(body.get_line_count() > 0 and body.get_line_count() == body.get_visible_line_count(), "대사 줄이 모두 보인다 · " + body.text)
+	_check(
+		body.get_line_count() > 0 and body.get_line_count() == body.get_visible_line_count(),
+		"대사 줄이 모두 보인다 · " + body.text
+	)
 	_check(box.get_global_rect().encloses(body.get_global_rect()), "본문이 대사창에 들어간다 · " + body.text)
 	_check(view.get_global_rect().encloses(box.get_global_rect()), "대사창이 화면 안에 들어간다")
 	return true

@@ -74,15 +74,21 @@ def _location(file: Path, mark: Mark | None, field: FieldPath = ()) -> SourceLoc
 
 def _check_tag(event: NodeEvent, location: SourceLocation) -> None:
     if isinstance(event, AliasEvent):
-        raise DialogueError(location, "YAML 별칭은 사용할 수 없습니다. 참조할 값을 여기에 직접 작성하세요.")
+        raise DialogueError(
+            location,
+            "YAML 별칭은 사용할 수 없습니다. 참조할 값을 여기에 직접 작성하세요.",
+        )
     tag = event.tag
     if tag == _YAML_TAG + "merge":
-        raise DialogueError(location, "YAML 병합은 사용할 수 없습니다. 합칠 키와 값을 직접 작성하세요.")
+        raise DialogueError(
+            location, "YAML 병합은 사용할 수 없습니다. 합칠 키와 값을 직접 작성하세요."
+        )
     if tag not in (None, "!") and (
-        not tag.startswith(_YAML_TAG) or tag[len(_YAML_TAG):] not in _TAGS[type(event)]
+        not tag.startswith(_YAML_TAG) or tag[len(_YAML_TAG) :] not in _TAGS[type(event)]
     ):
         raise DialogueError(
-            location, f"태그 {tag!r}은 이 값에 쓸 수 없습니다. 태그를 빼고 매핑, 배열 또는 스칼라로 작성하세요."
+            location,
+            f"태그 {tag!r}은 이 값에 쓸 수 없습니다. 태그를 빼고 매핑, 배열 또는 스칼라로 작성하세요.",
         )
 
 
@@ -90,7 +96,10 @@ def _scalar(event: ScalarEvent, location: SourceLocation) -> str:
     try:
         event.value.encode("utf-8")
     except UnicodeEncodeError as exc:
-        raise DialogueError(location, "유효하지 않은 유니코드 문자입니다. 완전한 문자나 올바른 이스케이프를 쓰세요.") from exc
+        raise DialogueError(
+            location,
+            "유효하지 않은 유니코드 문자입니다. 완전한 문자나 올바른 이스케이프를 쓰세요.",
+        ) from exc
     return event.value
 
 
@@ -107,22 +116,32 @@ class _YamlReader:
             return self.parser.get_event()
         except MarkedYAMLError as exc:
             location = _location(self.file, exc.problem_mark or exc.context_mark, field)
-            raise DialogueError(location, "YAML 구문이 올바르지 않습니다. 들여쓰기, 따옴표, 괄호 또는 콜론을 확인하세요.") from exc
+            raise DialogueError(
+                location,
+                "YAML 구문이 올바르지 않습니다. 들여쓰기, 따옴표, 괄호 또는 콜론을 확인하세요.",
+            ) from exc
         except ValueError as exc:
             location = _location(self.file, self.parser.get_mark(), field)
-            raise DialogueError(location, "유니코드 이스케이프가 범위를 벗어났습니다. U+10FFFF 이하의 문자를 쓰세요.") from exc
+            raise DialogueError(
+                location,
+                "유니코드 이스케이프가 범위를 벗어났습니다. U+10FFFF 이하의 문자를 쓰세요.",
+            ) from exc
 
     def read(self) -> YamlDocument:
         self._event()  # 스트림 시작
         first = self._event()
         if not isinstance(first, DocumentStartEvent):
-            raise DialogueError(_location(self.file, first.start_mark), "YAML 문서가 비어 있습니다. 내용을 작성하세요.")
+            raise DialogueError(
+                _location(self.file, first.start_mark),
+                "YAML 문서가 비어 있습니다. 내용을 작성하세요.",
+            )
         data = self._node(self._event(), ())
         self._event()  # 문서 끝
         end = self._event()
         if not isinstance(end, StreamEndEvent):
             raise DialogueError(
-                _location(self.file, end.start_mark), "문서가 여러 개입니다. 파일마다 YAML 문서를 하나만 작성하세요."
+                _location(self.file, end.start_mark),
+                "문서가 여러 개입니다. 파일마다 YAML 문서를 하나만 작성하세요.",
             )
         return YamlDocument(data, self.values, self.keys)
 
@@ -143,18 +162,27 @@ class _YamlReader:
         mapping: dict[str, YamlValue] = {}
         event = self._event(field)
         while not isinstance(event, MappingEndEvent):
-            key_field = (*field, event.value) if isinstance(event, ScalarEvent) else field
+            key_field = (
+                (*field, event.value) if isinstance(event, ScalarEvent) else field
+            )
             location = _location(self.file, event.start_mark, key_field)
             _check_tag(event, location)
             if not isinstance(event, ScalarEvent):
-                raise DialogueError(location, "매핑 키는 스칼라여야 합니다. 배열이나 매핑 대신 문자열 키를 쓰세요.")
+                raise DialogueError(
+                    location,
+                    "매핑 키는 스칼라여야 합니다. 배열이나 매핑 대신 문자열 키를 쓰세요.",
+                )
             key = _scalar(event, location)
             if key == "<<" and event.style is None and event.tag is None:
-                raise DialogueError(location, "YAML 병합 키는 사용할 수 없습니다. 키와 값을 직접 작성하세요.")
+                raise DialogueError(
+                    location,
+                    "YAML 병합 키는 사용할 수 없습니다. 키와 값을 직접 작성하세요.",
+                )
             if key in mapping:
                 first = self.keys[key_field]
                 raise DialogueError(
-                    location, f"키 {key!r}가 {first.line}행 {first.column}열에 이미 있습니다. 중복 키를 지우거나 이름을 바꾸세요."
+                    location,
+                    f"키 {key!r}가 {first.line}행 {first.column}열에 이미 있습니다. 중복 키를 지우거나 이름을 바꾸세요.",
                 )
             self.keys[key_field] = location
             mapping[key] = self._node(self._event(key_field), key_field)
@@ -163,7 +191,9 @@ class _YamlReader:
 
 
 def _offset_location(file: Path, prefix: str) -> SourceLocation:
-    return SourceLocation(file, prefix.count("\n") + 1, len(prefix.rsplit("\n", 1)[-1]) + 1)
+    return SourceLocation(
+        file, prefix.count("\n") + 1, len(prefix.rsplit("\n", 1)[-1]) + 1
+    )
 
 
 def load_yaml(file: Path | str) -> YamlDocument:
@@ -172,18 +202,30 @@ def load_yaml(file: Path | str) -> YamlDocument:
     try:
         source = file.read_bytes().decode("utf-8")
     except UnicodeDecodeError as exc:
-        location = _offset_location(file, exc.object[:exc.start].decode("utf-8"))
-        raise DialogueError(location, "UTF-8로 읽을 수 없는 바이트입니다. 파일을 UTF-8로 다시 저장하세요.") from exc
+        location = _offset_location(file, exc.object[: exc.start].decode("utf-8"))
+        raise DialogueError(
+            location,
+            "UTF-8로 읽을 수 없는 바이트입니다. 파일을 UTF-8로 다시 저장하세요.",
+        ) from exc
     except (OSError, ValueError) as exc:
-        raise DialogueError(SourceLocation(file), "파일을 읽을 수 없습니다. 위치와 읽기 권한을 확인하세요.") from exc
+        raise DialogueError(
+            SourceLocation(file),
+            "파일을 읽을 수 없습니다. 위치와 읽기 권한을 확인하세요.",
+        ) from exc
     try:
         reader = _YamlReader(file, source)
     except ReaderError as exc:
-        location = _offset_location(file, source[:exc.position])
-        raise DialogueError(location, "YAML에서 쓸 수 없는 문자가 있습니다. 이 위치의 문자를 지우거나 이스케이프하세요.") from exc
+        location = _offset_location(file, source[: exc.position])
+        raise DialogueError(
+            location,
+            "YAML에서 쓸 수 없는 문자가 있습니다. 이 위치의 문자를 지우거나 이스케이프하세요.",
+        ) from exc
     try:
         return reader.read()
     except RecursionError as exc:
-        raise DialogueError(reader.last_location, "YAML 중첩이 너무 깊습니다. 매핑과 배열의 중첩을 줄이세요.") from exc
+        raise DialogueError(
+            reader.last_location,
+            "YAML 중첩이 너무 깊습니다. 매핑과 배열의 중첩을 줄이세요.",
+        ) from exc
     finally:
         reader.parser.dispose()

@@ -2,7 +2,7 @@ from decimal import Decimal
 from unittest import TestCase
 
 from slack_bot import pr_sync
-from slack_bot.fixture_notion import MILESTONES, NotionFixture, PR_NUMBER, TASKS
+from slack_bot.fixture_notion import MILESTONES, PR_NUMBER, TASKS, NotionFixture
 from slack_bot.fixtures_http import FixtureHttp
 from slack_bot.http import UncertainWrite
 from slack_bot.model import BotError, instant
@@ -22,7 +22,9 @@ class PRSyncTests(TestCase):
                 fixture = NotionFixture("demo", at)
                 routes = fixture.routes()
                 if kind == "status":
-                    schema = routes["GET", "api.notion.com", f"/v1/data_sources/{MILESTONES}"]["properties"]
+                    schema = routes[
+                        "GET", "api.notion.com", f"/v1/data_sources/{MILESTONES}"
+                    ]["properties"]
                     phase = schema["단계"]
                     phase["type"] = kind
                     phase[kind] = phase.pop("select")
@@ -37,9 +39,15 @@ class PRSyncTests(TestCase):
                 self.assertEqual(snapshot.milestones[0].status, "제작")
 
     def test_milestone_progress_uses_task_status_without_rollup(self):
-        self.assertEqual([m.progress for m in self.notion.load().milestones], [
-            Decimal(25), Decimal(0), None, Decimal(100),
-        ])
+        self.assertEqual(
+            [m.progress for m in self.notion.load().milestones],
+            [
+                Decimal(25),
+                Decimal(0),
+                None,
+                Decimal(100),
+            ],
+        )
         card = self.fixture.card
         card["properties"]["상태"]["status"]["name"] = "완료"
         after = self.notion.load()
@@ -51,24 +59,42 @@ class PRSyncTests(TestCase):
         relation = card["properties"]["마일스톤"]
         first, last = relation["relation"]
         relation.update(relation=[first], has_more=True)
-        endpoint = ("GET", "api.notion.com", f"/v1/pages/{card['id']}/properties/relation")
+        endpoint = (
+            "GET",
+            "api.notion.com",
+            f"/v1/pages/{card['id']}/properties/relation",
+        )
         routes = self.fixture.routes()
         routes[endpoint] = [
-            {"object": "list", "results": [{"relation": first}], "has_more": True, "next_cursor": "next"},
+            {
+                "object": "list",
+                "results": [{"relation": first}],
+                "has_more": True,
+                "next_cursor": "next",
+            },
             {"object": "list", "results": [{"relation": last}], "has_more": False},
         ]
         http = FixtureHttp(routes)
-        self.assertEqual(self.fixture.notion(http).load().milestones[3].progress, Decimal(100))
-        self.assertEqual([url for key, url, _ in http.calls if key == endpoint], [
-            "page_size=100", "page_size=100&start_cursor=next",
-        ])
+        self.assertEqual(
+            self.fixture.notion(http).load().milestones[3].progress, Decimal(100)
+        )
+        self.assertEqual(
+            [url for key, url, _ in http.calls if key == endpoint],
+            [
+                "page_size=100",
+                "page_size=100&start_cursor=next",
+            ],
+        )
 
     def test_current_format_and_legacy_paths_and_query_fragment(self):
         card = self.fixture.card
         sync = pr_sync.prepare(self.github, PR_NUMBER)
         self.assertEqual(sync.page_id, card["id"])
         for host in ("notion.so", "www.notion.so"):
-            self.assertEqual(pr_sync.card_id(f"https://{host}/workspace/card-{card['id']}"), card["id"])
+            self.assertEqual(
+                pr_sync.card_id(f"https://{host}/workspace/card-{card['id']}"),
+                card["id"],
+            )
 
     def test_bad_links_and_multiple_fields(self):
         card = self.fixture.card
@@ -83,7 +109,11 @@ class PRSyncTests(TestCase):
         ):
             with self.subTest(value=value), self.assertRaises(BotError):
                 pr_sync.card_id(value)
-        for value in ("", "## 노션 작업 카드\nlink\nlink", "## 노션 작업 카드\n해당 없음\n## 노션 작업 카드\n해당 없음"):
+        for value in (
+            "",
+            "## 노션 작업 카드\nlink\nlink",
+            "## 노션 작업 카드\n해당 없음\n## 노션 작업 카드\n해당 없음",
+        ):
             with self.assertRaises(BotError):
                 pr_sync.field(value)
 
@@ -124,7 +154,9 @@ class PRSyncTests(TestCase):
         with self.assertRaisesRegex(BotError, "notion_wrong_or_inactive"):
             pr_sync.apply(self.notion, sync, expected)
         self.fixture.card["parent"]["data_source_id"] = TASKS
-        self.fixture.card["properties"]["PR 링크"]["url"] = "https://github.com/fixture/blossom/pull/14"
+        self.fixture.card["properties"]["PR 링크"]["url"] = (
+            "https://github.com/fixture/blossom/pull/14"
+        )
         with self.assertRaisesRegex(BotError, "notion_pr_link_conflict"):
             pr_sync.apply(self.notion, sync, expected)
         self.assertIsNone(self.fixture.patch)

@@ -1,5 +1,4 @@
 from dataclasses import replace
-from datetime import timedelta
 from io import BytesIO
 from unittest import TestCase
 
@@ -27,12 +26,18 @@ class MorningTests(TestCase):
                 self.assertGreaterEqual(image.height, 205)
 
     def test_lost_upload_response_and_interrupted_thread_resume_without_repost(self):
-        cards = tuple(replace(self.snapshot.tasks[0], id=f"demo-{i}", title=f"장면 {i} " + "한" * 100)
-                      for i in range(30))
+        cards = tuple(
+            replace(
+                self.snapshot.tasks[0], id=f"demo-{i}", title=f"장면 {i} " + "한" * 100
+            )
+            for i in range(30)
+        )
         planned = morning.plan(cards, self.owners, self.day)
         self.assertGreater(len(planned["replies"]), 1)
         message = dict(
-            bot_id="BDEMO", ts="1796600000.000000", text=planned["initial_comment"],
+            bot_id="BDEMO",
+            ts="1796600000.000000",
+            text=planned["initial_comment"],
             files=[dict(name=planned["filename"], id="FDEMO", user="UDEMO")],
         )
         replies = [dict(bot_id="BDEMO", text=planned["replies"][0])]
@@ -47,17 +52,27 @@ class MorningTests(TestCase):
             replies.append(dict(bot_id="BDEMO", text=text))
             raise UncertainWrite("fixture_lost_reply")
 
-        http = FixtureHttp({
-            ("POST", "slack.com", "/api/auth.test"): dict(ok=True, bot_id="BDEMO", user_id="UDEMO"),
-            ("GET", "slack.com", "/api/conversations.history"): lambda *_: dict(ok=True, messages=public),
-            ("GET", "slack.com", "/api/conversations.replies"): lambda *_: dict(ok=True, messages=replies),
-            ("POST", "slack.com", "/api/files.getUploadURLExternal"): {
-                "ok": True, "file_id": "FDEMO", "upload_url": "https://files.slack.com/upload/fixture",
-            },
-            ("POST", "files.slack.com", "/upload/fixture"): None,
-            ("POST", "slack.com", "/api/files.completeUploadExternal"): completed,
-            ("POST", "slack.com", "/api/chat.postMessage"): posted,
-        })
+        http = FixtureHttp(
+            {
+                ("POST", "slack.com", "/api/auth.test"): dict(
+                    ok=True, bot_id="BDEMO", user_id="UDEMO"
+                ),
+                ("GET", "slack.com", "/api/conversations.history"): lambda *_: dict(
+                    ok=True, messages=public
+                ),
+                ("GET", "slack.com", "/api/conversations.replies"): lambda *_: dict(
+                    ok=True, messages=replies
+                ),
+                ("POST", "slack.com", "/api/files.getUploadURLExternal"): {
+                    "ok": True,
+                    "file_id": "FDEMO",
+                    "upload_url": "https://files.slack.com/upload/fixture",
+                },
+                ("POST", "files.slack.com", "/upload/fixture"): None,
+                ("POST", "slack.com", "/api/files.completeUploadExternal"): completed,
+                ("POST", "slack.com", "/api/chat.postMessage"): posted,
+            }
+        )
         slack = Slack(http, "fixture")
         for _ in range(2):
             morning.publish(slack, "CDEMO", self.day, planned, lambda: b"test PNG")
@@ -70,12 +85,23 @@ class MorningTests(TestCase):
     def test_existing_bot_marker_without_owned_file_is_unconfirmed(self):
         planned = morning.plan(self.snapshot.tasks, self.owners, self.day)
         owned = {"user": "UDEMO", "text": planned["initial_comment"]}
-        http = FixtureHttp({
-            ("POST", "slack.com", "/api/auth.test"): {"ok": True, "bot_id": "BDEMO", "user_id": "UDEMO"},
-            ("GET", "slack.com", "/api/conversations.history"): {"ok": True, "messages": [owned]},
-        })
+        http = FixtureHttp(
+            {
+                ("POST", "slack.com", "/api/auth.test"): {
+                    "ok": True,
+                    "bot_id": "BDEMO",
+                    "user_id": "UDEMO",
+                },
+                ("GET", "slack.com", "/api/conversations.history"): {
+                    "ok": True,
+                    "messages": [owned],
+                },
+            }
+        )
         with self.assertRaisesRegex(BotError, "morning_file_unconfirmed"):
-            morning.publish(Slack(http, "fixture"), "CDEMO", self.day, planned, lambda: b"test PNG")
+            morning.publish(
+                Slack(http, "fixture"), "CDEMO", self.day, planned, lambda: b"test PNG"
+            )
         self.assertTrue(all("Upload" not in path for (_, _, path), _, _ in http.calls))
 
     def test_empty_list_keeps_zero_for_each_person(self):
@@ -93,14 +119,28 @@ class AlertTests(TestCase):
         self.assertEqual(planned["alerts"], 1)
         self.assertIn("기대 50% / 실제 25% · 격차 25%p", planned["text"])
         self.assertIn("달빛 정류장", planned["text"])
-        old = {"bot_id": "BDEMO", "text": planned["text"], "ts": str(day_start(today).timestamp())}
-        http = FixtureHttp({
-            ("POST", "slack.com", "/api/auth.test"): dict(ok=True, bot_id="BDEMO", user_id="UDEMO"),
-            ("GET", "slack.com", "/api/conversations.history"): {"ok": True, "messages": [old]},
-            ("POST", "slack.com", "/api/chat.update"): lambda _, options: {
-                "ok": True, "channel": "CDEMO", "ts": old["ts"], "message": options["data"],
-            },
-        })
+        old = {
+            "bot_id": "BDEMO",
+            "text": planned["text"],
+            "ts": str(day_start(today).timestamp()),
+        }
+        http = FixtureHttp(
+            {
+                ("POST", "slack.com", "/api/auth.test"): dict(
+                    ok=True, bot_id="BDEMO", user_id="UDEMO"
+                ),
+                ("GET", "slack.com", "/api/conversations.history"): {
+                    "ok": True,
+                    "messages": [old],
+                },
+                ("POST", "slack.com", "/api/chat.update"): lambda _, options: {
+                    "ok": True,
+                    "channel": "CDEMO",
+                    "ts": old["ts"],
+                    "message": options["data"],
+                },
+            }
+        )
         slack = Slack(http, "fixture")
         alert.publish(slack, "CDEMO", today, planned)
         alert.publish(slack, "CDEMO", today, {"text": None})

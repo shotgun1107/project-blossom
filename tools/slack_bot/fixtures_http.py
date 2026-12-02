@@ -10,7 +10,9 @@ class FixtureHttp:
         self.routes = {}
         for endpoint, response in routes.items():
             canonical = (endpoint[0],) + tuple(endpoint[1:])
-            self.routes[canonical] = deque(response) if isinstance(response, list) else response
+            self.routes[canonical] = (
+                deque(response) if isinstance(response, list) else response
+            )
         self.calls = []
 
     def wait(self, seconds):
@@ -21,11 +23,15 @@ class FixtureHttp:
         key = (method, target.netloc, target.path)
         self.calls.append((key, target.query, options))
         if target.scheme != "https" or key not in self.routes:
-            raise AssertionError(f"unexpected fixture request: {method} {target.netloc} {target.path}")
+            raise AssertionError(
+                f"unexpected fixture request: {method} {target.netloc} {target.path}"
+            )
         value = self.routes[key]
         if isinstance(value, deque):
             if not value:
-                raise AssertionError(f"fixture response exhausted: {method} {target.path}")
+                raise AssertionError(
+                    f"fixture response exhausted: {method} {target.path}"
+                )
             value = value.popleft()
         if isinstance(value, Exception):
             raise value

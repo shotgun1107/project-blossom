@@ -5,11 +5,13 @@ const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Part = preload("res://scenes/dialogue/part.gd")
 const FIXTURE := "res://tests/dialogue/fixtures/history/program.json"
 
+
 class Reply:
 	signal sent(index: int)
 
 
-class Probe extends Part:
+class Probe:
+	extends Part
 	var requests: Array[Reply] = []
 	var effects := 0
 
@@ -77,16 +79,26 @@ func _branches(program: Dictionary) -> void:
 	panel.instant_text = false
 	rewind.pressed.emit()
 	advance.pressed.emit()
-	_check(body.is_visible_in_tree() and body.visible_characters == -1, "되감은 대사는 펼쳐서 그리고 같은 프레임의 입력은 무시한다")
+	_check(
+		body.is_visible_in_tree() and body.visible_characters == -1,
+		"되감은 대사는 펼쳐서 그리고 같은 프레임의 입력은 무시한다"
+	)
 	rewind.pressed.emit()
 	stale_reply.sent.emit(0)
 	stale_button.pressed.emit()
-	_check(view.status.text.is_empty() and _choice(view, 1) != null, "취소한 대기점의 응답과 버튼은 복원된 선택을 진행시키지 못한다")
+	_check(
+		view.status.text.is_empty() and _choice(view, 1) != null,
+		"취소한 대기점의 응답과 버튼은 복원된 선택을 진행시키지 못한다"
+	)
 	_check(view._history.current["state"] == current["state"], "선택 전의 전체 상태를 복원한다")
-	_check(stage.snapshot() == first_stage and _layout(stage) == first_layout, "표정과 등장 순서, 실제 위치를 복원한다")
+	_check(
+		stage.snapshot() == first_stage and _layout(stage) == first_layout, "표정과 등장 순서, 실제 위치를 복원한다"
+	)
 	_check(stage.get_node("Backdrop").color == first_color, "배경을 복원한다")
 	_check(stage.get_node("Music").playing, "복원된 음악을 재생한다")
-	_check(probe.effects == 1 and stage.get_node("Sound").get_child_count() == 0, "되감기는 효과음을 재생하지 않는다")
+	_check(
+		probe.effects == 1 and stage.get_node("Sound").get_child_count() == 0, "되감기는 효과음을 재생하지 않는다"
+	)
 
 	TranslationServer.set_locale("en")
 	var backlog: Button = view.get_node("HistoryControls/OpenBacklog")
@@ -127,13 +139,20 @@ func _limit() -> void:
 	var program := {"entry": "시작", "variables": {}, "characters": {}, "scenes": {"시작": commands}}
 	view.play(program)
 	var history := view._history
-	_check(view.status.text == "엔딩 · 이력" and history.previous.size() == 128, "이전 대기점을 최대 128개만 보관한다")
+	_check(
+		view.status.text == "엔딩 · 이력" and history.previous.size() == 128, "이전 대기점을 최대 128개만 보관한다"
+	)
 	var backlog: Array = history.current["backlog"]
-	_check(backlog.size() == 128 and backlog.front()["text_key"] == "line_3", "가장 오래된 대사를 백로그에서 먼저 버린다")
+	_check(
+		backlog.size() == 128 and backlog.front()["text_key"] == "line_3", "가장 오래된 대사를 백로그에서 먼저 버린다"
+	)
 	_check(backlog.back()["text_key"] == "line_130", "백로그의 최신 대사를 보관한다")
 	view.parts.append(panel)
 	for expected in range(130, 2, -1):
-		if not _check(view.rewind() and history.current["cursor"]["index"] == expected, "이전 128개 대기점만 역순으로 복원한다"):
+		if not _check(
+			view.rewind() and history.current["cursor"]["index"] == expected,
+			"이전 128개 대기점만 역순으로 복원한다"
+		):
 			break
 	_check(not view.rewind(), "한도보다 오래된 대기점은 이미 버렸다")
 	view.queue_free()

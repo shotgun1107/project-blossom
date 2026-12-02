@@ -70,8 +70,10 @@ func restore(stage: Dictionary, characters: Dictionary) -> void:
 
 func _set_background(id: String) -> void:
 	_background = id
-	_backdrop.color = _initial_color if id.is_empty() else Color.from_hsv(
-			posmod(hash(id), 360) / 360.0, 0.42, 0.30
+	_backdrop.color = (
+		_initial_color
+		if id.is_empty()
+		else Color.from_hsv(posmod(hash(id), 360) / 360.0, 0.42, 0.30)
 	)
 
 

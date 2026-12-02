@@ -28,7 +28,7 @@ var _edges := 0
 ## format 0 대본을 탐색하고 CI 판정(ok), 탐색 완료 여부(complete), 진단을 반환한다.
 ## 경로의 각 항목은 선택 위치와 글 키이며, 마지막 항목은 진단 위치와 해당 응답이다.
 static func explore(
-		program: Dictionary, node_limit: int = DEFAULT_NODE_LIMIT, edge_limit: int = DEFAULT_EDGE_LIMIT
+	program: Dictionary, node_limit: int = DEFAULT_NODE_LIMIT, edge_limit: int = DEFAULT_EDGE_LIMIT
 ) -> Dictionary:
 	return new()._explore(program, node_limit, edge_limit)
 
@@ -72,12 +72,15 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 				if op == "분기":
 					var index: int = event["index"]
 					_branches[[node.cursor["scene"], node.cursor["index"], index]] = {
-						"cursor": node.cursor, "index": index,
+						"cursor": node.cursor,
+						"index": index,
 					}
 				var key := _visit_key(next["cursor"], next["state"])
 				if not _visited.has(key):
 					if _nodes.size() >= node_limit:
-						return _incomplete(program, "nodes", _nodes.size() - head, _path(head, choice))
+						return _incomplete(
+							program, "nodes", _nodes.size() - head, _path(head, choice)
+						)
 					_register(key, next["cursor"], next["state"], head, choice)
 				var target: int = _visited[key]
 				_nodes[target].predecessors.append(head)
@@ -101,7 +104,7 @@ func _visit_key(cursor: Dictionary, state: Dictionary) -> Array:
 
 
 func _register(
-		key: Array, cursor: Dictionary, state: Dictionary, parent: int = -1, choice: Variant = null
+	key: Array, cursor: Dictionary, state: Dictionary, parent: int = -1, choice: Variant = null
 ) -> void:
 	var node := SearchNode.new()
 	node.cursor = cursor
@@ -130,9 +133,17 @@ func _record_error(index: int, choice: Variant, reason: String) -> void:
 	var key := [node.cursor["scene"], node.cursor["index"], choice, reason]
 	if not _errors.has(key):
 		_errors[key] = true
-		_diagnostics.append({
-			"kind": "execution_error", "reason": reason, "state": node.state, "path": _path(index, choice),
-		})
+		(
+			_diagnostics
+			. append(
+				{
+					"kind": "execution_error",
+					"reason": reason,
+					"state": node.state,
+					"path": _path(index, choice),
+				}
+			)
+		)
 
 
 func _coverage_gaps(program: Dictionary) -> Dictionary:
@@ -149,13 +160,22 @@ func _coverage_gaps(program: Dictionary) -> Dictionary:
 				"대사", "엔딩":
 					if not _locations.has([scene, index]):
 						var is_line: bool = command["op"] == "대사"
-						gaps.get_or_add("lines" if is_line else "endings", []).append({
-							"cursor": cursor, "id": command["글" if is_line else "값"],
-						})
+						(
+							gaps
+							. get_or_add("lines" if is_line else "endings", [])
+							. append(
+								{
+									"cursor": cursor,
+									"id": command["글" if is_line else "값"],
+								}
+							)
+						)
 				"분기":
 					for branch_index in range(command["값"].size()):
 						if not _branches.has([scene, index, branch_index]):
-							gaps.get_or_add("branches", []).append({"cursor": cursor, "index": branch_index})
+							gaps.get_or_add("branches", []).append(
+								{"cursor": cursor, "index": branch_index}
+							)
 	return gaps
 
 
@@ -200,17 +220,32 @@ func _check_automatic_cycles() -> void:
 		_diagnostics.append({"kind": "automatic_cycle", "nodes": cycles})
 
 
-func _incomplete(program: Dictionary, limit: String, pending: int, path: Array[Dictionary]) -> Dictionary:
-	_diagnostics.append({
-		"kind": "incomplete", "limit": limit, "visited": _nodes.size(), "edges": _edges,
-		"pending": pending, "path": path, "unconfirmed": _coverage_gaps(program),
-	})
+func _incomplete(
+	program: Dictionary, limit: String, pending: int, path: Array[Dictionary]
+) -> Dictionary:
+	(
+		_diagnostics
+		. append(
+			{
+				"kind": "incomplete",
+				"limit": limit,
+				"visited": _nodes.size(),
+				"edges": _edges,
+				"pending": pending,
+				"path": path,
+				"unconfirmed": _coverage_gaps(program),
+			}
+		)
+	)
 	return _report(false)
 
 
 func _report(complete: bool) -> Dictionary:
 	return {
-		"ok": complete and _diagnostics.is_empty(), "complete": complete,
-		"visited": _nodes.size(), "edges": _edges, "taken_branches": _branches.values(),
+		"ok": complete and _diagnostics.is_empty(),
+		"complete": complete,
+		"visited": _nodes.size(),
+		"edges": _edges,
+		"taken_branches": _branches.values(),
 		"diagnostics": _diagnostics,
 	}

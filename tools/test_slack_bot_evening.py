@@ -1,8 +1,8 @@
+import json
+import os
 from contextlib import redirect_stdout
 from datetime import timedelta
 from io import StringIO
-import json
-import os
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -25,8 +25,12 @@ class EveningTests(TestCase):
         def cli(env):
             output = StringIO()
             with (
-                patch.dict(os.environ, env, clear=True), redirect_stdout(output),
-                patch("slack_bot.__main__.Http", side_effect=AssertionError("unexpected transport")),
+                patch.dict(os.environ, env, clear=True),
+                redirect_stdout(output),
+                patch(
+                    "slack_bot.__main__.Http",
+                    side_effect=AssertionError("unexpected transport"),
+                ),
             ):
                 code = main(["evening", "--at", self.at.isoformat()])
             return code, output.getvalue()
@@ -41,7 +45,9 @@ class EveningTests(TestCase):
 
     def test_both_provider_contracts_redact_inputs_and_link_verified_sources(self):
         entry = evening.Evidence(
-            "슬랙 대화", self.at, "확인 xoxb-FAKE-MOCK fake@example.test https://example.test/private",
+            "슬랙 대화",
+            self.at,
+            "확인 xoxb-FAKE-MOCK fake@example.test https://example.test/private",
             "https://app.slack.com/archives/CDEMO/p123456",
         )
         for provider, domain, path in (
@@ -50,7 +56,9 @@ class EveningTests(TestCase):
         ):
             routes = {("POST", domain, path): fixed_summary(provider)}
             http = FixtureHttp(routes)
-            result = evening.plan(http, provider, "fixture-key", "fixture-model", [entry], self.at.date())
+            result = evening.plan(
+                http, provider, "fixture-key", "fixture-model", [entry], self.at.date()
+            )
             self.assertIn(entry.url, result["text"])
             payload = http.calls[0][2]["data"]
             body = json.dumps(payload)
@@ -72,19 +80,30 @@ class EveningTests(TestCase):
         response["결정"] = [{"text": "가상", "refs": [2]}]
         with self.assertRaisesRegex(BotError, "ai_invalid_evidence_reference"):
             evening.validated(response, 1)
-        self.assertIn("입력 0건", evening.plan(http, "openai", "fixture", "fixture", [], self.at.date())["text"])
+        self.assertIn(
+            "입력 0건",
+            evening.plan(http, "openai", "fixture", "fixture", [], self.at.date())[
+                "text"
+            ],
+        )
         self.assertEqual(len(http.calls), 1)
 
     def test_old_parent_reply_included_bot_ignored_and_thread_reused(self):
         at, day = self.at, self.at.date()
         routes = self.workspace.routes()
         slack = Slack(FixtureHttp(routes), "fixture")
-        alarm = self.workspace.add_message(ANNOUNCEMENTS, alert.marker(day) + "\n가상 경보")
-        found = list(evening.slack_evidence(slack, day_start(day), at, (ANNOUNCEMENTS, DAILY)))
+        alarm = self.workspace.add_message(
+            ANNOUNCEMENTS, alert.marker(day) + "\n가상 경보"
+        )
+        found = list(
+            evening.slack_evidence(slack, day_start(day), at, (ANNOUNCEMENTS, DAILY))
+        )
         self.assertEqual([e.text for e in found], ["가상 간트의 기준 날짜를 확인했다."])
         planned = {"text": evening.marker(day) + "\n가상"}
         for _ in range(2):
-            self.assertEqual(evening.publish(slack, ANNOUNCEMENTS, day, planned), alarm["ts"])
+            self.assertEqual(
+                evening.publish(slack, ANNOUNCEMENTS, day, planned), alarm["ts"]
+            )
         self.assertEqual(len(self.workspace.messages[ANNOUNCEMENTS]), 1)
         self.assertEqual(len(self.workspace.threads[ANNOUNCEMENTS, alarm["ts"]]), 1)
 
@@ -93,36 +112,62 @@ class EveningTests(TestCase):
         database = NotionFixture("demo", at)
         database.card["properties"]["상태"]["status"]["name"] = "완료"
         for page in database.sources[MILESTONES]:
-            page["last_edited_time"] = (day_start(at.date()) - timedelta(seconds=1)).isoformat()
-        http = FixtureHttp({
-            **database.routes(), **self.workspace.routes(),
-            ("POST", "api.openai.com", "/v1/responses"): fixed_summary("openai"),
-        })
+            page["last_edited_time"] = (
+                day_start(at.date()) - timedelta(seconds=1)
+            ).isoformat()
+        http = FixtureHttp(
+            {
+                **database.routes(),
+                **self.workspace.routes(),
+                ("POST", "api.openai.com", "/v1/responses"): fixed_summary("openai"),
+            }
+        )
         snapshot = database.notion(http).load()
         evidence = evening.collect(
-            Slack(http, "fixture"), database.github(http), snapshot, at, channels=(ANNOUNCEMENTS, DAILY),
+            Slack(http, "fixture"),
+            database.github(http),
+            snapshot,
+            at,
+            channels=(ANNOUNCEMENTS, DAILY),
         )
         edited = {entry.url for entry in evidence if entry.kind == "노션 편집"}
         self.assertIn(database.card["url"], edited)
         self.assertTrue(edited.isdisjoint(m.url for m in snapshot.milestones))
 
         planned = evening.plan(
-            http, "openai", "fixture", "fixture-model", evidence, at.date(), milestones=snapshot.milestones,
+            http,
+            "openai",
+            "fixture",
+            "fixture-model",
+            evidence,
+            at.date(),
+            milestones=snapshot.milestones,
         )
-        for milestone, actual in zip(snapshot.milestones, ("50%", "33.33%", "산정 전", "100%"), strict=True):
-            self.assertIn(f"<{milestone.url}|{milestone.title}> · {actual}", planned["text"])
+        for milestone, actual in zip(
+            snapshot.milestones, ("50%", "33.33%", "산정 전", "100%"), strict=True
+        ):
+            self.assertIn(
+                f"<{milestone.url}|{milestone.title}> · {actual}", planned["text"]
+            )
 
     def test_resume_after_parent_only(self):
         day = self.at.date()
         parent = self.workspace.add_message(ANNOUNCEMENTS, evening.parent_marker(day))
         slack = Slack(FixtureHttp(self.workspace.routes()), "fixture")
-        evening.publish(slack, ANNOUNCEMENTS, day, {"text": evening.marker(day) + "\n합성"})
+        evening.publish(
+            slack, ANNOUNCEMENTS, day, {"text": evening.marker(day) + "\n합성"}
+        )
         self.assertEqual(len(self.workspace.messages[ANNOUNCEMENTS]), 1)
         self.assertEqual(len(self.workspace.threads[ANNOUNCEMENTS, parent["ts"]]), 1)
 
     def test_limits_report_omitted_and_shortened_counts(self):
         entries = [
-            evening.Evidence("노션 편집", self.at - timedelta(seconds=i), "가" * 705, "https://example.test")
+            evening.Evidence(
+                "노션 편집",
+                self.at - timedelta(seconds=i),
+                "가" * 705,
+                "https://example.test",
+            )
             for i in range(60)
         ]
         _, payload, omitted, shortened = evening.limit(entries)

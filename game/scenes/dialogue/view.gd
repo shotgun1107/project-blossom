@@ -12,6 +12,7 @@ const READ_PATH := "user://read.json"
 const SETTINGS_PATH := "user://settings.json"
 const SLOTS_PATH := "user://saves"
 
+
 class WaitPoint:
 	signal completed
 
@@ -125,7 +126,9 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 	_history = History.new()
 	_program = program
 	$Dialogue.characters = program["characters"]
-	_slot_store = null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
+	_slot_store = (
+		null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
+	)
 	_close_backlog()
 	$Stage.restore({}, program["characters"])
 	var state: Dictionary = {}

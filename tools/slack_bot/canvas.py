@@ -1,7 +1,7 @@
 """Manage the schedule section of a configured Slack canvas."""
 
-from html.parser import HTMLParser
 import re
+from html.parser import HTMLParser
 
 from .http import UncertainWrite, poll, rows
 from .model import BotError, https_url, milestone_key, progress_text, windows
@@ -49,7 +49,11 @@ def render(snapshot, at, task_url, milestone_url):
     if not snapshot.milestones:
         lines.append("등록된 마일스톤 0건")
     groups = windows(snapshot.tasks, at.date())
-    for key, label in (("overdue", "기한 초과"), ("upcoming", "임박"), ("blocked", "막힘")):
+    for key, label in (
+        ("overdue", "기한 초과"),
+        ("upcoming", "임박"),
+        ("blocked", "막힘"),
+    ):
         tasks = groups[key]
         lines.append(f"**{label} {len(tasks)}건**")
         lines.extend(f"• {link(t.url, t.title)} · {t.due or '미정'}" for t in tasks[:5])
@@ -62,11 +66,16 @@ def render(snapshot, at, task_url, milestone_url):
 
 def matching_sections(slack, target, text):
     response = slack.call(
-        "canvases.sections.lookup", read=True, post=True,
-        canvas_id=target, criteria={"contains_text": text},
+        "canvases.sections.lookup",
+        read=True,
+        post=True,
+        canvas_id=target,
+        criteria={"contains_text": text},
     )
     matches = rows(response, "sections", "slack")
-    if any(not isinstance(match.get("id"), str) or not match["id"] for match in matches):
+    if any(
+        not isinstance(match.get("id"), str) or not match["id"] for match in matches
+    ):
         raise BotError("slack_canvas_section_ambiguous")
     return [match["id"] for match in matches]
 
@@ -88,11 +97,40 @@ def schedule_section(slack, target):
 
 class CanvasText(HTMLParser):
     LINE_TAGS = {
-        "article", "blockquote", "br", "div", "figcaption", "figure",
-        "h1", "h2", "h3", "h4", "h5", "h6", "li", "ol", "p", "pre",
-        "section", "table", "td", "th", "tr", "ul",
+        "article",
+        "blockquote",
+        "br",
+        "div",
+        "figcaption",
+        "figure",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "li",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "td",
+        "th",
+        "tr",
+        "ul",
     }
-    NON_TEXT_TAGS = {"audio", "embed", "hr", "iframe", "img", "input", "object", "svg", "video"}
+    NON_TEXT_TAGS = {
+        "audio",
+        "embed",
+        "hr",
+        "iframe",
+        "img",
+        "input",
+        "object",
+        "svg",
+        "video",
+    }
     IGNORED_TAGS = {"head", "script", "style"}
     NON_TEXT = "\ufffc"
 
@@ -125,7 +163,13 @@ class CanvasText(HTMLParser):
 
 
 def check_markers(slack, target, current):
-    response = slack.call("canvases.getContent", read=True, post=True, canvas_id=target, content_type="html")
+    response = slack.call(
+        "canvases.getContent",
+        read=True,
+        post=True,
+        canvas_id=target,
+        content_type="html",
+    )
     content = response.get("content")
     if not isinstance(content, str):
         raise BotError("slack_invalid_canvas_content")
@@ -145,7 +189,10 @@ def check_markers(slack, target, current):
         _, end, after = rest.partition(END_MARKER)
         if not end:
             raise BotError("slack_canvas_section_boundary_unconfirmed")
-        neighbors = (before.rstrip().rsplit("\n", 1)[-1], after.lstrip().split("\n", 1)[0])
+        neighbors = (
+            before.rstrip().rsplit("\n", 1)[-1],
+            after.lstrip().split("\n", 1)[0],
+        )
         # An HTML line or paragraph break does not prove a different Slack section.
         for neighbor in (line.strip() for line in neighbors):
             if not neighbor:
@@ -174,7 +221,11 @@ def publish(slack, target, content, at, *, initialize=False):
 
     def confirmed():
         marker = schedule_section(slack, target)
-        return marker if marker and marker == section(slack, target, reference(at)) else None
+        return (
+            marker
+            if marker and marker == section(slack, target, reference(at))
+            else None
+        )
 
     if poll(confirmed, wait=slack.http.wait) is None:
         raise BotError("slack_canvas_section_unconfirmed")
