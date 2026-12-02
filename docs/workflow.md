@@ -118,6 +118,7 @@ git ls-files -z --format='./%(path)' -- '*.gd' | xargs -0 -r gdlint
 Python 3.11 이상을 설치한 Windows x64에서 저장소 루트의 `python tools/check_game.py`를 실행한다. Linux x86_64에서는 화면을 쓸 수 있는 세션에서 `python3 tools/check_game.py`를 쓴다. 처음 필요한 도구는 `build/toolchain/`에 받는다.
 
 PR마다 같은 검사인 `게임 실행`이 돈다. `game/`만 복사해 가져오기와 스크립트를 검사하고 게임 팩을 만든다. gdUnit4 6.2.3은 복사본에서 첫 씬을 띄워 다섯 프레임 뒤에도 제목이 보이는지 확인한다. 완성된 팩은 실제 화면으로 2초간 녹화하고 60프레임을 모두 읽어 본다.
+`game/tests/` 아래의 `extends SceneTree` 시험 스크립트는 모두 자동으로 찾아 헤드리스로 실행한다.
 
 녹화(`title.avi`), 테스트 결과(`results.xml`), 로그(`check.log`)는 로컬에서는 명령이 출력한 `build/game-check/` 아래 폴더에, GitHub에서는 Actions 실행의 `game-check` 아티팩트에 있다.
 
