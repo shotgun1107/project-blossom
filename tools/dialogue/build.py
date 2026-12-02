@@ -2,16 +2,15 @@
 
 import argparse
 import csv
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 
 from .compiler import compile_dialogue
 from .keys import yaml_files
 from .loader import load_yaml
 from .schema import validate_texts
-
 
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAM = "program.json"
@@ -31,7 +30,9 @@ def build_dialogue(game_dir: Path, output: Path) -> Path:
         (bundle / PROGRAM).write_bytes(program)
         with (bundle / TEXTS).open("w", encoding="utf-8", newline="") as stream:
             stream.write("keys,ko\n")
-            csv.writer(stream, lineterminator="\n", quoting=csv.QUOTE_ALL).writerows(sorted(texts.items()))
+            csv.writer(stream, lineterminator="\n", quoting=csv.QUOTE_ALL).writerows(
+                sorted(texts.items())
+            )
     except OSError:
         shutil.rmtree(bundle)
         raise

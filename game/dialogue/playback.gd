@@ -4,6 +4,7 @@ signal read_error(message: String)
 
 enum SkipMode { READ_ONLY, ALL_LINES }
 
+
 class Settings:
 	var characters_per_second := 30.0
 	var instant_text := false
@@ -34,7 +35,10 @@ func load_history() -> bool:
 	if file == null:
 		read_error.emit("읽음 기록을 열 수 없습니다. (%s)" % error_string(FileAccess.get_open_error()))
 		return false
+	return _load_history_file(file)
 
+
+func _load_history_file(file: FileAccess) -> bool:
 	var parser := JSON.new()
 	var result := parser.parse(file.get_as_text())
 	file.close()
@@ -85,7 +89,10 @@ func confirm(key: String) -> void:
 
 
 func _missing(path: String) -> bool:
-	return FileAccess.get_open_error() == ERR_FILE_NOT_FOUND and not DirAccess.dir_exists_absolute(path)
+	return (
+		FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
+		and not DirAccess.dir_exists_absolute(path)
+	)
 
 
 func _replace_history(temp_path: String) -> bool:

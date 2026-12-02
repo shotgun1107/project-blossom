@@ -10,7 +10,9 @@ from .settings import owners_from
 def read_fixture(name):
     if name != "demo":
         raise BotError("unknown_fixture")
-    return json.loads((Path(__file__).parent / "fixtures" / "demo.json").read_text(encoding="utf-8"))
+    return json.loads(
+        (Path(__file__).parent / "fixtures" / "demo.json").read_text(encoding="utf-8")
+    )
 
 
 def page_url(page_id):
@@ -26,9 +28,12 @@ def snapshot_from_fixture(name):
 
     def common(row):
         return dict(
-            id=row["id"], url=page_url(row["id"]),
-            title=row["title"], status=row["status"],
-            start=local_day(row.get("start")), end=local_day(row.get("end")),
+            id=row["id"],
+            url=page_url(row["id"]),
+            title=row["title"],
+            status=row["status"],
+            start=local_day(row.get("start")),
+            end=local_day(row.get("end")),
         )
 
     milestone_ids = [row["id"] for row in source["milestones"]]

@@ -1,15 +1,17 @@
 """Resolve a merged PR's declared Notion card, then update exactly that page."""
 
-from dataclasses import dataclass
-from datetime import datetime
 import hashlib
 import re
+from dataclasses import dataclass
+from datetime import datetime
 from urllib.parse import urlsplit
 
 from .model import BotError, https_url, instant, uuid
 
 HEADING = re.compile(r"^##[ \t]+노션 작업 카드[ \t]*$")
-UUID_PATTERN = r"(?:[a-fA-F0-9]{32}|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})"
+UUID_PATTERN = (
+    r"(?:[a-fA-F0-9]{32}|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})"
+)
 HOSTS = {"notion.so", "www.notion.so", "app.notion.com"}
 
 
@@ -23,7 +25,11 @@ def field(body):
         stripped = line.strip()
         delimiter = re.match(r"^([\x60~])\1{2,}", stripped)
         if fence is not None:
-            if delimiter and stripped.rstrip(fence[0]) == "" and len(stripped) >= len(fence):
+            if (
+                delimiter
+                and stripped.rstrip(fence[0]) == ""
+                and len(stripped) >= len(fence)
+            ):
                 fence = None
             continue
         if delimiter:
@@ -69,9 +75,15 @@ class Sync:
 
 def prepare(github, number):
     pull = github.pull(number)
-    if pull["base"]["ref"] != "main" or not pull.get("merged_at") or pull["state"] != "closed":
+    if (
+        pull["base"]["ref"] != "main"
+        or not pull.get("merged_at")
+        or pull["state"] != "closed"
+    ):
         raise BotError("github_pr_not_merged_to_main")
-    return Sync(card_id(field(pull["body"])), pull["html_url"], instant(pull["merged_at"]))
+    return Sync(
+        card_id(field(pull["body"])), pull["html_url"], instant(pull["merged_at"])
+    )
 
 
 def card_key(page_id):

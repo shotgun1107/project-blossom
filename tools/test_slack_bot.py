@@ -1,10 +1,20 @@
+import unittest
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
-import unittest
 
 from slack_bot.fixtures import snapshot_from_fixture
-from slack_bot.model import BotError, Milestone, Task, by_owner, instant, local_day, milestone_delays, today_tasks, windows
+from slack_bot.model import (
+    BotError,
+    Milestone,
+    Task,
+    by_owner,
+    instant,
+    local_day,
+    milestone_delays,
+    today_tasks,
+    windows,
+)
 
 
 class ScheduleTests(unittest.TestCase):
@@ -36,7 +46,9 @@ class ScheduleTests(unittest.TestCase):
         result = windows((*self.snapshot.tasks, blocked), self.day)
         self.assertEqual(len(result["overdue"]), 1)
         self.assertIn(blocked, result["blocked"])
-        self.assertEqual(windows((), self.day), {"overdue": [], "upcoming": [], "blocked": []})
+        self.assertEqual(
+            windows((), self.day), {"overdue": [], "upcoming": [], "blocked": []}
+        )
 
     def test_exactly_twenty_percentage_points(self):
         milestone = replace(self.snapshot.milestones[0], progress=Decimal(30))
@@ -45,7 +57,10 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(len(delays), 1)
         self.assertEqual(delays[0].expected, 50)
         self.assertEqual(delays[0].gap, 20)
-        self.assertEqual(milestone_delays((replace(milestone, progress=Decimal(31)),), self.day), ([], 0))
+        self.assertEqual(
+            milestone_delays((replace(milestone, progress=Decimal(31)),), self.day),
+            ([], 0),
+        )
 
     def test_single_day_and_overdue_unknown(self):
         milestone = replace(self.snapshot.milestones[1], progress=None)

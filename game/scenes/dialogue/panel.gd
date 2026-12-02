@@ -33,8 +33,12 @@ var _choices: VBoxContainer
 func _ready() -> void:
 	set_process(false)
 	_advance.pressed.connect(_on_advance)
-	_auto.toggled.connect(func(enabled: bool) -> void: setting_changed.emit("auto_advance", enabled))
-	_skip_mode.item_selected.connect(func(index: int) -> void: setting_changed.emit("skip_mode", index))
+	_auto.toggled.connect(
+		func(enabled: bool) -> void: setting_changed.emit("auto_advance", enabled)
+	)
+	_skip_mode.item_selected.connect(
+		func(index: int) -> void: setting_changed.emit("skip_mode", index)
+	)
 	$Line.gui_input.connect(_on_line_input)
 
 

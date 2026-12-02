@@ -4,7 +4,16 @@ from urllib.parse import quote, unquote, urlencode
 
 from .http import UncertainWrite, poll, rows
 from .model import (
-    BotError, Milestone, Snapshot, STATES, Task, https_url, instant, local_day, progress_by_milestone, uuid,
+    STATES,
+    BotError,
+    Milestone,
+    Snapshot,
+    Task,
+    https_url,
+    instant,
+    local_day,
+    progress_by_milestone,
+    uuid,
 )
 from .settings import MILESTONE_SOURCE, TASK_SOURCE
 
@@ -13,7 +22,8 @@ BASE = "https://api.notion.com/v1"
 
 def column(properties, kind, *, name=None, matches=lambda prop: True):
     candidates = [
-        prop for label, prop in properties.items()
+        prop
+        for label, prop in properties.items()
         if prop["type"] == kind and (name is None or label == name) and matches(prop)
     ]
     if len(candidates) != 1 or not isinstance(candidates[0]["id"], str):
@@ -23,7 +33,8 @@ def column(properties, kind, *, name=None, matches=lambda prop: True):
 
 def milestone_state(properties):
     candidates = [
-        prop for name, prop in properties.items()
+        prop
+        for name, prop in properties.items()
         if name in ("상태", "단계") and prop["type"] in ("status", "select")
     ]
     if len(candidates) != 1:
@@ -47,16 +58,26 @@ def richtext(value):
 
 
 class Notion:
-    def __init__(self, http, token, *, task_source=TASK_SOURCE, milestone_source=MILESTONE_SOURCE):
+    def __init__(
+        self, http, token, *, task_source=TASK_SOURCE, milestone_source=MILESTONE_SOURCE
+    ):
         self.http = http
         self.task_source = task_source
         self.milestone_source = milestone_source
-        self.headers = {"Authorization": f"Bearer {token}", "Notion-Version": "2026-03-11"}
+        self.headers = {
+            "Authorization": f"Bearer {token}",
+            "Notion-Version": "2026-03-11",
+        }
 
     def call(self, method, path, data=None, *, read=True, query=None):
         url = BASE + path + ("?" + urlencode(query) if query else "")
         return self.http.request(
-            method, url, service="notion", headers=self.headers, data=data, read=read,
+            method,
+            url,
+            service="notion",
+            headers=self.headers,
+            data=data,
+            read=read,
         )
 
     def schema(self, source):
@@ -80,8 +101,12 @@ class Notion:
         cursor = None
         seen = set()
         while True:
-            result = request({"page_size": 100, **({"start_cursor": cursor} if cursor else {})})
-            if result.get("object") != "list" or not isinstance(result.get("has_more"), bool):
+            result = request(
+                {"page_size": 100, **({"start_cursor": cursor} if cursor else {})}
+            )
+            if result.get("object") != "list" or not isinstance(
+                result.get("has_more"), bool
+            ):
                 raise BotError("notion_invalid_page")
             if not result["has_more"]:
                 yield result
@@ -113,9 +138,13 @@ class Notion:
         return tuple(dict.fromkeys(uuid(item["id"]) for item in value))
 
     def page_fields(self, page, source):
-        if (page["object"] != "page" or page.get("archived") or page.get("in_trash")
-                or page["parent"]["type"] != "data_source_id"
-                or uuid(page["parent"]["data_source_id"]) != source):
+        if (
+            page["object"] != "page"
+            or page.get("archived")
+            or page.get("in_trash")
+            or page["parent"]["type"] != "data_source_id"
+            or uuid(page["parent"]["data_source_id"]) != source
+        ):
             raise BotError("notion_wrong_or_inactive_page")
         return {prop["id"]: prop for prop in page["properties"].values()}
 
@@ -124,7 +153,9 @@ class Notion:
         milestones = self.schema(self.milestone_source)
         _, pr = self.task_write_schema(tasks)
         relation = column(
-            tasks, "relation", matches=lambda prop: (
+            tasks,
+            "relation",
+            matches=lambda prop: (
                 uuid(prop["relation"]["data_source_id"]) == self.milestone_source
             ),
         )["id"]
@@ -139,31 +170,42 @@ class Notion:
             fields = self.page_fields(page, source)
             period = fields[column(properties, "date")["id"]]["date"] or {}
             return fields, dict(
-                id=uuid(page["id"]), url=https_url(page["url"]),
+                id=uuid(page["id"]),
+                url=https_url(page["url"]),
                 title=richtext(fields[column(properties, "title")["id"]]["title"]),
                 status=state_of(fields, state),
-                start=local_day(period.get("start")), end=local_day(period.get("end")),
+                start=local_day(period.get("start")),
+                end=local_day(period.get("end")),
                 edited_at=instant(page["last_edited_time"]),
             )
 
         task_rows = []
         for page in self.query(self.task_source):
             fields, item = common(page, self.task_source, tasks, task_state)
-            task_rows.append(Task(
-                **item,
-                priority=(fields[priority]["select"] or {}).get("name"),
-                people=self.people_or_relation(item["id"], fields[people], "people"),
-                milestones=self.people_or_relation(item["id"], fields[relation], "relation"),
-                pr_url=fields[pr]["url"],
-            ))
+            task_rows.append(
+                Task(
+                    **item,
+                    priority=(fields[priority]["select"] or {}).get("name"),
+                    people=self.people_or_relation(
+                        item["id"], fields[people], "people"
+                    ),
+                    milestones=self.people_or_relation(
+                        item["id"], fields[relation], "relation"
+                    ),
+                    pr_url=fields[pr]["url"],
+                )
+            )
         progress = progress_by_milestone(task_rows)
         milestone_rows = []
         for page in self.query(self.milestone_source):
             fields, item = common(page, self.milestone_source, milestones, phase)
-            milestone_rows.append(Milestone(
-                **item, goal=richtext(fields[goal]["rich_text"]),
-                progress=progress.get(item["id"]),
-            ))
+            milestone_rows.append(
+                Milestone(
+                    **item,
+                    goal=richtext(fields[goal]["rich_text"]),
+                    progress=progress.get(item["id"]),
+                )
+            )
         return Snapshot(tuple(task_rows), tuple(milestone_rows))
 
     def update_task_pr(self, page_id, pr_url):
@@ -182,7 +224,12 @@ class Notion:
             raise BotError("notion_pr_link_conflict")
         if (state, link) == ("완료", pr_url):
             return "already_synced"
-        patch = {"properties": {state_id: {"status": {"name": "완료"}}, pr_id: {"url": pr_url}}}
+        patch = {
+            "properties": {
+                state_id: {"status": {"name": "완료"}},
+                pr_id: {"url": pr_url},
+            }
+        }
         try:
             self.call("PATCH", path, patch, read=False)
         except UncertainWrite:

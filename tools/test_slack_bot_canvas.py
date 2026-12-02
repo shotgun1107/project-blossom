@@ -1,7 +1,7 @@
+import os
 from contextlib import redirect_stdout
 from html import escape
 from io import StringIO
-import os
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -30,18 +30,25 @@ class CanvasFixture:
     def get_content(self, query, options):
         if self.canvas_payload(options)["content_type"] != "html":
             raise AssertionError("expected fixture canvas HTML")
-        return {"ok": True, "content": "".join(
-            "<p>" + escape(value).replace("\n", "<br>") + "</p>" for value in self.sections.values()
-        )}
+        return {
+            "ok": True,
+            "content": "".join(
+                "<p>" + escape(value).replace("\n", "<br>") + "</p>"
+                for value in self.sections.values()
+            ),
+        }
 
     def lookup(self, query, options):
         needle = self.canvas_payload(options)["criteria"]["contains_text"]
-        return {"ok": True, "sections": [
-            {"id": key} for key, value in self.sections.items() if needle in value
-        ]}
+        return {
+            "ok": True,
+            "sections": [
+                {"id": key} for key, value in self.sections.items() if needle in value
+            ],
+        }
 
     def edit(self, query, options):
-        change, = self.canvas_payload(options)["changes"]
+        (change,) = self.canvas_payload(options)["changes"]
         self.calls.append(change)
         if change["operation"] == "replace" and change["section_id"] in self.sections:
             key = change["section_id"]
@@ -53,20 +60,32 @@ class CanvasFixture:
         raise UncertainWrite("fixture_write_response_lost")
 
     def slack(self):
-        return Slack(FixtureHttp({
-            ("POST", "slack.com", "/api/canvases.getContent"): self.get_content,
-            ("POST", "slack.com", "/api/canvases.sections.lookup"): self.lookup,
-            ("POST", "slack.com", "/api/canvases.edit"): self.edit,
-        }), "fixture")
+        return Slack(
+            FixtureHttp(
+                {
+                    ("POST", "slack.com", "/api/canvases.getContent"): self.get_content,
+                    ("POST", "slack.com", "/api/canvases.sections.lookup"): self.lookup,
+                    ("POST", "slack.com", "/api/canvases.edit"): self.edit,
+                }
+            ),
+            "fixture",
+        )
 
 
 class CanvasTests(TestCase):
     def setUp(self):
         self.snapshot, _ = snapshot_from_fixture("demo")
         self.at = instant("2026-12-07T09:17+09:00")
-        self.body = render(self.snapshot, self.at, "https://example.test/tasks", "https://example.test/m")
+        self.body = render(
+            self.snapshot,
+            self.at,
+            "https://example.test/tasks",
+            "https://example.test/m",
+        )
 
-    def test_missing_or_invalid_canvas_id_fails_before_network_with_setup_instructions(self):
+    def test_missing_or_invalid_canvas_id_fails_before_network_with_setup_instructions(
+        self,
+    ):
         for env, error in (
             ({}, "missing"),
             ({"SLACK_CANVAS_ID": " "}, "missing"),
@@ -99,35 +118,67 @@ class CanvasTests(TestCase):
             patch.object(cli, "notion_snapshot", return_value=self.snapshot),
             redirect_stdout(StringIO()),
         ):
-            self.assertEqual(cli.main(["canvas", "--at", self.at.isoformat(), "--initialize"]), 0)
-        self.assertEqual(list(fixture.sections.items()), [*existing.items(), ("SECTION2", self.body)])
+            self.assertEqual(
+                cli.main(["canvas", "--at", self.at.isoformat(), "--initialize"]), 0
+            )
+        self.assertEqual(
+            list(fixture.sections.items()), [*existing.items(), ("SECTION2", self.body)]
+        )
         fixture.sections["AFTER"] = "일정 아래에 따로 있는 안내 문단"
         for minute, initialize in ((47, False), (49, True)):
             at = self.at.replace(minute=minute)
-            body = render(self.snapshot, at, "https://example.test/tasks", "https://example.test/m")
+            body = render(
+                self.snapshot,
+                at,
+                "https://example.test/tasks",
+                "https://example.test/m",
+            )
             publish(slack, TARGET, body, at, initialize=initialize)
-            self.assertEqual(list(fixture.sections.items()), [
-                *existing.items(), ("SECTION2", body), ("AFTER", "일정 아래에 따로 있는 안내 문단"),
-            ])
-        self.assertEqual([c["operation"] for c in fixture.calls], ["insert_at_end", "replace", "replace"])
-        self.assertEqual([c.get("section_id") for c in fixture.calls], [None, "SECTION2", "SECTION2"])
+            self.assertEqual(
+                list(fixture.sections.items()),
+                [
+                    *existing.items(),
+                    ("SECTION2", body),
+                    ("AFTER", "일정 아래에 따로 있는 안내 문단"),
+                ],
+            )
+        self.assertEqual(
+            [c["operation"] for c in fixture.calls],
+            ["insert_at_end", "replace", "replace"],
+        )
+        self.assertEqual(
+            [c.get("section_id") for c in fixture.calls], [None, "SECTION2", "SECTION2"]
+        )
 
     def test_duplicate_marker_fails_before_write(self):
         for duplicate in (MARKER, END_MARKER):
-            for sections in ({"A": self.body, "B": duplicate}, {"A": f"{duplicate}\n{self.body}"}):
+            for sections in (
+                {"A": self.body, "B": duplicate},
+                {"A": f"{duplicate}\n{self.body}"},
+            ):
                 with self.subTest(sections=sections):
                     fixture = CanvasFixture(sections)
-                    with self.assertRaisesRegex(BotError, "slack_canvas_section_ambiguous"):
-                        publish(fixture.slack(), TARGET, self.body, self.at, initialize=True)
+                    with self.assertRaisesRegex(
+                        BotError, "slack_canvas_section_ambiguous"
+                    ):
+                        publish(
+                            fixture.slack(), TARGET, self.body, self.at, initialize=True
+                        )
                     self.assertFalse(fixture.calls)
 
     def test_split_marker_fails_before_any_replace(self):
         start = MARKER + "\n" + reference(self.at)
-        for sections in ({"A": start, "B": END_MARKER}, {"A": start}, {"B": END_MARKER}):
+        for sections in (
+            {"A": start, "B": END_MARKER},
+            {"A": start},
+            {"B": END_MARKER},
+        ):
             with self.subTest(sections=sections):
                 fixture = CanvasFixture(sections)
                 with self.assertRaisesRegex(BotError, "slack_canvas_section_split"):
-                    publish(fixture.slack(), TARGET, self.body, self.at, initialize=True)
+                    publish(
+                        fixture.slack(), TARGET, self.body, self.at, initialize=True
+                    )
                 self.assertFalse(fixture.calls)
 
     def test_user_text_outside_markers_in_same_section_fails_before_write(self):
@@ -142,7 +193,9 @@ class CanvasTests(TestCase):
             with self.subTest(contents=contents):
                 sections = {"SECTION": contents}
                 fixture = CanvasFixture(sections)
-                with self.assertRaisesRegex(BotError, "slack_canvas_section_boundary_unconfirmed"):
+                with self.assertRaisesRegex(
+                    BotError, "slack_canvas_section_boundary_unconfirmed"
+                ):
                     publish(fixture.slack(), TARGET, self.body, self.at)
                 self.assertFalse(fixture.calls)
                 self.assertEqual(fixture.sections, sections)
@@ -151,9 +204,14 @@ class CanvasTests(TestCase):
         sections = {"SECTION": self.body}
         fixture = CanvasFixture(sections)
         schedule = escape(self.body).replace("\n", "<br>")
-        exported = {"ok": True, "content": f"<p>조회되지 않는 안내</p><p>{schedule}</p>"}
+        exported = {
+            "ok": True,
+            "content": f"<p>조회되지 않는 안내</p><p>{schedule}</p>",
+        }
         with patch.object(fixture, "get_content", return_value=exported):
-            with self.assertRaisesRegex(BotError, "slack_canvas_section_boundary_unconfirmed"):
+            with self.assertRaisesRegex(
+                BotError, "slack_canvas_section_boundary_unconfirmed"
+            ):
                 publish(fixture.slack(), TARGET, self.body, self.at)
         self.assertFalse(fixture.calls)
         self.assertEqual(fixture.sections, sections)

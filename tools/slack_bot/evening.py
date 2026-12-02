@@ -1,14 +1,14 @@
 """Collect dated evidence and post a referenced evening summary."""
 
+import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-import json
-import re
 
 from . import alert
 from .http import rows
-from .model import BotError, KST, day_start, instant, milestone_key, progress_text
+from .model import KST, BotError, day_start, instant, milestone_key, progress_text
 from .settings import ANNOUNCEMENTS, DAILY, boolean, required
 from .slack import escape, link, timestamp
 
@@ -18,12 +18,18 @@ MAX_ITEMS = 40
 MAX_ITEM = 700
 MAX_TOTAL = 12_000
 SENSITIVE = (
-    re.compile(r"-----BEGIN [^-]+\bPRIVATE KEY-----.*?-----END [^-]+\bPRIVATE KEY-----", re.S),
+    re.compile(
+        r"-----BEGIN [^-]+\bPRIVATE KEY-----.*?-----END [^-]+\bPRIVATE KEY-----", re.S
+    ),
     re.compile(r"(?i)(?:https?://|www\.)[^\s<>|]+"),
     re.compile(r"<(?:@|#|!)[^>\n]+>"),
     re.compile(r"(?i)\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b"),
-    re.compile(r"\b(?:xox[baprs]-|ntn_|secret_|sk-(?:ant-)?|gh[pousr]_|github_pat_|AKIA)[A-Za-z0-9_-]+"),
-    re.compile(r"""(?i)\b(?:authorization|bearer|password|passwd|token|api[_ -]?key|비밀번호|토큰)\s*(?:[:=]\s*)?["']?[A-Za-z0-9_./+=-]{6,}"""),
+    re.compile(
+        r"\b(?:xox[baprs]-|ntn_|secret_|sk-(?:ant-)?|gh[pousr]_|github_pat_|AKIA)[A-Za-z0-9_-]+"
+    ),
+    re.compile(
+        r"""(?i)\b(?:authorization|bearer|password|passwd|token|api[_ -]?key|비밀번호|토큰)\s*(?:[:=]\s*)?["']?[A-Za-z0-9_./+=-]{6,}"""
+    ),
     re.compile(r"(?<!\d)(?:\+82[- .]?)?0?1[016789][- .]?\d{3,4}[- .]?\d{4}(?!\d)"),
 )
 INSTRUCTIONS = (
@@ -73,7 +79,11 @@ def slack_evidence(slack, start, at, channels=(ANNOUNCEMENTS, DAILY)):
         for parent in slack.history(channel):
             candidates = [parent]
             latest = parent.get("latest_reply")
-            if latest and timestamp(latest) >= lower and timestamp(parent["ts"]) <= upper:
+            if (
+                latest
+                and timestamp(latest) >= lower
+                and timestamp(parent["ts"]) <= upper
+            ):
                 candidates.extend(slack.replies(channel, parent["ts"]))
             for message in candidates:
                 ts = message["ts"]
@@ -81,13 +91,21 @@ def slack_evidence(slack, start, at, channels=(ANNOUNCEMENTS, DAILY)):
                     continue
                 seen.add(ts)
                 text = message.get("text", "").strip()
-                if (not text or not message.get("user") or message.get("bot_id") or message.get("app_id")
-                        or message.get("subtype") not in (None, "file_share", "thread_broadcast")):
+                if (
+                    not text
+                    or not message.get("user")
+                    or message.get("bot_id")
+                    or message.get("app_id")
+                    or message.get("subtype")
+                    not in (None, "file_share", "thread_broadcast")
+                ):
                     continue
                 if not re.fullmatch(r"[0-9]+\.[0-9]{6}", ts):
                     raise BotError("slack_invalid_timestamp")
                 yield Evidence(
-                    "슬랙 대화", datetime.fromtimestamp(float(ts), KST), text,
+                    "슬랙 대화",
+                    datetime.fromtimestamp(float(ts), KST),
+                    text,
                     f"https://app.slack.com/archives/{channel}/p{ts.replace('.', '')}",
                 )
 
@@ -95,13 +113,22 @@ def slack_evidence(slack, start, at, channels=(ANNOUNCEMENTS, DAILY)):
 def pr_evidence(github, start, at):
     for pr in github.updated_pulls(start):
         events = []
-        for field, label in (("created_at", "생성"), ("merged_at", "병합"), ("updated_at", "갱신")):
+        for field, label in (
+            ("created_at", "생성"),
+            ("merged_at", "병합"),
+            ("updated_at", "갱신"),
+        ):
             value = pr.get(field)
             if value and start <= (when := instant(value)) <= at:
                 events.append((when, label))
         if events:
             labels = "·".join(label for _, label in events)
-            yield Evidence("GitHub PR", max(when for when, _ in events), f"{labels} · {pr['title']}", pr["html_url"])
+            yield Evidence(
+                "GitHub PR",
+                max(when for when, _ in events),
+                f"{labels} · {pr['title']}",
+                pr["html_url"],
+            )
 
 
 def collect(slack, github, snapshot, at, *, channels=(ANNOUNCEMENTS, DAILY)):
@@ -109,7 +136,12 @@ def collect(slack, github, snapshot, at, *, channels=(ANNOUNCEMENTS, DAILY)):
     result = list(slack_evidence(slack, start, at, channels))
     result.extend(pr_evidence(github, start, at))
     result.extend(
-        Evidence("노션 편집", item.edited_at, f"{item.title} · 현재 상태 {item.status}", item.url)
+        Evidence(
+            "노션 편집",
+            item.edited_at,
+            f"{item.title} · 현재 상태 {item.status}",
+            item.url,
+        )
         for item in (*snapshot.tasks, *snapshot.milestones)
         if item.edited_at is not None and start <= item.edited_at <= at
     )
@@ -117,21 +149,27 @@ def collect(slack, github, snapshot, at, *, channels=(ANNOUNCEMENTS, DAILY)):
 
 
 def limit(evidence):
-    ordered = sorted(evidence, key=lambda entry: (entry.at, entry.kind, entry.url), reverse=True)
+    ordered = sorted(
+        evidence, key=lambda entry: (entry.at, entry.kind, entry.url), reverse=True
+    )
     selected, payload = [], []
     used, shortened = 0, 0
     for entry in ordered:
         if len(selected) == MAX_ITEMS or used == MAX_TOTAL:
             break
         text = scrub(entry.text)
-        clipped = text[:min(MAX_ITEM, MAX_TOTAL - used)]
+        clipped = text[: min(MAX_ITEM, MAX_TOTAL - used)]
         shortened += int(len(clipped) < len(text))
         used += len(clipped)
         selected.append(entry)
-        payload.append({
-            "id": len(selected), "kind": entry.kind,
-            "at": entry.at.isoformat(timespec="minutes"), "text": clipped,
-        })
+        payload.append(
+            {
+                "id": len(selected),
+                "kind": entry.kind,
+                "at": entry.at.isoformat(timespec="minutes"),
+                "text": clipped,
+            }
+        )
     return selected, payload, len(ordered) - len(selected), shortened
 
 
@@ -139,30 +177,46 @@ def ask(http, provider, token, model, payload):
     content = json.dumps({"records": payload}, ensure_ascii=False)
     if provider == "anthropic":
         result = http.request(
-            "POST", "https://api.anthropic.com/v1/messages", service="anthropic",
+            "POST",
+            "https://api.anthropic.com/v1/messages",
+            service="anthropic",
             headers={"x-api-key": token, "anthropic-version": "2023-06-01"},
             data={
-                "model": model, "max_tokens": 2_000, "system": INSTRUCTIONS,
+                "model": model,
+                "max_tokens": 2_000,
+                "system": INSTRUCTIONS,
                 "messages": [{"role": "user", "content": content}],
             },
         )
         if result.get("stop_reason") != "end_turn":
             raise BotError("anthropic_incomplete_summary")
-        texts = [block["text"] for block in rows(result, "content", "anthropic") if block["type"] == "text"]
+        texts = [
+            block["text"]
+            for block in rows(result, "content", "anthropic")
+            if block["type"] == "text"
+        ]
     elif provider == "openai":
         result = http.request(
-            "POST", "https://api.openai.com/v1/responses", service="openai",
+            "POST",
+            "https://api.openai.com/v1/responses",
+            service="openai",
             headers={"Authorization": f"Bearer {token}"},
             data={
-                "model": model, "instructions": INSTRUCTIONS, "input": content,
-                "max_output_tokens": 2_000, "store": False,
+                "model": model,
+                "instructions": INSTRUCTIONS,
+                "input": content,
+                "max_output_tokens": 2_000,
+                "store": False,
             },
         )
         if result.get("status") != "completed":
             raise BotError("openai_incomplete_summary")
         texts = [
-            block["text"] for item in rows(result, "output", "openai") if item["type"] == "message"
-            for block in rows(item, "content", "openai") if block["type"] == "output_text"
+            block["text"]
+            for item in rows(result, "output", "openai")
+            if item["type"] == "message"
+            for block in rows(item, "content", "openai")
+            if block["type"] == "output_text"
         ]
     else:
         raise BotError("invalid_AI_PROVIDER")
@@ -183,9 +237,14 @@ def validated(raw, count):
             if not isinstance(entry, dict) or set(entry) != {"text", "refs"}:
                 raise BotError("ai_invalid_summary")
             text, refs = entry["text"], entry["refs"]
-            if (not isinstance(text, str) or not text.strip() or len(text) > 300
-                    or not isinstance(refs, list) or not 1 <= len(refs) <= 5
-                    or not all(type(n) is int and 1 <= n <= count for n in refs)):
+            if (
+                not isinstance(text, str)
+                or not text.strip()
+                or len(text) > 300
+                or not isinstance(refs, list)
+                or not 1 <= len(refs) <= 5
+                or not all(type(n) is int and 1 <= n <= count for n in refs)
+            ):
                 raise BotError("ai_invalid_evidence_reference")
     return raw
 
@@ -200,7 +259,10 @@ def marker(day):
 
 def plan(http, provider, token, model, evidence, day, *, milestones=()):
     selected, payload, omitted, shortened = limit(evidence)
-    pieces = [marker(day), f"입력 {len(evidence)}건 · 사용 {len(payload)}건 · 제외 {omitted}건 · 잘림 {shortened}건"]
+    pieces = [
+        marker(day),
+        f"입력 {len(evidence)}건 · 사용 {len(payload)}건 · 제외 {omitted}건 · 잘림 {shortened}건",
+    ]
     if milestones:
         pieces.append("*마일스톤 진행률*")
         pieces.extend(
@@ -213,13 +275,19 @@ def plan(http, provider, token, model, evidence, day, *, milestones=()):
             pieces.append(f"*{key}*")
             for entry in result[key]:
                 refs = ", ".join(
-                    link(selected[i - 1].url, f"근거 {i}") for i in dict.fromkeys(entry["refs"])
+                    link(selected[i - 1].url, f"근거 {i}")
+                    for i in dict.fromkeys(entry["refs"])
                 )
                 pieces.append(f"• {escape(scrub(entry['text']))} ({refs})")
             if not result[key]:
                 pieces.append("• 0건")
-    return {"inputs": len(evidence), "used": len(payload), "omitted": omitted,
-            "shortened": shortened, "text": "\n".join(pieces)}
+    return {
+        "inputs": len(evidence),
+        "used": len(payload),
+        "omitted": omitted,
+        "shortened": shortened,
+        "text": "\n".join(pieces),
+    }
 
 
 def publish(slack, channel, day, planned):
@@ -231,8 +299,11 @@ def publish(slack, channel, day, planned):
     def read_reply(parent):
         return slack.find_message(slack.replies(channel, parent["ts"]), marker(day))
 
-    matches = [(parent, reply) for parent in (alarm, fallback)
-               if parent is not None and (reply := read_reply(parent))]
+    matches = [
+        (parent, reply)
+        for parent in (alarm, fallback)
+        if parent is not None and (reply := read_reply(parent))
+    ]
     if len(matches) > 1:
         raise BotError("evening_duplicate_summary")
     if matches:
@@ -240,12 +311,18 @@ def publish(slack, channel, day, planned):
     else:
         parent, previous = alarm or fallback, None
     if parent is None:
+
         def search_parent():
-            return slack.find_message(slack.history(channel, oldest=oldest), parent_marker(day))
+            return slack.find_message(
+                slack.history(channel, oldest=oldest), parent_marker(day)
+            )
 
         parent = slack.message(channel, parent_marker(day), search_parent)
     slack.message(
-        channel, planned["text"], lambda: read_reply(parent),
-        existing=previous, parent=parent["ts"],
+        channel,
+        planned["text"],
+        lambda: read_reply(parent),
+        existing=previous,
+        parent=parent["ts"],
     )
     return parent["ts"]

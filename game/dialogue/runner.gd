@@ -9,7 +9,7 @@ const Condition = preload("res://dialogue/condition.gd")
 ## 이벤트는 대본의 op를 사용한다. 선택은 options에 글 키, 분기는 index에 간선 순번을 담는다.
 ## 실패 시 현재 커서와 상태, 오류 원인을 반환한다.
 static func step(
-		program: Dictionary, cursor: Variant, state: Dictionary, choice_key: Variant = null
+	program: Dictionary, cursor: Variant, state: Dictionary, choice_key: Variant = null
 ) -> Dictionary:
 	if not cursor is Dictionary:
 		return _failure(cursor, state, "잘못된 커서입니다.")
@@ -68,9 +68,9 @@ static func step(
 				return _failure(cursor, state, "보이는 선택지가 없습니다.")
 			if choice_key == null:
 				return _success(
-						{"scene": scene, "index": int(index)},
-						state.duplicate(),
-						{"op": op, "options": visible.keys()}
+					{"scene": scene, "index": int(index)},
+					state.duplicate(),
+					{"op": op, "options": visible.keys()}
 				)
 			if not choice_key is String or not visible.has(choice_key):
 				return _failure(cursor, state, "보이는 목록에 없는 선택 응답입니다: %s" % str(choice_key))
@@ -100,7 +100,7 @@ static func step(
 
 
 static func _apply_changes(
-		variables: Dictionary, state: Dictionary, changes: Dictionary, add: bool
+	variables: Dictionary, state: Dictionary, changes: Dictionary, add: bool
 ) -> String:
 	for id: String in changes:
 		if not variables.has(id):
@@ -120,9 +120,15 @@ static func _apply_changes(
 					return "더함에 필요한 현재 정수 상태가 없습니다: %s" % id
 				value += int(previous)
 			if value < definition["최소"] or value > definition["최대"]:
-				return "상태 %s의 결과 %s이(가) 범위 [%s, %s]를 벗어났습니다." % [
-					id, value, definition["최소"], definition["최대"],
-				]
+				return (
+					"상태 %s의 결과 %s이(가) 범위 [%s, %s]를 벗어났습니다."
+					% [
+						id,
+						value,
+						definition["최소"],
+						definition["최대"],
+					]
+				)
 		state[id] = value
 	return ""
 
