@@ -1,9 +1,11 @@
 extends Control
 
 const History = preload("res://dialogue/history.gd")
+const Playback = preload("res://dialogue/playback.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
+const READ_PATH := "user://read.json"
 
 class WaitPoint:
 	signal completed
@@ -28,6 +30,8 @@ class WaitPoint:
 
 @export var autostart := true
 
+var playback_settings := Playback.Settings.new()
+var read_path := ""
 var _history := History.new()
 var _program: Dictionary
 var _wait: WaitPoint
@@ -39,6 +43,13 @@ var _rewinding := false
 
 
 func _ready() -> void:
+	# 헤드리스 시험은 경로를 명시한 경우에만 읽음 파일을 사용한다.
+	if read_path.is_empty() and DisplayServer.get_name() != "headless":
+		read_path = READ_PATH
+	var read_history := Playback.new(read_path)
+	read_history.read_error.connect(_show_read_error)
+	read_history.load_history()
+	$Dialogue.configure_playback(playback_settings, read_history)
 	$HistoryControls/Rewind.pressed.connect(rewind)
 	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
 	$Backlog/Layout/Close.pressed.connect(_close_backlog)
@@ -53,6 +64,10 @@ func _ready() -> void:
 			status.text = "시험 대본을 읽을 수 없습니다."
 			return
 		play(parser.data)
+
+
+func _show_read_error(message: String) -> void:
+	$ReadError.text = message
 
 
 func play(program: Dictionary) -> Dictionary:
@@ -94,6 +109,8 @@ func _run(error: String, restored := false) -> Dictionary:
 	_running = true
 	status.text = ""
 	while error.is_empty():
+		if restored:
+			$Dialogue.stop_playback()
 		_update_history_controls()
 		var current := _history.current
 		var event: Dictionary = current["event"].duplicate(true)
