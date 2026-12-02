@@ -41,7 +41,9 @@ def owners_from(value):
     try:
         owners = {}
         for owner_id, row in json.loads(value).items():
-            if not row["name"].strip() or not re.fullmatch(r"[UW][A-Z0-9]+", row["slack_id"]):
+            if not row["name"].strip() or not re.fullmatch(
+                r"[UW][A-Z0-9]+", row["slack_id"]
+            ):
                 raise ValueError()
             owners[uuid(owner_id)] = Owner(row["name"], row["slack_id"])
         if not owners or len({o.slack_id for o in owners.values()}) != len(owners):
@@ -52,4 +54,6 @@ def owners_from(value):
 
 
 def board_urls():
-    return https_url(required("NOTION_TASKS_URL")), https_url(required("NOTION_MILESTONES_URL"))
+    return https_url(required("NOTION_TASKS_URL")), https_url(
+        required("NOTION_MILESTONES_URL")
+    )

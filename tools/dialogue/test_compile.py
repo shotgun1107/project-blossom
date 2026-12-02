@@ -37,46 +37,77 @@ class CompileTests(unittest.TestCase):
 
     def test_emits_the_v0_contract_and_preserves_order(self):
         actual = json.loads(compile_dialogue(self.game))
-        self.assertEqual(actual, {
-            "format": 0,
-            "entry": "시작",
-            "characters": {
-                "설화": {"이름": "인물_공용", "표정": ["기본", "웃음"], "설명": "객잔 손님"},
-                "채운": {"이름": "인물_공용", "표정": ["기본"], "설명": "객잔 주인"},
+        self.assertEqual(
+            actual,
+            {
+                "format": 0,
+                "entry": "시작",
+                "characters": {
+                    "설화": {
+                        "이름": "인물_공용",
+                        "표정": ["기본", "웃음"],
+                        "설명": "객잔 손님",
+                    },
+                    "채운": {
+                        "이름": "인물_공용",
+                        "표정": ["기본"],
+                        "설명": "객잔 주인",
+                    },
+                },
+                "variables": {
+                    "호감.설화": {"타입": "정수", "기본값": 1, "최소": 0, "최대": 4},
+                    "동행.설화": {"타입": "논리", "기본값": False},
+                },
+                "assets": {
+                    asset: {"종류": op, "경로": "res://자원.txt"}
+                    for op, asset in (
+                        ("배경", "객잔"),
+                        ("음악", "평온"),
+                        ("효과음", "종소리"),
+                    )
+                },
+                "scenes": {
+                    "가_결말": [{"op": "엔딩", "값": "재회"}],
+                    "나_결말": [{"op": "엔딩", "값": "여정"}],
+                    "기본길": [{"op": "이동", "값": "가_결말"}],
+                    "시작": [
+                        {"op": "배경", "값": "객잔"},
+                        {"op": "음악", "값": "평온"},
+                        {"op": "효과음", "값": "종소리"},
+                        {"op": "등장", "값": {"인물": "설화", "표정": "웃음"}},
+                        {"op": "대사", "인물": "설화", "글": "첫인사"},
+                        {"op": "대사", "인물": None, "글": "속마음"},
+                        {"op": "설정", "값": {"호감.설화": 2, "동행.설화": True}},
+                        {"op": "더함", "값": {"호감.설화": -1}},
+                        {
+                            "op": "선택",
+                            "값": [
+                                {"글": "조금더", "더함": {"호감.설화": 1}},
+                                {
+                                    "글": "함께가기",
+                                    "조건": [
+                                        "and",
+                                        [">=", "호감.설화", 2],
+                                        ["not", ["==", "동행.설화", False]],
+                                    ],
+                                    "설정": {"동행.설화": False},
+                                    "이동": "가_결말",
+                                },
+                            ],
+                        },
+                        {"op": "퇴장", "값": "설화"},
+                        {
+                            "op": "분기",
+                            "값": [
+                                {"조건": [">=", "호감.설화", 2], "이동": "나_결말"},
+                                {"조건": ["==", "동행.설화", True], "이동": "가_결말"},
+                                {"이동": "기본길"},
+                            ],
+                        },
+                    ],
+                },
             },
-            "variables": {
-                "호감.설화": {"타입": "정수", "기본값": 1, "최소": 0, "최대": 4},
-                "동행.설화": {"타입": "논리", "기본값": False},
-            },
-            "assets": {
-                asset: {"종류": op, "경로": "res://자원.txt"}
-                for op, asset in (("배경", "객잔"), ("음악", "평온"), ("효과음", "종소리"))
-            },
-            "scenes": {
-                "가_결말": [{"op": "엔딩", "값": "재회"}],
-                "나_결말": [{"op": "엔딩", "값": "여정"}],
-                "기본길": [{"op": "이동", "값": "가_결말"}],
-                "시작": [
-                    {"op": "배경", "값": "객잔"}, {"op": "음악", "값": "평온"}, {"op": "효과음", "값": "종소리"},
-                    {"op": "등장", "값": {"인물": "설화", "표정": "웃음"}},
-                    {"op": "대사", "인물": "설화", "글": "첫인사"}, {"op": "대사", "인물": None, "글": "속마음"},
-                    {"op": "설정", "값": {"호감.설화": 2, "동행.설화": True}},
-                    {"op": "더함", "값": {"호감.설화": -1}},
-                    {"op": "선택", "값": [
-                        {"글": "조금더", "더함": {"호감.설화": 1}},
-                        {"글": "함께가기", "조건": [
-                            "and", [">=", "호감.설화", 2], ["not", ["==", "동행.설화", False]]
-                        ], "설정": {"동행.설화": False}, "이동": "가_결말"},
-                    ]},
-                    {"op": "퇴장", "값": "설화"},
-                    {"op": "분기", "값": [
-                        {"조건": [">=", "호감.설화", 2], "이동": "나_결말"},
-                        {"조건": ["==", "동행.설화", True], "이동": "가_결말"},
-                        {"이동": "기본길"},
-                    ]},
-                ],
-            },
-        })
+        )
         self.assertIs(type(actual["format"]), int)
         self.assertIs(type(actual["scenes"]["시작"][6]["값"]["호감.설화"]), int)
         self.assertIs(actual["scenes"]["시작"][6]["값"]["동행.설화"], True)
@@ -84,9 +115,15 @@ class CompileTests(unittest.TestCase):
     def test_bytes_are_stable_across_paths_key_order_and_text_edits(self):
         expected = compile_dialogue(VALID)
         states = self.script / "정의/상태.yml"
-        self._write("정의/상태.yml", "\n".join(reversed(states.read_text(encoding="utf-8").splitlines())))
+        self._write(
+            "정의/상태.yml",
+            "\n".join(reversed(states.read_text(encoding="utf-8").splitlines())),
+        )
         text = self.script / TEXT
-        self._write(TEXT, text.read_text(encoding="utf-8").replace("어서 오세요.", "잘 오셨습니다."))
+        self._write(
+            TEXT,
+            text.read_text(encoding="utf-8").replace("어서 오세요.", "잘 오셨습니다."),
+        )
         self.assertEqual(compile_dialogue(self.game), expected)
         self.assertEqual(compile_dialogue(self.game), expected)
         self.assertTrue(expected.startswith('{"assets":'.encode("utf-8")))
@@ -113,10 +150,22 @@ class CompileTests(unittest.TestCase):
             ("- 더함: {동행.설화: 1}", (0, "더함", "동행.설화"), "논리 상태"),
             ("- 선택: []", (0, "선택"), "항목 1개 이상"),
             ("- 선택: [{이동: 기본길}]", (0, "선택", 0, "글"), "필수 필드"),
-            ("- 선택: [{글: 조금더, 이동처: 가_결말}]", (0, "선택", 0, "이동처"), "허용되지 않는"),
-            ("- 선택: [{글: 조금더, 설정: {}, 더함: {}}]", (0, "선택", 0, "더함"), "중 하나만"),
+            (
+                "- 선택: [{글: 조금더, 이동처: 가_결말}]",
+                (0, "선택", 0, "이동처"),
+                "허용되지 않는",
+            ),
+            (
+                "- 선택: [{글: 조금더, 설정: {}, 더함: {}}]",
+                (0, "선택", 0, "더함"),
+                "중 하나만",
+            ),
             ("- 선택: [{글: 조금더, 이동: 누락}]", (0, "선택", 0, "이동"), "장면 파일"),
-            ("- 선택: [{글: 조금더, 조건: 동행.설화 < false}]", (0, "선택", 0, "조건"), "순서 비교"),
+            (
+                "- 선택: [{글: 조금더, 조건: 동행.설화 < false}]",
+                (0, "선택", 0, "조건"),
+                "순서 비교",
+            ),
             ("- 이동: 없는장면", (0, "이동"), "장면 파일"),
             ("- 엔딩: 잘못.된ID", (0, "엔딩"), "형식이 잘못"),
         ]
@@ -176,11 +225,18 @@ class CompileTests(unittest.TestCase):
         self._write(TEXT, "첫인사: 안녕하세요.\n첫인사: 중복입니다.")
         self._fails(TEXT, ("첫인사",), "중복 키를 지우거나")
 
-    def test_accepts_name_and_particle_placeholders_without_changing_program_bytes(self):
+    def test_accepts_name_and_particle_placeholders_without_changing_program_bytes(
+        self,
+    ):
         text = (self.script / TEXT).read_text(encoding="utf-8")
         pairs = "이/가 은/는 을/를 과/와 으로/로 이나/나 이랑/랑 아/야".split()
         placeholders = " ".join(f"{{설화:{pair}}}" for pair in pairs)
-        self._write(TEXT, text.replace("어서 오세요.", f'"{placeholders}"').replace("함께 떠난다.", '"{채운}과 함께 떠난다."'))
+        self._write(
+            TEXT,
+            text.replace("어서 오세요.", f'"{placeholders}"').replace(
+                "함께 떠난다.", '"{채운}과 함께 떠난다."'
+            ),
+        )
         self.assertEqual(compile_dialogue(self.game), compile_dialogue(VALID))
 
     def test_rejects_bad_placeholders_at_the_text_key_and_character_offset(self):

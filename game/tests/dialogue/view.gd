@@ -5,11 +5,13 @@ const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Part = preload("res://scenes/dialogue/part.gd")
 const FIXTURE := "res://tests/dialogue/fixtures/view/program.json"
 
+
 class Reply:
 	signal given(index: int)
 
 
-class ImmediateChoice extends Part:
+class ImmediateChoice:
+	extends Part
 	var choice := -1
 	var calls := 0
 
@@ -18,7 +20,8 @@ class ImmediateChoice extends Part:
 		return choice
 
 
-class Probe extends Part:
+class Probe:
+	extends Part
 	signal line_done
 
 	var line_calls := 0
@@ -86,7 +89,9 @@ func _demo(index: int, ending: String) -> void:
 	_check(body.visible_characters < body.get_total_character_count(), "처음에는 글자가 일부만 보인다")
 	advance.pressed.emit()
 	advance.pressed.emit()
-	_check(body.visible_characters == -1 and body.is_visible_in_tree(), "첫 클릭과 중복 입력 뒤에도 같은 대사에 머문다")
+	_check(
+		body.visible_characters == -1 and body.is_visible_in_tree(), "첫 클릭과 중복 입력 뒤에도 같은 대사에 머문다"
+	)
 	await process_frame
 	advance.pressed.emit()
 	var options := _buttons(view)
@@ -142,10 +147,16 @@ func _race_and_stage(program: Dictionary) -> void:
 	var options := _buttons(view)
 	if _check(options != null and options.get_child_count() == 2, "숨은 항목을 빼고 선택 번호를 센다"):
 		var stale_button: Button = options.get_child(0)
-		_check(stage.snapshot()["expressions"]["가"] == "웃음" and _at(stage, 4, 1.0 / 3.0), "표정을 바꿔도 위치를 유지한다")
+		_check(
+			stage.snapshot()["expressions"]["가"] == "웃음" and _at(stage, 4, 1.0 / 3.0),
+			"표정을 바꿔도 위치를 유지한다"
+		)
 		fast.requests[0].given.emit(1)
 		_check(slow.cancellations == 1, "첫 응답 확정 후 나머지 부품을 취소한다")
-		_check(before["order"] == ["가", "나"] and before["expressions"]["가"] == "기본", "반환한 무대 상태는 독립된 사본이다")
+		_check(
+			before["order"] == ["가", "나"] and before["expressions"]["가"] == "기본",
+			"반환한 무대 상태는 독립된 사본이다"
+		)
 		_check(_at(stage, 5, 0.5), "퇴장 뒤 남은 인물을 중앙에 배치한다")
 		_check(stage.get_node("Backdrop").color != background, "배경을 교체한다")
 		_check(stage.get_node("Music").stream != music, "음악을 교체한다")
@@ -167,7 +178,10 @@ func _race_and_stage(program: Dictionary) -> void:
 			button.pressed.emit()
 			rival.pressed.emit()
 			slow.requests[1].given.emit(1)
-			_check(stage.snapshot()["order"] == ["나", "가"] and _at(stage, -1, 2.0 / 3.0), "재등장한 인물을 맨 뒤에 배치한다")
+			_check(
+				stage.snapshot()["order"] == ["나", "가"] and _at(stage, -1, 2.0 / 3.0),
+				"재등장한 인물을 맨 뒤에 배치한다"
+			)
 			_check(not stage.snapshot().has("sound"), "일회성 효과음을 무대 상태에 남기지 않는다")
 	view.queue_free()
 	TranslationServer.remove_translation(translation)
@@ -192,9 +206,15 @@ func _all_abstain() -> void:
 	var silent := Part.new()
 	view.add_child(silent)
 	view.parts.assign([view.get_node("Stage"), silent])
-	var program := {"entry": "시작", "variables": {}, "characters": {}, "scenes": {
-		"시작": [{"op": "선택", "값": [{"글": "first"}]}, {"op": "엔딩", "값": "오답"}],
-	}}
+	var program := {
+		"entry": "시작",
+		"variables": {},
+		"characters": {},
+		"scenes":
+		{
+			"시작": [{"op": "선택", "값": [{"글": "first"}]}, {"op": "엔딩", "값": "오답"}],
+		}
+	}
 	_results.clear()
 	_play(view, program)
 	_check(_results.size() == 1 and _results[0].has("error"), "모든 응답이 -1이면 즉시 실패한다")

@@ -1,4 +1,1 @@
 Pillow==13.0.0
-
-# 일정 봇 PR 검사에서 실행하는 전체 도구 테스트의 의존성.
--r ../dialogue/requirements.txt

@@ -54,9 +54,14 @@ def uuid(value):
 def https_url(value):
     try:
         parsed = urlsplit(value)
-        if (parsed.scheme == "https" and parsed.hostname and not parsed.username
-                and not parsed.password and parsed.port in (None, 443)
-                and not any(ord(c) <= 32 or c in "<>\\|" for c in value)):
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+            and parsed.port in (None, 443)
+            and not any(ord(c) <= 32 or c in "<>\\|" for c in value)
+        ):
             return value
     except (ValueError, TypeError, AttributeError):
         pass
@@ -132,7 +137,12 @@ def task_key(task):
 
 
 def milestone_key(milestone):
-    return milestone.start or date.max, milestone.due or date.max, milestone.title, milestone.id
+    return (
+        milestone.start or date.max,
+        milestone.due or date.max,
+        milestone.title,
+        milestone.id,
+    )
 
 
 def progress_by_milestone(tasks):
@@ -141,7 +151,10 @@ def progress_by_milestone(tasks):
         total.update(task.milestones)
         if task.status == "완료":
             completed.update(task.milestones)
-    return {milestone: Decimal(100 * completed[milestone]) / count for milestone, count in total.items()}
+    return {
+        milestone: Decimal(100 * completed[milestone]) / count
+        for milestone, count in total.items()
+    }
 
 
 def percent(value):
@@ -157,7 +170,11 @@ def windows(tasks, today):
     return {
         "overdue": sorted((t for t in active if t.due and t.due < today), key=task_key),
         "upcoming": sorted(
-            (t for t in active if t.due and today <= t.due <= today + timedelta(days=3)),
+            (
+                t
+                for t in active
+                if t.due and today <= t.due <= today + timedelta(days=3)
+            ),
             key=task_key,
         ),
         "blocked": sorted((t for t in active if t.status == "막힘"), key=task_key),
@@ -166,8 +183,12 @@ def windows(tasks, today):
 
 def today_tasks(tasks, today):
     selected = (
-        t for t in tasks if t.status != "완료" and (
-            t.status in ACTIVE or (t.due and t.due <= today)
+        t
+        for t in tasks
+        if t.status != "완료"
+        and (
+            t.status in ACTIVE
+            or (t.due and t.due <= today)
             or (t.start and t.due and t.start <= today <= t.due)
         )
     )

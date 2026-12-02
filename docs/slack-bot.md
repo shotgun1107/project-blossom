@@ -59,9 +59,10 @@ Actions 실행 요약에서 KST 대상일, 오류 코드와 건수를 확인한�
 - PR의 `노션 작업 카드`에는 `https://app.notion.com/p/<UUID>` 또는 `notion.so`, `www.notion.so`의 HTTPS 카드 링크 한 개를 적는다. 카드가 없으면 `해당 없음`을 쓴다. 동기화 실패는 병합 PR의 본문을 보완하고 main에서 PR 번호로 복구한다. 다른 PR 링크가 있는 카드는 기존 연결을 확인한다.
 - 저녁 요약을 켜기 전에 공개 채널의 오래된 스레드까지 봇 토큰으로 읽을 수 있는지 확인한다. 오류는 워크플로에 기록된다.
 
-실제 카드, 이미지, 채팅, PR 본문과 모델 입력은 공개 Actions 로그나 artifact에 남기지 않는다. 로컬 미리보기는 다음 가상 데이터 명령으로 만든다.
+실제 카드, 이미지, 채팅, PR 본문과 모델 입력은 공개 Actions 로그나 artifact에 남기지 않는다. 저장소 루트에서 시험 의존성을 설치한 뒤 가상 데이터 미리보기와 전체 도구 시험을 실행한다.
 
 ~~~sh
-python -m tools.slack_bot preview --dry-run --fixture demo --at 2026-12-07T09:17:00+09:00 --out "build/slack-bot/demo"
-python -m unittest discover -s tools
+python -m pip install -r tools/requirements-test.txt
+python -B -m tools.slack_bot preview --dry-run --fixture demo --at 2026-12-07T09:17:00+09:00 --out "build/slack-bot/demo"
+python -B -m unittest discover -s tools
 ~~~

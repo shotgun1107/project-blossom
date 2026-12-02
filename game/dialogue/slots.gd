@@ -28,14 +28,25 @@ func save_slot(slot: int, history: History) -> String:
 	if history.current.is_empty():
 		return _error(slot, "저장할 대기점이 없습니다.")
 	var path := _path(slot)
-	if DirAccess.make_dir_recursive_absolute(_directory) != OK or DirAccess.dir_exists_absolute(path):
+	if (
+		DirAccess.make_dir_recursive_absolute(_directory) != OK
+		or DirAccess.dir_exists_absolute(path)
+	):
 		return _error(slot, "슬롯 파일을 만들 수 없습니다.")
-	var contents := JSON.stringify({
-		"save_version": VERSION,
-		"script_hash": _script_hash,
-		"current": history.current,
-		"history": history.previous,
-	}, "", true, true)
+	var contents := (
+		JSON
+		. stringify(
+			{
+				"save_version": VERSION,
+				"script_hash": _script_hash,
+				"current": history.current,
+				"history": history.previous,
+			},
+			"",
+			true,
+			true
+		)
+	)
 	var temp := "%s.%d.%d.tmp" % [path, OS.get_process_id(), Time.get_ticks_usec()]
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
@@ -54,10 +65,17 @@ func load_slot(slot: int) -> Dictionary:
 		return {"error": _error(slot, reason)}
 	var path := _path(slot)
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null and FileAccess.get_open_error() == ERR_FILE_NOT_FOUND and not DirAccess.dir_exists_absolute(path):
+	if (
+		file == null
+		and FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
+		and not DirAccess.dir_exists_absolute(path)
+	):
 		file = FileAccess.open(path + ".bak", FileAccess.READ)
 	if file == null:
-		return {"error": _error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(FileAccess.get_open_error()))}
+		return {
+			"error":
+			_error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(FileAccess.get_open_error()))
+		}
 	var parser := JSON.new()
 	var parsed := parser.parse(file.get_as_text())
 	file.close()
@@ -70,10 +88,14 @@ func load_slot(slot: int) -> Dictionary:
 	var version: Variant = data.get("save_version")
 	if not Condition.is_script_integer(version) or version != VERSION:
 		return {"error": _error(slot, "저장 버전이 다릅니다. (%s)" % str(version))}
+	return _restore_history(slot, data)
+
+
+func _restore_history(slot: int, data: Dictionary) -> Dictionary:
 	if not data.get("script_hash") is String or data["script_hash"] != _script_hash:
 		return {"error": _error(slot, "대본 해시가 다릅니다.")}
 	var history := History.new()
-	reason = _validate_snapshot(data.get("current"), true)
+	var reason := _validate_snapshot(data.get("current"), true)
 	if not reason.is_empty():
 		return {"error": _error(slot, "current · " + reason)}
 	var previous: Variant = data.get("history")
@@ -89,7 +111,10 @@ func load_slot(slot: int) -> Dictionary:
 
 
 func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
-	if not snapshot is Dictionary or not snapshot.has_all(["cursor", "next_cursor", "state", "stage", "event", "backlog"]):
+	if (
+		not snapshot is Dictionary
+		or not snapshot.has_all(["cursor", "next_cursor", "state", "stage", "event", "backlog"])
+	):
 		return "스냅샷 형식이 잘못되었습니다."
 	var cursor: Variant = snapshot["cursor"]
 	if not _valid_cursor(cursor):
@@ -103,6 +128,10 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 	var reason := _validate_state(state)
 	if not reason.is_empty():
 		return reason
+	return _validate_snapshot_step(snapshot, cursor, state)
+
+
+func _validate_snapshot_step(snapshot: Dictionary, cursor: Dictionary, state: Dictionary) -> String:
 	# 대기 명령만 순수 전이로 확인한다. 저장된 상태와 표시 효과는 적용하지 않는다.
 	var expected := Runner.step(_program, cursor, state)
 	if not expected["ok"]:
@@ -112,9 +141,22 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 	if expected_next == null:
 		if next != null:
 			return "엔딩의 다음 커서는 비어 있어야 합니다."
-	elif not _valid_cursor(next) or next["scene"] != expected_next["scene"] or int(next["index"]) != expected_next["index"]:
+	elif (
+		not _valid_cursor(next)
+		or next["scene"] != expected_next["scene"]
+		or int(next["index"]) != expected_next["index"]
+	):
 		return "다음 커서가 대기점과 일치하지 않습니다."
-	var event: Dictionary = expected["event"]
+	var reason := _validate_snapshot_view(snapshot, expected["event"])
+	if not reason.is_empty():
+		return reason
+	cursor["index"] = int(cursor["index"])
+	if next != null:
+		next["index"] = int(next["index"])
+	return ""
+
+
+func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
 	var saved_event: Variant = snapshot["event"]
 	if not saved_event is Dictionary:
 		return "표시 이벤트가 대기점과 일치하지 않습니다."
@@ -127,20 +169,30 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 		return "표시 이벤트가 대기점과 일치하지 않습니다."
 	if not _valid_stage(snapshot["stage"]):
 		return "무대의 자원, 표정 또는 인물 순서가 잘못되었습니다."
-	var backlog: Variant = snapshot["backlog"]
+	return _validate_snapshot_backlog(snapshot["backlog"], event)
+
+
+func _validate_snapshot_backlog(backlog: Variant, event: Dictionary) -> String:
 	if not backlog is Array or backlog.size() > History.LIMIT:
 		return "백로그의 형식 또는 길이가 잘못되었습니다."
 	for entry: Variant in backlog:
 		if not _valid_entry(entry):
 			return "백로그 항목의 화자, 글 키 또는 치환값이 잘못되었습니다."
-	if event["op"] == "대사" and (backlog.is_empty() or backlog.back() != {
-		"name_key": event["name_key"], "text_key": event["글"],
-		"substitutions": event.get("substitutions", {}),
-	}):
+	if (
+		event["op"] == "대사"
+		and (
+			backlog.is_empty()
+			or (
+				backlog.back()
+				!= {
+					"name_key": event["name_key"],
+					"text_key": event["글"],
+					"substitutions": event.get("substitutions", {}),
+				}
+			)
+		)
+	):
 		return "백로그 마지막 항목이 현재 대사와 일치하지 않습니다."
-	cursor["index"] = int(cursor["index"])
-	if next != null:
-		next["index"] = int(next["index"])
 	return ""
 
 
@@ -154,7 +206,11 @@ func _validate_state(state: Variant) -> String:
 		if definition["타입"] == "논리":
 			if not value is bool:
 				return "논리 상태의 타입이 잘못되었습니다. (%s)" % id
-		elif not Condition.is_script_integer(value) or value < definition["최소"] or value > definition["최대"]:
+		elif (
+			not Condition.is_script_integer(value)
+			or value < definition["최소"]
+			or value > definition["최대"]
+		):
 			return "정수 상태의 타입 또는 범위가 잘못되었습니다. (%s)" % id
 		else:
 			state[id] = int(value)
@@ -162,16 +218,31 @@ func _validate_state(state: Variant) -> String:
 
 
 func _valid_cursor(cursor: Variant) -> bool:
-	if not cursor is Dictionary or not cursor.get("scene") is String or not Condition.is_script_integer(cursor.get("index")):
+	if (
+		not cursor is Dictionary
+		or not cursor.get("scene") is String
+		or not Condition.is_script_integer(cursor.get("index"))
+	):
 		return false
 	var scenes: Dictionary = _program["scenes"]
-	return scenes.has(cursor["scene"]) and cursor["index"] >= 0 and cursor["index"] < scenes[cursor["scene"]].size()
+	return (
+		scenes.has(cursor["scene"])
+		and cursor["index"] >= 0
+		and cursor["index"] < scenes[cursor["scene"]].size()
+	)
 
 
 func _valid_stage(stage: Variant) -> bool:
-	if not stage is Dictionary or not stage.get("expressions") is Dictionary or not stage.get("order") is Array:
+	if (
+		not stage is Dictionary
+		or not stage.get("expressions") is Dictionary
+		or not stage.get("order") is Array
+	):
 		return false
-	if not _valid_asset(stage.get("background"), "배경") or not _valid_asset(stage.get("music"), "음악"):
+	if (
+		not _valid_asset(stage.get("background"), "배경")
+		or not _valid_asset(stage.get("music"), "음악")
+	):
 		return false
 	var expressions: Dictionary = stage["expressions"]
 	var order: Array = stage["order"]
@@ -194,7 +265,12 @@ func _valid_asset(id: Variant, kind: String) -> bool:
 
 
 func _valid_entry(entry: Variant) -> bool:
-	if not entry is Dictionary or not entry.get("name_key") is String or not entry.get("text_key") is String or not entry.get("substitutions") is Dictionary:
+	if (
+		not entry is Dictionary
+		or not entry.get("name_key") is String
+		or not entry.get("text_key") is String
+		or not entry.get("substitutions") is Dictionary
+	):
 		return false
 	if _speakers.get(entry["text_key"]) != entry["name_key"]:
 		return false

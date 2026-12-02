@@ -5,11 +5,13 @@ const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Part = preload("res://scenes/dialogue/part.gd")
 const FIXTURE := "res://tests/dialogue/fixtures/slots/program.json"
 
+
 class Reply:
 	signal sent(choice: int)
 
 
-class Probe extends Part:
+class Probe:
+	extends Part
 	var requests: Array[Reply] = []
 	var effects := 0
 
@@ -41,7 +43,9 @@ func _run() -> void:
 			print("Slot restore and rewind passed")
 		quit(0 if _failures == 0 else 1)
 		return
-	var directory := ProjectSettings.globalize_path("res://../build/tmp") if args.is_empty() else args[0]
+	var directory := (
+		ProjectSettings.globalize_path("res://../build/tmp") if args.is_empty() else args[0]
+	)
 	_path = directory.path_join("slots-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	if _check(DirAccess.make_dir_recursive_absolute(_path) == OK, "시험 전용 경로를 만든다"):
 		_check(await _round_trip(), "슬롯 왕복 시험을 끝까지 실행한다")
@@ -60,7 +64,10 @@ func _round_trip() -> bool:
 	var intro: Dictionary = view._history.current
 	_slot_button(view, 1, "Save")
 	var first: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(1)))
-	_check(first["save_version"] == 1 and first["script_hash"] == FileAccess.get_sha256(FIXTURE), "실행 JSON 바이트의 해시를 저장한다")
+	_check(
+		first["save_version"] == 1 and first["script_hash"] == FileAccess.get_sha256(FIXTURE),
+		"실행 JSON 바이트의 해시를 저장한다"
+	)
 	_close_slots(view)
 	_advance(view)
 	_choice(view, 0).pressed.emit()
@@ -69,7 +76,9 @@ func _round_trip() -> bool:
 	var previous: Array = view._history.previous.duplicate()
 	var stage: Control = view.get_node("Stage")
 	var centers := _centers(stage)
-	_check(branch["state"]["점수"] == 2 and branch["stage"]["order"] == ["나", "가"], "선택 효과와 등장 순서가 바뀐다")
+	_check(
+		branch["state"]["점수"] == 2 and branch["stage"]["order"] == ["나", "가"], "선택 효과와 등장 순서가 바뀐다"
+	)
 	_slot_button(view, 2, "Save")
 	_close_slots(view)
 	_advance(view)
@@ -82,13 +91,33 @@ func _round_trip() -> bool:
 	view.queue_free()
 	await process_frame
 	var output: Array = []
-	var exit_code := OS.execute(OS.get_executable_path(), [
-		"--headless", "--path", ProjectSettings.globalize_path("res://"),
-		"--script", "res://tests/dialogue/slots.gd", "--", "restore", _path,
-	], output, true)
+	var exit_code := (
+		OS
+		. execute(
+			OS.get_executable_path(),
+			[
+				"--headless",
+				"--path",
+				ProjectSettings.globalize_path("res://"),
+				"--script",
+				"res://tests/dialogue/slots.gd",
+				"--",
+				"restore",
+				_path,
+			],
+			output,
+			true
+		)
+	)
 	var child_log := str(output.front()) if not output.is_empty() else ""
-	_check(exit_code == 0 and "Slot restore and rewind passed" in child_log and "ERROR:" not in child_log,
-		"프로세스 재시작 후 되감기를 검사한다. 종료 코드 %d\n%s" % [exit_code, child_log])
+	_check(
+		(
+			exit_code == 0
+			and "Slot restore and rewind passed" in child_log
+			and "ERROR:" not in child_log
+		),
+		"프로세스 재시작 후 되감기를 검사한다. 종료 코드 %d\n%s" % [exit_code, child_log]
+	)
 
 	view = _new_view()
 	var probe := Probe.new()
@@ -102,16 +131,43 @@ func _round_trip() -> bool:
 	_slot_button(view, 2, "Load")
 	stale_button.pressed.emit()
 	stale_reply.sent.emit(0)
-	_check(_same_snapshot(view._history.current, branch) and _same_snapshot(view._history.previous, previous), "새 실행에서 현재 스냅샷과 이력을 교체한다")
+	_check(
+		(
+			_same_snapshot(view._history.current, branch)
+			and _same_snapshot(view._history.previous, previous)
+		),
+		"새 실행에서 현재 스냅샷과 이력을 교체한다"
+	)
 	stage = view.get_node("Stage")
-	_check(stage.snapshot() == branch["stage"] and _centers(stage) == centers, "인물별 표정과 등장 순서 및 배치를 복원한다")
-	_check(probe.effects == 1 and stage.get_node("Sound").get_child_count() == 0, "이전 응답을 무효화하고 효과음을 재실행하지 않는다")
-	_check(not view.playback_settings.auto_advance and view.playback_settings.instant_text, "자동 진행만 끄고 다른 진행 설정은 유지한다")
-	_check(FileAccess.get_file_as_string(_path.path_join("read.json")) == read_before, "불러오기로 읽음 기록이 바뀌지 않는다")
-	_check(FileAccess.get_file_as_string(_path.path_join("settings.json")) == settings_before, "불러오기로 설정 파일이 바뀌지 않는다")
-	_check(view.rewind() and _choice(view, 1) != null and view._history.current["state"]["점수"] == 1, "새 실행에서도 선택 직전으로 되감는다")
+	_check(
+		stage.snapshot() == branch["stage"] and _centers(stage) == centers,
+		"인물별 표정과 등장 순서 및 배치를 복원한다"
+	)
+	_check(
+		probe.effects == 1 and stage.get_node("Sound").get_child_count() == 0,
+		"이전 응답을 무효화하고 효과음을 재실행하지 않는다"
+	)
+	_check(
+		not view.playback_settings.auto_advance and view.playback_settings.instant_text,
+		"자동 진행만 끄고 다른 진행 설정은 유지한다"
+	)
+	_check(
+		FileAccess.get_file_as_string(_path.path_join("read.json")) == read_before,
+		"불러오기로 읽음 기록이 바뀌지 않는다"
+	)
+	_check(
+		FileAccess.get_file_as_string(_path.path_join("settings.json")) == settings_before,
+		"불러오기로 설정 파일이 바뀌지 않는다"
+	)
+	_check(
+		view.rewind() and _choice(view, 1) != null and view._history.current["state"]["점수"] == 1,
+		"새 실행에서도 선택 직전으로 되감는다"
+	)
 	_slot_button(view, 1, "Load")
-	_check(_same_snapshot(view._history.current, intro) and view._history.previous.is_empty(), "이전 슬롯을 불러오면 현재 이력을 교체한다")
+	_check(
+		_same_snapshot(view._history.current, intro) and view._history.previous.is_empty(),
+		"이전 슬롯을 불러오면 현재 이력을 교체한다"
+	)
 	await process_frame
 	_advance(view)
 	_choice(view, 0).pressed.emit()
@@ -171,7 +227,14 @@ func _corruption_cases(view: View) -> void:
 	swapped["current"] = swapped["history"][0]
 	swapped["history"][0] = ending
 	_bad_load(view, slot, JSON.stringify(swapped), "history[0]")
-	_check(view._history.current == current and view._history.previous == previous and view.status.text == "엔딩 · 우회", "잘못된 슬롯은 현재 게임을 바꾸지 않는다")
+	_check(
+		(
+			view._history.current == current
+			and view._history.previous == previous
+			and view.status.text == "엔딩 · 우회"
+		),
+		"잘못된 슬롯은 현재 게임을 바꾸지 않는다"
+	)
 	var backup := _slot_path(1) + ".bak"
 	if _check(DirAccess.rename_absolute(_slot_path(1), backup) == OK, "교체가 중단된 파일 배치를 만든다"):
 		_slot_button(view, 1, "Load")

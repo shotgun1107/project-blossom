@@ -1,24 +1,27 @@
 """Poll GitHub and keep PR notifications until Paseo acknowledges delivery."""
 
 import argparse
-from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
 import json
 import logging
 import math
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import time
-
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "build" / "pr-watch"
 MEMBER = "lcww070513-blip"
 CHECK = "구역 검사 미리보기"
-REVIEW_EVENTS = {"APPROVED": "승인", "CHANGES_REQUESTED": "수정 요청", "COMMENTED": "댓글"}
+REVIEW_EVENTS = {
+    "APPROVED": "승인",
+    "CHANGES_REQUESTED": "수정 요청",
+    "COMMENTED": "댓글",
+}
 DECISIONS = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
 GITHUB = "repos/{owner}/{repo}"
 
@@ -32,14 +35,21 @@ def command(*args):
     executable = shutil.which(args[0]) or args[0]
     try:
         result = subprocess.run(
-            (executable, *args[1:]), cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
-            encoding="utf-8", errors="replace", timeout=45,
+            (executable, *args[1:]),
+            cwd=ROOT,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=45,
             env={**os.environ, "GH_PROMPT_DISABLED": "1"},
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise CommandError(f"{args[0]} {args[1]}: {error}") from error
     if result.returncode:
-        raise CommandError(f"{args[0]} {args[1]} ({result.returncode}): {result.stderr.strip()}")
+        raise CommandError(
+            f"{args[0]} {args[1]} ({result.returncode}): {result.stderr.strip()}"
+        )
     return result.stdout
 
 
@@ -69,10 +79,14 @@ def snapshot(since):
         if pull["state"] == "open" or pull["updated_at"] >= since:
             number = pull["number"]
             reviews = pages(f"{GITHUB}/pulls/{number}/reviews?per_page=100")
-            yield pull, [
-                review for review in reviews
-                if (review["user"] or {}).get("login", "").casefold() == MEMBER
-            ]
+            yield (
+                pull,
+                [
+                    review
+                    for review in reviews
+                    if (review["user"] or {}).get("login", "").casefold() == MEMBER
+                ],
+            )
 
 
 def event(state, key, number, text, announce=True):
@@ -88,8 +102,14 @@ def record(state, observations, announce):
         for review in reviews:
             label = REVIEW_EVENTS.get(review["state"])
             submitted = review["submitted_at"]
-            if label and submitted and (not announce or submitted >= state["started_at"]):
-                event(state, f"review:{review['id']}", number, f"이채운 {label}", announce)
+            if (
+                label
+                and submitted
+                and (not announce or submitted >= state["started_at"])
+            ):
+                event(
+                    state, f"review:{review['id']}", number, f"이채운 {label}", announce
+                )
         closed = pull["closed_at"] if pull["state"] == "closed" else None
         if closed and (not announce or closed >= state["started_at"]):
             label = "병합됨" if pull["merged_at"] else "병합 없이 닫힘"
@@ -98,7 +118,9 @@ def record(state, observations, announce):
 
 def save(path, state):
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(state, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    temporary.write_text(
+        json.dumps(state, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
     temporary.replace(path)
 
 
@@ -116,26 +138,50 @@ def repair(path, state, pull, reviews):
     if pull["state"] != "open" or pull["draft"] or pull["base"]["ref"] != "main":
         return
     head = pull["head"]["sha"]
-    approval = next((review for review in reversed(reviews) if review["state"] in DECISIONS), None)
+    approval = next(
+        (review for review in reversed(reviews) if review["state"] in DECISIONS), None
+    )
     if not approval or approval["state"] != "APPROVED" or approval["commit_id"] != head:
         return
 
     number = str(pull["number"])
-    live = github("pr", "view", number, "--json", "state,headRefOid,baseRefName,mergeStateStatus")
-    if (live["state"], live["headRefOid"], live["baseRefName"]) != ("OPEN", head, "main"):
+    live = github(
+        "pr", "view", number, "--json", "state,headRefOid,baseRefName,mergeStateStatus"
+    )
+    if (live["state"], live["headRefOid"], live["baseRefName"]) != (
+        "OPEN",
+        head,
+        "main",
+    ):
         return
     if live["mergeStateStatus"] not in {"BLOCKED", "UNSTABLE"}:
         return
 
-    checks = github("pr", "checks", number, "--required", "--json", "name,workflow,state,link,startedAt")
-    previews = [check for check in checks if check["name"] == CHECK and check["workflow"] == "PR 구역"]
-    if any(check["state"] in {"PENDING", "QUEUED", "IN_PROGRESS", "REQUESTED", "WAITING"}
-           for check in previews):
+    checks = github(
+        "pr",
+        "checks",
+        number,
+        "--required",
+        "--json",
+        "name,workflow,state,link,startedAt",
+    )
+    previews = [
+        check
+        for check in checks
+        if check["name"] == CHECK and check["workflow"] == "PR 구역"
+    ]
+    if any(
+        check["state"] in {"PENDING", "QUEUED", "IN_PROGRESS", "REQUESTED", "WAITING"}
+        for check in previews
+    ):
         return
     prefix = pull["base"]["repo"]["html_url"]
     action_job = re.compile(re.escape(prefix) + r"/actions/runs/(\d+)/jobs?/(\d+)")
     for check in previews:
-        if check["state"] != "FAILURE" or check["startedAt"] >= approval["submitted_at"]:
+        if (
+            check["state"] != "FAILURE"
+            or check["startedAt"] >= approval["submitted_at"]
+        ):
             continue
         link = action_job.fullmatch(check["link"])
         if link is None:
@@ -145,18 +191,36 @@ def repair(path, state, pull, reviews):
             continue
 
         run = workflow_run(run_id)
-        if (run["head_sha"] != head or run["path"] != ".github/workflows/review-zones.yml"
-                or run["status"] != "completed"):
+        if (
+            run["head_sha"] != head
+            or run["path"] != ".github/workflows/review-zones.yml"
+            or run["status"] != "completed"
+        ):
             continue
         job = github("api", f"{GITHUB}/actions/jobs/{job_id}")
         attempt = run["run_attempt"]
         if (job["run_attempt"], job["run_id"], job["name"], job["conclusion"]) != (
-            attempt, int(run_id), CHECK, "failure",
+            attempt,
+            int(run_id),
+            CHECK,
+            "failure",
         ):
             continue
-        log = command("gh", "run", "view", run_id, "--attempt", str(attempt),
-                      "--job", job_id, "--log-failed")
-        if f"@{MEMBER}가 현재 커밋 {head[:7]}을 확인한 뒤 PR에서 승인해 주세요." not in log:
+        log = command(
+            "gh",
+            "run",
+            "view",
+            run_id,
+            "--attempt",
+            str(attempt),
+            "--job",
+            job_id,
+            "--log-failed",
+        )
+        if (
+            f"@{MEMBER}가 현재 커밋 {head[:7]}을 확인한 뒤 PR에서 승인해 주세요."
+            not in log
+        ):
             continue
 
         # Store the original attempt before POST so a lost response can be reconciled.
@@ -165,7 +229,9 @@ def repair(path, state, pull, reviews):
             continue
         state["pending_reruns"][run_id] = {"attempt": attempt, "number": pull["number"]}
         save(path, state)
-        command("gh", "api", f"{GITHUB}/actions/jobs/{job_id}/rerun", "--method", "POST")
+        command(
+            "gh", "api", f"{GITHUB}/actions/jobs/{job_id}/rerun", "--method", "POST"
+        )
         finish_rerun(path, state, run_id)
         return
 
@@ -176,8 +242,11 @@ def poll(directory, agent_id, now):
         state = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         state = None
-    since = (datetime.fromisoformat(state["scanned_at"]) - timedelta(minutes=15)
-             if state else now - timedelta(days=7))
+    since = (
+        datetime.fromisoformat(state["scanned_at"]) - timedelta(minutes=15)
+        if state
+        else now - timedelta(days=7)
+    )
     observations = []
     try:
         observations = list(snapshot(stamp(since)))
@@ -189,7 +258,10 @@ def poll(directory, agent_id, now):
         first = state is None
         if first:
             state = {
-                "started_at": stamp(now), "seen": {}, "outbox": [], "pending_reruns": {},
+                "started_at": stamp(now),
+                "seen": {},
+                "outbox": [],
+                "pending_reruns": {},
             }
         record(state, observations, announce=not first)
         state["scanned_at"] = stamp(now)
@@ -212,10 +284,20 @@ def poll(directory, agent_id, now):
 
     if state["outbox"]:
         prompt = directory / "prompt.txt"
-        prompt.write_text("\n".join(state["outbox"]) + "\n", encoding="utf-8", newline="\n")
+        prompt.write_text(
+            "\n".join(state["outbox"]) + "\n", encoding="utf-8", newline="\n"
+        )
         try:
-            command("paseo", "send", agent_id, "--behavior", "queue", "--no-wait",
-                    "--prompt-file", str(prompt.relative_to(ROOT)))
+            command(
+                "paseo",
+                "send",
+                agent_id,
+                "--behavior",
+                "queue",
+                "--no-wait",
+                "--prompt-file",
+                str(prompt.relative_to(ROOT)),
+            )
         except CommandError as error:
             logging.error("Paseo 알림 전송 실패: %s", error)
         else:
@@ -238,24 +320,38 @@ def single_watcher(path):
 
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as error:
-            raise RuntimeError("감시 잠금을 얻을 수 없습니다. 실행 중인 감시기를 확인해 주세요.") from error
+            raise RuntimeError(
+                "감시 잠금을 얻을 수 없습니다. 실행 중인 감시기를 확인해 주세요."
+            ) from error
         yield
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--agent-id", default=os.environ.get("PR_WATCH_AGENT_ID"))
-    parser.add_argument("--interval", type=float, default=os.environ.get("PR_WATCH_INTERVAL", "120"),
-                        help="poll interval in seconds")
+    parser.add_argument(
+        "--interval",
+        type=float,
+        default=os.environ.get("PR_WATCH_INTERVAL", "120"),
+        help="poll interval in seconds",
+    )
     args = parser.parse_args()
-    if not args.agent_id or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]*", args.agent_id):
-        parser.error("--agent-id 또는 PR_WATCH_AGENT_ID에 Paseo 에이전트 ID가 필요합니다.")
+    if not args.agent_id or not re.fullmatch(
+        r"[a-zA-Z0-9][a-zA-Z0-9-]*", args.agent_id
+    ):
+        parser.error(
+            "--agent-id 또는 PR_WATCH_AGENT_ID에 Paseo 에이전트 ID가 필요합니다."
+        )
     if not math.isfinite(args.interval) or args.interval <= 0:
         parser.error("검사 주기는 양수(초)여야 합니다.")
 
     DATA.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(filename=DATA / "watch.log", encoding="utf-8", level=logging.INFO,
-                        format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(
+        filename=DATA / "watch.log",
+        encoding="utf-8",
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
     try:
         with single_watcher(DATA / "watch.lock"):
             logging.info("PR 감시 시작 (주기 %s초)", args.interval)

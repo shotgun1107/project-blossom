@@ -1,17 +1,24 @@
 """Run scheduled bot jobs or preview them with synthetic data."""
 
 import argparse
-from datetime import date, datetime
 import os
-from pathlib import Path
 import sys
+from datetime import date, datetime
+from pathlib import Path
 
 from . import alert, canvas, evening, morning, pr_sync, preview
 from .github import GitHub
 from .http import Http
-from .model import BotError, KST, instant
+from .model import KST, BotError, instant
 from .notion import Notion
-from .settings import ANNOUNCEMENTS, DAILY, board_urls, canvas_target, owners_from, required
+from .settings import (
+    ANNOUNCEMENTS,
+    DAILY,
+    board_urls,
+    canvas_target,
+    owners_from,
+    required,
+)
 from .slack import Slack
 
 
@@ -67,7 +74,10 @@ def run_job(args, at):
         github = GitHub(http, required("GITHUB_TOKEN"), required("GITHUB_REPOSITORY"))
         synced = pr_sync.prepare(github, args.number)
         if args.feature == "pr-prepare":
-            github_output(card=pr_sync.card_key(synced.page_id) if synced.page_id else "", at=synced.merged_at.isoformat())
+            github_output(
+                card=pr_sync.card_key(synced.page_id) if synced.page_id else "",
+                at=synced.merged_at.isoformat(),
+            )
             return "카드 검증 완료" if synced.page_id else "해당 없음 · 명시적으로 제외"
         notion = Notion(http, required("NOTION_TOKEN"))
         return pr_sync.apply(notion, synced, args.expected)
@@ -76,7 +86,9 @@ def run_job(args, at):
         github = GitHub(http, required("GITHUB_TOKEN"), required("GITHUB_REPOSITORY"))
         snapshot = notion_snapshot(http)
         evidence = evening.collect(slack, github, snapshot, at)
-        planned = evening.plan(http, *ai, evidence, at.date(), milestones=snapshot.milestones)
+        planned = evening.plan(
+            http, *ai, evidence, at.date(), milestones=snapshot.milestones
+        )
         evening.publish(slack, ANNOUNCEMENTS, at.date(), planned)
         return (
             f"입력 {planned['inputs']}건 · 사용 {planned['used']}건 "
@@ -88,7 +100,11 @@ def run_job(args, at):
         snapshot = notion_snapshot(http)
         planned = morning.plan(snapshot.tasks, owners, at.date())
         result = morning.publish(
-            slack, DAILY, at.date(), planned, lambda: morning.gantt(snapshot.milestones, at.date()),
+            slack,
+            DAILY,
+            at.date(),
+            planned,
+            lambda: morning.gantt(snapshot.milestones, at.date()),
         )
         return f"{result} · 전체 {planned['tasks']}건"
     snapshot = notion_snapshot(http)

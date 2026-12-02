@@ -25,7 +25,18 @@ class Http:
         self.wait = wait
         self.jitter = jitter
 
-    def request(self, method, url, *, service, headers=None, data=None, read=False, raw=False, array=False):
+    def request(
+        self,
+        method,
+        url,
+        *,
+        service,
+        headers=None,
+        data=None,
+        read=False,
+        raw=False,
+        array=False,
+    ):
         headers = dict(headers or {})
         if isinstance(data, dict):
             data = json.dumps(data, allow_nan=False).encode()
@@ -72,7 +83,7 @@ class Http:
                 raise error(f"{service}_invalid_response") from None
 
     def backoff(self, attempt):
-        self.wait(2 ** attempt + self.jitter(0, 0.5))
+        self.wait(2**attempt + self.jitter(0, 0.5))
 
 
 def rows(value, field, service):

@@ -60,9 +60,16 @@ func _test_choices(program: Dictionary, state: Dictionary) -> void:
 	var cursor := {"scene": "시작", "index": 9}
 	var prompt := Runner.step(program, cursor, state)
 	_expect(prompt.get("cursor") == cursor and prompt.get("state") == state, "선택은 같은 커서에서 대기")
-	_expect(prompt.get("event") == {
-		"op": "선택", "options": ["기다린다", "경계한다"],
-	}, "보이는 선택지의 순서와 글 키")
+	_expect(
+		(
+			prompt.get("event")
+			== {
+				"op": "선택",
+				"options": ["기다린다", "경계한다"],
+			}
+		),
+		"보이는 선택지의 순서와 글 키"
+	)
 	_expect_error(Runner.step(program, cursor, state, "치료한다"), cursor, state, "목록에 없는")
 	_expect_error(Runner.step(program, cursor, state, 0), cursor, state, "목록에 없는")
 	_expect_error(Runner.step(program, cursor, state, "없는키"), cursor, state, "목록에 없는")
@@ -70,9 +77,16 @@ func _test_choices(program: Dictionary, state: Dictionary) -> void:
 	injured["부상.주인공"] = 2
 	injured["동행.설화"] = true
 	prompt = Runner.step(program, cursor, injured)
-	_expect(prompt.get("event") == {
-		"op": "선택", "options": ["기다린다", "치료한다", "경계한다"],
-	}, "상태가 바뀌면 선택지 목록을 다시 계산")
+	_expect(
+		(
+			prompt.get("event")
+			== {
+				"op": "선택",
+				"options": ["기다린다", "치료한다", "경계한다"],
+			}
+		),
+		"상태가 바뀌면 선택지 목록을 다시 계산"
+	)
 	var wait := Runner.step(program, cursor, injured, "기다린다")
 	_expect(wait.get("cursor") == {"scene": "시작", "index": 10}, "이동 없는 선택은 다음 명령")
 	_expect(wait.get("state") is Dictionary and wait["state"]["동행.설화"] == false, "선택지 설정")
@@ -98,7 +112,7 @@ func _test_branches(program: Dictionary, state: Dictionary) -> void:
 
 
 func _expect_branch(
-		program: Dictionary, cursor: Dictionary, state: Dictionary, scene: String, index: int
+	program: Dictionary, cursor: Dictionary, state: Dictionary, scene: String, index: int
 ) -> void:
 	var result := Runner.step(program, cursor, state)
 	_expect(result.get("cursor") == {"scene": scene, "index": 0}, "입력 없는 분기: " + scene)
@@ -123,9 +137,14 @@ func _test_errors(program: Dictionary, state: Dictionary) -> void:
 	cursor = {"scene": "추락", "index": 0}
 	_expect_error(Runner.step(program, cursor, state), cursor, state, "장면 끝")
 	var invalid_cursors: Array = [
-		null, {"index": 0}, {"scene": "시작"}, {"scene": "없는장면", "index": 0},
-		{"scene": "시작", "index": -1}, {"scene": "시작", "index": 0.5},
-		{"scene": "시작", "index": 11}, {"scene": "시작", "index": true},
+		null,
+		{"index": 0},
+		{"scene": "시작"},
+		{"scene": "없는장면", "index": 0},
+		{"scene": "시작", "index": -1},
+		{"scene": "시작", "index": 0.5},
+		{"scene": "시작", "index": 11},
+		{"scene": "시작", "index": true},
 	]
 	for invalid: Variant in invalid_cursors:
 		_expect_error(Runner.step(program, invalid, state), invalid, state, "커서")

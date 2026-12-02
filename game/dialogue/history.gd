@@ -7,16 +7,24 @@ var previous: Array[Dictionary] = []
 
 
 func arrive(
-		cursor: Dictionary, next_cursor: Variant, state: Dictionary, stage: Dictionary,
-		event: Dictionary
+	cursor: Dictionary,
+	next_cursor: Variant,
+	state: Dictionary,
+	stage: Dictionary,
+	event: Dictionary
 ) -> void:
 	var backlog: Array = current.get("backlog", []).duplicate()
 	if event["op"] == "대사":
-		backlog.append({
-			"name_key": event["name_key"],
-			"text_key": event["글"],
-			"substitutions": event.get("substitutions", {}).duplicate(true),
-		})
+		(
+			backlog
+			. append(
+				{
+					"name_key": event["name_key"],
+					"text_key": event["글"],
+					"substitutions": event.get("substitutions", {}).duplicate(true),
+				}
+			)
+		)
 		if backlog.size() > LIMIT:
 			backlog.pop_front()
 	current = {

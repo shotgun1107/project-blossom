@@ -1,12 +1,11 @@
-from datetime import datetime
 import json
+import unittest
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
 import pr_watch as watch
-
 
 START = "2026-12-01T09:00:00Z"
 BEFORE = "2026-12-01T08:59:00Z"
@@ -18,15 +17,25 @@ REPO = "https://github.com/example/project"
 
 def pull(number, closed=None, merged=False):
     return {
-        "number": number, "state": "closed" if closed else "open", "closed_at": closed,
-        "merged_at": closed if merged else None, "updated_at": closed or BEFORE, "draft": False,
-        "head": {"sha": HEAD}, "base": {"ref": "main", "repo": {"html_url": REPO}},
+        "number": number,
+        "state": "closed" if closed else "open",
+        "closed_at": closed,
+        "merged_at": closed if merged else None,
+        "updated_at": closed or BEFORE,
+        "draft": False,
+        "head": {"sha": HEAD},
+        "base": {"ref": "main", "repo": {"html_url": REPO}},
     }
 
 
 def review(review_id, state="APPROVED", submitted=AFTER, login=watch.MEMBER, head=HEAD):
-    return {"id": review_id, "state": state, "submitted_at": submitted, "commit_id": head,
-            "user": {"login": login}}
+    return {
+        "id": review_id,
+        "state": state,
+        "submitted_at": submitted,
+        "commit_id": head,
+        "user": {"login": login},
+    }
 
 
 class FakeCli:
@@ -38,11 +47,19 @@ class FakeCli:
         self.attempt = 1
         self.checks = []
         self.fail_post = self.lose_response = self.fail_send = self.fail_scan = False
-        self.log = f"@{watch.MEMBER}가 현재 커밋 {HEAD[:7]}을 확인한 뒤 PR에서 승인해 주세요."
+        self.log = (
+            f"@{watch.MEMBER}가 현재 커밋 {HEAD[:7]}을 확인한 뒤 PR에서 승인해 주세요."
+        )
 
     def command(self, *args):
         if args[:2] == ("paseo", "send"):
-            assert args[2:-1] == ("coordinator", "--behavior", "queue", "--no-wait", "--prompt-file")
+            assert args[2:-1] == (
+                "coordinator",
+                "--behavior",
+                "queue",
+                "--no-wait",
+                "--prompt-file",
+            )
             if self.fail_send:
                 raise watch.CommandError("send offline")
             message = (watch.ROOT / args[-1]).read_text(encoding="utf-8")
@@ -57,12 +74,27 @@ class FakeCli:
             if "/reviews?" in endpoint:
                 return json.dumps([self.reviews.get(int(endpoint.split("/")[1]), [])])
             if endpoint == "actions/runs/100":
-                return json.dumps({"head_sha": HEAD, "path": ".github/workflows/review-zones.yml",
-                                   "status": "completed", "run_attempt": self.attempt})
+                return json.dumps(
+                    {
+                        "head_sha": HEAD,
+                        "path": ".github/workflows/review-zones.yml",
+                        "status": "completed",
+                        "run_attempt": self.attempt,
+                    }
+                )
             if endpoint == "actions/jobs/200":
-                return json.dumps({"name": watch.CHECK, "conclusion": "failure", "run_id": 100,
-                                   "run_attempt": self.attempt})
-            if endpoint == "actions/jobs/200/rerun" and args[3:] == ("--method", "POST"):
+                return json.dumps(
+                    {
+                        "name": watch.CHECK,
+                        "conclusion": "failure",
+                        "run_id": 100,
+                        "run_attempt": self.attempt,
+                    }
+                )
+            if endpoint == "actions/jobs/200/rerun" and args[3:] == (
+                "--method",
+                "POST",
+            ):
                 self.post_count += 1
                 if self.fail_post:
                     raise watch.CommandError("POST offline")
@@ -71,12 +103,25 @@ class FakeCli:
                     raise watch.CommandError("POST response lost")
                 return ""
         if args[:3] == ("gh", "pr", "view"):
-            return json.dumps({"state": "OPEN", "headRefOid": HEAD, "baseRefName": "main",
-                               "mergeStateStatus": "BLOCKED"})
+            return json.dumps(
+                {
+                    "state": "OPEN",
+                    "headRefOid": HEAD,
+                    "baseRefName": "main",
+                    "mergeStateStatus": "BLOCKED",
+                }
+            )
         if args[:3] == ("gh", "pr", "checks") and "--required" in args:
             return json.dumps(self.checks)
         if args[:3] == ("gh", "run", "view"):
-            assert args[3:] == ("100", "--attempt", str(self.attempt), "--job", "200", "--log-failed")
+            assert args[3:] == (
+                "100",
+                "--attempt",
+                str(self.attempt),
+                "--job",
+                "200",
+                "--log-failed",
+            )
             return self.log
         raise AssertionError(args)
 
@@ -94,8 +139,15 @@ class WatchTests(unittest.TestCase):
 
     def check_failure(self, approval=AFTER, head=HEAD):
         self.cli.reviews[16] = [review(1, submitted=approval, head=head)]
-        self.cli.checks = [{"name": watch.CHECK, "workflow": "PR 구역", "state": "FAILURE",
-                            "link": f"{REPO}/actions/runs/100/job/200", "startedAt": BEFORE}]
+        self.cli.checks = [
+            {
+                "name": watch.CHECK,
+                "workflow": "PR 구역",
+                "state": "FAILURE",
+                "link": f"{REPO}/actions/runs/100/job/200",
+                "startedAt": BEFORE,
+            }
+        ]
 
     def test_baseline_and_event_batch(self):
         self.cli.pulls.append(pull(11, START, merged=True))
@@ -104,16 +156,29 @@ class WatchTests(unittest.TestCase):
         self.assertTrue((self.directory / "state.json").is_file())
         self.assertEqual(self.cli.sent, [])
         self.cli.pulls.extend([pull(17, AFTER, merged=True), pull(18, AFTER)])
-        self.cli.reviews[16].extend([
-            review(2), review(3, "CHANGES_REQUESTED"), review(4, "COMMENTED"),
-            review(5, "PENDING", None), review(6, login="other"),
-        ])
+        self.cli.reviews[16].extend(
+            [
+                review(2),
+                review(3, "CHANGES_REQUESTED"),
+                review(4, "COMMENTED"),
+                review(5, "PENDING", None),
+                review(6, login="other"),
+            ]
+        )
         self.poll()
         self.poll()
-        self.assertEqual(self.cli.sent, [[
-            "[PR 감시] #16 이채운 승인", "[PR 감시] #16 이채운 수정 요청",
-            "[PR 감시] #16 이채운 댓글", "[PR 감시] #17 병합됨", "[PR 감시] #18 병합 없이 닫힘",
-        ]])
+        self.assertEqual(
+            self.cli.sent,
+            [
+                [
+                    "[PR 감시] #16 이채운 승인",
+                    "[PR 감시] #16 이채운 수정 요청",
+                    "[PR 감시] #16 이채운 댓글",
+                    "[PR 감시] #17 병합됨",
+                    "[PR 감시] #18 병합 없이 닫힘",
+                ]
+            ],
+        )
 
     def test_failed_send_is_redelivered_even_if_github_is_offline(self):
         self.poll(START)
@@ -152,9 +217,13 @@ class WatchTests(unittest.TestCase):
         self.poll()
         self.assertEqual(self.cli.post_count, 2)
         self.assertEqual(self.cli.attempt, 2)
-        self.assertEqual(self.cli.sent, [
-            ["[PR 감시] #16 이채운 승인"], ["[PR 감시] #16 구역 검사 미리보기 재실행"],
-        ])
+        self.assertEqual(
+            self.cli.sent,
+            [
+                ["[PR 감시] #16 이채운 승인"],
+                ["[PR 감시] #16 구역 검사 미리보기 재실행"],
+            ],
+        )
 
     def test_ignores_unrelated_failure_and_stale_or_revoked_approval(self):
         self.poll(START)

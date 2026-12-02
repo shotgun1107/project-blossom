@@ -1,10 +1,9 @@
 """PR의 변경 경로와 GitHub 리뷰로 상대 승인이 필요한지 확인한다."""
 
 import json
-from pathlib import Path
 import subprocess
 import sys
-
+from pathlib import Path
 
 ZONE_FILE = Path(__file__).resolve().parents[1] / ".github" / "review-zones.json"
 
@@ -26,13 +25,17 @@ def required_reviewer(author, paths, policy):
     members = policy["members"]
     roles = {login.casefold(): role for role, login in members.items()}
     if author.casefold() not in roles:
-        raise ValueError("팀원 외 계정이 작성한 PR은 판정을 보류합니다. 이 PR은 합칠 수 없습니다.")
+        raise ValueError(
+            "팀원 외 계정이 작성한 PR은 판정을 보류합니다. 이 PR은 합칠 수 없습니다."
+        )
     if not paths:
-        raise ValueError("변경 경로가 없습니다. PR의 대상 브랜치와 커밋을 확인해 주세요.")
+        raise ValueError(
+            "변경 경로가 없습니다. PR의 대상 브랜치와 커밋을 확인해 주세요."
+        )
     author_role = roles[author.casefold()]
     for path in paths:
         if zone_for(path, policy) != author_role:
-            peer, = (login for role, login in members.items() if role != author_role)
+            (peer,) = (login for role, login in members.items() if role != author_role)
             return peer, path
     return None
 
@@ -50,19 +53,30 @@ def peer_approved(reviews, peer, head):
 
 def changed_paths(base, head):
     # 이동을 삭제와 추가로 읽어 옛 구역과 새 구역을 모두 검사한다.
-    data = subprocess.check_output([
-        "git", "diff", "--no-renames", "--name-only", "-z", f"{base}...{head}", "--"
-    ])
-    return [name.decode("utf-8", "surrogateescape") for name in data.split(b"\0") if name]
+    data = subprocess.check_output(
+        ["git", "diff", "--no-renames", "--name-only", "-z", f"{base}...{head}", "--"]
+    )
+    return [
+        name.decode("utf-8", "surrogateescape") for name in data.split(b"\0") if name
+    ]
 
 
 def fetch_reviews(pr):
     repo = pr["base"]["repo"]["full_name"]
     number = pr["number"]
-    pages = json.loads(subprocess.check_output([
-        "gh", "api", "--method", "GET", "--paginate", "--slurp",
-        f"repos/{repo}/pulls/{number}/reviews?per_page=100",
-    ]))
+    pages = json.loads(
+        subprocess.check_output(
+            [
+                "gh",
+                "api",
+                "--method",
+                "GET",
+                "--paginate",
+                "--slurp",
+                f"repos/{repo}/pulls/{number}/reviews?per_page=100",
+            ]
+        )
+    )
     return [review for page in pages for review in page]
 
 
@@ -76,7 +90,9 @@ def check(pr):
         print(f"변경한 {len(paths)}개 경로가 모두 @{author}의 구역입니다.")
         return True
     peer, path = required
-    print(f"{json.dumps(path, ensure_ascii=False)} 변경에는 @{peer}의 승인이 필요합니다.")
+    print(
+        f"{json.dumps(path, ensure_ascii=False)} 변경에는 @{peer}의 승인이 필요합니다."
+    )
     if peer_approved(fetch_reviews(pr), peer, head):
         print(f"@{peer}가 현재 커밋 {head[:7]}을 승인했습니다.")
         return True

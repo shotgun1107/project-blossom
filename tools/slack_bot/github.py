@@ -24,7 +24,11 @@ class GitHub:
         if query:
             url += "?" + urlencode(query)
         return self.http.request(
-            "GET", url, service="github", headers=self.headers, read=True,
+            "GET",
+            url,
+            service="github",
+            headers=self.headers,
+            read=True,
             **({"array": True} if array else {}),
         )
 
@@ -44,17 +48,23 @@ class GitHub:
             and pull["html_url"].casefold() == expected
         )
 
-
     def updated_pulls(self, start):
         size = 100
         page = 1
         seen = set()
         previous_update = None
         while True:
-            batch = self.call("", {
-                "state": "all", "sort": "updated", "direction": "desc",
-                "per_page": size, "page": page,
-            }, array=True)
+            batch = self.call(
+                "",
+                {
+                    "state": "all",
+                    "sort": "updated",
+                    "direction": "desc",
+                    "per_page": size,
+                    "page": page,
+                },
+                array=True,
+            )
             for pull in batch:
                 updated = instant(pull["updated_at"])
                 if previous_update is not None and updated > previous_update:
@@ -65,6 +75,8 @@ class GitHub:
                 seen.add(pull["number"])
                 if updated >= start:
                     yield pull
-            if len(batch) < size or (previous_update is not None and previous_update < start):
+            if len(batch) < size or (
+                previous_update is not None and previous_update < start
+            ):
                 return
             page += 1

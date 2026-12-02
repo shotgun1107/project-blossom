@@ -18,7 +18,11 @@ class ConditionTests(unittest.TestCase):
 
     def test_precedence_parentheses_and_left_associativity(self):
         a, b, c = "부상.주인공 > 1", "동행.설화 != false", "부상.주인공 <= 3"
-        first, second, third = [">", "부상.주인공", 1], ["!=", "동행.설화", False], ["<=", "부상.주인공", 3]
+        first, second, third = (
+            [">", "부상.주인공", 1],
+            ["!=", "동행.설화", False],
+            ["<=", "부상.주인공", 3],
+        )
         cases = [
             (f"{a} or not {b} and {c}", ["or", first, ["and", ["not", second], third]]),
             (f"({a} or {b}) and {c}", ["and", ["or", first, second], third]),
@@ -29,7 +33,9 @@ class ConditionTests(unittest.TestCase):
         ]
         for source, expected in cases:
             with self.subTest(source=source):
-                self.assertEqual(parse_condition(source, VARIABLES, self.location), expected)
+                self.assertEqual(
+                    parse_condition(source, VARIABLES, self.location), expected
+                )
 
     def test_comparisons_and_signed_decimal_values(self):
         for operator, literal, value in [
@@ -41,7 +47,9 @@ class ConditionTests(unittest.TestCase):
             (">=", "0" * 4500 + "2", 2),
         ]:
             with self.subTest(operator=operator):
-                tree = parse_condition(f"부상.주인공{operator}{literal}", VARIABLES, self.location)
+                tree = parse_condition(
+                    f"부상.주인공{operator}{literal}", VARIABLES, self.location
+                )
                 self.assertEqual(tree, [operator, "부상.주인공", value])
                 self.assertIs(type(tree[2]), int)
 
@@ -50,12 +58,17 @@ class ConditionTests(unittest.TestCase):
             state: VARIABLES["동행.설화"]
             for state in ("not", "and", "or", "true", "false", "not.A_2")
         }
-        tree = parse_condition("not not == false and and!=true or not.A_2==false", variables, self.location)
-        self.assertEqual(tree, [
-            "or",
-            ["and", ["not", ["==", "not", False]], ["!=", "and", True]],
-            ["==", "not.A_2", False],
-        ])
+        tree = parse_condition(
+            "not not == false and and!=true or not.A_2==false", variables, self.location
+        )
+        self.assertEqual(
+            tree,
+            [
+                "or",
+                ["and", ["not", ["==", "not", False]], ["!=", "and", True]],
+                ["==", "not.A_2", False],
+            ],
+        )
         for state in ("or", "true", "false"):
             with self.subTest(state=state):
                 node = parse_condition(f"{state} == true", variables, self.location)
@@ -67,11 +80,19 @@ class ConditionTests(unittest.TestCase):
         doc = load_yaml(file)
         pick = (0, "선택", 0, "조건")
         branch = (1, "분기", 0, "조건")
-        tree = parse_condition(doc.data[0]["선택"][0]["조건"], VARIABLES, doc.location(pick))
+        tree = parse_condition(
+            doc.data[0]["선택"][0]["조건"], VARIABLES, doc.location(pick)
+        )
         encoded = json.dumps(tree, ensure_ascii=False, separators=(",", ":"))
-        self.assertEqual(encoded, '["and",[">=","부상.주인공",2],["not",["==","동행.설화",true]]]')
-        with self.assertRaisesRegex(DialogueError, "조건식 2행 5열.*오타.*정의 파일에 있는 ID") as caught:
-            parse_condition(doc.data[1]["분기"][0]["조건"], VARIABLES, doc.location(branch))
+        self.assertEqual(
+            encoded, '["and",[">=","부상.주인공",2],["not",["==","동행.설화",true]]]'
+        )
+        with self.assertRaisesRegex(
+            DialogueError, "조건식 2행 5열.*오타.*정의 파일에 있는 ID"
+        ) as caught:
+            parse_condition(
+                doc.data[1]["분기"][0]["조건"], VARIABLES, doc.location(branch)
+            )
         self.assertEqual(caught.exception.location, SourceLocation(file, 7, 11, branch))
         self.assertIn("($[2].분기[1].조건)", str(caught.exception))
 
@@ -87,7 +108,9 @@ class ConditionTests(unittest.TestCase):
         ]
         for source, column, message in cases:
             with self.subTest(column=column, message=message):
-                with self.assertRaisesRegex(DialogueError, f"조건식 1행 {column}열.*{message}") as caught:
+                with self.assertRaisesRegex(
+                    DialogueError, f"조건식 1행 {column}열.*{message}"
+                ) as caught:
                     parse_condition(source, VARIABLES, self.location)
                 self.assertEqual(caught.exception.location, self.location)
 
@@ -122,6 +145,8 @@ class ConditionTests(unittest.TestCase):
     def test_rejects_non_string_yaml_values(self):
         for source in (["부상.주인공 == 1"], {"부상.주인공": "1"}):
             with self.subTest(source=source):
-                with self.assertRaisesRegex(DialogueError, "문자열이어야 합니다") as caught:
+                with self.assertRaisesRegex(
+                    DialogueError, "문자열이어야 합니다"
+                ) as caught:
                     parse_condition(source, VARIABLES, self.location)
                 self.assertEqual(caught.exception.location, self.location)

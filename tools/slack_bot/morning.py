@@ -1,14 +1,14 @@
 """Render and post the daily Gantt image and task list."""
 
+import os
+import re
 from datetime import timedelta
 from io import BytesIO
-import os
 from pathlib import Path
-import re
 
 from .http import UncertainWrite, poll
 from .model import BotError, by_owner, day_start, milestone_key, today_tasks
-from .slack import escape, link
+from .slack import link
 
 MAX_TEXT = 3_200
 
@@ -40,7 +40,9 @@ def wrap(title, font, width):
 def gantt(milestones, today):
     try:
         from PIL import Image, ImageDraw, ImageFont
+
         filename, index = font_spec()
+
         def load_font(size, weight):
             font = ImageFont.truetype(filename, size, index=index)
             try:
@@ -75,22 +77,39 @@ def gantt(milestones, today):
         def x(day):
             return 390 + round(460 * (day - first).days / span)
 
-        ticks = [first + timedelta(days=n) for n in range(0, span + 1, max(1, (span + 3) // 4))]
+        ticks = [
+            first + timedelta(days=n)
+            for n in range(0, span + 1, max(1, (span + 3) // 4))
+        ]
         top, bottom = 165, image.height - 32
         for tick in ticks:
-            draw.text((x(tick), 125), tick.strftime("%m/%d"), fill="#33474d", font=small, anchor="mt")
+            draw.text(
+                (x(tick), 125),
+                tick.strftime("%m/%d"),
+                fill="#33474d",
+                font=small,
+                anchor="mt",
+            )
             draw.line((x(tick), top, x(tick), bottom), fill="#d9dfdb", width=2)
         y = top
         for m, lines, height in zip(dated, names, heights):
-            draw.multiline_text((34, y + 9), "\n".join(lines), fill="#15262d", font=body, spacing=4)
+            draw.multiline_text(
+                (34, y + 9), "\n".join(lines), fill="#15262d", font=body, spacing=4
+            )
             draw.text((34, y + height - 43), m.status, fill="#33474d", font=small)
             middle = y + height // 2
             color = "#a74930" if m.status == "막힘" else "#416e59"
             left, right = x(m.start), x(m.due)
             if m.start == m.due:
-                draw.ellipse((left - 10, middle - 10, left + 10, middle + 10), fill=color)
+                draw.ellipse(
+                    (left - 10, middle - 10, left + 10, middle + 10), fill=color
+                )
             else:
-                draw.rounded_rectangle((left, middle - 12, max(left + 4, right), middle + 12), 8, fill=color)
+                draw.rounded_rectangle(
+                    (left, middle - 12, max(left + 4, right), middle + 12),
+                    8,
+                    fill=color,
+                )
             draw.line((34, y + height, 865, y + height), fill="#d9dfdb", width=2)
             y += height
         draw.line((x(today), top - 8, x(today), bottom), fill="#156a9a", width=4)
@@ -115,12 +134,15 @@ def reply_marker(day, page):
 def plan(tasks, owners, day):
     selected = today_tasks(tasks, day)
     assigned, unassigned, unknown = by_owner(selected, owners)
-    sections = [(f"<@{owners[key].slack_id}>", cards) for key, cards in assigned.items()]
+    sections = [
+        (f"<@{owners[key].slack_id}>", cards) for key, cards in assigned.items()
+    ]
     sections.extend((("미배정", unassigned), ("매핑 필요", unknown)))
     counts = " · ".join(f"{label} {len(cards)}건" for label, cards in sections)
     lines = [
         f"{label} · {link(card.url, card.title[:300])} · {card.status} · {card.due or '미정'}"
-        for label, cards in sections for card in cards
+        for label, cards in sections
+        for card in cards
     ]
     heading = f"{marker(day)}\n전체 {len(selected)}건\n{counts}"
     if len(heading) + 80 >= MAX_TEXT:
@@ -141,7 +163,12 @@ def plan(tasks, owners, day):
             replies.append(reply_marker(day, len(replies) + 1))
         replies[-1] += "\n" + line
     comment = "\n".join([heading, f"후속 목록 {len(replies)}개", *head])
-    return {"filename": filename(day), "initial_comment": comment, "replies": replies, "tasks": len(selected)}
+    return {
+        "filename": filename(day),
+        "initial_comment": comment,
+        "replies": replies,
+        "tasks": len(selected),
+    }
 
 
 def parent_message(slack, channel, day, file_id=None):
@@ -159,8 +186,12 @@ def parent_message(slack, channel, day, file_id=None):
         owned_message = slack.owned(message)
         if not owned_file and not owned_message:
             continue
-        if (len(files) != 1 or not owned_file or not owned_message
-                or (file_id and files[0].get("id") != file_id)):
+        if (
+            len(files) != 1
+            or not owned_file
+            or not owned_message
+            or (file_id and files[0].get("id") != file_id)
+        ):
             raise BotError("morning_file_conflict")
         comment = files[0].get("initial_comment")
         if not text.startswith(target) and isinstance(comment, dict):
@@ -189,9 +220,14 @@ def complete_replies(slack, channel, day, parent, planned):
     missing = [number for number, message in existing.items() if message is None]
     if not missing:
         return
-    if (expected != len(planned["replies"]) or parent["text"] != planned["initial_comment"]
-            or any(message and message["text"] != planned["replies"][number - 1]
-                   for number, message in existing.items())):
+    if (
+        expected != len(planned["replies"])
+        or parent["text"] != planned["initial_comment"]
+        or any(
+            message and message["text"] != planned["replies"][number - 1]
+            for number, message in existing.items()
+        )
+    ):
         raise BotError("morning_resume_input_changed")
     for number in missing:
         key = reply_marker(day, number)
@@ -209,15 +245,19 @@ def publish(slack, channel, day, planned, render):
         return "기존 게시 확인"
     png = render()
     ticket = slack.call(
-        "files.getUploadURLExternal", filename=planned["filename"], length=len(png),
+        "files.getUploadURLExternal",
+        filename=planned["filename"],
+        length=len(png),
         alt_txt=f"{day} Blossom 마일스톤 일정",
     )
     file_id = ticket["file_id"]
     slack.upload_bytes(ticket["upload_url"], png)
     try:
         result = slack.call(
-            "files.completeUploadExternal", files=[{"id": file_id, "title": planned["filename"]}],
-            channel_id=channel, initial_comment=planned["initial_comment"],
+            "files.completeUploadExternal",
+            files=[{"id": file_id, "title": planned["filename"]}],
+            channel_id=channel,
+            initial_comment=planned["initial_comment"],
         )
         if not any(file.get("id") == file_id for file in result.get("files", [])):
             raise UncertainWrite("slack_upload_completion_unconfirmed")
@@ -225,7 +265,9 @@ def publish(slack, channel, day, planned, render):
             return "게시 완료"
     except UncertainWrite:
         pass
-    parent = poll(lambda: parent_message(slack, channel, day, file_id), wait=slack.http.wait)
+    parent = poll(
+        lambda: parent_message(slack, channel, day, file_id), wait=slack.http.wait
+    )
     if not parent:
         raise BotError("morning_upload_unconfirmed")
     complete_replies(slack, channel, day, parent, planned)
