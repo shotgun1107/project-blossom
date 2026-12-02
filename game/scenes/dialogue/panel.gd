@@ -2,6 +2,7 @@ extends "res://scenes/dialogue/part.gd"
 
 signal line_confirmed
 signal option_confirmed(index: int)
+signal setting_changed(key: String, value: Variant)
 
 const Playback = preload("res://dialogue/playback.gd")
 
@@ -30,8 +31,8 @@ var _choices: VBoxContainer
 func _ready() -> void:
 	set_process(false)
 	_advance.pressed.connect(_on_advance)
-	_auto.toggled.connect(func(enabled: bool) -> void: _settings.auto_advance = enabled)
-	_skip_mode.item_selected.connect(func(index: int) -> void: _settings.skip_mode = index)
+	_auto.toggled.connect(func(enabled: bool) -> void: setting_changed.emit("auto_advance", enabled))
+	_skip_mode.item_selected.connect(func(index: int) -> void: setting_changed.emit("skip_mode", index))
 	$Line.gui_input.connect(_on_line_input)
 
 
@@ -46,6 +47,13 @@ func stop_playback() -> void:
 	_settings.auto_advance = false
 
 
+func sync_playback_controls() -> void:
+	_auto.set_pressed_no_signal(_settings.auto_advance)
+	_skip_mode.select(_settings.skip_mode)
+	if _settings.instant_text and $Line.visible:
+		_reveal_all()
+
+
 func run_line(line: Dictionary) -> void:
 	var name_key: String = line["name_key"]
 	_speaker.visible = not name_key.is_empty()
@@ -58,8 +66,7 @@ func run_line(line: Dictionary) -> void:
 	_visible_time = 0.0
 	var show_all: bool = instant_text or line.get("restored", false)
 	_body.visible_characters = -1 if show_all else 0
-	_auto.set_pressed_no_signal(_settings.auto_advance)
-	_skip_mode.select(_settings.skip_mode)
+	sync_playback_controls()
 	$PlaybackControls.show()
 	$Line.show()
 	_advance.grab_focus()

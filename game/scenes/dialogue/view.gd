@@ -2,10 +2,12 @@ extends Control
 
 const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
+const Settings = preload("res://dialogue/settings.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
+const SETTINGS_PATH := "user://settings.json"
 
 class WaitPoint:
 	signal completed
@@ -32,6 +34,8 @@ class WaitPoint:
 
 var playback_settings := Playback.Settings.new()
 var read_path := ""
+var settings_path := ""
+var _settings_store: Settings
 var _history := History.new()
 var _program: Dictionary
 var _wait: WaitPoint
@@ -43,13 +47,22 @@ var _rewinding := false
 
 
 func _ready() -> void:
-	# 헤드리스 시험은 경로를 명시한 경우에만 읽음 파일을 사용한다.
-	if read_path.is_empty() and DisplayServer.get_name() != "headless":
-		read_path = READ_PATH
+	# 헤드리스 시험은 경로를 명시한 경우에만 사용자 파일을 사용한다.
+	if DisplayServer.get_name() != "headless":
+		if read_path.is_empty():
+			read_path = READ_PATH
+		if settings_path.is_empty():
+			settings_path = SETTINGS_PATH
+	_settings_store = Settings.new(settings_path)
+	_settings_store.settings_error.connect(_show_settings_error)
+	_settings_store.load_into(playback_settings)
 	var read_history := Playback.new(read_path)
 	read_history.read_error.connect(_show_read_error)
 	read_history.load_history()
 	$Dialogue.configure_playback(playback_settings, read_history)
+	$Dialogue.setting_changed.connect(_change_setting)
+	$Settings.setting_changed.connect(_change_setting)
+	$HistoryControls/OpenSettings.pressed.connect(_open_settings)
 	$HistoryControls/Rewind.pressed.connect(rewind)
 	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
 	$Backlog/Layout/Close.pressed.connect(_close_backlog)
@@ -68,6 +81,22 @@ func _ready() -> void:
 
 func _show_read_error(message: String) -> void:
 	$ReadError.text = message
+
+
+func _open_settings() -> void:
+	$Settings.open(playback_settings)
+
+
+func _change_setting(key: String, value: Variant) -> void:
+	if _settings_store.change(playback_settings, key, value):
+		_show_settings_error("")
+	$Dialogue.sync_playback_controls()
+	$Settings.sync_controls()
+
+
+func _show_settings_error(message: String) -> void:
+	$SettingsError.text = message
+	$Settings.show_error(message)
 
 
 func play(program: Dictionary) -> Dictionary:
