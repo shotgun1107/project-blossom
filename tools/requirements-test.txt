@@ -1,0 +1,2 @@
+-r slack_bot/requirements.txt
+-r dialogue/requirements.txt
