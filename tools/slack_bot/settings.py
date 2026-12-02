@@ -19,6 +19,17 @@ def required(name):
     return value
 
 
+def canvas_target():
+    target = os.getenv("SLACK_CANVAS_ID", "").strip()
+    if re.fullmatch(r"F[A-Z0-9]+", target):
+        return target
+    code = "invalid_SLACK_CANVAS_ID" if target else "missing_SLACK_CANVAS_ID"
+    raise BotError(
+        f"{code} · 저장소 Settings → Secrets and variables → Actions → Variables에서 "
+        "SLACK_CANVAS_ID에 대상 캔버스의 F로 시작하는 ID를 설정하세요"
+    )
+
+
 def boolean(name):
     value = os.getenv(name, "false").strip().lower()
     if value not in ("true", "false"):
