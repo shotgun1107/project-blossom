@@ -37,29 +37,35 @@ class PrRulesTests(TestCase):
                 self.assertEqual(check_pr_rules.check(self.pr), [])
                 self.fetch.assert_called_with("team/game", "55")
 
-    def test_requires_a_one_line_summary_ending_in_da(self):
+    def test_requires_a_one_line_summary(self):
         for summary in ("", "다", "대사 추가", "대사를 추가하나?", "대사를\n추가한다"):
             with self.subTest(summary=summary):
                 self.pr["title"] = f"feat(engine): [dialogue-2] {summary}"
                 errors = check_pr_rules.check(self.pr)
                 self.assertEqual(len(errors), 1)
-                self.assertIn("‘다’로 끝나는 현재형 평서문", errors[0])
+                self.assertIn("동사 현재형(…ㄴ다/는다)", errors[0])
 
-    def test_accepts_present_tense_and_rejects_obvious_nonpresent_endings(self):
-        for present, nonpresent in (
-            ("대사를 고른다", "대사를 골랐다"),
-            ("규칙을 만든다", "규칙을 만들었다"),
-            ("메뉴가 있다", "메뉴가 있었다"),
-            ("항목이 없다", "항목이 없었다"),
-            ("대사를 바꾼다", "대사를 바꾸겠다"),
-        ):
-            with self.subTest(present=present, nonpresent=nonpresent):
-                self.pr["title"] = f"feat(engine): [dialogue-2] {present}"
-                self.assertEqual(check_pr_rules.check(self.pr), [])
-                self.pr["title"] = f"feat(engine): [dialogue-2] {nonpresent}"
+    def test_requires_nieun_as_the_final_consonant_before_da(self):
+        cases = (
+            ("대사를 확인한다", True),
+            ("대사를 고른다", True),
+            ("규칙을 만든다", True),
+            ("대사를 읽는다", True),
+            ("대사를 골랐다", False),
+            ("대사를 확인했다", False),
+            ("메뉴가 있다", False),
+            ("항목이 없다", False),
+            ("대사를 바꾸겠다", False),
+        )
+        for summary, accepted in cases:
+            with self.subTest(summary=summary):
+                self.pr["title"] = f"feat(engine): [dialogue-2] {summary}"
                 errors = check_pr_rules.check(self.pr)
-                self.assertEqual(len(errors), 1)
-                self.assertIn("‘다’로 끝나는 현재형 평서문", errors[0])
+                if accepted:
+                    self.assertEqual(errors, [])
+                else:
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("동사 현재형(…ㄴ다/는다)", errors[0])
 
     def test_rejects_bad_branch_and_title_format(self):
         self.pr["head"]["ref"] = "feature/Dialogue-2"

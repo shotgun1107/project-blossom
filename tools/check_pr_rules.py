@@ -13,12 +13,9 @@ TITLE = re.compile(rf"({KINDS})(?:\([^()\s]+\))?: \[({WORK_ID})\] [^\r\n]*[가-�
 CLOSES = re.compile(r"Closes #([1-9][0-9]*)")
 
 
-def has_nonpresent_ending(title):
-    # 과거형과 '-겠다'에는 '다' 앞에 ㅆ 받침이 있다. 현재형 '있다'는 허용한다.
-    syllable = title[-2]
-    return syllable != "있" and normalize("NFD", syllable).endswith(
-        "\N{HANGUL JONGSEONG SSANGSIOS}"
-    )
+def has_present_ending(title):
+    # 제목 형식이 맞으면 '다' 앞 글자는 완성형 한글 음절이다.
+    return normalize("NFD", title[-2]).endswith("\N{HANGUL JONGSEONG NIEUN}")
 
 
 def fetch_issue(repository, number):
@@ -40,11 +37,11 @@ def check(pr):
             "브랜치 이름을 <종류>/<작업 ID>로 바꿔 주세요. "
             f"종류는 {KINDS.replace('|', ', ')}이고 작업 ID는 영어 소문자, 숫자, 하이픈을 씁니다."
         )
-    if not title or has_nonpresent_ending(title_text):
+    if not title or not has_present_ending(title_text):
         errors.append(
             "PR 제목을 <종류>(<범위>): [<작업 ID>] <요약>으로 고쳐 주세요. "
             "범위는 괄호와 함께 생략할 수 있습니다. "
-            "요약은 ‘다’로 끝나는 현재형 평서문으로 한 줄에 적어 주세요."
+            "요약을 한 줄로 적고 동사 현재형(…ㄴ다/는다)으로 끝내 주세요."
         )
     elif branch and title.groups() != branch.groups():
         kind, work_id = branch.groups()
