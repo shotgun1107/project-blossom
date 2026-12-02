@@ -8,7 +8,8 @@ import sys
 KINDS = "feat|fix|docs|test|refactor|chore|art|story"
 WORK_ID = r"[a-z0-9-]+"
 BRANCH = re.compile(rf"({KINDS})/({WORK_ID})")
-TITLE = re.compile(rf"({KINDS})(?:\([^()\s]+\))?: \[({WORK_ID})\] [^\r\n]*한다")
+# 현재형 평서문의 문법은 리뷰에서 확인하고, 검사기는 한 줄과 종결을 확인한다.
+TITLE = re.compile(rf"({KINDS})(?:\([^()\s]+\))?: \[({WORK_ID})\] [^\r\n]*[가-힣]다")
 CLOSES = re.compile(r"Closes #([1-9][0-9]*)")
 
 
@@ -33,7 +34,8 @@ def check(pr):
     if not title:
         errors.append(
             "PR 제목을 <종류>(<범위>): [<작업 ID>] <요약>으로 고쳐 주세요. "
-            "범위는 괄호와 함께 생략할 수 있고 요약은 ‘한다’로 끝냅니다."
+            "범위는 괄호와 함께 생략할 수 있습니다. "
+            "요약은 ‘다’로 끝나는 현재형 평서문으로 한 줄에 적어 주세요."
         )
     elif branch and title.groups() != branch.groups():
         kind, work_id = branch.groups()

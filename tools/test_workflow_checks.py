@@ -24,6 +24,27 @@ class PrRulesTests(TestCase):
                 self.assertEqual(check_pr_rules.check(self.pr), [])
                 self.fetch.assert_called_with("team/game", "17")
 
+    def test_accepts_declarative_summaries_including_pr_56(self):
+        self.pr["head"]["ref"] = "feat/dialogue-format"
+        self.pr["body"] = "Closes #55"
+        for summary in (
+            "인물 이름을 치환하고 한국어 조사를 고른다",
+            "인물 이름 치환 규칙을 만든다",
+            "조사를 바꾼다",
+        ):
+            with self.subTest(summary=summary):
+                self.pr["title"] = f"feat(engine): [dialogue-format] {summary}"
+                self.assertEqual(check_pr_rules.check(self.pr), [])
+                self.fetch.assert_called_with("team/game", "55")
+
+    def test_requires_a_one_line_summary_ending_in_da(self):
+        for summary in ("", "다", "대사 추가", "대사를 추가하나?", "대사를\n추가한다"):
+            with self.subTest(summary=summary):
+                self.pr["title"] = f"feat(engine): [dialogue-2] {summary}"
+                errors = check_pr_rules.check(self.pr)
+                self.assertEqual(len(errors), 1)
+                self.assertIn("‘다’로 끝나는 현재형 평서문", errors[0])
+
     def test_rejects_bad_branch_and_title_format(self):
         self.pr["head"]["ref"] = "feature/Dialogue-2"
         self.pr["title"] = "feat(): 대사를 추가한다"
