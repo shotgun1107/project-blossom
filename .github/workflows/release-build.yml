@@ -2,7 +2,7 @@ name: 배포 빌드
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/release-build]
   workflow_dispatch:
 
 permissions:
