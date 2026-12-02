@@ -5,6 +5,7 @@ const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
 const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
+const Confirm = preload("res://scenes/common/confirm.gd")
 
 var program_path := View.PROGRAM_PATH
 var data_directory := "user://"
@@ -15,13 +16,16 @@ var _settings_store: Settings
 @onready var _new_game: Button = $Menu/Buttons/NewGame
 @onready var _continue: Button = $Menu/Buttons/Continue
 @onready var _slots: SlotsWindow = $Slots
+@onready var _confirm: Confirm = $Confirm
 
 
 func _ready() -> void:
 	_new_game.pressed.connect(func() -> void: _show_dialogue(_new_view()))
 	_continue.pressed.connect(_slots.open)
 	$Menu/Buttons/OpenSettings.pressed.connect(_open_settings)
-	$Menu/Buttons/Quit.pressed.connect(get_tree().quit)
+	get_tree().auto_accept_quit = false
+	get_window().close_requested.connect(_request_quit)
+	$Menu/Buttons/Quit.pressed.connect(_request_quit)
 	_slots.load_requested.connect(_load_game)
 	for slot in range(1, SlotsWindow.COUNT + 1):
 		_slots.get_node("Margin/Layout/Slot%d/Save" % slot).hide()
@@ -37,11 +41,23 @@ func _show_menu() -> void:
 	_menu.show()
 	_continue.disabled = true
 	for slot in range(1, SlotsWindow.COUNT + 1):
-		var path := data_directory.path_join("saves/%d.json" % slot)
-		if FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak"):
+		if SlotsWindow.has_save(data_directory.path_join("saves"), slot):
 			_continue.disabled = false
 			break
 	_new_game.grab_focus()
+
+
+func _request_quit() -> void:
+	var view := get_node_or_null("DialogueView") as View
+	if view != null:
+		view.request_quit()
+		return
+	var host: Node = self
+	if _slots.visible:
+		host = _slots
+	elif $Settings.visible:
+		host = $Settings
+	_confirm.ask(Confirm.QUIT, get_tree().quit, host)
 
 
 func _open_settings() -> void:

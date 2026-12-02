@@ -62,7 +62,8 @@ func _round_trip() -> bool:
 	view._change_setting("instant_text", true)
 	view.play_file(FIXTURE)
 	var intro: Dictionary = view._history.current
-	_slot_button(view, 1, "Save")
+	_slot_button(view, 1, "Save", false)
+	_check(not view._confirm.visible, "빈 슬롯에 처음 저장할 때는 확인하지 않는다")
 	var first: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(1)))
 	_check(
 		first["save_version"] == 1 and first["script_hash"] == FileAccess.get_sha256(FIXTURE),
@@ -128,6 +129,20 @@ func _round_trip() -> bool:
 	var stale_button := _choice(view, 0)
 	var stale_reply := probe.requests.back() as Reply
 	view.playback_settings.auto_advance = true
+	var before_load := view._history.current
+	var history_before_load := view._history.previous.duplicate()
+	_slot_button(view, 2, "Load", false)
+	_check(view._confirm.visible, "게임 중 불러오기 전에 확인한다")
+	view._confirm.get_node("Layout/Buttons/No").pressed.emit()
+	_check(
+		(
+			view.get_node("Slots").visible
+			and view._history.current == before_load
+			and view._history.previous == history_before_load
+			and view.playback_settings.auto_advance
+		),
+		"불러오기를 취소하면 슬롯 창, 대사 상태, 이력과 자동 진행 설정을 유지한다"
+	)
 	_slot_button(view, 2, "Load")
 	stale_button.pressed.emit()
 	stale_reply.sent.emit(0)
@@ -242,7 +257,25 @@ func _corruption_cases(view: View) -> void:
 		_check(FileAccess.file_exists(backup), "교체 중단에서 복원한 원본을 보존한다")
 		_check(DirAccess.rename_absolute(backup, _slot_path(1)) == OK, "시험 슬롯 파일 배치를 복구한다")
 		_slot_button(view, 3, "Load")
+	var backup_only := slot + ".bak"
+	_check(DirAccess.rename_absolute(slot, backup_only) == OK, "백업만 남은 저장 슬롯을 만든다")
+	var before_overwrite := FileAccess.get_file_as_string(backup_only)
+	_slot_button(view, 2, "Save", false)
+	_check(view._confirm.visible, "백업만 남은 슬롯도 덮어쓰기 전에 확인한다")
+	view._confirm.get_node("Layout/Buttons/No").pressed.emit()
+	_check(
+		(
+			not FileAccess.file_exists(slot)
+			and FileAccess.get_file_as_string(backup_only) == before_overwrite
+			and view.get_node("Slots").visible
+		),
+		"덮어쓰기를 취소하면 기존 슬롯과 슬롯 창을 유지한다"
+	)
 	_slot_button(view, 2, "Save")
+	_check(
+		FileAccess.file_exists(slot) and FileAccess.get_file_as_string(slot) != before_overwrite,
+		"예를 누르면 슬롯을 덮어쓴다"
+	)
 	_check(DirAccess.get_files_at(slot.get_base_dir()).size() == 3, "기존 슬롯을 교체한 뒤 임시 파일을 남기지 않는다")
 	_close_slots(view)
 	_slot_button(view, 2, "Load")
@@ -274,9 +307,12 @@ func _slot_path(slot: int) -> String:
 	return _path.path_join("saves/%d.json" % slot)
 
 
-func _slot_button(view: View, slot: int, action: String) -> void:
-	view.get_node("HistoryControls/OpenSlots").pressed.emit()
+func _slot_button(view: View, slot: int, action: String, accept := true) -> void:
+	if not view.get_node("Slots").visible:
+		view.get_node("HistoryControls/OpenSlots").pressed.emit()
 	view.get_node("Slots/Margin/Layout/Slot%d/%s" % [slot, action]).pressed.emit()
+	if accept and view._confirm.visible:
+		view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 
 
 func _close_slots(view: View) -> void:

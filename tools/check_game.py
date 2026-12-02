@@ -162,6 +162,11 @@ func _record() -> void:
 	open_slots.pressed.emit()
 	await _pause()
 	view.get_node("Slots/Margin/Layout/Slot1/Load").pressed.emit()
+	var yes: Button = view.get_node("Slots/Confirm/Layout/Buttons/Yes")
+	if not _expect(yes.is_visible_in_tree(), "불러오기 확인 창"):
+		return
+	await _pause()
+	yes.pressed.emit()
 	if not _expect(not view.get_node("Slots").visible and body.is_visible_in_tree() and body.text == "안내를 받아 도착했다.", "슬롯 복원"):
 		return
 	await _pause()

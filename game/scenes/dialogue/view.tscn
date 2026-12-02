@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scenes/dialogue/backlog.gd" id="4"]
 [ext_resource type="Script" path="res://scenes/dialogue/settings.gd" id="5"]
 [ext_resource type="Script" path="res://scenes/dialogue/slots.gd" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/common/confirm.tscn" id="confirm"]
 
 [node name="DialogueView" type="Control"]
 anchor_right = 1.0
@@ -210,3 +211,5 @@ transient = true
 exclusive = true
 unresizable = true
 script = ExtResource("6")
+
+[node name="Confirm" parent="." instance=ExtResource("confirm")]

@@ -9,6 +9,8 @@ const Settings = preload("res://dialogue/settings.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
+const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
+const Confirm = preload("res://scenes/common/confirm.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
 const SETTINGS_PATH := "user://settings.json"
@@ -53,6 +55,7 @@ var _restoring := false
 
 @onready var parts: Array[Part] = [$Stage, $Dialogue]
 @onready var status: Label = $Status
+@onready var _confirm: Confirm = $Confirm
 
 
 func _ready() -> void:
@@ -75,13 +78,16 @@ func _ready() -> void:
 	$Settings.setting_changed.connect(_change_setting)
 	$HistoryControls/OpenSettings.pressed.connect(_open_settings)
 	$HistoryControls/OpenSlots.pressed.connect($Slots.open)
-	$Slots.save_requested.connect(_save_slot)
-	$Slots.load_requested.connect(_load_slot)
+	$Slots.save_requested.connect(_request_save_slot)
+	$Slots.load_requested.connect(_request_load_slot)
 	$Slots.visibility_changed.connect(_on_slots_visibility_changed)
+	_confirm.visibility_changed.connect(_update_playback_block)
 	$HistoryControls/Rewind.pressed.connect(rewind)
 	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
 	$Backlog/Layout/Close.pressed.connect(_close_backlog)
-	$HistoryControls/ReturnToTitle.pressed.connect(title_requested.emit)
+	$HistoryControls/ReturnToTitle.pressed.connect(
+		_ask_confirmation.bind(Confirm.RETURN_TO_TITLE, title_requested.emit)
+	)
 	$HistoryControls/ReturnToTitle.visible = not title_requested.get_connections().is_empty()
 	_update_history_controls()
 	if not _history.current.is_empty():
@@ -171,10 +177,36 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 
 
 func rewind() -> bool:
-	if _restoring or not _history.rewind():
+	if _restoring or _confirm.visible or not _history.rewind():
 		return false
 	_restore_current()
 	return true
+
+
+func request_quit() -> void:
+	_ask_confirmation(Confirm.QUIT, get_tree().quit)
+
+
+func _ask_confirmation(question: StringName, accept: Callable) -> void:
+	var host: Node = self
+	if $Slots.visible:
+		host = $Slots
+	elif $Settings.visible:
+		host = $Settings
+	_confirm.ask(question, accept, host)
+
+
+func _request_save_slot(slot: int) -> void:
+	if _confirm.visible:
+		return
+	if SlotsWindow.has_save(slots_path, slot):
+		_ask_confirmation(Confirm.OVERWRITE, _save_slot.bind(slot))
+	else:
+		_save_slot(slot)
+
+
+func _request_load_slot(slot: int) -> void:
+	_ask_confirmation(Confirm.LOAD, _load_slot.bind(slot))
 
 
 func _save_slot(slot: int) -> void:
@@ -194,9 +226,13 @@ func _load_slot(slot: int) -> void:
 	$Slots.hide()
 
 
+func _update_playback_block() -> void:
+	$Dialogue.playback_blocked = $Slots.visible or _confirm.visible
+
+
 func _on_slots_visibility_changed() -> void:
-	$Dialogue.set_process(not $Slots.visible and $Dialogue/Line.visible)
-	if not $Slots.visible and not $Dialogue.focus_current():
+	_update_playback_block()
+	if not $Slots.visible and not _confirm.visible and not $Dialogue.focus_current():
 		$HistoryControls/OpenSlots.grab_focus()
 
 

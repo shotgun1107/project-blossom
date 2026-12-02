@@ -37,6 +37,11 @@ func _ready() -> void:
 	close_requested.connect(hide)
 
 
+static func has_save(directory: String, slot: int) -> bool:
+	var path := directory.path_join("%d.json" % slot)
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+
+
 func open() -> void:
 	show_message("")
 	popup_centered(Vector2i(460, 260))
