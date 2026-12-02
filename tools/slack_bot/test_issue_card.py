@@ -150,6 +150,44 @@ class IssueCardTests(TestCase):
         self.assertEqual(self.writes(CREATE), [])
         self.assertEqual(self.comments[0]["body"], self.comment_body)
 
+    def test_later_lines_in_first_paragraph_do_not_match(self):
+        other_issue = f"https://github.com/{REPO}/issues/68"
+        for fragments in (
+            [{"plain_text": f"{other_issue}\n참고: {ISSUE}"}],
+            [
+                {"plain_text": "대표 이슈", "href": other_issue},
+                {"plain_text": "\r\n참고: "},
+                {"plain_text": "관련 이슈", "href": ISSUE},
+            ],
+            [
+                {"plain_text": other_issue},
+                {"plain_text": "\n관련 이슈", "href": ISSUE},
+            ],
+        ):
+            with self.subTest(fragments=fragments):
+                self.comments.clear()
+                self.set_blocks(
+                    self.pages[0]["id"],
+                    [{"type": "paragraph", "paragraph": {"rich_text": fragments}}],
+                )
+                self.set_blocks(
+                    self.card_id,
+                    [
+                        {
+                            "type": "paragraph",
+                            "paragraph": {
+                                "rich_text": [
+                                    {"plain_text": ISSUE[:-2]},
+                                    {"plain_text": ISSUE[-2:] + "\n추가 정보"},
+                                ]
+                            },
+                        }
+                    ],
+                )
+                self.run_job()
+                self.assertEqual(self.comments[0]["body"], self.comment_body)
+        self.assertEqual(self.writes(CREATE), [])
+
     def test_wrong_board_stops_before_card_search(self):
         self.http.routes[DATABASE_GET]["data_sources"] = []
         with self.assertRaisesRegex(BotError, "notion_wrong_tasks_board"):

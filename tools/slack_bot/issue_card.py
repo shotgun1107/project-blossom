@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from .github import BASE, GitHub
 from .http import Http, rows
 from .model import BotError, uuid
-from .notion import Notion, column, richtext
+from .notion import Notion, column
 from .pr_sync import card_id
 from .settings import required
 
@@ -49,15 +49,21 @@ def check_board(notion, board_url):
         raise BotError("notion_wrong_tasks_board")
 
 
-def issue_links(block):
+def first_line_links(block):
     kind = block["type"]
     content = block[kind]
     if kind in ("bookmark", "embed", "link_preview"):
         yield content["url"]
     elif "rich_text" in content:
-        fragments = rows(content, "rich_text", "notion")
-        yield from (part["href"] for part in fragments if part.get("href"))
-        yield from re.findall(r"https://[^\s<>()\[\]]+", richtext(fragments))
+        first_line = []
+        for part in rows(content, "rich_text", "notion"):
+            text, *next_line = re.split(r"\r\n?|\n", part["plain_text"], maxsplit=1)
+            first_line.append(text)
+            if text.strip() and part.get("href"):
+                yield part["href"]
+            if next_line:
+                break
+        yield from re.findall(r"https://[^\s<>()\[\]]+", "".join(first_line))
 
 
 def find_card(notion, issue_url):
@@ -79,7 +85,7 @@ def find_card(notion, issue_url):
         if first_block is not None and any(
             re.split(r"[?#]", link, maxsplit=1)[0].rstrip("/.,").casefold()
             == issue_url.casefold()
-            for link in issue_links(first_block)
+            for link in first_line_links(first_block)
         ):
             return page_id
     return None
