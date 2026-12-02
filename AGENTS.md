@@ -22,6 +22,7 @@
 | 게임의 방향·범위 판단 | `game/docs/charter.md`, `game/docs/concept.md` |
 | 대사 엔진·대본 | `game/docs/design/dialogue-engine.md` |
 | 원고·대본 변환 | `game/docs/design/script-conversion.md` |
+| 회귀·세이브와 전역 단서 | `game/docs/design/global-clues.md` |
 | 새 기능 설계 | `game/docs/design/_template.md` |
 | 게임 실행 검사 | `docs/workflow.md` "게임 실행 검사" |
 | 누구 승인이 필요한지 | `docs/workflow.md` "구역" |
