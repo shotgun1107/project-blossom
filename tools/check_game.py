@@ -47,9 +47,9 @@ FFMPEG_WHEELS = {
     ),
 }
 GODOT_ERROR = re.compile(r"^[ \t]*(?:SCRIPT ERROR|ERROR):[^\r\n]*", re.MULTILINE)
-SCENE_TREE_SCRIPT = re.compile(
-    r"^(?:class_name[ \t]+\w+[ \t]+)?extends[ \t]+SceneTree[ \t]*;?[ \t]*(?:#.*)?$",
-    re.MULTILINE,
+GDSCRIPT_TOKEN = re.compile(
+    r"""#[^\n]*|(?P<quote>"{3}|'{3}|"|')(?:\\[\s\S]|(?!(?P=quote))[^\\])*(?P=quote)"""
+    r"|\w+|[^\s]"
 )
 SLOTS_SCRIPT = "tests/dialogue/slots.gd"
 MOVIE_FRAMES = 60
@@ -448,15 +448,57 @@ def export_release(work, results):
     standalone.replace(results / exe.name)
 
 
+def is_scene_tree_script(source):
+    # 본문이 아니라 스크립트 헤더의 최상위 상속 선언만 본다.
+    tokens = (
+        token[0]
+        for token in GDSCRIPT_TOKEN.finditer(source)
+        if not token[0].startswith("#")
+    )
+    token = next(tokens, "")
+    while token:
+        if token == "extends":
+            return next(tokens, "") == "SceneTree" and next(tokens, "") != "."
+        if token == "class_name":
+            next(tokens, "")
+        elif token == "@":
+            next(tokens, "")
+            token = next(tokens, "")
+            if token != "(":
+                continue
+            depth = 1
+            for argument in tokens:
+                if argument == "(":
+                    depth += 1
+                elif argument == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+        elif token != ";":
+            return False
+        token = next(tokens, "")
+    return False
+
+
 def check_scene_tree_tests(editor, game, private, env, log):
     suite = ET.Element("testsuite", name="SceneTree")
     failures = 0
-    for script in sorted((game / "tests").rglob("*.gd")):
-        if not SCENE_TREE_SCRIPT.search(script.read_text(encoding="utf-8")):
-            continue
-        name = script.relative_to(game).as_posix()
+    scripts = {
+        script.relative_to(game).as_posix()
+        for script in (game / "tests").rglob("*.gd")
+        if is_scene_tree_script(script.read_text(encoding="utf-8-sig"))
+    }
+    # 필수 슬롯 시험이 누락되어도 결과에 실패 한 건을 남긴다.
+    for name in sorted(scripts | {SLOTS_SCRIPT}):
         case = ET.SubElement(suite, "testcase", name=name, classname="SceneTree")
         try:
+            if name not in scripts:
+                reason = (
+                    "SceneTree 상속 선언이 없습니다."
+                    if (game / name).is_file()
+                    else "시험 파일이 없습니다."
+                )
+                raise ValueError(f"{name} 실패: {reason}")
             output = run(
                 name,
                 [editor, "--headless", "--script", f"res://{name}", "--", str(private)],
