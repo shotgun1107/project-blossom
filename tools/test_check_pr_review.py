@@ -13,7 +13,11 @@ ART = "lcww070513-blip"
 class ZoneTests(unittest.TestCase):
     def test_each_member_can_change_only_their_files(self):
         for author, paths in [
-            (CODE.upper(), ["game/start.gd", "game/start.gd.uid", "game/docs/concept.md"]),
+            (CODE.upper(), [
+                "game/start.gd", "game/start.gd.uid", "game/docs/concept.md", "game/project.godot",
+                "game/tests/title_screen_test.gd", "game/tests/title_screen_test.gd.uid", "game/tests/fixtures/view/program.json",
+                "game/scenes/dialogue/view.tscn", "game/tests/title.png",
+            ]),
             (ART, ["game/title.png", "game/배경/밤 하늘.WEBP"]),
         ]:
             with self.subTest(author=author):
@@ -32,9 +36,8 @@ class ZoneTests(unittest.TestCase):
             "docs/cover.png", "AGENTS.md", "CLAUDE.md", "README.md", ".mcp.json",
             ".claude/settings.json", ".github/review-zones.json", ".github/workflows/review-zones.yml",
             "tools/check_pr_review.py", "game/AGENTS.md", "game/docs/design/diagram.png",
-            "game/docs/charter.md", "game/project.godot", "game/bgm.ogg", "game/소리/문.WAV", "game/곡.mp3",
-            "game/export_presets.cfg", "game/scenes/title_screen.tscn", "game/tests/title_screen_test.gd",
-            "game/tests/title_screen_test.gd.uid", "game/tests/title.png", "game/addons/plugin.gd", "game/addons/icon.svg",
+            "game/docs/charter.md", "game/bgm.ogg", "game/소리/문.WAV", "game/곡.mp3",
+            "game/export_presets.cfg", "game/scenes/title_screen.tscn", "game/addons/plugin.gd", "game/addons/icon.svg",
         ]
         for author, peer in [(CODE, ART), (ART, CODE)]:
             for path in paths:

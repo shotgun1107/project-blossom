@@ -233,7 +233,7 @@ game/대본/
 | dialogue-lqa | **발표(12-24) 뒤로 미룸.** 용어·거부 문구·동일 원문·누락·치환 자리·지문 검사와 출시 실패 조건 연결 | T/lqa.py, T/build.py | P(lqa) | dialogue-kit |
 | dialogue-format | 치환과 한글 조사 선택. 한국어 대사·선택지가 잘리지 않는지 화면 검사 추가(의사 번역·실제 번역 넘침 검사는 발표 뒤 dialogue-lqa와 함께) | G/format.gd, S/view.*, game/tests/ | H(format), python tools/check_game.py | dialogue-lqa |
 
-구역표 후속 제안은 `game/대본/`과 `tools/dialogue/` 전체에 `code_story`를 지정하는 것이다. 원고·번역·검사기·검사 예제까지 김시열이 검토한다. 기존 `game/tests/` 공통 구역을 유지한다. 구역표 수정은 별도 작업으로 올린다.
+`game/대본/`, `tools/dialogue/`, `game/tests/`, `game/scenes/dialogue/`, `game/project.godot`는 `code_story` 구역이다. 원고·번역·검사기·실행기 시험·대사 화면 씬까지 김시열이 검토한다. 경로별 구역은 `.github/review-zones.json`이 정본이다.
 
 ## 미정
 
