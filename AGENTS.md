@@ -21,6 +21,7 @@
 | 모든 작업 | 이 문서, 해당 이슈 본문과 댓글(`gh issue view N --comments`) |
 | 게임의 방향·범위 판단 | `game/docs/charter.md`, `game/docs/concept.md` |
 | 대사 엔진·대본 | `game/docs/design/dialogue-engine.md` |
+| 대본의 화면·소리 연출 | `game/docs/design/stage-effects.md` |
 | 원고·대본 변환 | `game/docs/design/script-conversion.md` |
 | 새 기능 설계 | `game/docs/design/_template.md` |
 | 게임 실행 검사 | `docs/workflow.md` "게임 실행 검사" |
