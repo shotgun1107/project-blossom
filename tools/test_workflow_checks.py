@@ -66,6 +66,7 @@ class PrRulesTests(TestCase):
                 else:
                     self.assertEqual(len(errors), 1)
                     self.assertIn("동사 현재형(…ㄴ다/는다)", errors[0])
+                    self.assertIn("‘고른다’처럼 ‘다’ 앞 음절에 ㄴ 받침", errors[0])
 
     def test_rejects_bad_branch_and_title_format(self):
         self.pr["head"]["ref"] = "feature/Dialogue-2"

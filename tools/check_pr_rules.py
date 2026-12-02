@@ -41,7 +41,8 @@ def check(pr):
         errors.append(
             "PR 제목을 <종류>(<범위>): [<작업 ID>] <요약>으로 고쳐 주세요. "
             "범위는 괄호와 함께 생략할 수 있습니다. "
-            "요약을 한 줄로 적고 동사 현재형(…ㄴ다/는다)으로 끝내 주세요."
+            "요약을 한 줄로 적고 동사 현재형(…ㄴ다/는다)으로 끝내 주세요. "
+            "‘고른다’처럼 ‘다’ 앞 음절에 ㄴ 받침을 써 주세요."
         )
     elif branch and title.groups() != branch.groups():
         kind, work_id = branch.groups()
