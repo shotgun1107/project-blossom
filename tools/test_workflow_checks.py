@@ -45,6 +45,22 @@ class PrRulesTests(TestCase):
                 self.assertEqual(len(errors), 1)
                 self.assertIn("‘다’로 끝나는 현재형 평서문", errors[0])
 
+    def test_accepts_present_tense_and_rejects_obvious_nonpresent_endings(self):
+        for present, nonpresent in (
+            ("대사를 고른다", "대사를 골랐다"),
+            ("규칙을 만든다", "규칙을 만들었다"),
+            ("메뉴가 있다", "메뉴가 있었다"),
+            ("항목이 없다", "항목이 없었다"),
+            ("대사를 바꾼다", "대사를 바꾸겠다"),
+        ):
+            with self.subTest(present=present, nonpresent=nonpresent):
+                self.pr["title"] = f"feat(engine): [dialogue-2] {present}"
+                self.assertEqual(check_pr_rules.check(self.pr), [])
+                self.pr["title"] = f"feat(engine): [dialogue-2] {nonpresent}"
+                errors = check_pr_rules.check(self.pr)
+                self.assertEqual(len(errors), 1)
+                self.assertIn("‘다’로 끝나는 현재형 평서문", errors[0])
+
     def test_rejects_bad_branch_and_title_format(self):
         self.pr["head"]["ref"] = "feature/Dialogue-2"
         self.pr["title"] = "feat(): 대사를 추가한다"

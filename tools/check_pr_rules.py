@@ -4,13 +4,21 @@ import json
 import re
 import subprocess
 import sys
+from unicodedata import normalize
 
 KINDS = "feat|fix|docs|test|refactor|chore|art|story"
 WORK_ID = r"[a-z0-9-]+"
 BRANCH = re.compile(rf"({KINDS})/({WORK_ID})")
-# 현재형 평서문의 문법은 리뷰에서 확인하고, 검사기는 한 줄과 종결을 확인한다.
 TITLE = re.compile(rf"({KINDS})(?:\([^()\s]+\))?: \[({WORK_ID})\] [^\r\n]*[가-힣]다")
 CLOSES = re.compile(r"Closes #([1-9][0-9]*)")
+
+
+def has_nonpresent_ending(title):
+    # 과거형과 '-겠다'에는 '다' 앞에 ㅆ 받침이 있다. 현재형 '있다'는 허용한다.
+    syllable = title[-2]
+    return syllable != "있" and normalize("NFD", syllable).endswith(
+        "\N{HANGUL JONGSEONG SSANGSIOS}"
+    )
 
 
 def fetch_issue(repository, number):
@@ -25,13 +33,14 @@ def fetch_issue(repository, number):
 def check(pr):
     errors = []
     branch = BRANCH.fullmatch(pr["head"]["ref"])
-    title = TITLE.fullmatch(pr["title"])
+    title_text = pr["title"]
+    title = TITLE.fullmatch(title_text)
     if not branch:
         errors.append(
             "브랜치 이름을 <종류>/<작업 ID>로 바꿔 주세요. "
             f"종류는 {KINDS.replace('|', ', ')}이고 작업 ID는 영어 소문자, 숫자, 하이픈을 씁니다."
         )
-    if not title:
+    if not title or has_nonpresent_ending(title_text):
         errors.append(
             "PR 제목을 <종류>(<범위>): [<작업 ID>] <요약>으로 고쳐 주세요. "
             "범위는 괄호와 함께 생략할 수 있습니다. "
