@@ -10,7 +10,7 @@ on:
         required: true
         type: string
       initialize:
-        description: 기존 캔버스에 일정 문단을 최초 추가
+        description: 지정한 캔버스 끝에 일정 문단을 최초 추가
         default: false
         type: boolean
 
@@ -46,6 +46,7 @@ jobs:
       - env:
           BOT_AT: ${{ needs.clock.outputs.at }}
           INITIALIZE: ${{ inputs.initialize }}
+          SLACK_CANVAS_ID: ${{ vars.SLACK_CANVAS_ID }}
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_TASKS_URL: ${{ vars.NOTION_TASKS_URL }}

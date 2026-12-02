@@ -1,5 +1,6 @@
 """Run each integration against an in-memory server with synthetic data."""
 
+from html import escape
 import json
 from urllib.parse import parse_qs
 
@@ -11,6 +12,7 @@ from .slack import Slack
 
 ANNOUNCEMENTS = "CDEMOANN"
 DAILY = "CDEMODAILY"
+CANVAS_ID = "FDEMOCANVAS"
 
 
 def fixed_summary(provider):
@@ -66,12 +68,25 @@ class SlackFixture:
         message = self.add_message(channel, payload["text"], thread=payload.get("thread_ts"))
         return {"ok": True, "channel": channel, "ts": message["ts"], "message": message}
 
+    def canvas_payload(self, options):
+        payload = options["data"]
+        if payload["canvas_id"] != CANVAS_ID:
+            raise AssertionError("unexpected fixture canvas ID")
+        return payload
+
+    def get_content(self, query, options):
+        if self.canvas_payload(options)["content_type"] != "html":
+            raise AssertionError("expected fixture canvas HTML")
+        return {"ok": True, "content": "".join(
+            "<p>" + escape(value).replace("\n", "<br>") + "</p>" for value in self.sections.values()
+        )}
+
     def lookup(self, query, options):
-        text = options["data"]["criteria"]["contains_text"]
+        text = self.canvas_payload(options)["criteria"]["contains_text"]
         return {"ok": True, "sections": [{"id": k} for k, v in self.sections.items() if text in v]}
 
     def edit(self, query, options):
-        change, = options["data"]["changes"]
+        change, = self.canvas_payload(options)["changes"]
         if change["operation"] != "replace" or change["section_id"] != "S2":
             raise AssertionError("fixture canvas edit touched an unrelated section")
         self.sections["S2"] = change["document_content"]["markdown"]
@@ -95,11 +110,9 @@ class SlackFixture:
     def routes(self):
         return {
             ("POST", "slack.com", "/api/auth.test"): {"ok": True, "bot_id": "BDEMO", "user_id": "UDEMO"},
-            ("GET", "slack.com", "/api/conversations.info"): {"ok": True, "channel": {
-                "id": ANNOUNCEMENTS, "properties": {"canvas": {"file_id": "FDEMO"}},
-            }},
             ("GET", "slack.com", "/api/conversations.history"): self.history,
             ("GET", "slack.com", "/api/conversations.replies"): self.replies,
+            ("POST", "slack.com", "/api/canvases.getContent"): self.get_content,
             ("POST", "slack.com", "/api/canvases.sections.lookup"): self.lookup,
             ("POST", "slack.com", "/api/canvases.edit"): self.edit,
             ("POST", "slack.com", "/api/chat.postMessage"): self.post,
@@ -123,7 +136,7 @@ def run(fixture, at, output):
     day = at.date()
     snapshot = notion.load()
     text = canvas.render(snapshot, at, "https://example.test/tasks", "https://example.test/milestones")
-    canvas.publish(slack, ANNOUNCEMENTS, text, at)
+    canvas.publish(slack, CANVAS_ID, text, at)
     png = morning.gantt(snapshot.milestones, day)
     daily = morning.plan(snapshot.tasks, database.owners, day)
     morning.publish(slack, DAILY, day, daily, lambda: png)

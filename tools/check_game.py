@@ -1,4 +1,4 @@
-"""게임만 복사해 가져오기, 스크립트, 첫 씬과 녹화를 검사한다."""
+"""게임만 복사해 대본, 가져오기, 스크립트와 화면 진행을 검사한다."""
 
 import hashlib
 import os
@@ -29,6 +29,149 @@ FFMPEG_WHEELS = {
     "Linux": ("manylinux2014_x86_64", "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282"),
 }
 MOVIE_FRAMES = 60
+DIALOGUE_MOVIE_FRAMES = 420
+DIALOGUE_MOVIE_DONE = "대사 → 선택 → 분기 → 저장 → 불러오기 → 되감기 확인"
+DIALOGUE_CHECK = """\
+extends SceneTree
+
+const Search = preload("res://dialogue/search.gd")
+const PROGRAM := "res://generated/dialogue/program.json"
+
+
+func _initialize() -> void:
+	_check_dialogue.call_deferred()
+
+
+func _check_dialogue() -> void:
+	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	if change_scene_to_file(main_scene) != OK:
+		push_error("내보낸 시작 씬을 열 수 없습니다: " + main_scene)
+		quit(1)
+		return
+	await scene_changed
+	if not _check_korean_texts():
+		quit(1)
+		return
+
+	var file := FileAccess.open(PROGRAM, FileAccess.READ)
+	if file == null:
+		push_error("내보낸 대본 JSON이 없습니다: " + PROGRAM)
+		quit(1)
+		return
+	var parser := JSON.new()
+	if parser.parse(file.get_as_text()) != OK or not parser.data is Dictionary:
+		push_error("내보낸 대본 JSON을 읽을 수 없습니다: " + PROGRAM)
+		quit(1)
+		return
+	var report := Search.explore(parser.data)
+	print(JSON.stringify(report))
+	quit(0 if report["ok"] and report["complete"] else 1)
+
+
+func _check_korean_texts() -> bool:
+	if not TranslationServer.get_loaded_locales().has("ko"):
+		push_error("시작 씬에서 한국어 대본 번역이 등록되지 않았습니다.")
+		return false
+	var texts := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.READ)
+	if texts == null or texts.get_csv_line() != PackedStringArray(["keys", "ko"]):
+		push_error("비교할 한국어 대본 CSV를 읽을 수 없습니다.")
+		return false
+	while texts.get_position() < texts.get_length():
+		var row := texts.get_csv_line()
+		var translated := current_scene.tr(row[0])
+		if translated != StringName(row[1]):
+			push_error("시작 씬 번역 불일치: %s (기대: %s, 실제: %s)" % [row[0], row[1], translated])
+			return false
+	print("시작 씬 한국어 번역 확인 · 현재 언어: ", TranslationServer.get_locale())
+	return true
+"""
+
+DIALOGUE_MOVIE = """\
+extends SceneTree
+
+const View = preload("res://scenes/dialogue/view.gd")
+const ViewScene = preload("res://scenes/dialogue/view.tscn")
+
+
+func _initialize() -> void:
+	_record.call_deferred()
+
+
+func _record() -> void:
+	var directory := OS.get_cmdline_user_args()[0]
+	var view := ViewScene.instantiate() as View
+	view.autostart = false
+	view.read_path = directory.path_join("read.json")
+	view.settings_path = directory.path_join("settings.json")
+	view.slots_path = directory.path_join("saves")
+	root.add_child(view)
+	view._change_setting("instant_text", true)
+	view.play_file(View.PROGRAM_PATH)
+	var advance: Button = view.get_node("Dialogue/Line/Margin/Text/Advance")
+	var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
+	if not _expect(body.is_visible_in_tree() and "갈림길에 도착했다" in body.text, "첫 대사"):
+		return
+	await _pause()
+	advance.pressed.emit()
+	var choice := _choice(view, 0)
+	if not _expect(choice != null and choice.text == "길을 물어본다.", "선택지"):
+		return
+	await _pause()
+	choice.pressed.emit()
+	if not _expect(body.is_visible_in_tree() and body.text == "안내를 받아 도착했다.", "안내 분기"):
+		return
+	await _pause()
+	var open_slots: Button = view.get_node("HistoryControls/OpenSlots")
+	open_slots.pressed.emit()
+	await _pause()
+	view.get_node("Slots/Margin/Layout/Slot1/Save").pressed.emit()
+	var message: Label = view.get_node("Slots/Margin/Layout/Message")
+	if not _expect(message.text == "슬롯 1에 저장했습니다." and FileAccess.file_exists(directory.path_join("saves/1.json")), "슬롯 저장"):
+		return
+	await _pause()
+	view.get_node("Slots/Margin/Layout/Close").pressed.emit()
+	advance.pressed.emit()
+	if not _expect(view.status.text == "엔딩 · 함께도착", "안내 엔딩"):
+		return
+	await _pause()
+	open_slots.pressed.emit()
+	await _pause()
+	view.get_node("Slots/Margin/Layout/Slot1/Load").pressed.emit()
+	if not _expect(not view.get_node("Slots").visible and body.is_visible_in_tree() and body.text == "안내를 받아 도착했다.", "슬롯 복원"):
+		return
+	await _pause()
+	view.get_node("HistoryControls/Rewind").pressed.emit()
+	choice = _choice(view, 1)
+	if not _expect(choice != null and choice.text == "혼자 찾아본다.", "선택지로 되감기"):
+		return
+	await _pause()
+	choice.pressed.emit()
+	if not _expect(body.is_visible_in_tree() and body.text == "혼자 길을 찾아 도착했다.", "되감기 후 다른 분기"):
+		return
+	await _pause()
+	advance.pressed.emit()
+	if _expect(view.status.text == "엔딩 · 혼자도착", "혼자 도착 엔딩"):
+		print("대사 → 선택 → 분기 → 저장 → 불러오기 → 되감기 확인")
+
+
+func _choice(view: View, index: int) -> Button:
+	var margin: MarginContainer = view.get_node("Dialogue/Options/Margin")
+	if margin.get_child_count() == 0 or margin.get_child(0).get_child_count() <= index:
+		return null
+	return margin.get_child(0).get_child(index) as Button
+
+
+func _pause() -> void:
+	for _frame in range(30):
+		await process_frame
+
+
+func _expect(condition: bool, step_name: String) -> bool:
+	if not condition:
+		push_error("대사 녹화 단계 실패 · " + step_name)
+		quit(1)
+	return condition
+"""
 
 
 def sha256(path):
@@ -103,23 +246,27 @@ def run(label, args, cwd, env, log):
     return output
 
 
-def check_movie(movie, decoder, work, env, log):
+def check_movie(movie, frames, decoder, work, env, log):
     stats = run("녹화 프레임 확인", [
         decoder, "-v", "error", "-xerror", "-i", str(movie), "-map", "0:v:0",
         "-vf", "scale=160:-2,signalstats,metadata=print:file=-", "-fps_mode", "passthrough", "-f", "null", "-",
     ], work, env, log)
     darkest = re.findall(r"lavfi\.signalstats\.YMIN=(\d+)", stats)
     brightest = re.findall(r"lavfi\.signalstats\.YMAX=(\d+)", stats)
-    if len(darkest) != MOVIE_FRAMES or len(brightest) != MOVIE_FRAMES:
-        raise ValueError(f"녹화에서 {MOVIE_FRAMES}프레임을 읽을 수 없습니다. 첫 씬의 실행 시간을 확인해 주세요.")
+    if len(darkest) != frames or len(brightest) != frames:
+        raise ValueError(f"{movie.name}에서 {frames}프레임을 읽을 수 없습니다.")
     if darkest == brightest:
-        raise ValueError("녹화 내내 단색 화면입니다. 첫 씬에 제목이 그려지는지 확인해 주세요.")
+        raise ValueError(f"{movie.name} 녹화 내내 단색 화면입니다.")
 
 
 def check(work, results, system):
-    editor = get_editor(work, system)
+    source_game = ROOT / "game"
     game = work / "game"
-    shutil.copytree(ROOT / "game", game, ignore=shutil.ignore_patterns(".godot"))
+
+    def ignore_generated(folder, _names):
+        return {".godot", "dialogue"} if Path(folder) == source_game / "generated" else {".godot"}
+
+    shutil.copytree(source_game, game, ignore=ignore_generated)
     private = work / "userdata"
     private.mkdir()
     env = os.environ.copy()
@@ -127,14 +274,29 @@ def check(work, results, system):
                 "TMPDIR", "TEMP", "TMP"):
         env[key] = str(private)
     log = results / "check.log"
+    run("대본 변환과 배치", [
+        sys.executable, "-X", "utf8", "-B", "-m", "tools.dialogue.build", "--game", str(game),
+    ], ROOT, env, log)
+
+    editor = get_editor(work, system)
 
     def headless(label, *args):
         return run(label, [editor, "--headless", *args], game, env, log)
 
     headless("게임 가져오기", "--import")
     headless("게임 스크립트 검사", "--script", str(ROOT / "tools" / "check_game_scripts.gd"))
+    slots_output = headless("세이브 슬롯 검사", "--script", "res://tests/dialogue/slots.gd", "--", str(private))
+    if "세이브 슬롯 검사 통과" not in slots_output:
+        raise ValueError("세이브 슬롯 검사가 끝까지 실행되지 않았습니다.")
     pack = work / "blossom.pck"
     headless("게임만 내보내기", "--export-pack", "Windows Desktop", str(pack))
+    dialogue_check = work / "check_dialogue.gd"
+    dialogue_check.write_text(DIALOGUE_CHECK, encoding="utf-8", newline="\n")
+    korean_csv = game / "generated" / "dialogue" / "texts.csv"
+    run("내보낸 대본 분기 탐색", [
+        editor, "--headless", "--language", "en", "--main-pack", str(pack), "--script", str(dialogue_check),
+        "--", str(korean_csv),
+    ], work, env, log)
 
     install_tests(work, game)
     headless("테스트 도구 가져오기", "--import")
@@ -157,7 +319,22 @@ def check(work, results, system):
         editor, "--main-pack", str(pack), "--audio-driver", "Dummy", "--write-movie", str(movie),
         "--fixed-fps", "30", "--quit-after", str(MOVIE_FRAMES),
     ], work, env, log)
-    check_movie(movie, get_ffmpeg(work, system), work, env, log)
+    decoder = get_ffmpeg(work, system)
+    check_movie(movie, MOVIE_FRAMES, decoder, work, env, log)
+
+    movie_script = work / "record_dialogue.gd"
+    movie_script.write_text(DIALOGUE_MOVIE, encoding="utf-8", newline="\n")
+    dialogue_data = private / "dialogue"
+    dialogue_data.mkdir()
+    movie = results / "dialogue.avi"
+    output = run("대사 진행 녹화", [
+        editor, "--main-pack", str(pack), "--script", str(movie_script), "--audio-driver", "Dummy",
+        "--write-movie", str(movie), "--fixed-fps", "30", "--quit-after", str(DIALOGUE_MOVIE_FRAMES),
+        "--", str(dialogue_data),
+    ], work, env, log)
+    if DIALOGUE_MOVIE_DONE not in output:
+        raise ValueError("녹화에서 대사 진행의 마지막 단계에 도달하지 못했습니다.")
+    check_movie(movie, DIALOGUE_MOVIE_FRAMES, decoder, work, env, log)
 
 
 def main():

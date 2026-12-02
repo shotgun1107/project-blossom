@@ -1,0 +1,207 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
+[ext_resource type="Script" path="res://scenes/dialogue/panel.gd" id="3"]
+[ext_resource type="Script" path="res://scenes/dialogue/backlog.gd" id="4"]
+[ext_resource type="Script" path="res://scenes/dialogue/settings.gd" id="5"]
+[ext_resource type="Script" path="res://scenes/dialogue/slots.gd" id="6"]
+
+[node name="DialogueView" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Stage" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="Backdrop" type="ColorRect" parent="Stage"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.15, 0.10, 0.16, 1)
+
+[node name="StageLabel" type="Label" parent="Stage"]
+offset_left = 24.0
+offset_top = 62.0
+
+[node name="Music" type="AudioStreamPlayer" parent="Stage"]
+
+[node name="Sound" type="Node" parent="Stage"]
+
+[node name="Title" type="Label" parent="."]
+anchor_right = 1.0
+offset_top = 18.0
+theme_override_font_sizes/font_size = 30
+text = "Project Blossom"
+horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="."]
+anchor_top = 0.68
+anchor_right = 1.0
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+
+[node name="ReadError" type="Label" parent="."]
+anchor_top = 0.22
+anchor_right = 1.0
+horizontal_alignment = 1
+
+[node name="SettingsError" type="Label" parent="."]
+anchor_top = 0.28
+anchor_right = 1.0
+offset_left = 24.0
+offset_right = -24.0
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Dialogue" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="PlaybackControls" type="HBoxContainer" parent="Dialogue"]
+visible = false
+offset_left = 24.0
+offset_top = 24.0
+
+[node name="Skip" type="Button" parent="Dialogue/PlaybackControls"]
+layout_mode = 2
+toggle_mode = true
+text = "스킵"
+
+[node name="Auto" type="Button" parent="Dialogue/PlaybackControls"]
+layout_mode = 2
+toggle_mode = true
+text = "자동 진행"
+
+[node name="SkipMode" type="OptionButton" parent="Dialogue/PlaybackControls"]
+layout_mode = 2
+item_count = 2
+popup/item_0/text = "읽은 대사만"
+popup/item_0/id = 0
+popup/item_1/text = "전체 대사"
+popup/item_1/id = 1
+
+[node name="Line" type="PanelContainer" parent="Dialogue"]
+visible = false
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -170.0
+offset_right = -40.0
+offset_bottom = -24.0
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="Dialogue/Line"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 12
+
+[node name="Text" type="VBoxContainer" parent="Dialogue/Line/Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Speaker" type="Label" parent="Dialogue/Line/Margin/Text"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Body" type="Label" parent="Dialogue/Line/Margin/Text"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 3
+
+[node name="Advance" type="Button" parent="Dialogue/Line/Margin/Text"]
+layout_mode = 2
+size_flags_horizontal = 8
+text = "계속"
+
+[node name="Options" type="PanelContainer" parent="Dialogue"]
+visible = false
+anchor_left = 0.2
+anchor_top = 1.0
+anchor_right = 0.8
+anchor_bottom = 1.0
+offset_top = -145.0
+offset_bottom = -24.0
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="Dialogue/Options"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="HistoryControls" type="HBoxContainer" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -310.0
+offset_top = 24.0
+offset_right = -24.0
+
+[node name="Rewind" type="Button" parent="HistoryControls"]
+layout_mode = 2
+text = "되감기"
+
+[node name="OpenBacklog" type="Button" parent="HistoryControls"]
+layout_mode = 2
+text = "지난 대사"
+
+[node name="OpenSettings" type="Button" parent="HistoryControls"]
+layout_mode = 2
+text = "진행 설정"
+
+[node name="OpenSlots" type="Button" parent="HistoryControls"]
+layout_mode = 2
+text = "세이브 슬롯"
+
+[node name="Backlog" type="PanelContainer" parent="."]
+visible = false
+anchor_left = 0.12
+anchor_top = 0.12
+anchor_right = 0.88
+anchor_bottom = 0.88
+script = ExtResource("4")
+
+[node name="Layout" type="VBoxContainer" parent="Backlog"]
+layout_mode = 2
+
+[node name="Close" type="Button" parent="Backlog/Layout"]
+layout_mode = 2
+size_flags_horizontal = 8
+text = "닫기"
+
+[node name="Scroll" type="ScrollContainer" parent="Backlog/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Entries" type="VBoxContainer" parent="Backlog/Layout/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Settings" type="Window" parent="."]
+title = "진행 설정"
+visible = false
+transient = true
+exclusive = true
+unresizable = true
+script = ExtResource("5")
+
+[node name="Slots" type="Window" parent="."]
+title = "세이브 슬롯"
+visible = false
+transient = true
+exclusive = true
+unresizable = true
+script = ExtResource("6")
