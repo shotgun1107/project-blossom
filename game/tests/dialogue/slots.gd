@@ -1,0 +1,259 @@
+extends SceneTree
+
+const View = preload("res://scenes/dialogue/view.gd")
+const ViewScene = preload("res://scenes/dialogue/view.tscn")
+const Part = preload("res://scenes/dialogue/part.gd")
+const FIXTURE := "res://tests/dialogue/fixtures/slots/program.json"
+
+class Reply:
+	signal sent(choice: int)
+
+
+class Probe extends Part:
+	var requests: Array[Reply] = []
+	var effects := 0
+
+	func run_options(_options: Array) -> int:
+		var reply := Reply.new()
+		requests.append(reply)
+		var choice: int = await reply.sent
+		return choice
+
+	func run_stage(change: Dictionary) -> void:
+		if change["op"] == "효과음":
+			effects += 1
+
+
+var _failures := 0
+var _path: String
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 2 and args[0] == "restore":
+		_path = args[1]
+		_check(await _restore_in_new_process(), "새 Godot 프로세스에서 복원 시험을 끝까지 실행한다")
+		if _failures == 0:
+			print("Slot restore and rewind passed")
+		quit(0 if _failures == 0 else 1)
+		return
+	var directory := ProjectSettings.globalize_path("res://../build/tmp") if args.is_empty() else args[0]
+	_path = directory.path_join("slots-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	if _check(DirAccess.make_dir_recursive_absolute(_path) == OK, "시험 전용 경로를 만든다"):
+		_check(await _round_trip(), "슬롯 왕복 시험을 끝까지 실행한다")
+		_cleanup()
+	await create_timer(0.3).timeout
+	if _failures == 0:
+		print("세이브 슬롯 검사 통과")
+	quit(0 if _failures == 0 else 1)
+
+
+func _round_trip() -> bool:
+	await process_frame
+	var view := _new_view()
+	view._change_setting("instant_text", true)
+	view.play_file(FIXTURE)
+	var intro: Dictionary = view._history.current
+	_slot_button(view, 1, "Save")
+	var first: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(1)))
+	_check(first["save_version"] == 1 and first["script_hash"] == FileAccess.get_sha256(FIXTURE), "실행 JSON 바이트의 해시를 저장한다")
+	_close_slots(view)
+	_advance(view)
+	_choice(view, 0).pressed.emit()
+	await process_frame
+	var branch: Dictionary = view._history.current
+	var previous: Array = view._history.previous.duplicate()
+	var stage: Control = view.get_node("Stage")
+	var centers := _centers(stage)
+	_check(branch["state"]["점수"] == 2 and branch["stage"]["order"] == ["나", "가"], "선택 효과와 등장 순서가 바뀐다")
+	_slot_button(view, 2, "Save")
+	_close_slots(view)
+	_advance(view)
+	_choice(view, 0).pressed.emit()
+	_slot_button(view, 3, "Save")
+	_close_slots(view)
+	_check(view.status.text == "엔딩 · 우회", "두 번째 슬롯의 대사를 확인한 뒤 엔딩에 도착한다")
+	var read_before := FileAccess.get_file_as_string(_path.path_join("read.json"))
+	var settings_before := FileAccess.get_file_as_string(_path.path_join("settings.json"))
+	view.queue_free()
+	await process_frame
+	var output: Array = []
+	var exit_code := OS.execute(OS.get_executable_path(), [
+		"--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", "res://tests/dialogue/slots.gd", "--", "restore", _path,
+	], output, true)
+	var child_log := str(output.front()) if not output.is_empty() else ""
+	_check(exit_code == 0 and "Slot restore and rewind passed" in child_log and "ERROR:" not in child_log,
+		"프로세스 재시작 후 되감기를 검사한다. 종료 코드 %d\n%s" % [exit_code, child_log])
+
+	view = _new_view()
+	var probe := Probe.new()
+	view.add_child(probe)
+	view.parts.append(probe)
+	view.play_file(FIXTURE)
+	_advance(view)
+	var stale_button := _choice(view, 0)
+	var stale_reply := probe.requests.back() as Reply
+	view.playback_settings.auto_advance = true
+	_slot_button(view, 2, "Load")
+	stale_button.pressed.emit()
+	stale_reply.sent.emit(0)
+	_check(_same_snapshot(view._history.current, branch) and _same_snapshot(view._history.previous, previous), "새 실행에서 현재 스냅샷과 이력을 교체한다")
+	stage = view.get_node("Stage")
+	_check(stage.snapshot() == branch["stage"] and _centers(stage) == centers, "인물별 표정과 등장 순서 및 배치를 복원한다")
+	_check(probe.effects == 1 and stage.get_node("Sound").get_child_count() == 0, "이전 응답을 무효화하고 효과음을 재실행하지 않는다")
+	_check(not view.playback_settings.auto_advance and view.playback_settings.instant_text, "자동 진행만 끄고 다른 진행 설정은 유지한다")
+	_check(FileAccess.get_file_as_string(_path.path_join("read.json")) == read_before, "불러오기로 읽음 기록이 바뀌지 않는다")
+	_check(FileAccess.get_file_as_string(_path.path_join("settings.json")) == settings_before, "불러오기로 설정 파일이 바뀌지 않는다")
+	_check(view.rewind() and _choice(view, 1) != null and view._history.current["state"]["점수"] == 1, "새 실행에서도 선택 직전으로 되감는다")
+	_slot_button(view, 1, "Load")
+	_check(_same_snapshot(view._history.current, intro) and view._history.previous.is_empty(), "이전 슬롯을 불러오면 현재 이력을 교체한다")
+	await process_frame
+	_advance(view)
+	_choice(view, 0).pressed.emit()
+	view.get_node("Dialogue/PlaybackControls/Skip").button_pressed = true
+	await process_frame
+	await process_frame
+	_check(_choice(view, 0) != null, "이전 슬롯에서도 다른 슬롯에서 읽은 대사를 스킵한다")
+	_slot_button(view, 3, "Load")
+	_check(view.status.text == "엔딩 · 우회", "엔딩 슬롯을 복원한다")
+	_check(not view.get_node("Dialogue/PlaybackControls/Skip").button_pressed, "엔딩 복원에서도 스킵을 끈다")
+	for reply in probe.requests:
+		reply.sent.emit(-1)
+	_corruption_cases(view)
+	view.queue_free()
+	await process_frame
+	return true
+
+
+func _restore_in_new_process() -> bool:
+	var view := _new_view()
+	view.play_file(FIXTURE)
+	_slot_button(view, 2, "Load")
+	_check(view._history.current["cursor"]["scene"] == "우회", "새 프로세스에서 슬롯의 분기를 복원한다")
+	_check(view.rewind() and _choice(view, 1) != null, "새 프로세스에서 선택 직전으로 되감는다")
+	view.queue_free()
+	await process_frame
+	await create_timer(0.3).timeout
+	return true
+
+
+func _corruption_cases(view: View) -> void:
+	var slot := _slot_path(2)
+	var original := FileAccess.get_file_as_string(slot)
+	var current := view._history.current
+	var previous := view._history.previous.duplicate()
+	var cases := [
+		[["save_version"], 2, "버전"],
+		[["script_hash"], "other", "해시"],
+		[["current", "cursor", "index"], 400, "커서"],
+		[["current", "next_cursor", "index"], 0, "다음 커서"],
+		[["current", "state", "점수"], "2", "타입"],
+		[["current", "state", "점수"], 3, "범위"],
+		[["current", "stage", "order"], ["나", "나"], "무대"],
+		[["history", 0, "backlog", 0, "substitutions"], [], "history[0]"],
+	]
+	for item: Array in cases:
+		var data: Dictionary = JSON.parse_string(original)
+		var parent: Variant = data
+		var keys: Array = item[0]
+		for index in range(keys.size() - 1):
+			parent = parent[keys[index]]
+		parent[keys.back()] = item[1]
+		_bad_load(view, slot, JSON.stringify(data), item[2])
+	_bad_load(view, slot, original.left(-1), "JSON")
+	var swapped: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(3)))
+	var ending: Dictionary = swapped["current"]
+	swapped["current"] = swapped["history"][0]
+	swapped["history"][0] = ending
+	_bad_load(view, slot, JSON.stringify(swapped), "history[0]")
+	_check(view._history.current == current and view._history.previous == previous and view.status.text == "엔딩 · 우회", "잘못된 슬롯은 현재 게임을 바꾸지 않는다")
+	var backup := _slot_path(1) + ".bak"
+	if _check(DirAccess.rename_absolute(_slot_path(1), backup) == OK, "교체가 중단된 파일 배치를 만든다"):
+		_slot_button(view, 1, "Load")
+		_check(view._history.current["event"].get("글") == "history_intro", "교체 중단 뒤 이전 슬롯을 복원한다")
+		_check(FileAccess.file_exists(backup), "교체 중단에서 복원한 원본을 보존한다")
+		_check(DirAccess.rename_absolute(backup, _slot_path(1)) == OK, "시험 슬롯 파일 배치를 복구한다")
+		_slot_button(view, 3, "Load")
+	_slot_button(view, 2, "Save")
+	_check(DirAccess.get_files_at(slot.get_base_dir()).size() == 3, "기존 슬롯을 교체한 뒤 임시 파일을 남기지 않는다")
+	_close_slots(view)
+	_slot_button(view, 2, "Load")
+	_check(view.status.text == "엔딩 · 우회", "교체된 슬롯을 다시 읽을 수 있다")
+
+
+func _bad_load(view: View, path: String, contents: String, cause: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(contents)
+	file.close()
+	_slot_button(view, 2, "Load")
+	var message: String = view.get_node("Slots/Margin/Layout/Message").text
+	_check("슬롯 2" in message and cause in message, "손상 슬롯과 원인을 표시한다 (%s)" % cause)
+	_check(FileAccess.get_file_as_string(path) == contents, "불러오기에 실패한 슬롯의 원본을 보존한다")
+	_close_slots(view)
+
+
+func _new_view() -> View:
+	var view := ViewScene.instantiate() as View
+	view.autostart = false
+	view.read_path = _path.path_join("read.json")
+	view.settings_path = _path.path_join("settings.json")
+	view.slots_path = _path.path_join("saves")
+	root.add_child(view)
+	return view
+
+
+func _slot_path(slot: int) -> String:
+	return _path.path_join("saves/%d.json" % slot)
+
+
+func _slot_button(view: View, slot: int, action: String) -> void:
+	view.get_node("HistoryControls/OpenSlots").pressed.emit()
+	view.get_node("Slots/Margin/Layout/Slot%d/%s" % [slot, action]).pressed.emit()
+
+
+func _close_slots(view: View) -> void:
+	view.get_node("Slots/Margin/Layout/Close").pressed.emit()
+
+
+func _choice(view: View, index: int) -> Button:
+	var margin: MarginContainer = view.get_node("Dialogue/Options/Margin")
+	return null if margin.get_child_count() == 0 else margin.get_child(0).get_child(index) as Button
+
+
+func _advance(view: View) -> void:
+	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+
+
+func _centers(stage: Control) -> Array[float]:
+	var result: Array[float] = []
+	for node in stage.get_children():
+		if node is Label and node.name != &"StageLabel" and node.visible:
+			result.append(node.get_rect().get_center().x)
+	return result
+
+
+func _cleanup() -> void:
+	var saves := _path.path_join("saves")
+	for file in DirAccess.get_files_at(saves):
+		DirAccess.remove_absolute(saves.path_join(file))
+	DirAccess.remove_absolute(saves)
+	for file in DirAccess.get_files_at(_path):
+		DirAccess.remove_absolute(_path.path_join(file))
+	DirAccess.remove_absolute(_path)
+
+
+func _same_snapshot(actual: Variant, expected: Variant) -> bool:
+	# JSON 수와 정수 상태는 표현 타입이 달라도 저장 형식에서는 동일하다.
+	return JSON.parse_string(JSON.stringify(actual)) == JSON.parse_string(JSON.stringify(expected))
+
+
+func _check(condition: bool, message: String) -> bool:
+	if not condition:
+		_failures += 1
+		push_error(message)
+	return condition

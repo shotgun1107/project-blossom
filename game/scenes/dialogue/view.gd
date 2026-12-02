@@ -4,10 +4,12 @@ const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
 const Runner = preload("res://dialogue/runner.gd")
+const SlotStore = preload("res://dialogue/slots.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
 const SETTINGS_PATH := "user://settings.json"
+const SLOTS_PATH := "user://saves"
 
 class WaitPoint:
 	signal completed
@@ -35,12 +37,14 @@ class WaitPoint:
 var playback_settings := Playback.Settings.new()
 var read_path := ""
 var settings_path := ""
+var slots_path := ""
 var _settings_store: Settings
+var _slot_store: SlotStore
 var _history := History.new()
 var _program: Dictionary
 var _wait: WaitPoint
 var _running := false
-var _rewinding := false
+var _restoring := false
 
 @onready var parts: Array[Part] = [$Stage, $Dialogue]
 @onready var status: Label = $Status
@@ -53,6 +57,8 @@ func _ready() -> void:
 			read_path = READ_PATH
 		if settings_path.is_empty():
 			settings_path = SETTINGS_PATH
+		if slots_path.is_empty():
+			slots_path = SLOTS_PATH
 	_settings_store = Settings.new(settings_path)
 	_settings_store.settings_error.connect(_show_settings_error)
 	_settings_store.load_into(playback_settings)
@@ -63,20 +69,33 @@ func _ready() -> void:
 	$Dialogue.setting_changed.connect(_change_setting)
 	$Settings.setting_changed.connect(_change_setting)
 	$HistoryControls/OpenSettings.pressed.connect(_open_settings)
+	$HistoryControls/OpenSlots.pressed.connect($Slots.open)
+	$Slots.save_requested.connect(_save_slot)
+	$Slots.load_requested.connect(_load_slot)
+	$Slots.visibility_changed.connect(_on_slots_visibility_changed)
 	$HistoryControls/Rewind.pressed.connect(rewind)
 	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
 	$Backlog/Layout/Close.pressed.connect(_close_backlog)
 	_update_history_controls()
 	if autostart:
-		var file := FileAccess.open(PROGRAM_PATH, FileAccess.READ)
-		if file == null:
-			status.text = "시험 대본을 먼저 변환해 주세요."
-			return
-		var parser := JSON.new()
-		if parser.parse(file.get_as_text()) != OK or not parser.data is Dictionary:
-			status.text = "시험 대본을 읽을 수 없습니다."
-			return
-		play(parser.data)
+		var result := await play_file(PROGRAM_PATH)
+		if result.has("error"):
+			status.text = result["error"]
+
+
+func play_file(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {"error": "시험 대본을 먼저 변환해 주세요."}
+	var bytes := file.get_buffer(file.get_length())
+	file.close()
+	var parser := JSON.new()
+	if parser.parse(bytes.get_string_from_utf8()) != OK or not parser.data is Dictionary:
+		return {"error": "시험 대본을 읽을 수 없습니다."}
+	var hash_context := HashingContext.new()
+	if hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(bytes) != OK:
+		return {"error": "실행 대본의 해시를 계산할 수 없습니다."}
+	return await play(parser.data, hash_context.finish().hex_encode())
 
 
 func _show_read_error(message: String) -> void:
@@ -99,11 +118,12 @@ func _show_settings_error(message: String) -> void:
 	$Settings.show_error(message)
 
 
-func play(program: Dictionary) -> Dictionary:
+func play(program: Dictionary, script_hash := "") -> Dictionary:
 	if _running:
 		return {"error": "이미 대본이 진행 중입니다."}
 	_history = History.new()
 	_program = program
+	_slot_store = null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
 	_close_backlog()
 	$Stage.restore({}, program["characters"])
 	var state: Dictionary = {}
@@ -114,9 +134,37 @@ func play(program: Dictionary) -> Dictionary:
 
 
 func rewind() -> bool:
-	if _rewinding or not _history.rewind():
+	if _restoring or not _history.rewind():
 		return false
-	_rewinding = true
+	_restore_current()
+	return true
+
+
+func _save_slot(slot: int) -> void:
+	var error := _slot_store.save_slot(slot, _history)
+	$Slots.show_message("슬롯 %d에 저장했습니다." % slot if error.is_empty() else error)
+
+
+func _load_slot(slot: int) -> void:
+	if _restoring:
+		return
+	var result := _slot_store.load_slot(slot)
+	if result.has("error"):
+		$Slots.show_message(result["error"])
+		return
+	_history = result["history"]
+	_restore_current()
+	$Slots.hide()
+
+
+func _on_slots_visibility_changed() -> void:
+	$Dialogue.set_process(not $Slots.visible and $Dialogue/Line.visible)
+	if not $Slots.visible and not $Dialogue.focus_current():
+		$HistoryControls/OpenSlots.grab_focus()
+
+
+func _restore_current() -> void:
+	_restoring = true
 	var point := _wait
 	if point != null:
 		point.invalidated = true
@@ -130,8 +178,7 @@ func rewind() -> bool:
 		point.complete()
 	else:
 		_run("", true)
-	_rewinding = false
-	return true
+	_restoring = false
 
 
 func _run(error: String, restored := false) -> Dictionary:
@@ -205,6 +252,7 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 func _update_history_controls() -> void:
 	$HistoryControls/Rewind.disabled = _history.previous.is_empty()
 	$HistoryControls/OpenBacklog.disabled = _history.current.get("backlog", []).is_empty()
+	$HistoryControls/OpenSlots.disabled = _slot_store == null or slots_path.is_empty()
 
 
 func _open_backlog() -> void:
