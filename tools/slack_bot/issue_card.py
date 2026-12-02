@@ -66,18 +66,20 @@ def find_card(notion, issue_url):
         page_id = uuid(page["id"])
         path = f"/blocks/{page_id}/children"
         children = notion.paginate(
-            lambda cursor: notion.call("GET", path, query=cursor)
+            lambda cursor: notion.call("GET", path, query={**cursor, "page_size": 1})
         )
-        links = (
-            link
-            for result in children
-            for block in rows(result, "results", "notion")
-            for link in issue_links(block)
+        first_block = next(
+            (
+                block
+                for result in children
+                for block in rows(result, "results", "notion")
+            ),
+            None,
         )
-        if any(
+        if first_block is not None and any(
             re.split(r"[?#]", link, maxsplit=1)[0].rstrip("/.,").casefold()
             == issue_url.casefold()
-            for link in links
+            for link in issue_links(first_block)
         ):
             return page_id
     return None

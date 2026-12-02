@@ -114,17 +114,41 @@ class IssueCardTests(TestCase):
             {"type": "bookmark", "bookmark": {"url": ISSUE}},
         ):
             with self.subTest(issue_block=issue_block):
-                self.set_blocks(
-                    self.card_id,
-                    [
-                        {"type": "paragraph", "paragraph": {"rich_text": []}},
-                        issue_block,
-                    ],
-                )
+                self.set_blocks(self.card_id, [issue_block])
                 self.run_job()
 
         self.assertEqual(self.writes(CREATE), [])
         self.assertEqual(len(self.writes(COMMENT)), 1)
+
+    def test_reference_in_other_cards_later_block_does_not_match(self):
+        other_issue = f"https://github.com/{REPO}/issues/68"
+        self.set_blocks(
+            self.pages[0]["id"],
+            [
+                {
+                    "type": "paragraph",
+                    "paragraph": {"rich_text": [{"plain_text": other_issue}]},
+                },
+                {
+                    "type": "paragraph",
+                    "paragraph": {"rich_text": [{"plain_text": f"참고: {ISSUE}"}]},
+                },
+            ],
+        )
+        self.set_blocks(
+            self.card_id,
+            [
+                {
+                    "type": "paragraph",
+                    "paragraph": {"rich_text": [{"plain_text": ISSUE}]},
+                }
+            ],
+        )
+
+        self.run_job()
+
+        self.assertEqual(self.writes(CREATE), [])
+        self.assertEqual(self.comments[0]["body"], self.comment_body)
 
     def test_wrong_board_stops_before_card_search(self):
         self.http.routes[DATABASE_GET]["data_sources"] = []
