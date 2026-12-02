@@ -228,14 +228,16 @@ game/대본/
 | dialogue-playback | ‘읽은 대사만’은 새 게임·재시작 후에도 전역 읽음 기록을 따르고 ‘전체 대사’는 미독 줄도 스킵한다. 선택에서는 두 모드가 멈춘다. 선택 뒤 스킵은 꺼지고 켜져 있던 자동 진행은 이어진다. 불러오기·되감기 뒤에는 둘 다 꺼진다. 수동 입력과 타이머가 겹쳐도 한 번만 진행 | G/playback.gd, S/view.* | H(playback) | dialogue-history |
 | dialogue-settings | 진행 설정 화면에서 바꾼 값이 `user://settings.json` 저장·복원 후 일치하는지 확인한다. 손상된 설정 파일을 읽을 때 오류를 보고하고 원본을 보존하는지 검사한다 | G/settings.gd, S/settings.*, S/view.* | H(settings) | dialogue-playback |
 | dialogue-slots | 슬롯 저장·복원과 버전 검사. 이전 슬롯 복원 후에도 다른 슬롯에서 읽은 줄을 스킵할 수 있는지, 재시작 후 되감기와 손상 슬롯 보존을 검사하고 전체 진행을 녹화 | G/slots.gd, S/slots.*, S/view.*, game/tests/, tools/check_game.py | H(slots), python tools/check_game.py | dialogue-settings |
-| dialogue-locales | CSV 생성·등록·한국어 대체. 다섯 언어 전환과 특수문자 왕복 확인 | T/locales.py, T/build.py, G/locales.gd, S/view.* | P(locales), H(locales) | dialogue-slots |
-| dialogue-kit | 문맥 묶음 추출과 번역 확정 시점의 한국어 SHA-256을 언어·키별 별도 파일에 기록. 원문만 바꾸면 낡음 검출 | T/kit.py, game/대본/번역기록/ | P(kit) | dialogue-locales |
-| dialogue-lqa | 용어·거부 문구·동일 원문·누락·치환 자리·지문 검사와 출시 실패 조건 연결 | T/lqa.py, T/build.py | P(lqa) | dialogue-kit |
-| dialogue-format | 치환과 한글 조사 선택. 의사 번역과 실제 번역에서 잘린 대사·선택지를 재현할 화면 검사 추가 | G/format.gd, S/view.*, game/tests/ | H(format), python tools/check_game.py | dialogue-lqa |
+| dialogue-locales | **발표(12-24) 뒤로 미룸.** CSV 생성·등록·한국어 대체. 다섯 언어 전환과 특수문자 왕복 확인 | T/locales.py, T/build.py, G/locales.gd, S/view.* | P(locales), H(locales) | dialogue-slots |
+| dialogue-kit | **발표(12-24) 뒤로 미룸.** 문맥 묶음 추출과 번역 확정 시점의 한국어 SHA-256을 언어·키별 별도 파일에 기록. 원문만 바꾸면 낡음 검출 | T/kit.py, game/대본/번역기록/ | P(kit) | dialogue-locales |
+| dialogue-lqa | **발표(12-24) 뒤로 미룸.** 용어·거부 문구·동일 원문·누락·치환 자리·지문 검사와 출시 실패 조건 연결 | T/lqa.py, T/build.py | P(lqa) | dialogue-kit |
+| dialogue-format | 치환과 한글 조사 선택. 한국어 대사·선택지가 잘리지 않는지 화면 검사 추가(의사 번역·실제 번역 넘침 검사는 발표 뒤 dialogue-lqa와 함께) | G/format.gd, S/view.*, game/tests/ | H(format), python tools/check_game.py | dialogue-lqa |
 
 구역표 후속 제안은 `game/대본/`과 `tools/dialogue/` 전체에 `code_story`를 지정하는 것이다. 원고·번역·검사기·검사 예제까지 김시열이 검토한다. 기존 `game/tests/` 공통 구역을 유지한다. 구역표 수정은 별도 작업으로 올린다.
 
 ## 미정
+
+- 다국어(영어·일본어·중국어·프랑스어)는 발표(2026-12-24) 뒤에 한다(2026-12-01 김시열 결정). 발표까지는 한국어만 내지만, 글 키 분리·`tr()` 사용·한국어 CSV 등록은 그대로 해서 나중에 언어 파일만 더하면 되게 한다. 미룬 작업: dialogue-locales, dialogue-kit, dialogue-lqa, dialogue-format의 번역 넘침 검사. 그때까지 미번역·낡은 번역·거부 문구 검사는 돌지 않는다.
 
 - 상태 공간이 반복해서 상한을 넘으면 장 경계 이후 조건·범위 검사·상태 갱신 결과에 영향을 줄 수 있는 변수만 방문 키에 남기는 방식을 검토한다. 전체 상태 탐색과 판정이 같음을 확인할 때까지 기존 한도와 CI 실패 기준을 유지한다.
 
