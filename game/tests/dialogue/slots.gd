@@ -166,6 +166,11 @@ func _corruption_cases(view: View) -> void:
 		parent[keys.back()] = item[1]
 		_bad_load(view, slot, JSON.stringify(data), item[2])
 	_bad_load(view, slot, original.left(-1), "JSON")
+	var swapped: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(3)))
+	var ending: Dictionary = swapped["current"]
+	swapped["current"] = swapped["history"][0]
+	swapped["history"][0] = ending
+	_bad_load(view, slot, JSON.stringify(swapped), "history[0]")
 	_check(view._history.current == current and view._history.previous == previous and view.status.text == "엔딩 · 우회", "잘못된 슬롯은 현재 게임을 바꾸지 않는다")
 	var backup := _slot_path(1) + ".bak"
 	if _check(DirAccess.rename_absolute(_slot_path(1), backup) == OK, "교체가 중단된 파일 배치를 만든다"):

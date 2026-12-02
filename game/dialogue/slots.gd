@@ -73,14 +73,14 @@ func load_slot(slot: int) -> Dictionary:
 	if not data.get("script_hash") is String or data["script_hash"] != _script_hash:
 		return {"error": _error(slot, "대본 해시가 다릅니다.")}
 	var history := History.new()
-	reason = _validate_snapshot(data.get("current"))
+	reason = _validate_snapshot(data.get("current"), true)
 	if not reason.is_empty():
 		return {"error": _error(slot, "current · " + reason)}
 	var previous: Variant = data.get("history")
 	if not previous is Array or previous.size() > History.LIMIT:
 		return {"error": _error(slot, "history의 형식 또는 길이가 잘못되었습니다.")}
 	for index in range(previous.size()):
-		reason = _validate_snapshot(previous[index])
+		reason = _validate_snapshot(previous[index], false)
 		if not reason.is_empty():
 			return {"error": _error(slot, "history[%d] · %s" % [index, reason])}
 		history.previous.append(previous[index])
@@ -88,7 +88,7 @@ func load_slot(slot: int) -> Dictionary:
 	return {"history": history}
 
 
-func _validate_snapshot(snapshot: Variant) -> String:
+func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 	if not snapshot is Dictionary or not snapshot.has_all(["cursor", "next_cursor", "state", "stage", "event", "backlog"]):
 		return "스냅샷 형식이 잘못되었습니다."
 	var cursor: Variant = snapshot["cursor"]
@@ -97,6 +97,8 @@ func _validate_snapshot(snapshot: Variant) -> String:
 	var command: Dictionary = _program["scenes"][cursor["scene"]][int(cursor["index"])]
 	if command["op"] not in ["대사", "선택", "엔딩"]:
 		return "커서가 대기점이나 엔딩을 가리키지 않습니다."
+	if command["op"] == "엔딩" and not allow_ending:
+		return "이력에는 대사와 선택 대기점만 저장할 수 있습니다."
 	var state: Variant = snapshot["state"]
 	var reason := _validate_state(state)
 	if not reason.is_empty():
