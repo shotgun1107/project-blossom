@@ -121,6 +121,11 @@ PR마다 같은 검사인 `게임 실행`이 돈다. `game/`만 복사해 가져
 
 녹화(`title.avi`), 테스트 결과(`results.xml`), 로그(`check.log`)는 로컬에서는 명령이 출력한 `build/game-check/` 아래 폴더에, GitHub에서는 Actions 실행의 `game-check` 아티팩트에 있다.
 
+### 배포 빌드
+
+`main`에 변경이 들어오면 GitHub Actions의 **배포 빌드**가 Windows 실행 파일을 만든다. 수동으로 실행하려면 같은 워크플로에서 **Run workflow**를 누른다.
+성공한 실행의 **Artifacts**에서 `ProjectBlossom-windows-<짧은 커밋 해시>`를 내려받고, 압축을 풀어 `ProjectBlossom.exe`를 연다.
+
 ### 구역
 
 | 구역 | 주인 |

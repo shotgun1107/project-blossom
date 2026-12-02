@@ -1,5 +1,6 @@
-"""게임만 복사해 대본, 가져오기, 스크립트와 화면 진행을 검사한다."""
+"""게임 복사본을 검사하거나 검사를 통과한 Windows 실행 파일을 만든다."""
 
+import argparse
 import hashlib
 import os
 import platform
@@ -15,9 +16,10 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
-GODOT = "Godot_v4.7.2-stable"
+GODOT_VERSION = "4.7.2-stable"
+GODOT = f"Godot_v{GODOT_VERSION}"
 GODOT_RELEASE = (
-    "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable"
+    f"https://github.com/godotengine/godot-builds/releases/download/{GODOT_VERSION}"
 )
 GODOT_BUILDS = {
     "Windows": (
@@ -29,6 +31,9 @@ GODOT_BUILDS = {
         "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4",
     ),
 }
+EXPORT_TEMPLATES_SHA256 = (
+    "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011"
+)
 GDUNIT_COMMIT = "f2e4f8679ebd28e27ef523a4fb7b09e8337bfce9"  # v6.2.3
 GDUNIT_SHA256 = "0c0da9141049a79314c43d404b73d25ef6277daface95964495b8a4e2243492b"
 FFMPEG_WHEELS = {
@@ -314,7 +319,7 @@ def check_movie(movie, frames, decoder, work, env, log):
         raise ValueError(f"{movie.name} 녹화 내내 단색 화면입니다.")
 
 
-def check(work, results, system):
+def prepare_game(work, log):
     source_game = ROOT / "game"
     game = work / "game"
 
@@ -340,7 +345,6 @@ def check(work, results, system):
         "TMP",
     ):
         env[key] = str(private)
-    log = results / "check.log"
     run(
         "대본 변환과 배치",
         [
@@ -357,6 +361,76 @@ def check(work, results, system):
         env,
         log,
     )
+    return game, private, env
+
+
+def check_export(editor, pack, game, work, env, log):
+    dialogue_check = work / "check_dialogue.gd"
+    dialogue_check.write_text(DIALOGUE_CHECK, encoding="utf-8", newline="\n")
+    korean_csv = game / "generated" / "dialogue" / "texts.csv"
+    output = run(
+        "내보낸 대본 분기 탐색",
+        [
+            editor,
+            "--headless",
+            "--language",
+            "en",
+            "--main-pack",
+            str(pack),
+            "--script",
+            str(dialogue_check),
+            "--",
+            str(korean_csv),
+        ],
+        work,
+        env,
+        log,
+    )
+    if "시작 씬 한국어 번역 확인" not in output:
+        raise ValueError("내보낸 게임에서 시작 씬 검사가 실행되지 않았습니다.")
+
+
+def export_release(work, results):
+    log = results / "check.log"
+    log.write_text("", encoding="utf-8")
+    game, private, env = prepare_game(work, log)
+    editor = get_editor(work, "Windows")
+    name = f"{GODOT}_export_templates.tpz"
+    archive = download(work, name, f"{GODOT_RELEASE}/{name}", EXPORT_TEMPLATES_SHA256)
+    templates = private / "Godot" / "export_templates" / GODOT_VERSION.replace("-", ".")
+    templates.mkdir(parents=True)
+    template = "windows_release_x86_64.exe"
+    with ZipFile(archive) as bundle:
+        with bundle.open(f"templates/{template}") as source:
+            with (templates / template).open("wb") as target:
+                shutil.copyfileobj(source, target)
+
+    run("게임 가져오기", [editor, "--headless", "--import"], game, env, log)
+    export_dir = work / "export"
+    export_dir.mkdir()
+    exe = export_dir / "ProjectBlossom.exe"
+    run(
+        "Windows 실행 파일 내보내기",
+        [editor, "--headless", "--export-release", "Windows Desktop", str(exe)],
+        game,
+        env,
+        log,
+    )
+    standalone = exe.replace(work / exe.name)
+    check_export(editor, standalone, game, work, env, log)
+    run(
+        "단일 Windows 실행 파일 시작 검사",
+        [standalone, "--headless", "--quit-after", "5"],
+        work,
+        env,
+        log,
+    )
+    standalone.replace(results / exe.name)
+
+
+def check(work, results, system):
+    log = results / "check.log"
+    game, private, env = prepare_game(work, log)
 
     editor = get_editor(work, system)
 
@@ -378,27 +452,7 @@ def check(work, results, system):
         raise ValueError("세이브 슬롯 검사가 끝까지 실행되지 않았습니다.")
     pack = work / "blossom.pck"
     headless("게임만 내보내기", "--export-pack", "Windows Desktop", str(pack))
-    dialogue_check = work / "check_dialogue.gd"
-    dialogue_check.write_text(DIALOGUE_CHECK, encoding="utf-8", newline="\n")
-    korean_csv = game / "generated" / "dialogue" / "texts.csv"
-    run(
-        "내보낸 대본 분기 탐색",
-        [
-            editor,
-            "--headless",
-            "--language",
-            "en",
-            "--main-pack",
-            str(pack),
-            "--script",
-            str(dialogue_check),
-            "--",
-            str(korean_csv),
-        ],
-        work,
-        env,
-        log,
-    )
+    check_export(editor, pack, game, work, env, log)
 
     install_tests(work, game)
     headless("테스트 도구 가져오기", "--import")
@@ -486,6 +540,9 @@ def check(work, results, system):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true", help="Windows 배포 빌드")
+    args = parser.parse_args()
     system = platform.system()
     if system not in GODOT_BUILDS or platform.machine().lower() not in {
         "amd64",
@@ -494,6 +551,16 @@ def main():
         sys.exit("Windows 또는 Linux x86_64에서 실행해 주세요.")
     tmp = BUILD / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
+    if args.release:
+        if system != "Windows":
+            sys.exit("Windows 배포 빌드는 Windows x64에서 실행해 주세요.")
+        results = BUILD / "release-build"
+        results.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=tmp, prefix="release-") as work:
+            export_release(Path(work), results)
+        print(f"배포 빌드 통과 · {results / 'ProjectBlossom.exe'}", flush=True)
+        return
+
     output = BUILD / "game-check"
     output.mkdir(exist_ok=True)
     results = Path(tempfile.mkdtemp(prefix="run-", dir=output))
