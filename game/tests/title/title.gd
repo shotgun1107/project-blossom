@@ -155,7 +155,8 @@ func _check_return_cancel(view: View) -> void:
 	await process_frame
 	await process_frame
 	_check(view._history.current == before, "확인 중에는 스킵도 멈춘다")
-	_key(confirm, KEY_ESCAPE)
+	_check(confirm.get_node("Layout/Buttons/No").has_focus(), "확인 창은 아니요에 기본 포커스를 둔다")
+	_key(confirm, KEY_ENTER)
 	_check(
 		(
 			not confirm.visible
@@ -164,7 +165,7 @@ func _check_return_cancel(view: View) -> void:
 			and settings.auto_advance
 			and skip.button_pressed
 		),
-		"Esc로 돌아가기를 취소하면 대사와 진행 모드를 유지한다"
+		"아니요에 포커스된 Enter는 대사와 진행 모드를 유지한다"
 	)
 	settings.auto_advance = false
 	skip.set_pressed_no_signal(false)
@@ -172,7 +173,13 @@ func _check_return_cancel(view: View) -> void:
 
 func _confirm_return(view: View) -> void:
 	view.get_node(RETURN_BUTTON).pressed.emit()
-	_key(view._confirm, KEY_ENTER)
+	_accept_with_enter(view._confirm)
+
+
+func _accept_with_enter(confirm: Window) -> void:
+	_key(confirm, KEY_TAB)
+	_check(confirm.get_node("Layout/Buttons/Yes").has_focus(), "Tab으로 예 버튼에 포커스를 옮긴다")
+	_key(confirm, KEY_ENTER)
 
 
 func _check_quit_process(directory: String) -> void:
@@ -226,13 +233,17 @@ func _exercise_quit(directory: String) -> void:
 		quit(1)
 		return
 	print("Quit cancellation passed")
-	_key(view._confirm, KEY_ENTER)
+	_accept_with_enter(view._confirm)
+	if _failures != 0:
+		quit(1)
 
 
 func _key(window: Window, key: Key) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.pressed = true
+	window.push_input(event, true)
+	event.pressed = false
 	window.push_input(event, true)
 
 

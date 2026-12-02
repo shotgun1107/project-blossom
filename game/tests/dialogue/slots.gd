@@ -257,29 +257,54 @@ func _corruption_cases(view: View) -> void:
 		_check(FileAccess.file_exists(backup), "교체 중단에서 복원한 원본을 보존한다")
 		_check(DirAccess.rename_absolute(backup, _slot_path(1)) == OK, "시험 슬롯 파일 배치를 복구한다")
 		_slot_button(view, 3, "Load")
-	var backup_only := slot + ".bak"
-	_check(DirAccess.rename_absolute(slot, backup_only) == OK, "백업만 남은 저장 슬롯을 만든다")
-	var before_overwrite := FileAccess.get_file_as_string(backup_only)
+	_check_overwrite(view)
+
+
+func _check_overwrite(view: View) -> void:
+	var slot := _slot_path(2)
+	var original := FileAccess.get_file_as_string(slot)
+	var backup := slot + ".bak"
+	if not _check(DirAccess.rename_absolute(slot, backup) == OK, "백업만 남은 저장 슬롯을 만든다"):
+		return
 	_slot_button(view, 2, "Save", false)
 	_check(view._confirm.visible, "백업만 남은 슬롯도 덮어쓰기 전에 확인한다")
 	view._confirm.get_node("Layout/Buttons/No").pressed.emit()
 	_check(
 		(
 			not FileAccess.file_exists(slot)
-			and FileAccess.get_file_as_string(backup_only) == before_overwrite
+			and FileAccess.get_file_as_string(backup) == original
 			and view.get_node("Slots").visible
 		),
-		"덮어쓰기를 취소하면 기존 슬롯과 슬롯 창을 유지한다"
+		"덮어쓰기를 취소하면 백업 원본과 슬롯 창을 유지한다"
 	)
-	_slot_button(view, 2, "Save")
+	if not _check(DirAccess.rename_absolute(backup, slot) == OK, "일반 저장 슬롯으로 되돌린다"):
+		return
+
+	_slot_button(view, 2, "Save", false)
 	_check(
-		FileAccess.file_exists(slot) and FileAccess.get_file_as_string(slot) != before_overwrite,
-		"예를 누르면 슬롯을 덮어쓴다"
+		view._confirm.visible and FileAccess.get_file_as_string(slot) == original,
+		"일반 슬롯에서도 덮어쓰기 확인 전에는 원래 바이트를 유지한다"
+	)
+	var ending := view._history.current
+	var history := view._history.previous.duplicate()
+	view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
+	_check(
+		FileAccess.file_exists(slot) and FileAccess.get_file_as_string(slot) != original,
+		"예를 누르면 일반 슬롯 파일을 교체한다"
 	)
 	_check(DirAccess.get_files_at(slot.get_base_dir()).size() == 3, "기존 슬롯을 교체한 뒤 임시 파일을 남기지 않는다")
 	_close_slots(view)
+	_slot_button(view, 1, "Load")
+	_check(view._history.current["event"].get("글") == "history_intro", "복원 시험 전에 다른 대사로 이동한다")
 	_slot_button(view, 2, "Load")
 	_check(view.status.text == "엔딩 · 우회", "교체된 슬롯을 다시 읽을 수 있다")
+	_check(
+		(
+			_same_snapshot(view._history.current, ending)
+			and _same_snapshot(view._history.previous, history)
+		),
+		"교체된 슬롯에서 엔딩 스냅샷과 이력을 복원한다"
+	)
 
 
 func _bad_load(view: View, path: String, contents: String, cause: String) -> void:

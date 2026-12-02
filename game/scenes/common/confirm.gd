@@ -44,13 +44,11 @@ func ask(question: StringName, accept: Callable, host: Node) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or not event is InputEventKey:
-		return
-	if event.keycode not in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+	if not visible or not event is InputEventKey or event.keycode != KEY_ESCAPE:
 		return
 	set_input_as_handled()
 	if event.pressed and not event.echo:
-		_finish(event.keycode != KEY_ESCAPE)
+		_finish(false)
 
 
 func _finish(accepted: bool) -> void:
