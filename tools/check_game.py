@@ -102,8 +102,10 @@ func _check_korean_texts() -> bool:
 DIALOGUE_MOVIE = """\
 extends SceneTree
 
+const Title = preload("res://scenes/title/title.gd")
 const View = preload("res://scenes/dialogue/view.gd")
-const ViewScene = preload("res://scenes/dialogue/view.tscn")
+const Playback = preload("res://dialogue/playback.gd")
+const Settings = preload("res://dialogue/settings.gd")
 
 
 func _initialize() -> void:
@@ -112,14 +114,19 @@ func _initialize() -> void:
 
 func _record() -> void:
 	var directory := OS.get_cmdline_user_args()[0]
-	var view := ViewScene.instantiate() as View
-	view.autostart = false
-	view.read_path = directory.path_join("read.json")
-	view.settings_path = directory.path_join("settings.json")
-	view.slots_path = directory.path_join("saves")
-	root.add_child(view)
-	view._change_setting("instant_text", true)
-	view.play_file(View.PROGRAM_PATH)
+	var settings := Settings.new(directory.path_join("settings.json"))
+	if not _expect(settings.change(Playback.Settings.new(), "instant_text", true), "녹화용 진행 설정"):
+		return
+	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	var title := (load(main_scene) as PackedScene).instantiate() as Title
+	title.data_directory = directory
+	root.add_child(title)
+	var new_game: Button = title.get_node("Menu/Buttons/NewGame")
+	if not _expect(new_game.is_visible_in_tree(), "타이틀 메뉴"):
+		return
+	await _pause()
+	new_game.pressed.emit()
+	var view := title.get_node("DialogueView") as View
 	var advance: Button = view.get_node("Dialogue/Line/Margin/Text/Advance")
 	var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
 	if not _expect(body.is_visible_in_tree() and "갈림길에 도착했다" in body.text, "첫 대사"):

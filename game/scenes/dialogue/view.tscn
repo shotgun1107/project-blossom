@@ -145,9 +145,10 @@ theme_override_constants/margin_bottom = 16
 [node name="HistoryControls" type="HBoxContainer" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -310.0
-offset_top = 24.0
+offset_left = -420.0
+offset_top = 62.0
 offset_right = -24.0
+alignment = 2
 
 [node name="Rewind" type="Button" parent="HistoryControls"]
 layout_mode = 2
@@ -164,6 +165,10 @@ text = "진행 설정"
 [node name="OpenSlots" type="Button" parent="HistoryControls"]
 layout_mode = 2
 text = "세이브 슬롯"
+
+[node name="ReturnToTitle" type="Button" parent="HistoryControls"]
+layout_mode = 2
+text = "타이틀로"
 
 [node name="Backlog" type="PanelContainer" parent="."]
 visible = false
