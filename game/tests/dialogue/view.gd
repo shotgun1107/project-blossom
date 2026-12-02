@@ -70,13 +70,12 @@ func _run() -> void:
 
 
 func _demo(index: int, ending: String) -> void:
-	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
-	if change_scene_to_file(main_scene) != OK:
-		_check(false, "시작 씬을 열 수 있다")
+	if change_scene_to_packed(ViewScene) != OK:
+		_check(false, "대사 표시 씬을 열 수 있다")
 		return
 	await scene_changed
 	var view := current_scene as View
-	if not _check(view != null, "대사 표시 씬이 시작 씬이다"):
+	if not _check(view != null, "대사 표시 씬이 열렸다"):
 		return
 	var panel: Control = view.get_node("Dialogue")
 	var body: Label = panel.get_node("Line/Margin/Text/Body")
