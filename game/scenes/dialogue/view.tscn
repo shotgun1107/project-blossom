@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
 [ext_resource type="Script" path="res://scenes/dialogue/panel.gd" id="3"]
 [ext_resource type="Script" path="res://scenes/dialogue/backlog.gd" id="4"]
 [ext_resource type="Script" path="res://scenes/dialogue/settings.gd" id="5"]
+[ext_resource type="Script" path="res://scenes/dialogue/slots.gd" id="6"]
 
 [node name="DialogueView" type="Control"]
 anchor_right = 1.0
@@ -144,7 +145,7 @@ theme_override_constants/margin_bottom = 16
 [node name="HistoryControls" type="HBoxContainer" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -260.0
+offset_left = -310.0
 offset_top = 24.0
 offset_right = -24.0
 
@@ -159,6 +160,10 @@ text = "지난 대사"
 [node name="OpenSettings" type="Button" parent="HistoryControls"]
 layout_mode = 2
 text = "진행 설정"
+
+[node name="OpenSlots" type="Button" parent="HistoryControls"]
+layout_mode = 2
+text = "세이브 슬롯"
 
 [node name="Backlog" type="PanelContainer" parent="."]
 visible = false
@@ -192,3 +197,11 @@ transient = true
 exclusive = true
 unresizable = true
 script = ExtResource("5")
+
+[node name="Slots" type="Window" parent="."]
+title = "세이브 슬롯"
+visible = false
+transient = true
+exclusive = true
+unresizable = true
+script = ExtResource("6")
