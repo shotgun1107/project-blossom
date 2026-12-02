@@ -175,3 +175,35 @@ class CompileTests(unittest.TestCase):
         (self.script / extra).unlink()
         self._write(TEXT, "첫인사: 안녕하세요.\n첫인사: 중복입니다.")
         self._fails(TEXT, ("첫인사",), "중복 키를 지우거나")
+
+    def test_accepts_name_and_particle_placeholders_without_changing_program_bytes(self):
+        text = (self.script / TEXT).read_text(encoding="utf-8")
+        pairs = "이/가 은/는 을/를 과/와 으로/로 이나/나 이랑/랑 아/야".split()
+        placeholders = " ".join(f"{{설화:{pair}}}" for pair in pairs)
+        self._write(TEXT, text.replace("어서 오세요.", f'"{placeholders}"').replace("함께 떠난다.", '"{채운}과 함께 떠난다."'))
+        self.assertEqual(compile_dialogue(self.game), compile_dialogue(VALID))
+
+    def test_rejects_bad_placeholders_at_the_text_key_and_character_offset(self):
+        text = (self.script / TEXT).read_text(encoding="utf-8")
+        cases = [
+            ("어서 오세요.", "첫인사", "{미등록}", "정의되지 않은 인물 ID"),
+            ("함께 떠난다.", "함께가기", "{설화:이/는}", "지원하지 않는 조사 쌍"),
+            ("어서 오세요.", "첫인사", "{설화", "짝이 없는 중괄호"),
+            ("어서 오세요.", "첫인사", "}", "짝이 없는 중괄호"),
+            ("어서 오세요.", "첫인사", "{{설화}}", "짝이 없는 중괄호"),
+        ]
+        for original, key, token, reason in cases:
+            with self.subTest(token=token):
+                self._write(TEXT, text.replace(original, f'"앞 {token}"'))
+                self.assertIn("글 안 3번째 문자", self._fails(TEXT, (key,), reason))
+
+    def test_requires_a_hangul_final_syllable_only_for_particles(self):
+        name_file = "글/ko/인물.yml"
+        self._write(name_file, "인물_공용: Alex")
+        text = (self.script / TEXT).read_text(encoding="utf-8")
+        self._write(TEXT, text.replace("어서 오세요.", '"{설화} 님"'))
+        self.assertEqual(compile_dialogue(self.game), compile_dialogue(VALID))
+        self._write(TEXT, text.replace("어서 오세요.", '"{설화:이/가} 왔다."'))
+        message = self._fails(TEXT, ("첫인사",), "받침을 판단할 수 없습니다")
+        self.assertIn("인물.yml:1:", message)
+        self.assertIn("$.인물_공용", message)

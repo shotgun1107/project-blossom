@@ -1,6 +1,7 @@
 """대본을 검사하고 실행용 v0 JSON 바이트를 생성한다."""
 
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 from typing import cast
@@ -10,11 +11,44 @@ from .keys import TextKeys, yaml_files
 from .loader import DialogueError, FieldPath, SourceLocation, YamlDocument, YamlValue, load_yaml
 from .schema import (
     Definitions, _ASSET_KINDS, _ID, _LOGICAL, _id, _integer, _mapping, _string,
-    validate_assets, validate_characters, validate_variables,
+    validate_assets, validate_characters, validate_texts, validate_variables,
 )
 
 _ENTRY = "시작"
 _CHANGES = ("설정", "더함")
+_BRACES = re.compile(r"\{[^{}]*\}|[{}]")
+_PARTICLES = frozenset("이/가 은/는 을/를 과/와 으로/로 이나/나 이랑/랑 아/야".split())
+
+
+def _check_placeholders(directory: Path, name_keys: dict[str, str]) -> None:
+    texts: dict[str, tuple[str, SourceLocation]] = {}
+    for file in yaml_files(directory):
+        doc = load_yaml(file)
+        texts.update((key, (text, doc.location((key,)))) for key, text in validate_texts(doc).items())
+
+    names = set(name_keys.values())
+    for key, (text, location) in texts.items():
+        if key in names:
+            continue
+        for match in _BRACES.finditer(text):
+            token = match[0]
+            position = f"글 안 {match.start() + 1}번째 문자"
+            if token in ("{", "}"):
+                raise DialogueError(location, f"{position}에 짝이 없는 중괄호 {token!r}가 있습니다.")
+            actor, colon, pair = token[1:-1].partition(":")
+            if actor not in name_keys:
+                raise DialogueError(location, f"{position}의 치환 자리 {token!r}에 정의되지 않은 인물 ID {actor!r}가 있습니다.")
+            if not colon:
+                continue
+            if pair not in _PARTICLES:
+                raise DialogueError(location, f"{position}의 치환 자리 {token!r}에 지원하지 않는 조사 쌍 {pair!r}가 있습니다.")
+            name, name_location = texts[name_keys[actor]]
+            if not "가" <= name[-1] <= "힣":
+                raise DialogueError(
+                    location,
+                    f"{position}의 치환 자리 {token!r}에서 받침을 판단할 수 없습니다. "
+                    f"{name_location}의 이름 {name!r}은 한글 음절로 끝나야 합니다.",
+                )
 
 
 def _scene_files(directory: Path) -> dict[str, Path]:
@@ -225,14 +259,17 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         assets=validate_assets(load_yaml(defs_dir / "자원.yml"), game_dir),
     )
     scene_files = _scene_files(script / "장면")
-    keys = TextKeys(script / "글" / "ko")
-    for actor, record in definitions.characters.items():
-        keys.require(cast(str, record["이름"]), characters.location((actor, "이름")), name=True)
+    text_dir = script / "글" / "ko"
+    keys = TextKeys(text_dir)
+    name_keys = {actor: cast(str, record["이름"]) for actor, record in definitions.characters.items()}
+    for actor, name_key in name_keys.items():
+        keys.require(name_key, characters.location((actor, "이름")), name=True)
     scenes = {
         scene: _SceneCompiler(load_yaml(file), definitions, scene_files, keys).compile()
         for scene, file in scene_files.items()
     }
     keys.check_orphans()
+    _check_placeholders(text_dir, name_keys)
     bundle = {
         "format": 0, "entry": _ENTRY, "characters": definitions.characters,
         "variables": definitions.variables, "assets": definitions.assets, "scenes": scenes,

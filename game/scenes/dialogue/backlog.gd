@@ -1,5 +1,7 @@
 extends PanelContainer
 
+const Format = preload("res://dialogue/format.gd")
+
 @onready var _scroll: ScrollContainer = $Layout/Scroll
 @onready var _entries: VBoxContainer = $Layout/Scroll/Entries
 @onready var _close: Button = $Layout/Close
@@ -14,7 +16,7 @@ func open(entries: Array) -> void:
 		var substitutions: Dictionary = entry["substitutions"]
 		var row := Label.new()
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.text = text if substitutions.is_empty() else String(text).format(substitutions)
+		row.text = Format.render(text, substitutions)
 		var name_key: String = entry["name_key"]
 		if not name_key.is_empty():
 			row.text = "%s · %s" % [tr(name_key), row.text]

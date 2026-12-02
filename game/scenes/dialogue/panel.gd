@@ -4,8 +4,10 @@ signal line_confirmed
 signal option_confirmed(index: int)
 signal setting_changed(key: String, value: Variant)
 
+const Format = preload("res://dialogue/format.gd")
 const Playback = preload("res://dialogue/playback.gd")
 
+var characters: Dictionary
 var instant_text: bool:
 	get:
 		return _settings.instant_text
@@ -59,9 +61,7 @@ func run_line(line: Dictionary) -> void:
 	_speaker.visible = not name_key.is_empty()
 	_speaker.text = tr(name_key) if _speaker.visible else ""
 	_line_key = line["글"]
-	var text := tr(_line_key)
-	var substitutions: Dictionary = line.get("substitutions", {})
-	_body.text = text if substitutions.is_empty() else String(text).format(substitutions)
+	_body.text = Format.render(tr(_line_key), line.get("substitutions", {}))
 	_revealed = 0.0
 	_visible_time = 0.0
 	var show_all: bool = instant_text or line.get("restored", false)
@@ -147,7 +147,8 @@ func run_options(options: Array) -> int:
 	_choices = choices
 	for index in range(options.size()):
 		var button := Button.new()
-		button.text = tr(options[index])
+		var text := tr(options[index])
+		button.text = Format.render(text, Format.capture(text, characters, tr))
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
 	$Options.show()
