@@ -1,5 +1,6 @@
 extends Control
 
+const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
@@ -123,6 +124,7 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 		return {"error": "이미 대본이 진행 중입니다."}
 	_history = History.new()
 	_program = program
+	$Dialogue.characters = program["characters"]
 	_slot_store = null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
 	_close_backlog()
 	$Stage.restore({}, program["characters"])
@@ -238,6 +240,10 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 					if event["op"] == "대사":
 						var actor: Variant = event["인물"]
 						event["name_key"] = "" if actor == null else characters[actor]["이름"]
+						if not event.has("substitutions"):
+							var values := Format.capture(tr(event["글"]), characters, tr)
+							if not values.is_empty():
+								event["substitutions"] = values
 					_history.arrive(cursor, next_cursor, state, $Stage.snapshot(), event)
 					return ""
 				"등장", "퇴장", "배경", "음악", "효과음":
