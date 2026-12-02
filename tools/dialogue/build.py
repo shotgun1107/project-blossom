@@ -1,0 +1,70 @@
+"""검사된 대본을 변환하고 성공한 묶음을 게임의 생성 폴더에 배치한다."""
+
+import argparse
+import csv
+from pathlib import Path
+import shutil
+import sys
+from tempfile import TemporaryDirectory, mkdtemp
+
+from .compiler import compile_dialogue
+from .keys import yaml_files
+from .loader import load_yaml
+from .schema import validate_texts
+
+
+ROOT = Path(__file__).resolve().parents[2]
+PROGRAM = "program.json"
+TEXTS = "texts.csv"
+GENERATED = Path("generated/dialogue")
+
+
+def build_dialogue(game_dir: Path, output: Path) -> Path:
+    program = compile_dialogue(game_dir)
+    texts: dict[str, str] = {}
+    for file in yaml_files(game_dir / "대본" / "글" / "ko"):
+        texts.update(validate_texts(load_yaml(file)))
+
+    output.mkdir(parents=True, exist_ok=True)
+    bundle = Path(mkdtemp(prefix="run-", dir=output))
+    try:
+        (bundle / PROGRAM).write_bytes(program)
+        with (bundle / TEXTS).open("w", encoding="utf-8", newline="") as stream:
+            stream.write("keys,ko\n")
+            csv.writer(stream, lineterminator="\n", quoting=csv.QUOTE_ALL).writerows(sorted(texts.items()))
+    except OSError:
+        shutil.rmtree(bundle)
+        raise
+    return bundle
+
+
+def place_dialogue(bundle: Path, game_dir: Path) -> Path:
+    destination = game_dir / GENERATED
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".dialogue-", dir=destination.parent) as work:
+        staged = Path(work) / "dialogue"
+        staged.mkdir()
+        for name in (PROGRAM, TEXTS):
+            shutil.copyfile(bundle / name, staged / name)
+        if destination.exists():
+            destination.rename(Path(work) / "previous")
+        staged.rename(destination)
+    return destination
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", type=Path, default=ROOT / "game")
+    parser.add_argument("--output", type=Path, default=ROOT / "build" / "dialogue")
+    args = parser.parse_args()
+    try:
+        bundle = build_dialogue(args.game, args.output)
+        destination = place_dialogue(bundle, args.game)
+    except (OSError, ValueError) as error:
+        sys.exit(str(error))
+    print(f"대본 산출물 · {bundle}")
+    print(f"대본 배치 · {destination}")
+
+
+if __name__ == "__main__":
+    main()

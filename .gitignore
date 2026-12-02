@@ -4,6 +4,7 @@
 # Godot가 자동으로 만드는 캐시
 /game/.godot/
 /game/*.translation
+/game/generated/dialogue/
 
 # 운영체제와 편집기가 만드는 잡파일
 .DS_Store
