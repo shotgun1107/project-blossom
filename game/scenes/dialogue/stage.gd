@@ -1,9 +1,36 @@
 extends "res://scenes/dialogue/part.gd"
 
+const LEGACY_MUSIC_VOLUME := 100
+const CHANNELS := {
+	"전환": "background",
+	"대기": "wait",
+	"흔들림": "shake",
+	"번쩍임": "flash",
+	"등장": "actors",
+	"퇴장": "actors",
+	"음악 시작": "music",
+	"음악 정지": "music",
+	"음량": "music",
+}
+
+
+class EffectPlayback:
+	signal completed
+
+	var tween: Tween
+	var settle := Callable()
+	var group: RefCounted
+
+
 var _background := ""
+var _shown_background := ""
 var _music := ""
+var _music_volume := LEGACY_MUSIC_VOLUME
 var _actors: Dictionary = {}
 var _order: Array[String] = []
+var _effects: Dictionary[String, EffectPlayback] = {}
+var _transition: ColorRect
+var _flash: ColorRect
 
 @onready var _backdrop: ColorRect = $Backdrop
 @onready var _initial_color := _backdrop.color
@@ -11,13 +38,27 @@ var _order: Array[String] = []
 @onready var _music_player: AudioStreamPlayer = $Music
 
 
+func _ready() -> void:
+	_transition = _add_curtain(&"Transition")
+	_flash = _add_curtain(&"Flash")
+
+
+func _exit_tree() -> void:
+	cancel_effects()
+
+
 func run_stage(change: Dictionary) -> void:
 	var value: Variant = change["값"]
 	match change["op"]:
 		"배경":
-			_set_background(value)
+			_settle_effect("background")
+			_background = value
+			_draw_background(value)
 		"음악":
-			_set_music(value)
+			_settle_effect("music")
+			_music = value
+			_music_player.volume_linear = _music_volume / 100.0
+			_draw_music(value)
 		"효과음":
 			var player := AudioStreamPlayer.new()
 			player.bus = &"SFX"
@@ -25,16 +66,121 @@ func run_stage(change: Dictionary) -> void:
 			player.finished.connect(player.queue_free)
 			_play_tone(player, value, false)
 		"등장":
+			_settle_effect("actors")
 			_show_actor(value["인물"], value["표정"], change["name_key"])
 		"퇴장":
-			if _actors.has(value):
-				var actor: Label = _actors[value]["label"]
-				actor.hide()
-				actor.queue_free()
-				_actors.erase(value)
-				_order.erase(value)
-				_place_actors()
+			_settle_effect("actors")
+			var actor := _remove_actor(value)
+			if actor != null:
+				_discard_actor(actor)
 	_update_stage_label()
+
+
+# 컴파일된 연출의 값. 0ms도 호출 안에서 완료를 전달한다.
+func play_effect(
+	effect: Dictionary,
+	characters: Dictionary,
+	on_completed := Callable(),
+	instant := false,
+	group: RefCounted = null
+) -> void:
+	var kind: String = effect["종류"]
+	var channel: String = CHANNELS[kind]
+	_settle_effect(channel)
+	var playback := EffectPlayback.new()
+	playback.group = group
+	if on_completed.is_valid():
+		playback.completed.connect(on_completed, CONNECT_ONE_SHOT)
+	_effects[channel] = playback
+	var seconds: float = 0.0 if instant else effect["시간"] / 1000.0
+	if kind == "퇴장" and not _actors.has(effect["인물"]):
+		seconds = 0.0
+	if seconds > 0.0:
+		playback.tween = create_tween()
+	var tween := playback.tween
+	match channel:
+		"background":
+			_background = effect["배경"]
+			_transition.color = Color(Color(effect["색"]), 0.0)
+			playback.settle = _finish_transition.bind(_background)
+			if tween != null:
+				tween.tween_property(_transition, "color:a", 1.0, seconds / 2.0)
+				tween.tween_callback(_draw_background.bind(_background))
+				tween.tween_property(_transition, "color:a", 0.0, seconds / 2.0)
+		"wait":
+			if tween != null:
+				tween.tween_interval(seconds)
+		"shake":
+			playback.settle = _shake.bind(1.0, 0.0)
+			if tween != null:
+				tween.tween_method(_shake.bind(effect["폭"] / 100.0), 0.0, 1.0, seconds)
+		"flash":
+			_flash.color = Color(Color(effect["색"]), 0.0)
+			playback.settle = _flash.set_indexed.bind(^"color:a", 0.0)
+			if tween != null:
+				tween.tween_property(_flash, "color:a", effect["밝기"] / 100.0, seconds / 2.0)
+				tween.tween_property(_flash, "color:a", 0.0, seconds / 2.0)
+		"actors":
+			_play_actor(effect, characters, playback, seconds)
+		"music":
+			_play_music(effect, playback, seconds)
+	if tween == null:
+		_complete_effect(channel, playback)
+	else:
+		tween.finished.connect(_complete_effect.bind(channel, playback), CONNECT_ONE_SHOT)
+
+
+func finish_effects(group: RefCounted = null) -> void:
+	var active: Dictionary[String, EffectPlayback] = {}
+	for channel: String in _effects:
+		var playback := _effects[channel]
+		if group == null or playback.group == group:
+			active[channel] = playback
+	# 화면부터 정리하되, 콜백이 초기화하거나 교체한 재생은 알리지 않는다.
+	for channel: String in active:
+		var playback: EffectPlayback = active[channel]
+		if _effects.get(channel) == playback:
+			_apply_end(playback)
+	for channel: String in active:
+		_complete_effect(channel, active[channel])
+
+
+func cancel_effects() -> void:
+	for channel: String in _effects.keys():
+		_settle_effect(channel)
+
+
+func _complete_effect(channel: String, playback: EffectPlayback) -> void:
+	if _effects.get(channel) != playback:
+		return
+	_apply_end(playback)
+	if _effects.get(channel) == playback:
+		_effects.erase(channel)
+		playback.completed.emit()
+
+
+func _settle_effect(channel: String) -> void:
+	var playback: EffectPlayback = _effects.get(channel)
+	if playback == null:
+		return
+	_effects.erase(channel)
+	_apply_end(playback)
+
+
+func _apply_end(playback: EffectPlayback) -> void:
+	if playback.tween != null:
+		playback.tween.kill()
+		playback.tween = null
+	var settle := playback.settle
+	playback.settle = Callable()
+	if settle.is_valid():
+		settle.call()
+
+
+func start_game(characters: Dictionary, defaults: Dictionary) -> void:
+	# 연출 기본값 파일 없이 컴파일한 v0 대본은 기존 음량을 유지한다.
+	_music_volume = int(defaults.get("music_volume", LEGACY_MUSIC_VOLUME))
+	redraw({}, characters)
 
 
 func snapshot() -> Dictionary:
@@ -50,6 +196,13 @@ func snapshot() -> Dictionary:
 
 
 func restore(stage: Dictionary, characters: Dictionary) -> void:
+	_music_volume = LEGACY_MUSIC_VOLUME
+	redraw(stage, characters)
+
+
+# 단서 쓰기 재시도처럼 무대만 임시로 되그릴 때는 현재 목표 음량을 유지한다.
+func redraw(stage: Dictionary, characters: Dictionary) -> void:
+	cancel_effects()
 	for id in _order:
 		var actor: Label = _actors[id]["label"]
 		remove_child(actor)
@@ -60,26 +213,82 @@ func restore(stage: Dictionary, characters: Dictionary) -> void:
 		player.stop()
 		$Sound.remove_child(player)
 		player.queue_free()
-	_set_background(stage.get("background", ""))
+	_background = stage.get("background", "")
+	_draw_background(_background)
+	_music_player.volume_linear = _music_volume / 100.0
 	var music: String = stage.get("music", "")
 	if music != _music:
-		_set_music(music)
+		_music = music
+		_draw_music(music)
 	for id: String in stage.get("order", []):
 		_show_actor(id, stage["expressions"][id], characters[id]["이름"])
 	_update_stage_label()
 
 
-func _set_background(id: String) -> void:
-	_background = id
+func _add_curtain(node_name: StringName) -> ColorRect:
+	var curtain := ColorRect.new()
+	curtain.name = node_name
+	curtain.color = Color.TRANSPARENT
+	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 인물보다 앞, 무대와 형제인 대사창과 버튼보다 뒤에 그린다.
+	add_child(curtain, false, Node.INTERNAL_MODE_BACK)
+	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return curtain
+
+
+func _finish_transition(id: String) -> void:
+	_transition.color.a = 0.0
+	_draw_background(id)
+
+
+func _draw_background(id: String) -> void:
+	_shown_background = id
 	_backdrop.color = (
 		_initial_color
 		if id.is_empty()
 		else Color.from_hsv(posmod(hash(id), 360) / 360.0, 0.42, 0.30)
 	)
+	_update_stage_label()
 
 
-func _set_music(id: String) -> void:
-	_music = id
+func _shake(progress: float, width: float) -> void:
+	var offset := sin(TAU * 3.0 * progress) * width * size.x
+	position.x = offset
+	# 흔들리는 동안 배경의 가장자리를 채우고 막은 화면에 고정한다.
+	_backdrop.offset_left = minf(0.0, -offset)
+	_backdrop.offset_right = maxf(0.0, -offset)
+	for curtain in [_transition, _flash]:
+		curtain.offset_left = -offset
+		curtain.offset_right = -offset
+
+
+func _play_music(effect: Dictionary, playback: EffectPlayback, seconds: float) -> void:
+	var gain := _music_volume / 100.0
+	var stop: bool = effect["종류"] == "음악 정지"
+	match effect["종류"]:
+		"음악 시작":
+			_music = effect["음악"]
+			_music_player.volume_linear = 0.0
+			_draw_music(_music)
+		"음악 정지":
+			_music = ""
+			gain = 0.0
+		"음량":
+			_music_volume = int(effect["목표"])
+			gain = _music_volume / 100.0
+	_update_stage_label()
+	playback.settle = _finish_music.bind(gain, stop)
+	if playback.tween != null:
+		playback.tween.tween_property(_music_player, "volume_linear", gain, seconds)
+
+
+func _finish_music(gain: float, stop: bool) -> void:
+	_music_player.volume_linear = gain
+	if stop:
+		_draw_music("")
+
+
+func _draw_music(id: String) -> void:
 	if id.is_empty():
 		_music_player.stop()
 		_music_player.stream = null
@@ -88,7 +297,58 @@ func _set_music(id: String) -> void:
 
 
 func _update_stage_label() -> void:
-	_stage_label.text = "배경 · %s    음악 · %s" % [_background, _music]
+	_stage_label.text = "배경 · %s    음악 · %s" % [_shown_background, _music]
+
+
+func _play_actor(
+	effect: Dictionary, characters: Dictionary, playback: EffectPlayback, seconds: float
+) -> void:
+	var id: String = effect["인물"]
+	var entering: bool = effect["종류"] == "등장"
+	var existing := _actors.has(id)
+	var actor: Label
+	if entering:
+		_show_actor(id, effect["표정"], characters[id]["이름"])
+		actor = _actors[id]["label"]
+	else:
+		actor = _remove_actor(id)
+		if actor == null:
+			return
+		playback.settle = _discard_actor.bind(actor)
+	var tween := playback.tween
+	if tween == null:
+		return
+	if entering and existing:
+		tween.tween_interval(seconds)
+		return
+	var slide := _slide_actor.bind(actor, effect["방향"] == "왼쪽")
+	var start := 1.0 if entering else 0.0
+	var end := 1.0 - start
+	slide.call(start)
+	tween.tween_method(slide, start, end, seconds)
+	if entering:
+		playback.settle = slide.bind(0.0)
+
+
+func _slide_actor(progress: float, actor: Label, left: bool) -> void:
+	var anchor_x := actor.anchor_left * size.x
+	var outside := -actor.size.x if left else size.x
+	actor.position.x = lerpf(anchor_x, outside, progress)
+
+
+func _remove_actor(id: String) -> Label:
+	if not _actors.has(id):
+		return null
+	var actor: Label = _actors[id]["label"]
+	_actors.erase(id)
+	_order.erase(id)
+	_place_actors()
+	return actor
+
+
+func _discard_actor(actor: Label) -> void:
+	actor.hide()
+	actor.queue_free()
 
 
 func _show_actor(id: String, expression: String, name_key: String) -> void:

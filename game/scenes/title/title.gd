@@ -64,7 +64,8 @@ func _new_view() -> View:
 	view.read_path = data_directory.path_join("read.json")
 	view.settings_path = data_directory.path_join("settings.json")
 	view.slots_path = data_directory.path_join("saves")
-	view.autosave_on_scene_entry = true
+	view.clues_path = data_directory.path_join("clues.json")
+	view.autosave_enabled = true
 	return view
 
 
@@ -87,7 +88,7 @@ func _show_dialogue(view: View) -> void:
 
 
 func _return_to_title(view: View) -> void:
-	if view.get_parent() != self or not view.save_before_title():
+	if view.get_parent() != self:
 		return
 	remove_child(view)
 	view.queue_free()

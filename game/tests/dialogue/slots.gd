@@ -191,7 +191,7 @@ func _round_trip() -> bool:
 
 func _special_slots() -> void:
 	var view := _new_view()
-	view.autosave_on_scene_entry = true
+	view.autosave_enabled = true
 	view.playback_settings.instant_text = true
 	view.play_file(FIXTURE)
 	var auto_path := _path.path_join("saves/auto.json")
