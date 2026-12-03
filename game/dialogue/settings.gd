@@ -6,6 +6,10 @@ const Playback = preload("res://dialogue/playback.gd")
 const VERSION := 1
 const LIMITS := {"characters_per_second": [5.0, 100.0], "auto_delay": [0.5, 5.0]}
 const KEYS := ["characters_per_second", "instant_text", "auto_advance", "auto_delay", "skip_mode"]
+const VOLUME_BUSES := {"master_volume": &"Master", "music_volume": &"Music", "sfx_volume": &"SFX"}
+const SYSTEM_DEFAULTS := {
+	"master_volume": 80, "music_volume": 80, "sfx_volume": 80, "fullscreen": false
+}
 
 var _path: String
 
@@ -25,8 +29,28 @@ func load_into(settings: Playback.Settings) -> bool:
 	return true
 
 
+func load_system() -> Dictionary:
+	var data := _read() if not _path.is_empty() else SYSTEM_DEFAULTS
+	var system := {}
+	if not data.is_empty():
+		for key: String in SYSTEM_DEFAULTS:
+			system[key] = data[key]
+	return system
+
+
 func change(settings: Playback.Settings, key: String, value: Variant) -> bool:
-	if not _valid(key, value):
+	if not _save_change(key, value, KEYS):
+		return false
+	settings.set(key, value)
+	return true
+
+
+func change_system(key: String, value: Variant) -> bool:
+	return _save_change(key, value, SYSTEM_DEFAULTS.keys())
+
+
+func _save_change(key: String, value: Variant, allowed_keys: Array) -> bool:
+	if key not in allowed_keys or not _valid(key, value):
 		settings_error.emit("진행 설정 값이 잘못되었습니다. (%s)" % key)
 		return false
 	if not _path.is_empty():
@@ -35,9 +59,7 @@ func change(settings: Playback.Settings, key: String, value: Variant) -> bool:
 			return false
 		# 되감기로 꺼진 자동 진행 등 현재 재생 상태를 저장 파일에 옮기지 않는다.
 		data[key] = value
-		if not _write(data):
-			return false
-	settings.set(key, value)
+		return _write(data)
 	return true
 
 
@@ -49,7 +71,8 @@ func _read() -> Dictionary:
 		file = FileAccess.open(path, FileAccess.READ)
 		if file == null and _missing(path):
 			var defaults := Playback.Settings.new()
-			var data := {"version": VERSION}
+			var data := SYSTEM_DEFAULTS.duplicate()
+			data["version"] = VERSION
 			for key: String in KEYS:
 				data[key] = defaults.get(key)
 			return data
@@ -67,7 +90,10 @@ func _read() -> Dictionary:
 	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != VERSION:
 		settings_error.emit("진행 설정 파일의 버전이 잘못되었습니다. (%s)" % path)
 		return {}
-	for key: String in KEYS:
+	for key: String in SYSTEM_DEFAULTS:
+		if not data.has(key):
+			data[key] = SYSTEM_DEFAULTS[key]
+	for key: String in KEYS + SYSTEM_DEFAULTS.keys():
 		if not _valid(key, data.get(key)):
 			settings_error.emit("진행 설정 파일의 값이 잘못되었습니다. (%s · %s)" % [path, key])
 			return {}
@@ -79,8 +105,15 @@ func _valid(key: String, value: Variant) -> bool:
 	if LIMITS.has(key):
 		var limits: Array = LIMITS[key]
 		return typeof(value) in [TYPE_INT, TYPE_FLOAT] and value >= limits[0] and value <= limits[1]
+	if key in VOLUME_BUSES:
+		return (
+			typeof(value) in [TYPE_INT, TYPE_FLOAT]
+			and value >= 0
+			and value <= 100
+			and value == int(value)
+		)
 	match key:
-		"instant_text", "auto_advance":
+		"instant_text", "auto_advance", "fullscreen":
 			return value is bool
 		"skip_mode":
 			return (
