@@ -10,7 +10,8 @@ from .loader import DialogueError
 from .test_compile import ENTRY, TEMP, VALID
 
 DEFINITION = "정의/연출기본값.yml"
-SOURCE = Path(__file__).resolve().parents[2] / "game" / "대본" / DEFINITION
+FIXTURE_DEFAULTS = Path(__file__).parent / "fixtures/stage_effect/연출기본값.yml"
+PROJECT_DEFAULTS = Path(__file__).resolve().parents[2] / "game" / "대본" / DEFINITION
 
 
 class StageEffectTests(unittest.TestCase):
@@ -22,7 +23,7 @@ class StageEffectTests(unittest.TestCase):
         shutil.copytree(VALID, self.game)
         self.script = self.game / "대본"
         self.entry = (self.script / ENTRY).read_text(encoding="utf-8")
-        self.defaults = SOURCE.read_text(encoding="utf-8")
+        self.defaults = FIXTURE_DEFAULTS.read_text(encoding="utf-8")
         self._write(DEFINITION, self.defaults)
 
     def _write(self, relative, source):
@@ -147,6 +148,11 @@ class StageEffectTests(unittest.TestCase):
         self.assertEqual(with_defaults.pop("stage_defaults"), {"music_volume": 100})
         self.assertEqual(with_defaults, json.loads(legacy))
 
+    def test_accepts_editable_project_defaults(self):
+        shutil.copyfile(PROJECT_DEFAULTS, self.script / DEFINITION)
+        self._write(ENTRY, "- 무대 연출: {종류: 흔들림, 시간: 0}\n" + self.entry)
+        self.assertIn("stage_defaults", self._compile())
+
     def test_requires_the_definition_file_for_stage_effects(self):
         (self.script / DEFINITION).unlink()
         self._write(ENTRY, "- 무대 연출: {종류: 대기, 시간: 0}\n" + self.entry)
@@ -168,6 +174,7 @@ class StageEffectTests(unittest.TestCase):
             ("음량: ", "바람: ", ("바람",), "허용되지 않는"),
         ):
             with self.subTest(new=new, field=field):
+                self.assertIn(old, self.defaults)
                 self._write(DEFINITION, self.defaults.replace(old, new))
                 self._fails(DEFINITION, field, reason)
 
