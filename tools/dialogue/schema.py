@@ -1,4 +1,4 @@
-"""인물·상태·자원 정의와 글 파일의 v0 스키마."""
+"""인물·상태·전역 단서·자원 정의와 글 파일의 스키마."""
 
 import re
 from dataclasses import dataclass
@@ -17,8 +17,9 @@ _ID_PART = r"[가-힣A-Za-z][가-힣A-Za-z0-9_]*"
 _ID = re.compile(_ID_PART)
 _STATE_ID = re.compile(rf"{_ID_PART}(?:\.{_ID_PART})*")
 _DECIMAL = re.compile(r"[+-]?[0-9]+")
+_CLUE_PREFIX = "단서."
 _RESERVED = frozenset(
-    "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩".split()
+    "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩 단서획득".split()
 )
 _ASSET_KINDS = {"배경", "음악", "효과음"}
 _LOGICAL = {"true": True, "false": False}
@@ -29,6 +30,7 @@ class Definitions:
     characters: dict[str, dict[str, str | list[str]]]
     variables: dict[str, dict[str, str | int | bool]]
     assets: dict[str, dict[str, str]]
+    clues: dict[str, dict[str, str | bool]]
 
 
 def _mapping(
@@ -135,6 +137,11 @@ def _integer(doc: YamlDocument, field: FieldPath, value: YamlValue) -> int:
 def validate_variables(doc: YamlDocument) -> dict[str, dict[str, str | int | bool]]:
     variables: dict[str, dict[str, str | int | bool]] = {}
     for state, value in _mapping(doc, (), doc.data).items():
+        if state.startswith(_CLUE_PREFIX):
+            raise DialogueError(
+                doc.location((state,), key=True),
+                "단서.는 전역 단서의 예약 접두어입니다. 일반 상태 ID에 쓸 수 없습니다.",
+            )
         _id(doc, (state,), state, state=True, key=True)
         record = _mapping(doc, (state,), value)
         if "타입" not in record:
@@ -180,6 +187,46 @@ def validate_variables(doc: YamlDocument) -> dict[str, dict[str, str | int | boo
                 f"상태 타입 {kind!r}을 알 수 없습니다. 정수 또는 논리를 쓰세요.",
             )
     return variables
+
+
+def validate_clues(doc: YamlDocument) -> dict[str, dict[str, str | bool]]:
+    clues: dict[str, dict[str, str | bool]] = {}
+    for clue, value in _mapping(doc, (), doc.data).items():
+        field = (clue,)
+        if len(clues) >= 5:
+            raise DialogueError(
+                doc.location(field, key=True),
+                "전역 단서는 최대 5개까지 선언할 수 있습니다.",
+            )
+        _id(doc, field, clue, key=True)
+        record = _mapping(doc, field, value)
+        _fields(doc, record, field, "타입", "기본값")
+        kind_field = (*field, "타입")
+        if _string(doc, kind_field, record["타입"]) != "논리":
+            raise DialogueError(
+                doc.location(kind_field), "전역 단서의 타입은 논리만 허용합니다."
+            )
+        default_field = (*field, "기본값")
+        if _string(doc, default_field, record["기본값"]) != "false":
+            raise DialogueError(
+                doc.location(default_field), "전역 단서의 기본값은 false만 허용합니다."
+            )
+        clues[clue] = {"타입": "논리", "기본값": False}
+    return clues
+
+
+def load_clues(directory: Path) -> dict[str, dict[str, str | bool]]:
+    file = directory / "전역단서.yml"
+    try:
+        file.lstat()
+    except FileNotFoundError:
+        return {}
+    except OSError as exc:
+        raise DialogueError(
+            SourceLocation(file),
+            "전역 단서 파일을 확인할 수 없습니다. 위치와 권한을 확인하세요.",
+        ) from exc
+    return validate_clues(load_yaml(file))
 
 
 def _find_asset(
@@ -286,4 +333,5 @@ def load_definitions(game_dir: Path | str) -> Definitions:
         characters=validate_characters(load_yaml(directory / "인물.yml")),
         variables=validate_variables(load_yaml(directory / "상태.yml")),
         assets=validate_assets(load_yaml(directory / "자원.yml"), game_dir),
+        clues=load_clues(directory),
     )
