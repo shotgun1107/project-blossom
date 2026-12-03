@@ -17,6 +17,10 @@ class SearchNode:
 
 var _ids: Array[String] = []
 var _clue_ids: Array[String] = []
+var _entry: Dictionary
+var _defaults: Dictionary = {}
+var _started_masks: Dictionary[int, bool] = {0: true}
+var _restored_paths: Dictionary[int, Array] = {}
 var _nodes: Array[SearchNode] = []
 var _visited: Dictionary[Array, int] = {}
 var _locations: Dictionary[Array, bool] = {}
@@ -36,25 +40,29 @@ static func explore(
 	return new()._explore(program, node_limit, edge_limit)
 
 
-func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictionary:
+# CI 진입점은 빈 집합으로 시작한다. 시험만 저장·획득·복원으로 재생한 대기점을 전달한다.
+func _explore(
+	program: Dictionary, node_limit: int, edge_limit: int, restored_points: Array[Dictionary] = []
+) -> Dictionary:
 	var variables: Dictionary = program["variables"]
 	_ids.assign(variables.keys())
 	_ids.sort()
 	var definitions: Dictionary = program.get("clues", {})
 	_clue_ids.assign(definitions.keys())
 	_clue_ids.sort()
-	var defaults: Dictionary = {}
 	for id: String in _ids:
 		var definition: Dictionary = variables[id]
 		var value: Variant = definition["기본값"]
 		# Godot JSON은 정수 리터럴도 float로 읽고, 실행기의 상태 변경은 int를 돌려준다.
-		defaults[id] = int(value) if definition["타입"] == "정수" else value
+		_defaults[id] = int(value) if definition["타입"] == "정수" else value
 
-	var entry := {"scene": program["entry"], "index": 0}
+	_entry = {"scene": program["entry"], "index": 0}
 	if node_limit <= 0:
-		return _incomplete(program, "nodes", 1, 0, [_path_entry(entry, null)])
-	var started_masks: Dictionary[int, bool] = {0: true}
-	_register(_visit_key(entry, defaults, 0), entry, defaults, {})
+		return _incomplete(program, "nodes", 1, 0, [_path_entry(_entry, null)])
+	_register(_visit_key(_entry, _defaults, 0), _entry, _defaults, {})
+	var restore_limit := _queue_restored(program, restored_points, node_limit)
+	if not restore_limit.is_empty():
+		return restore_limit
 	var head := 0
 	while head < _nodes.size():
 		var node := _nodes[head]
@@ -115,24 +123,9 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 				# 화면에서 기다리는 무대 연출도 탐색에서는 자동으로 진행한다.
 				if op != "대사" and op != "선택" and op != "플레이":
 					node.automatic_next = target
-				if not started_masks.has(mask):
-					started_masks[mask] = true
-					var start_key := _visit_key(entry, defaults, mask)
-					if _visited.has(start_key):
-						continue
-					var restart := {"restart": true, "clue_mask": mask}
-					if _nodes.size() >= node_limit:
-						return _incomplete(
-							program, "nodes", _nodes.size() - head, mask, _path(target, restart)
-						)
-					# 부모는 재현 경로에만 쓴다. 새 게임은 막다른 길의 탈출 간선이 아니다.
-					_register(
-						start_key,
-						entry,
-						defaults.duplicate(),
-						next_clues.duplicate(),
-						target,
-						restart
+				if not _queue_new_game(mask, target, node_limit):
+					return _incomplete(
+						program, "nodes", _nodes.size() - head, mask, _path(target, _restart(mask))
 					)
 		head += 1
 
@@ -142,6 +135,51 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 	_check_escape()
 	_check_automatic_cycles()
 	return _report(true)
+
+
+func _queue_restored(program: Dictionary, points: Array[Dictionary], node_limit: int) -> Dictionary:
+	for point: Dictionary in points:
+		var cursor: Dictionary = point["cursor"].duplicate()
+		var state: Dictionary = point["state"].duplicate()
+		var clues: Dictionary = point["clues"].duplicate()
+		var mask := _clue_mask(clues)
+		var key := _visit_key(cursor, state, mask)
+		if _visited.has(key):
+			continue
+		var replay: Array[Dictionary] = point["path"].duplicate(true)
+		var target := _nodes.size()
+		if target >= node_limit:
+			replay.append(_path_entry(cursor, null))
+			return _incomplete(program, "nodes", target, mask, replay)
+		_restored_paths[target] = replay
+		_register(key, cursor, state, clues)
+		if not _queue_new_game(mask, target, node_limit):
+			return _incomplete(program, "nodes", _nodes.size(), mask, _path(target, _restart(mask)))
+	return {}
+
+
+func _queue_new_game(mask: int, parent: int, node_limit: int) -> bool:
+	if _started_masks.has(mask):
+		return true
+	var key := _visit_key(_entry, _defaults, mask)
+	if not _visited.has(key):
+		if _nodes.size() >= node_limit:
+			return false
+		# 부모는 재현 경로에만 쓴다. 새 게임은 막다른 길의 탈출 간선이 아니다.
+		_register(
+			key,
+			_entry,
+			_defaults.duplicate(),
+			_nodes[parent].clues.duplicate(),
+			parent,
+			_restart(mask)
+		)
+	_started_masks[mask] = true
+	return true
+
+
+func _restart(mask: int) -> Dictionary:
+	return {"restart": true, "clue_mask": mask}
 
 
 func _visit_key(cursor: Dictionary, state: Dictionary, mask: int) -> Array:
@@ -186,8 +224,13 @@ func _path(index: int, choice: Variant) -> Array[Dictionary]:
 		var parent := _nodes[node.parent]
 		if node.choice != null:
 			path.append(_path_entry(parent.cursor, node.choice))
+		index = node.parent
 		node = parent
 	path.reverse()
+	if _restored_paths.has(index):
+		var replay: Array[Dictionary] = _restored_paths[index].duplicate(true)
+		replay.append_array(path)
+		return replay
 	return path
 
 
