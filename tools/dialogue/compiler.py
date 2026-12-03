@@ -25,12 +25,21 @@ from .schema import (
     _id,
     _integer,
     _mapping,
+    _record,
     _string,
     load_clues,
     validate_assets,
     validate_characters,
     validate_texts,
     validate_variables,
+)
+from .stage_effect import (
+    DEFAULTS_FILE,
+    OPTIONAL_FIELDS,
+    REQUIRED_FIELDS,
+    StageDefaults,
+    load_stage_defaults,
+    stage_literal,
 )
 
 _ENTRY = "시작"
@@ -111,11 +120,13 @@ class _SceneCompiler:
         definitions: Definitions,
         scenes: dict[str, Path],
         keys: TextKeys,
+        stage_defaults: StageDefaults | None,
     ):
         self.doc = doc
         self.definitions = definitions
         self.scenes = scenes
         self.keys = keys
+        self.stage_defaults = stage_defaults
 
     def compile(self) -> list[dict[str, object]]:
         return [
@@ -133,29 +144,6 @@ class _SceneCompiler:
                 f"{count}배열이 필요합니다. 항목들을 배열로 작성하세요.",
             )
         return value
-
-    def _record(
-        self,
-        field: FieldPath,
-        value: YamlValue,
-        required: tuple[str, ...],
-        optional: tuple[str, ...] = (),
-    ) -> dict[str, YamlValue]:
-        record = _mapping(self.doc, field, value)
-        allowed = (*required, *optional)
-        for key in record:
-            if key not in allowed:
-                raise DialogueError(
-                    self.doc.location((*field, key), key=True),
-                    f"허용되지 않는 필드입니다. {', '.join(allowed)}만 쓰세요.",
-                )
-        for key in required:
-            if key not in record:
-                location = replace(self.doc.location(field), field=(*field, key))
-                raise DialogueError(
-                    location, f"필수 필드 {key!r}이 빠졌습니다. 이 항목에 추가하세요."
-                )
-        return record
 
     def _command(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
         command = _mapping(self.doc, field, value)
@@ -178,6 +166,8 @@ class _SceneCompiler:
             compiled = self._appearance(field, argument)
         elif op == "퇴장":
             compiled = self._actor(field, argument)
+        elif op == "무대 연출":
+            compiled = self._stage_effect(field, argument)
         elif op in _CHANGES:
             compiled = self._change(field, argument, op)
         elif op == "단서획득":
@@ -225,16 +215,62 @@ class _SceneCompiler:
         return actor
 
     def _appearance(self, field: FieldPath, value: YamlValue) -> dict[str, str]:
-        record = self._record(field, value, ("인물", "표정"))
+        record = _record(self.doc, field, value, ("인물", "표정"))
         actor = self._actor((*field, "인물"), record["인물"])
-        pose_field = (*field, "표정")
-        pose = _string(self.doc, pose_field, record["표정"])
+        pose = self._pose((*field, "표정"), record["표정"], actor)
+        return {"인물": actor, "표정": pose}
+
+    def _pose(self, field: FieldPath, value: YamlValue, actor: str) -> str:
+        pose = _string(self.doc, field, value)
         if pose not in self.definitions.characters[actor]["표정"]:
             raise DialogueError(
-                self.doc.location(pose_field),
+                self.doc.location(field),
                 f"{actor!r}에 표정 {pose!r}이 없습니다. 이 인물의 표정 ID를 쓰세요.",
             )
-        return {"인물": actor, "표정": pose}
+        return pose
+
+    def _stage_effect(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
+        record = _mapping(self.doc, field, value)
+        kind_field = (*field, "종류")
+        if "종류" not in record:
+            raise DialogueError(
+                replace(self.doc.location(field), field=kind_field),
+                "필수 필드 '종류'가 빠졌습니다. 연출 종류를 지정하세요.",
+            )
+        kind = _string(self.doc, kind_field, record["종류"])
+        if kind not in REQUIRED_FIELDS:
+            raise DialogueError(
+                self.doc.location(kind_field),
+                f"무대 연출 종류 {kind!r}을 알 수 없습니다.",
+            )
+        required = REQUIRED_FIELDS[kind]
+        optional = OPTIONAL_FIELDS.get(kind, ())
+        if "시간" not in optional:
+            required += ("시간",)
+        if kind != "대기":
+            optional += ("기다림",)
+        _record(self.doc, field, value, ("종류", *required), optional)
+        if self.stage_defaults is None:
+            raise DialogueError(
+                self.doc.location(field),
+                f"무대 연출을 쓰려면 정의/{DEFAULTS_FILE}을 추가하세요.",
+            )
+
+        result: dict[str, object] = {"종류": kind}
+        for name in (*required, *optional):
+            path = (*field, name)
+            if name not in record:
+                group = "공통" if name == "기다림" else kind
+                result[name] = self.stage_defaults[group][name]
+            elif name in ("배경", "음악"):
+                result[name] = self._asset(path, record[name], name)
+            elif name == "인물":
+                result[name] = self._actor(path, record[name])
+            elif name == "표정":
+                result[name] = self._pose(path, record[name], cast(str, result["인물"]))
+            else:
+                result[name] = stage_literal(self.doc, path, record[name])
+        return result
 
     def _clue(self, field: FieldPath, value: YamlValue) -> str:
         clue = _id(self.doc, field, _string(self.doc, field, value))
@@ -323,7 +359,7 @@ class _SceneCompiler:
         for index, item in enumerate(items):
             path = (*field, index)
             last = index == len(items) - 1
-            record = self._record(path, item, ("이동",), ("조건",))
+            record = _record(self.doc, path, item, ("이동",), ("조건",))
             entry: dict[str, object] = {}
             if last and "조건" in record:
                 raise DialogueError(
@@ -342,7 +378,7 @@ class _SceneCompiler:
         return result
 
     def _choice(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
-        record = self._record(field, value, ("글",), ("조건", *_CHANGES, "이동"))
+        record = _record(self.doc, field, value, ("글",), ("조건", *_CHANGES, "이동"))
         if all(op in record for op in _CHANGES):
             raise DialogueError(
                 self.doc.location((*field, "더함"), key=True),
@@ -371,6 +407,7 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         assets=validate_assets(load_yaml(defs_dir / "자원.yml"), game_dir),
         clues=load_clues(defs_dir),
     )
+    stage_defaults = load_stage_defaults(defs_dir)
     scene_files = _scene_files(script / "장면")
     text_dir = script / "글" / "ko"
     keys = TextKeys(text_dir)
@@ -381,12 +418,14 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
     for actor, name_key in name_keys.items():
         keys.require(name_key, characters.location((actor, "이름")), name=True)
     scenes = {
-        scene: _SceneCompiler(load_yaml(file), definitions, scene_files, keys).compile()
+        scene: _SceneCompiler(
+            load_yaml(file), definitions, scene_files, keys, stage_defaults
+        ).compile()
         for scene, file in scene_files.items()
     }
     keys.check_orphans()
     _check_placeholders(text_dir, name_keys)
-    bundle = {
+    bundle: dict[str, object] = {
         "format": 0,
         "entry": _ENTRY,
         "characters": definitions.characters,
@@ -397,6 +436,8 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
     if definitions.clues:
         # 전역 단서를 쓰지 않는 기존 대본은 v0 JSON 바이트를 유지한다.
         bundle["clues"] = definitions.clues
+    if stage_defaults is not None:
+        bundle["stage_defaults"] = {"music_volume": stage_defaults["음량"]["초기값"]}
     return (
         json.dumps(bundle, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         + "\n"
