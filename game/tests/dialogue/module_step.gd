@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_test_rejection(program)
 	_test_enum_comparison()
 	_test_search(program)
+	_test_clue_paths(program)
 	if _failures == 0:
 		print("플레이 전이·탐색 검사 통과")
 	quit(0 if _failures == 0 else 1)
@@ -152,6 +153,51 @@ func _test_search(program: Dictionary) -> void:
 		report = Search.explore(empty)
 		error = _diagnostic(report, "execution_error")
 		_expect(not report["ok"] and "결과 목록" in error.get("reason", ""), "빠지거나 빈 결과 목록은 실패")
+
+
+func _test_clue_paths(program: Dictionary) -> void:
+	var with_clue := program.duplicate(true)
+	with_clue["clues"] = {"시험표식": {"타입": "논리", "기본값": false}}
+	var scenes: Dictionary = with_clue["scenes"]
+	scenes["표식발견"] = [
+		{"op": "단서획득", "값": "시험표식"},
+		{"op": "이동", "값": "갈림길"},
+	]
+	# 일반 상태를 같게 만들어 단서 비트만 다른 두 방문을 합치면 시험이 실패하게 한다.
+	scenes["갈림길"] = [
+		{"op": "설정", "값": INITIAL},
+		{
+			"op": "분기",
+			"값":
+			[
+				{"조건": ["==", "단서.시험표식", true], "이동": "기억길"},
+				{"이동": "초행길"},
+			]
+		},
+	]
+	scenes["기억길"] = [{"op": "엔딩", "값": "기억"}]
+	scenes["초행길"] = [{"op": "엔딩", "값": "처음"}]
+
+	var discovered := Runner.step(with_clue, CURSOR, INITIAL, DISCOVER)
+	_expect(discovered.get("clues") == {}, "표식 후보를 받아도 플레이는 단서를 켜지 않음")
+	var found_cursor := {"scene": "표식발견", "index": 0}
+	var found := Runner.step(
+		with_clue, found_cursor, discovered["state"], null, discovered["clues"]
+	)
+	var expected := {"시험표식": true}
+	_expect(found.get("clues") == expected and discovered["clues"] == {}, "발견 장면의 획득에서만 비트 켜짐")
+	var wait := Runner.step(with_clue, CURSOR, INITIAL, null, found["clues"])
+	var passed := Runner.step(with_clue, CURSOR, INITIAL, PASS, found["clues"])
+	_expect(
+		wait.get("clues") == expected and passed.get("clues") == expected, "플레이 대기·반환은 기존 단서를 보존"
+	)
+
+	var report := Search.explore(with_clue)
+	_expect(report["ok"], "표식 발견은 기억길로, 직접 도착은 초행길로: " + str(report["diagnostics"]))
+	scenes["표식발견"].pop_front()
+	var missing := Search.explore(with_clue)
+	var gaps: Dictionary = _diagnostic(missing, "unreachable").get("locations", {})
+	_expect(missing["complete"] and gaps.get("scenes") == ["기억길"], "획득을 빼면 기억길만 미도달")
 
 
 func _expect_rejected(

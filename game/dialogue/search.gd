@@ -8,6 +8,7 @@ const DEFAULT_EDGE_LIMIT := 200_000
 class SearchNode:
 	var cursor: Dictionary
 	var state: Dictionary
+	var clues: Dictionary
 	var parent: int
 	var choice: Variant
 	var predecessors: Array[int] = []
@@ -15,6 +16,7 @@ class SearchNode:
 
 
 var _ids: Array[String] = []
+var _clue_ids: Array[String] = []
 var _nodes: Array[SearchNode] = []
 var _visited: Dictionary[Array, int] = {}
 var _locations: Dictionary[Array, bool] = {}
@@ -38,6 +40,9 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 	var variables: Dictionary = program["variables"]
 	_ids.assign(variables.keys())
 	_ids.sort()
+	var definitions: Dictionary = program.get("clues", {})
+	_clue_ids.assign(definitions.keys())
+	_clue_ids.sort()
 	var defaults: Dictionary = {}
 	for id: String in _ids:
 		var definition: Dictionary = variables[id]
@@ -48,11 +53,12 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 	var entry := {"scene": program["entry"], "index": 0}
 	if node_limit <= 0:
 		return _incomplete(program, "nodes", 1, [{"cursor": entry, "choice": null}])
-	_register(_visit_key(entry, defaults), entry, defaults)
+	var initial_clues: Dictionary = {}
+	_register(_visit_key(entry, defaults, initial_clues), entry, defaults, initial_clues)
 	var head := 0
 	while head < _nodes.size():
 		var node := _nodes[head]
-		var result := Runner.step(program, node.cursor, node.state)
+		var result := Runner.step(program, node.cursor, node.state, null, node.clues)
 		var event: Variant = result.get("event")
 		var op: String = event["op"] if event != null else ""
 		if op == "엔딩":
@@ -75,7 +81,7 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 				_edges += 1
 				var next := result
 				if response != null:
-					next = Runner.step(program, node.cursor, node.state, response)
+					next = Runner.step(program, node.cursor, node.state, response, node.clues)
 				if not next["ok"]:
 					_record_error(head, choice, next["error"])
 					continue
@@ -85,13 +91,14 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 						"cursor": node.cursor,
 						"index": index,
 					}
-				var key := _visit_key(next["cursor"], next["state"])
+				var next_clues: Dictionary = next["clues"]
+				var key := _visit_key(next["cursor"], next["state"], next_clues)
 				if not _visited.has(key):
 					if _nodes.size() >= node_limit:
 						return _incomplete(
 							program, "nodes", _nodes.size() - head, _path(head, choice)
 						)
-					_register(key, next["cursor"], next["state"], head, choice)
+					_register(key, next["cursor"], next["state"], next_clues, head, choice)
 				var target: int = _visited[key]
 				_nodes[target].predecessors.append(head)
 				# 화면에서 기다리는 무대 연출도 탐색에서는 자동으로 진행한다.
@@ -107,19 +114,30 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 	return _report(true)
 
 
-func _visit_key(cursor: Dictionary, state: Dictionary) -> Array:
+func _visit_key(cursor: Dictionary, state: Dictionary, clues: Dictionary) -> Array:
 	var key := [cursor["scene"], cursor["index"]]
 	for id: String in _ids:
 		key.append(state[id])
+	var mask := 0
+	for bit in range(_clue_ids.size()):
+		if clues.has(_clue_ids[bit]):
+			mask |= 1 << bit
+	key.append(mask)
 	return key
 
 
 func _register(
-	key: Array, cursor: Dictionary, state: Dictionary, parent: int = -1, choice: Variant = null
+	key: Array,
+	cursor: Dictionary,
+	state: Dictionary,
+	clues: Dictionary,
+	parent: int = -1,
+	choice: Variant = null
 ) -> void:
 	var node := SearchNode.new()
 	node.cursor = cursor
 	node.state = state
+	node.clues = clues
 	node.parent = parent
 	node.choice = choice
 	_visited[key] = _nodes.size()
