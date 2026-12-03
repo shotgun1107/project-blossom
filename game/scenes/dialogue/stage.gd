@@ -19,6 +19,7 @@ class EffectPlayback:
 
 	var tween: Tween
 	var settle := Callable()
+	var group: RefCounted
 
 
 var _background := ""
@@ -77,12 +78,17 @@ func run_stage(change: Dictionary) -> void:
 
 # 컴파일된 연출의 값. 0ms도 호출 안에서 완료를 전달한다.
 func play_effect(
-	effect: Dictionary, characters: Dictionary, on_completed := Callable(), instant := false
+	effect: Dictionary,
+	characters: Dictionary,
+	on_completed := Callable(),
+	instant := false,
+	group: RefCounted = null
 ) -> void:
 	var kind: String = effect["종류"]
 	var channel: String = CHANNELS[kind]
 	_settle_effect(channel)
 	var playback := EffectPlayback.new()
+	playback.group = group
 	if on_completed.is_valid():
 		playback.completed.connect(on_completed, CONNECT_ONE_SHOT)
 	_effects[channel] = playback
@@ -124,8 +130,12 @@ func play_effect(
 		tween.finished.connect(_complete_effect.bind(channel, playback), CONNECT_ONE_SHOT)
 
 
-func finish_effects() -> void:
-	var active := _effects.duplicate()
+func finish_effects(group: RefCounted = null) -> void:
+	var active: Dictionary[String, EffectPlayback] = {}
+	for channel: String in _effects:
+		var playback := _effects[channel]
+		if group == null or playback.group == group:
+			active[channel] = playback
 	# 화면부터 정리하되, 콜백이 초기화하거나 교체한 재생은 알리지 않는다.
 	for channel: String in active:
 		var playback: EffectPlayback = active[channel]
