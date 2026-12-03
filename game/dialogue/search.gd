@@ -84,6 +84,7 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 					_register(key, next["cursor"], next["state"], head, choice)
 				var target: int = _visited[key]
 				_nodes[target].predecessors.append(head)
+				# 화면에서 기다리는 무대 연출도 탐색에서는 자동으로 진행한다.
 				if op != "대사" and op != "선택":
 					node.automatic_next = target
 		head += 1

@@ -33,7 +33,7 @@ static func step(
 	if choice_key != null and op != "선택":
 		return _failure(cursor, state, "선택 명령에서만 선택 응답을 받을 수 있습니다.")
 	match op:
-		"대사", "배경", "음악", "효과음", "등장", "퇴장":
+		"대사", "배경", "음악", "효과음", "등장", "퇴장", "무대 연출":
 			event = command.duplicate(true)
 		"설정", "더함":
 			changes = value
