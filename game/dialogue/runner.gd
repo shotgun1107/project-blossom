@@ -4,12 +4,17 @@ const Condition = preload("res://dialogue/condition.gd")
 
 
 ## 컴파일된 format 0 대본의 명령 하나를 실행한다. 입력 자료를 수정하지 않는다.
-## 커서는 {scene, index}다. 성공 시 다음 커서, 상태, 이벤트를 반환한다.
+## 커서는 {scene, index}다. 성공 시 다음 커서, 상태, 단서 집합, 이벤트를 반환한다.
+## 단서 집합은 획득한 ID만 키로 가진다. 파일 저장은 호출자가 맡는다.
 ## 선택·플레이 대기 때는 같은 커서를, 엔딩 때는 null을 돌려준다.
 ## 선택은 options의 글 키, 플레이는 값의 모듈·인자를 내고 각각 글 키·결과 묶음을 받는다.
 ## 분기 이벤트의 index는 간선 순번이다. 실패 시 현재 커서와 상태, 오류 원인을 반환한다.
 static func step(
-	program: Dictionary, cursor: Variant, state: Dictionary, response: Variant = null
+	program: Dictionary,
+	cursor: Variant,
+	state: Dictionary,
+	response: Variant = null,
+	clues: Dictionary = {}
 ) -> Dictionary:
 	if not cursor is Dictionary:
 		return _failure(cursor, state, "잘못된 커서입니다.")
@@ -31,21 +36,28 @@ static func step(
 	var changes: Dictionary = {}
 	var additions: Dictionary = {}
 	var add := false
+	var acquired := ""
 	if response != null and op != "선택" and op != "플레이":
 		return _failure(cursor, state, "선택 또는 플레이 명령에서만 응답을 받을 수 있습니다.")
+	var definitions: Dictionary = program.get("clues", {})
 	match op:
 		"대사", "배경", "음악", "효과음", "등장", "퇴장", "무대 연출":
 			event = command.duplicate(true)
 		"설정", "더함":
 			changes = value
 			add = op == "더함"
+		"단서획득":
+			if not value is String or not definitions.has(value):
+				return _failure(cursor, state, "선언되지 않은 전역 단서입니다: %s" % str(value))
+			acquired = value
 		"이동":
 			destination = value
 		"분기":
+			var context := _condition_state(state, definitions, clues)
 			for branch_index in range(value.size()):
 				var branch: Dictionary = value[branch_index]
 				if branch.has("조건"):
-					var matches: Variant = Condition.evaluate(branch["조건"], state)
+					var matches: Variant = Condition.evaluate(branch["조건"], context)
 					if not matches is bool:
 						return _failure(cursor, state, "분기 항목 %d의 조건을 평가할 수 없습니다." % branch_index)
 					if not matches:
@@ -56,10 +68,11 @@ static func step(
 			if destination == null:
 				return _failure(cursor, state, "분기의 기본 목적지가 없습니다.")
 		"선택":
+			var context := _condition_state(state, definitions, clues)
 			var visible: Dictionary = {}
 			for option: Dictionary in value:
 				if option.has("조건"):
-					var matches: Variant = Condition.evaluate(option["조건"], state)
+					var matches: Variant = Condition.evaluate(option["조건"], context)
 					if not matches is bool:
 						return _failure(cursor, state, "선택지 %s의 조건을 평가할 수 없습니다." % option["글"])
 					if not matches:
@@ -71,7 +84,8 @@ static func step(
 				return _success(
 					{"scene": scene, "index": int(index)},
 					state.duplicate(),
-					{"op": op, "options": visible.keys()}
+					{"op": op, "options": visible.keys()},
+					clues.duplicate()
 				)
 			if not response is String or not visible.has(response):
 				return _failure(cursor, state, "보이는 목록에 없는 선택 응답입니다: %s" % str(response))
@@ -92,7 +106,7 @@ static func step(
 					return _failure(cursor, state, "플레이 모듈 %s의 결과 행이 묶음이 아닙니다." % module_id)
 				var args: Dictionary = value["인자"]
 				event = {"op": op, "값": {"모듈": module_id, "인자": args.duplicate(true)}}
-				return _success(cursor.duplicate(), state.duplicate(), event)
+				return _success(cursor.duplicate(), state.duplicate(), event, clues.duplicate())
 			if not _is_declared_result(rows, response):
 				return _failure(cursor, state, "플레이 모듈 %s에 선언되지 않은 결과 묶음입니다." % module_id)
 			# 컴파일러가 받기 대상을 서로 다르게 검사한다. 두 목록 모두 적용돼야 커밋한다.
@@ -104,7 +118,7 @@ static func step(
 				else:
 					additions[binding["더함"]] = response[field]
 		"엔딩":
-			return _success(null, state.duplicate(), command.duplicate(true))
+			return _success(null, state.duplicate(), command.duplicate(true), clues.duplicate())
 		_:
 			return _failure(cursor, state, "알 수 없는 명령입니다: %s" % op)
 
@@ -125,7 +139,21 @@ static func step(
 		var error := _apply_changes(program["variables"], next_state, additions, true)
 		if not error.is_empty():
 			return _failure(cursor, state, error)
-	return _success({"scene": scene, "index": next_index}, next_state, event)
+	var next_clues := clues.duplicate()
+	if not acquired.is_empty():
+		next_clues[acquired] = true
+	return _success({"scene": scene, "index": next_index}, next_state, event, next_clues)
+
+
+static func _condition_state(
+	state: Dictionary, definitions: Dictionary, clues: Dictionary
+) -> Dictionary:
+	if definitions.is_empty():
+		return state
+	var context := state.duplicate()
+	for id: String in definitions:
+		context["단서." + id] = clues.has(id)
+	return context
 
 
 static func _is_declared_result(rows: Array, response: Variant) -> bool:
@@ -190,8 +218,10 @@ static func _apply_changes(
 	return ""
 
 
-static func _success(cursor: Variant, state: Dictionary, event: Variant) -> Dictionary:
-	return {"ok": true, "cursor": cursor, "state": state, "event": event}
+static func _success(
+	cursor: Variant, state: Dictionary, event: Variant, clues: Dictionary
+) -> Dictionary:
+	return {"ok": true, "cursor": cursor, "state": state, "event": event, "clues": clues}
 
 
 static func _failure(cursor: Variant, state: Dictionary, error: String) -> Dictionary:
