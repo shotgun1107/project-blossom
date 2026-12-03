@@ -28,7 +28,7 @@ var _edges := 0
 
 
 ## format 0 대본을 탐색하고 CI 판정(ok), 탐색 완료 여부(complete), 진단을 반환한다.
-## 경로는 선택 위치와 글 키 또는 플레이 위치와 모듈·결과를 기록한다.
+## 경로는 선택·플레이 응답과 단서 획득 뒤 새 게임을 시작한 위치를 기록한다.
 ## 마지막 항목은 진단 위치와 해당 응답이다.
 static func explore(
 	program: Dictionary, node_limit: int = DEFAULT_NODE_LIMIT, edge_limit: int = DEFAULT_EDGE_LIMIT
@@ -52,9 +52,9 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 
 	var entry := {"scene": program["entry"], "index": 0}
 	if node_limit <= 0:
-		return _incomplete(program, "nodes", 1, [{"cursor": entry, "choice": null}])
-	var initial_clues: Dictionary = {}
-	_register(_visit_key(entry, defaults, initial_clues), entry, defaults, initial_clues)
+		return _incomplete(program, "nodes", 1, 0, [_path_entry(entry, null)])
+	var started_masks: Dictionary[int, bool] = {0: true}
+	_register(_visit_key(entry, defaults, 0), entry, defaults, {})
 	var head := 0
 	while head < _nodes.size():
 		var node := _nodes[head]
@@ -77,7 +77,13 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 					response if module_id.is_empty() else {"module": module_id, "result": response}
 				)
 				if _edges >= edge_limit:
-					return _incomplete(program, "edges", _nodes.size() - head, _path(head, choice))
+					return _incomplete(
+						program,
+						"edges",
+						_nodes.size() - head,
+						_clue_mask(node.clues),
+						_path(head, choice)
+					)
 				_edges += 1
 				var next := result
 				if response != null:
@@ -92,11 +98,16 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 						"index": index,
 					}
 				var next_clues: Dictionary = next["clues"]
-				var key := _visit_key(next["cursor"], next["state"], next_clues)
+				var mask := _clue_mask(next_clues)
+				var key := _visit_key(next["cursor"], next["state"], mask)
 				if not _visited.has(key):
 					if _nodes.size() >= node_limit:
 						return _incomplete(
-							program, "nodes", _nodes.size() - head, _path(head, choice)
+							program,
+							"nodes",
+							_nodes.size() - head,
+							_clue_mask(node.clues),
+							_path(head, choice)
 						)
 					_register(key, next["cursor"], next["state"], next_clues, head, choice)
 				var target: int = _visited[key]
@@ -104,6 +115,25 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 				# 화면에서 기다리는 무대 연출도 탐색에서는 자동으로 진행한다.
 				if op != "대사" and op != "선택" and op != "플레이":
 					node.automatic_next = target
+				if not started_masks.has(mask):
+					started_masks[mask] = true
+					var start_key := _visit_key(entry, defaults, mask)
+					if _visited.has(start_key):
+						continue
+					var restart := {"restart": true, "clue_mask": mask}
+					if _nodes.size() >= node_limit:
+						return _incomplete(
+							program, "nodes", _nodes.size() - head, mask, _path(target, restart)
+						)
+					# 부모는 재현 경로에만 쓴다. 새 게임은 막다른 길의 탈출 간선이 아니다.
+					_register(
+						start_key,
+						entry,
+						defaults.duplicate(),
+						next_clues.duplicate(),
+						target,
+						restart
+					)
 		head += 1
 
 	var gaps := _coverage_gaps(program)
@@ -114,16 +144,20 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 	return _report(true)
 
 
-func _visit_key(cursor: Dictionary, state: Dictionary, clues: Dictionary) -> Array:
+func _visit_key(cursor: Dictionary, state: Dictionary, mask: int) -> Array:
 	var key := [cursor["scene"], cursor["index"]]
 	for id: String in _ids:
 		key.append(state[id])
+	key.append(mask)
+	return key
+
+
+func _clue_mask(clues: Dictionary) -> int:
 	var mask := 0
 	for bit in range(_clue_ids.size()):
 		if clues.has(_clue_ids[bit]):
 			mask |= 1 << bit
-	key.append(mask)
-	return key
+	return mask
 
 
 func _register(
@@ -159,6 +193,8 @@ func _path(index: int, choice: Variant) -> Array[Dictionary]:
 
 func _path_entry(cursor: Dictionary, choice: Variant) -> Dictionary:
 	if choice is Dictionary:
+		if choice.has("restart"):
+			return {"cursor": cursor, "restart": true, "clue_mask": choice["clue_mask"]}
 		var result: Dictionary = choice["result"]
 		return {"cursor": cursor, "module": choice["module"], "result": result.duplicate()}
 	return {"cursor": cursor, "choice": choice}
@@ -264,7 +300,7 @@ func _check_automatic_cycles() -> void:
 
 
 func _incomplete(
-	program: Dictionary, limit: String, pending: int, path: Array[Dictionary]
+	program: Dictionary, limit: String, pending: int, clue_mask: int, path: Array[Dictionary]
 ) -> Dictionary:
 	(
 		_diagnostics
@@ -275,6 +311,7 @@ func _incomplete(
 				"visited": _nodes.size(),
 				"edges": _edges,
 				"pending": pending,
+				"clue_mask": clue_mask,
 				"path": path,
 				"unconfirmed": _coverage_gaps(program),
 			}
