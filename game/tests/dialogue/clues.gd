@@ -4,6 +4,8 @@ const ClueStore = preload("res://dialogue/clues.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
+const Part = preload("res://scenes/dialogue/part.gd")
+const COUNTER := {"조사횟수": {"타입": "정수", "기본값": 0, "최소": 0, "최대": 1}}
 const DECLARATIONS := {
 	"시험표식": {"타입": "논리", "기본값": false},
 	"옛표식": {"타입": "논리", "기본값": false},
@@ -54,13 +56,25 @@ class FailingInstall:
 	extends ClueStore
 
 	var attempts := 0
+	var _fail_on: int
 
-	func _init(path: String, definitions: Dictionary) -> void:
+	func _init(path: String, definitions: Dictionary, fail_on: int) -> void:
 		super(path, definitions)
+		_fail_on = fail_on
 
 	func _install_temp(temp: String) -> Error:
 		attempts += 1
-		return ERR_CANT_CREATE if attempts == 1 else super(temp)
+		return ERR_CANT_CREATE if attempts == _fail_on else super(temp)
+
+
+class StageProbe:
+	extends Part
+
+	var backgrounds: Array[String] = []
+
+	func run_stage(change: Dictionary) -> void:
+		if change["op"] == "배경":
+			backgrounds.append(change["값"])
 
 
 var _directory := ProjectSettings.globalize_path("res://../build/tmp").simplify_path().path_join(
@@ -82,6 +96,8 @@ func _run() -> void:
 	_runner()
 	await _round_trip(_directory.path_join("clues.json"))
 	await _failed_install(_directory.path_join("blocked.json"))
+	await _failed_second_install(_directory.path_join("consecutive.json"))
+	await _failed_initial_write(_directory.path_join("unavailable"))
 	await _invalid_files(_directory.path_join("invalid.json"))
 	await _invalid_during_play(_directory.path_join("edited.json"))
 	_check(DirAccess.remove_absolute(_directory) == OK, "임시 파일을 남기지 않는다")
@@ -175,7 +191,7 @@ func _failed_install(path: String) -> void:
 	]
 	var view := _new_view(path)
 	view.play(program)
-	var store := FailingInstall.new(path, DECLARATIONS)
+	var store := FailingInstall.new(path, DECLARATIONS, 1)
 	view._clue_store = store
 	var checkpoint := view._history.current.duplicate(true)
 	var stage: Label = view.get_node("Stage/StageLabel")
@@ -197,10 +213,10 @@ func _failed_install(path: String) -> void:
 	)
 	_check("정원" in stage_before and stage.text == stage_before, "교체 실패 뒤 실제 무대를 되돌린다")
 	await process_frame
-	_press_choice(view)
+	_press_retry(view)
 	_check(
 		store.attempts == 2 and "동굴" in stage.text and view.status.text == "엔딩 · 기억",
-		"복원된 선택을 누르면 쓰기 복구 뒤 다시 저장하고 엔딩까지 진행한다"
+		"재시도 버튼으로 쓰기를 복구하고 무대와 엔딩까지 진행한다"
 	)
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	_check(
@@ -209,6 +225,122 @@ func _failed_install(path: String) -> void:
 	)
 	view.free()
 	_check(DirAccess.remove_absolute(path) == OK, "교체 실패 시험 파일을 정리한다")
+
+
+func _failed_second_install(path: String) -> void:
+	var program := PROGRAM.duplicate(true)
+	program["variables"] = COUNTER
+	var choice := {
+		"글": "조사",
+		"조건": ["==", "단서.시험표식", false],
+		"더함": {"조사횟수": 1},
+		"이동": "동굴",
+	}
+	program["scenes"]["발견"] = [
+		{"op": "배경", "값": "정원"},
+		{"op": "선택", "값": [choice]},
+	]
+	program["scenes"]["동굴"] = [
+		{"op": "배경", "값": "동굴"},
+		{"op": "단서획득", "값": "시험표식"},
+		{"op": "단서획득", "값": "옛표식"},
+		{"op": "엔딩", "값": "완료"},
+	]
+	var view := _new_view(path)
+	var probe := _probe_stage(view)
+	view.play(program)
+	var store := FailingInstall.new(path, DECLARATIONS, 2)
+	view._clue_store = store
+	_press_choice(view)
+	_check(
+		(
+			store.attempts == 2
+			and "교체할 수 없습니다" in view.status.text
+			and store.load_clues().get("clues") == {"시험표식": true}
+			and view._clues == {"시험표식": true}
+		),
+		"두 번째 교체가 실패해도 먼저 저장한 단서 하나는 보존한다"
+	)
+	await process_frame
+	_press_retry(view)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check(
+		(
+			store.attempts == 3
+			and view.status.text == "엔딩 · 완료"
+			and view._history.current.get("state") == {"조사횟수": 1}
+			and saved is Dictionary
+			and saved.get("clues") == ["시험표식", "옛표식"]
+		),
+		"이미 조건이 바뀐 선택을 다시 실행하지 않고 두 번째 단서만 저장한다"
+	)
+	_check(probe.backgrounds == ["정원", "동굴"], "이미 실행된 무대 명령을 재실행하지 않는다")
+	view.free()
+	_check(DirAccess.remove_absolute(path) == OK, "연속 획득 시험 파일을 정리한다")
+
+
+func _failed_initial_write(directory: String) -> void:
+	var path := directory.path_join("clues.json")
+	var program := PROGRAM.duplicate(true)
+	program["variables"] = COUNTER
+	program["scenes"]["발견"] = [
+		{"op": "더함", "값": {"조사횟수": 1}},
+		{"op": "배경", "값": "동굴"},
+		{"op": "단서획득", "값": "시험표식"},
+		{"op": "대사", "인물": null, "글": "첫_대사"},
+		{"op": "이동", "값": "갈림길"},
+	]
+	var view := _new_view(path)
+	var probe := _probe_stage(view)
+	view.play(program)
+	_check(
+		"임시 파일" in view.status.text and view._history.current.is_empty(),
+		"첫 대기점 전 저장 실패도 보고하고 이어갈 위치를 대기한다"
+	)
+	await process_frame
+	_press_retry(view)
+	_check(
+		"임시 파일" in view.status.text and view._clues.is_empty() and not FileAccess.file_exists(path),
+		"쓰기가 계속 실패하는 동안 오류와 미획득 상태를 유지한다"
+	)
+	if _check(DirAccess.make_dir_absolute(directory) == OK, "쓰기 경로를 복구한다"):
+		await process_frame
+		_press_retry(view)
+		var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
+		_check(
+			(
+				body.is_visible_in_tree()
+				and body.text == "첫_대사"
+				and view.status.text.is_empty()
+				and view._history.current.get("state") == {"조사횟수": 1}
+				and view._clue_store.load_clues().get("clues") == {"시험표식": true}
+			),
+			"쓰기 복구 뒤 일반 상태를 보존하며 첫 대사까지 이어간다"
+		)
+		_check(probe.backgrounds == ["동굴"], "시작 구간의 무대 명령을 재실행하지 않는다")
+		await process_frame
+		_advance(view)
+		_check(view.status.text == "엔딩 · 기억", "첫 대사 이후에도 정상적으로 진행한다")
+		_check(DirAccess.remove_absolute(path) == OK, "시작 구간 시험 파일을 정리한다")
+		_check(DirAccess.remove_absolute(directory) == OK, "복구한 시험 경로를 정리한다")
+	view.free()
+
+
+func _probe_stage(view: View) -> StageProbe:
+	var probe := StageProbe.new()
+	view.add_child(probe)
+	view.parts.append(probe)
+	return probe
+
+
+func _press_retry(view: View) -> void:
+	var retry: Button = view.get_node("RetryClue")
+	var options: Control = view.get_node("Dialogue/Options")
+	if _check(
+		retry.is_visible_in_tree() and not retry.disabled and not options.is_visible_in_tree(),
+		"이미 완료한 선택 대신 단서 저장 재시도 입력을 제공한다"
+	):
+		retry.pressed.emit()
 
 
 func _press_choice(view: View) -> void:

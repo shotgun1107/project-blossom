@@ -57,6 +57,7 @@ var _program: Dictionary
 var _wait: WaitPoint
 var _running := false
 var _restoring := false
+var _waiting_for_clue_retry := false
 
 @onready var parts: Array[Part] = [$Stage, $Dialogue]
 @onready var status: Label = $Status
@@ -202,23 +203,27 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
 	var cursor := {"scene": program["entry"], "index": 0}
-	return await _run(_step_to_wait(cursor, state).get("error", ""))
+	_running = true
+	var progress_error := await _step_to_wait(cursor, state)
+	return await _run(progress_error)
 
 
 func rewind() -> bool:
-	if _clue_store == null or _restoring or not _history.rewind():
+	if _clue_store == null or _restoring or _waiting_for_clue_retry or not _history.rewind():
 		return false
 	_restore_current()
 	return true
 
 
 func _save_slot(slot: int) -> void:
+	if _waiting_for_clue_retry:
+		return
 	var error := _slot_store.save_slot(slot, _history)
 	$Slots.show_message("슬롯 %d에 저장했습니다." % slot if error.is_empty() else error)
 
 
 func _load_slot(slot: int) -> void:
-	if _clue_store == null or _restoring:
+	if _clue_store == null or _restoring or _waiting_for_clue_retry:
 		return
 	var result := _slot_store.load_slot(slot)
 	if result.has("error"):
@@ -281,19 +286,11 @@ func _run(error: String, restored := false) -> Dictionary:
 		_wait = null
 		restored = point.invalidated
 		if restored:
-			status.text = ""
 			continue
 		if event["op"] == "선택" and choice_key == null:
 			error = "선택지를 처리할 화면 응답이 없습니다."
 			break
-		var progress := _step_to_wait(current["next_cursor"], current["state"], choice_key)
-		error = progress.get("error", "")
-		status.text = error
-		if progress.get("clue_save_failed", false):
-			# 저장이 막히면 이전 대기점의 무대와 입력을 복구해 다시 진행할 수 있게 한다.
-			$Stage.restore(current["stage"], _program["characters"])
-			error = ""
-			restored = true
+		error = await _step_to_wait(current["next_cursor"], current["state"], choice_key)
 
 	_running = false
 	_update_history_controls()
@@ -301,17 +298,16 @@ func _run(error: String, restored := false) -> Dictionary:
 	return {"error": error}
 
 
-func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> Dictionary:
+func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> String:
 	var characters: Dictionary = _program["characters"]
 	while cursor != null:
 		var result := Runner.step(_program, cursor, state, choice_key, _clues)
 		if not result["ok"]:
-			return {"error": result["error"]}
+			return result["error"]
 		var next_clues: Dictionary = result["clues"]
 		if next_clues != _clues:
-			var error := _clue_store.save_clues(_clues, next_clues)
-			if not error.is_empty():
-				return {"error": error, "clue_save_failed": true}
+			# 쓰기를 재시도하는 동안 이 전이의 커서와 상태를 그대로 둔다.
+			await _save_clues_with_retry(next_clues)
 			_clues = next_clues
 		var next_cursor: Variant = result["cursor"]
 		state = result["state"]
@@ -330,18 +326,42 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 					if not _history.current.is_empty():
 						_history.remember_current()
 					_history.arrive(cursor, next_cursor, state, $Stage.snapshot(), event)
-					return {}
+					return ""
 				"등장", "퇴장", "배경", "음악", "효과음":
 					if event["op"] == "등장":
 						event["name_key"] = characters[event["값"]["인물"]]["이름"]
 					for part in parts:
 						part.run_stage(event)
 		cursor = next_cursor
-	return {"error": "대본이 엔딩 없이 끝났습니다."}
+	return "대본이 엔딩 없이 끝났습니다."
+
+
+func _save_clues_with_retry(next: Dictionary) -> void:
+	var error := _clue_store.save_clues(_clues, next)
+	if error.is_empty():
+		return
+	var has_wait := not _history.current.is_empty()
+	var stage_at_failure: Dictionary = $Stage.snapshot()
+	if has_wait:
+		$Stage.restore(_history.current["stage"], _program["characters"])
+	$Dialogue.stop_playback()
+	_waiting_for_clue_retry = true
+	_update_history_controls()
+	$RetryClue.show()
+	while not error.is_empty():
+		status.text = error
+		$RetryClue.grab_focus()
+		await $RetryClue.pressed
+		error = _clue_store.save_clues(_clues, next)
+	$RetryClue.hide()
+	status.text = ""
+	if has_wait:
+		$Stage.restore(stage_at_failure, _program["characters"])
+	_waiting_for_clue_retry = false
 
 
 func _update_history_controls() -> void:
-	var blocked := _clue_store == null
+	var blocked := _clue_store == null or _waiting_for_clue_retry
 	$HistoryControls/Rewind.disabled = blocked or _history.previous.is_empty()
 	$HistoryControls/OpenBacklog.disabled = (
 		blocked or _history.current.get("backlog", []).is_empty()
