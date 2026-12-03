@@ -1,11 +1,11 @@
 """대본 조건식을 검사하고 실행용 JSON에 넣을 배열 트리를 만든다."""
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from .loader import DialogueError, SourceLocation, YamlValue
-from .schema import _DECIMAL, _LOGICAL, _STATE_ID
+from .schema import _CLUE_PREFIX, _DECIMAL, _LOGICAL, _STATE_ID
 
 Condition = list["str | int | bool | Condition"]
 
@@ -26,13 +26,15 @@ def parse_condition(
     source: YamlValue,
     variables: Mapping[str, Mapping[str, str | int | bool]],
     location: SourceLocation,
+    *,
+    clues: Collection[str] = (),
 ) -> Condition:
-    """검사된 상태 정의와 YAML 값의 위치를 받아 조건을 변환한다."""
+    """검사된 상태 정의·전역 단서 ID와 YAML 값의 위치를 받아 조건을 변환한다."""
     if not isinstance(source, str):
         raise DialogueError(
             location, "조건은 문자열이어야 합니다. 비교식을 문자열 하나로 작성하세요."
         )
-    return _Parser(source, variables, location).parse()
+    return _Parser(source, variables, location, clues).parse()
 
 
 class _Parser:
@@ -41,10 +43,12 @@ class _Parser:
         source: str,
         variables: Mapping[str, Mapping[str, str | int | bool]],
         location: SourceLocation,
+        clues: Collection[str],
     ) -> None:
         self.source = source
         self.variables = variables
         self.location = location
+        self.clues = clues
         self.tokens = [
             _Token(match[0], match.start()) for match in _TOKEN.finditer(source)
         ]
@@ -149,12 +153,7 @@ class _Parser:
             )
         self._take()
 
-        if state.text not in self.variables:
-            raise self._error(
-                f"상태 ID {state.text!r}가 선언되지 않았습니다. 정의 파일에 있는 ID를 쓰세요.",
-                state,
-            )
-        expected = self.variables[state.text]["타입"]
+        expected = self._state_kind(state)
         if kind != expected:
             raise self._error(
                 f"{state.text!r}의 타입은 {expected}입니다. 같은 타입의 리터럴을 쓰세요.",
@@ -165,6 +164,21 @@ class _Parser:
                 "논리값은 순서 비교를 할 수 없습니다. == 또는 !=를 쓰세요.", operator
             )
         return [operator.text, state.text, value]
+
+    def _state_kind(self, state: _Token) -> str | int | bool:
+        if state.text.startswith(_CLUE_PREFIX):
+            if state.text.removeprefix(_CLUE_PREFIX) not in self.clues:
+                raise self._error(
+                    f"전역 단서 {state.text!r}가 선언되지 않았습니다. 전역단서.yml에 선언된 ID를 쓰세요.",
+                    state,
+                )
+            return "논리"
+        if state.text not in self.variables:
+            raise self._error(
+                f"상태 ID {state.text!r}가 선언되지 않았습니다. 정의 파일에 있는 ID를 쓰세요.",
+                state,
+            )
+        return self.variables[state.text]["타입"]
 
     def _integer(self, token: _Token) -> int:
         digits = token.text.lstrip("+-").lstrip("0") or "0"
