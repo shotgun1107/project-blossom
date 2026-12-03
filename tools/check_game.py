@@ -46,6 +46,12 @@ FFMPEG_WHEELS = {
         "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282",
     ),
 }
+GODOT_ERROR = re.compile(r"^[ \t]*(?:SCRIPT ERROR|ERROR):[^\r\n]*", re.MULTILINE)
+GDSCRIPT_TOKEN = re.compile(
+    r"""#[^\n]*|(?P<quote>"{3}|'{3}|"|')(?:\\[\s\S]|(?!(?P=quote))[^\\])*(?P=quote)"""
+    r"|\w+|[^\s]"
+)
+SLOTS_SCRIPT = "tests/dialogue/slots.gd"
 MOVIE_FRAMES = 60
 DIALOGUE_MOVIE_FRAMES = 420
 DIALOGUE_MOVIE_DONE = "대사 → 선택 → 분기 → 저장 → 불러오기 → 되감기 확인"
@@ -264,26 +270,40 @@ def get_ffmpeg(work, system):
     return decoder
 
 
-def run(label, args, cwd, env, log):
+def run(label, args, cwd, env, log, *, brief_errors=False):
     print(label, flush=True)
-    proc = subprocess.run(
-        args,
-        cwd=cwd,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        encoding="utf-8",
-        errors="replace",
-        timeout=180,
-    )
-    output = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", proc.stdout)
+    try:
+        proc = subprocess.run(
+            args,
+            cwd=cwd,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            encoding="utf-8",
+            errors="replace",
+            timeout=180,
+        )
+    except subprocess.TimeoutExpired as error:
+        raw_output = (error.stdout or b"").decode("utf-8", errors="replace")
+        status = f"{error.timeout}초 시간 초과"
+        failed = True
+    else:
+        raw_output = proc.stdout
+        status = f"종료 코드 {proc.returncode}"
+        failed = proc.returncode != 0
+
+    output = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw_output)
     with log.open("a", encoding="utf-8") as stream:
         stream.write(f"\n{label}\n{output}")
     # Godot은 리소스나 스크립트 오류가 있어도 종료 코드 0을 돌려줄 수 있다.
-    if proc.returncode or re.search(
-        r"^\s*(?:SCRIPT ERROR|ERROR):", output, re.MULTILINE
-    ):
-        raise RuntimeError(f"{label} 실패 (종료 코드 {proc.returncode})\n{output}")
+    first_error = GODOT_ERROR.search(output)
+    if failed or first_error:
+        message = f"{label} 실패 ({status})"
+        if brief_errors:
+            if first_error:
+                message += f": {first_error[0].strip()}"
+            raise RuntimeError(message)
+        raise RuntimeError(f"{message}\n{output}")
     return output
 
 
@@ -428,6 +448,97 @@ def export_release(work, results):
     standalone.replace(results / exe.name)
 
 
+def is_scene_tree_script(source):
+    # 본문이 아니라 스크립트 헤더의 최상위 상속 선언만 본다.
+    tokens = (
+        token[0]
+        for token in GDSCRIPT_TOKEN.finditer(source)
+        if not token[0].startswith("#")
+    )
+    token = next(tokens, "")
+    while token:
+        if token == "extends":
+            return next(tokens, "") == "SceneTree" and next(tokens, "") != "."
+        if token == "class_name":
+            next(tokens, "")
+        elif token == "@":
+            next(tokens, "")
+            token = next(tokens, "")
+            if token != "(":
+                continue
+            depth = 1
+            for argument in tokens:
+                if argument == "(":
+                    depth += 1
+                elif argument == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+        elif token != ";":
+            return False
+        token = next(tokens, "")
+    return False
+
+
+def check_scene_tree_tests(editor, game, private, env, log):
+    suite = ET.Element("testsuite", name="SceneTree")
+    failures = 0
+    scripts = {
+        script.relative_to(game).as_posix()
+        for script in (game / "tests").rglob("*.gd")
+        if is_scene_tree_script(script.read_text(encoding="utf-8-sig"))
+    }
+    # 필수 슬롯 시험이 누락되어도 결과에 실패 한 건을 남긴다.
+    for name in sorted(scripts | {SLOTS_SCRIPT}):
+        case = ET.SubElement(suite, "testcase", name=name, classname="SceneTree")
+        try:
+            if name not in scripts:
+                reason = (
+                    "SceneTree 상속 선언이 없습니다."
+                    if (game / name).is_file()
+                    else "시험 파일이 없습니다."
+                )
+                raise ValueError(f"{name} 실패: {reason}")
+            output = run(
+                name,
+                [editor, "--headless", "--script", f"res://{name}", "--", str(private)],
+                game,
+                env,
+                log,
+                brief_errors=True,
+            )
+            if name == SLOTS_SCRIPT and "세이브 슬롯 검사 통과" not in output:
+                raise ValueError(
+                    f"{name} 실패: 세이브 슬롯 검사가 끝까지 실행되지 않았습니다."
+                )
+        except (OSError, RuntimeError, ValueError) as error:
+            message = str(error)
+            print(message, file=sys.stderr, flush=True)
+            ET.SubElement(case, "failure", message=message)
+            failures += 1
+    suite.set("tests", str(len(suite)))
+    suite.set("failures", str(failures))
+    return suite
+
+
+def write_test_results(reports, junit, scene_tree_suite):
+    report = next(reports.glob("report_*/results.xml"), None)
+    root = ET.parse(report).getroot() if report else ET.Element("testsuites")
+    gdunit_cases = root.findall(".//testcase")
+    root.append(scene_tree_suite)
+    cases = [*gdunit_cases, *scene_tree_suite]
+    root.set("tests", str(len(cases)))
+    for attribute, tag in (
+        ("failures", "failure"),
+        ("errors", "error"),
+        ("skipped", "skipped"),
+    ):
+        root.set(attribute, str(sum(case.find(tag) is not None for case in cases)))
+    ET.indent(root, space="\t")
+    ET.ElementTree(root).write(junit, encoding="utf-8", xml_declaration=True)
+    return gdunit_cases
+
+
 def check(work, results, system):
     log = results / "check.log"
     game, private, env = prepare_game(work, log)
@@ -441,24 +552,16 @@ def check(work, results, system):
     headless(
         "게임 스크립트 검사", "--script", str(ROOT / "tools" / "check_game_scripts.gd")
     )
-    slots_output = headless(
-        "세이브 슬롯 검사",
-        "--script",
-        "res://tests/dialogue/slots.gd",
-        "--",
-        str(private),
-    )
-    if "세이브 슬롯 검사 통과" not in slots_output:
-        raise ValueError("세이브 슬롯 검사가 끝까지 실행되지 않았습니다.")
     pack = work / "blossom.pck"
     headless("게임만 내보내기", "--export-pack", "Windows Desktop", str(pack))
     check_export(editor, pack, game, work, env, log)
 
-    install_tests(work, game)
-    headless("테스트 도구 가져오기", "--import")
+    scene_tree_suite = check_scene_tree_tests(editor, game, private, env, log)
     reports = work / "reports"
     junit = results / "results.xml"
     try:
+        install_tests(work, game)
+        headless("테스트 도구 가져오기", "--import")
         headless(
             "gdUnit4",
             "--script",
@@ -470,16 +573,14 @@ def check(work, results, system):
             reports.as_posix(),
         )
     finally:
-        for report in reports.glob("report_*/results.xml"):
-            shutil.copyfile(report, junit)
-    cases = ET.parse(junit).findall(".//testcase") if junit.is_file() else []
-    if not any(case.find("skipped") is None for case in cases):
+        gdunit_cases = write_test_results(reports, junit, scene_tree_suite)
+    if not any(case.find("skipped") is None for case in gdunit_cases):
         raise ValueError(
             "실행된 테스트가 없습니다. game/tests/에 gdUnit4 테스트가 있는지 확인해 주세요."
         )
-    if any(
+    if scene_tree_suite.get("failures") != "0" or any(
         case.find("failure") is not None or case.find("error") is not None
-        for case in cases
+        for case in gdunit_cases
     ):
         raise ValueError(f"실패한 테스트가 있습니다. {junit}을 확인해 주세요.")
 
