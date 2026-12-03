@@ -6,6 +6,7 @@ const Stage = preload("res://scenes/dialogue/stage.gd")
 const ClueStore = preload("res://dialogue/clues.gd")
 const FINISH := {"op": "엔딩", "값": "끝"}
 const CHOICE := {"op": "선택", "값": [{"글": "pick"}]}
+const MODULE_PROGRAM := "res://tests/dialogue/fixtures/module_step/program.json"
 
 
 class CountingClues:
@@ -36,6 +37,7 @@ func _run() -> void:
 	_skip_all()
 	await _read_only_boundaries()
 	await _toggle_read_only_during_wait()
+	_read_only_before_module()
 	_read_only_clue_order()
 	await _restore_and_leave()
 	if _failures == 0:
@@ -220,6 +222,36 @@ func _toggle_read_only_during_wait() -> void:
 				shake.tween.custom_step(101.0)
 				_check(_at(5), "후속 연출을 마치고 다음 대기점에 도착한다")
 		_view.free()
+
+
+func _read_only_before_module() -> void:
+	var program: Variant = JSON.parse_string(FileAccess.get_file_as_string(MODULE_PROGRAM))
+	if not _check(program is Dictionary, "플레이 대기 시험 대본을 읽는다"):
+		return
+	program["scenes"]["시작"].push_front(_effect("대기", 100000))
+	program["scenes"]["표식발견"].push_front(_say("read"))
+	program["scenes"]["갈림길"].push_front(_say("unread"))
+	_new_view()
+	_view._read_history.confirm("read")
+	var title_requests: Array[bool] = []
+	_view.title_requested.connect(title_requests.append.bind(true))
+	_view.play(program)
+	var wait := _active("wait")
+	if wait != null:
+		var pending := wait.tween
+		_skip.button_pressed = true
+		_check(pending.is_valid() and not _line.visible, "플레이 응답 전에는 읽은 대사로 앞당기지 않는다")
+		_view.get_node("HistoryControls/ReturnToTitle").pressed.emit()
+		wait.completed.emit()
+		_check(
+			(
+				title_requests.size() == 1
+				and not pending.is_valid()
+				and _view._history.current.is_empty()
+			),
+			"미리 읽기를 마친 뒤 타이틀로 돌아가 연출을 취소할 수 있다"
+		)
+	_view.free()
 
 
 func _read_only_clue_order() -> void:

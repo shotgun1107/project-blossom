@@ -59,7 +59,8 @@ class Segment:
 			if event["op"] == "대사":
 				_line_key = event["글"]
 				break
-			if event["op"] in ["선택", "엔딩"]:
+			# 선택과 플레이는 응답 전에는 같은 커서에서 대기한다.
+			if event["op"] in ["선택", "플레이", "엔딩"]:
 				break
 		_ahead.reverse()
 		return _line_key
