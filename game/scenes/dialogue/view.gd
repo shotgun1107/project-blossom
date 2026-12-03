@@ -7,7 +7,6 @@ const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
-const Runner = preload("res://dialogue/runner.gd")
 const ClueStore = preload("res://dialogue/clues.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
@@ -57,6 +56,7 @@ var _read_history: Playback
 var _program: Dictionary
 var _wait: WaitPoint
 var _effect_wait: WaitPoint
+var _effect_segment: Playback.Segment
 var _running := false
 var _restoring := false
 var _leaving := false
@@ -173,9 +173,20 @@ func _skipping(mode: Playback.SkipMode) -> bool:
 	return _skip.button_pressed and playback_settings.skip_mode == mode
 
 
+func _skip_read_segment(segment: Playback.Segment) -> bool:
+	if not _skipping(Playback.SkipMode.READ_ONLY):
+		return false
+	var key := segment.next_line_key()
+	return not key.is_empty() and _read_history.has_read(key)
+
+
 func _on_skip_toggled(enabled: bool) -> void:
-	if enabled and _skipping(Playback.SkipMode.ALL_LINES):
+	if not enabled or _leaving or _restoring:
+		return
+	if _skipping(Playback.SkipMode.ALL_LINES):
 		$Stage.finish_effects()
+	elif _effect_segment != null and _skip_read_segment(_effect_segment):
+		$Stage.finish_effects(_effect_segment.effect_group)
 
 
 func _return_to_title() -> void:
@@ -338,11 +349,10 @@ func _run(error: String, restored := false) -> Dictionary:
 
 
 func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> Dictionary:
-	var changes: Array[Dictionary] = []
-	var collect := _skipping(Playback.SkipMode.READ_ONLY)
+	var segment := Playback.Segment.new(_program, cursor, state, choice_key, _clues)
 	var characters: Dictionary = _program["characters"]
-	while cursor != null:
-		var result := Runner.step(_program, cursor, state, choice_key, _clues)
+	while true:
+		var result := segment.take_step()
 		if not result["ok"]:
 			return {"error": result["error"]}
 		var next_clues: Dictionary = result["clues"]
@@ -350,22 +360,10 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 			# 쓰기를 재시도하는 동안 이 전이의 커서와 상태를 그대로 둔다.
 			await _save_clues_with_retry(next_clues)
 			_clues = next_clues
-		var next_cursor: Variant = result["cursor"]
-		state = result["state"]
-		choice_key = null
 		var event: Variant = result["event"]
 		if event != null:
 			match event["op"]:
 				"대사", "선택", "엔딩":
-					# 다음 대기점을 확인한 뒤 이 구간의 연출만 순서대로 처리한다.
-					var instant: bool = (
-						_skipping(Playback.SkipMode.READ_ONLY)
-						and event["op"] == "대사"
-						and _read_history.has_read(event["글"])
-					)
-					for change in changes:
-						if not await _play_stage_change(change, instant):
-							return {"restored": not _leaving}
 					if event["op"] == "대사":
 						var actor: Variant = event["인물"]
 						event["name_key"] = "" if actor == null else characters[actor]["이름"]
@@ -375,18 +373,17 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 								event["substitutions"] = values
 					if not _history.current.is_empty():
 						_history.remember_current()
-					_history.arrive(cursor, next_cursor, state, $Stage.snapshot(), event)
+					_history.arrive(
+						result["from"], result["cursor"], result["state"], $Stage.snapshot(), event
+					)
 					return {}
 				"등장", "퇴장", "배경", "음악", "효과음", "무대 연출":
-					if collect:
-						changes.append(event)
-					elif not await _play_stage_change(event):
+					if not await _play_stage_change(event, segment):
 						return {"restored": not _leaving}
-		cursor = next_cursor
 	return {"error": "대본이 엔딩 없이 끝났습니다."}
 
 
-func _play_stage_change(event: Dictionary, instant := false) -> bool:
+func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> bool:
 	var characters: Dictionary = _program["characters"]
 	if event["op"] != "무대 연출":
 		if event["op"] == "등장":
@@ -396,14 +393,17 @@ func _play_stage_change(event: Dictionary, instant := false) -> bool:
 		return true
 
 	var effect: Dictionary = event["값"]
-	instant = instant or _skipping(Playback.SkipMode.ALL_LINES)
+	var instant := _skipping(Playback.SkipMode.ALL_LINES) or _skip_read_segment(segment)
 	if instant or not (effect["종류"] == "대기" or effect["기다림"]):
-		$Stage.play_effect(effect, characters, Callable(), instant)
+		$Stage.play_effect(effect, characters, Callable(), instant, segment.effect_group)
 		return true
 
 	var point := WaitPoint.new(1)
 	_effect_wait = point
-	$Stage.play_effect(effect, characters, _on_effect_completed.bind(point))
+	_effect_segment = segment
+	$Stage.play_effect(
+		effect, characters, _on_effect_completed.bind(point), false, segment.effect_group
+	)
 	if not point.done:
 		$Dialogue.sync_playback_controls()
 		$Dialogue/PlaybackControls.show()
@@ -413,6 +413,7 @@ func _play_stage_change(event: Dictionary, instant := false) -> bool:
 		$Dialogue.cancel_line()
 		$Dialogue/PlaybackControls.hide()
 	_effect_wait = null
+	_effect_segment = null
 	return not point.invalidated
 
 

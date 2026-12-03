@@ -4,6 +4,8 @@ signal read_error(message: String)
 
 enum SkipMode { READ_ONLY, ALL_LINES }
 
+const Runner = preload("res://dialogue/runner.gd")
+
 
 class Settings:
 	var characters_per_second := 30.0
@@ -11,6 +13,68 @@ class Settings:
 	var auto_advance := false
 	var auto_delay := 2.0
 	var skip_mode := SkipMode.READ_ONLY
+
+
+class Segment:
+	var effect_group := RefCounted.new()
+
+	var _program: Dictionary
+	var _cursor: Variant
+	var _state: Dictionary
+	var _response: Variant
+	var _clues: Dictionary
+	var _ahead: Array[Dictionary] = []
+	var _planned := false
+	var _line_key := ""
+
+	func _init(
+		program: Dictionary,
+		cursor: Variant,
+		state: Dictionary,
+		response: Variant,
+		clues: Dictionary
+	) -> void:
+		_program = program
+		_cursor = cursor
+		_state = state
+		_response = response
+		_clues = clues
+
+	func take_step() -> Dictionary:
+		return _step() if _ahead.is_empty() else _ahead.pop_back()
+
+	func next_line_key() -> String:
+		if _planned:
+			return _line_key
+		_planned = true
+		# 전이 결과만 모으고, 저장과 화면 변경은 연결자가 명령 순서대로 반영한다.
+		while true:
+			var result := _step()
+			_ahead.append(result)
+			if not result["ok"]:
+				break
+			var event: Variant = result["event"]
+			if event == null:
+				continue
+			if event["op"] == "대사":
+				_line_key = event["글"]
+				break
+			if event["op"] in ["선택", "엔딩"]:
+				break
+		_ahead.reverse()
+		return _line_key
+
+	func _step() -> Dictionary:
+		if _cursor == null:
+			return {"ok": false, "error": "대본이 엔딩 없이 끝났습니다."}
+		var result := Runner.step(_program, _cursor, _state, _response, _clues)
+		if result["ok"]:
+			result["from"] = _cursor
+			_cursor = result["cursor"]
+			_state = result["state"]
+			_clues = result["clues"]
+			_response = null
+		return result
 
 
 var _path: String

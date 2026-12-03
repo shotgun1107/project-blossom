@@ -3,8 +3,20 @@ extends SceneTree
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Stage = preload("res://scenes/dialogue/stage.gd")
+const ClueStore = preload("res://dialogue/clues.gd")
 const FINISH := {"op": "엔딩", "값": "끝"}
 const CHOICE := {"op": "선택", "값": [{"글": "pick"}]}
+
+
+class CountingClues:
+	extends ClueStore
+
+	var writes := 0
+
+	func save_clues(current: Dictionary, next: Dictionary) -> String:
+		writes += 1
+		return super.save_clues(current, next)
+
 
 var _view: View
 var _stage: Stage
@@ -23,6 +35,8 @@ func _run() -> void:
 	await _wait_parallel_and_auto()
 	_skip_all()
 	await _read_only_boundaries()
+	await _toggle_read_only_during_wait()
+	_read_only_clue_order()
 	await _restore_and_leave()
 	if _failures == 0:
 		print("무대 연출 진행 검사 통과")
@@ -162,6 +176,113 @@ func _read_only_boundaries() -> void:
 		_tick(0.01)
 		_check(_at(6) and not _skip.button_pressed, "미독 대사·선택·엔딩에서 읽은 대사 스킵이 끝난다")
 		_view.free()
+
+
+func _toggle_read_only_during_wait() -> void:
+	for boundary: Dictionary in [_say("read"), _say("unread"), CHOICE, FINISH]:
+		_new_view()
+		_view.playback_settings.instant_text = true
+		_view._read_history.confirm("read")
+		var commands := [
+			_effect("번쩍임", 100000, {"색": "#FFFFFF", "밝기": 10}),
+			_say("intro"),
+			_fade("밤", false),
+			_effect("대기", 100000),
+			_effect("흔들림", 100000, {"폭": 2}, true),
+			boundary,
+			_say("last"),
+			FINISH,
+		]
+		_view.play(_program(commands))
+		_advance()
+		var wait := _active("wait")
+		if wait == null:
+			_view.free()
+			continue
+		var pending := wait.tween
+		_skip.button_pressed = true
+		if boundary.get("글") == "read":
+			_check(
+				not pending.is_valid() and _at(5) and _stage._effects.keys() == ["flash"],
+				"읽은 대사 앞에서 스킵을 켜면 현재 구간만 즉시 끝낸다"
+			)
+			await process_frame
+			_tick(0.01)
+			await process_frame
+			_tick(0.01)
+			_check(_at(6) and not _skip.button_pressed, "이어지는 미독 대사에서 스킵을 멈춘다")
+		else:
+			_check(pending.is_valid() and _at(1), "미독·선택·엔딩 앞에서 스킵을 켜도 현재 대기를 유지한다")
+			pending.custom_step(101.0)
+			var shake := _active("shake")
+			if shake != null:
+				_check(_at(1), "미독·선택·엔딩 앞의 후속 연출도 기다린다")
+				shake.tween.custom_step(101.0)
+				_check(_at(5), "후속 연출을 마치고 다음 대기점에 도착한다")
+		_view.free()
+
+
+func _read_only_clue_order() -> void:
+	var directory := ProjectSettings.globalize_path("res://../build").simplify_path().path_join(
+		"stage-effect-clues-%d" % OS.get_process_id()
+	)
+	if not _check(DirAccess.make_dir_recursive_absolute(directory) == OK, "단서 시험 경로를 만든다"):
+		return
+	var path := directory.path_join("clues.json")
+	var program := _program(
+		[
+			_say("intro"),
+			_effect("대기", 100000),
+			{"op": "단서획득", "값": "표식"},
+			{"op": "분기", "값": [{"조건": ["==", "단서.표식", true], "이동": "발견"}, {"이동": "이전"}]},
+		]
+	)
+	program["clues"] = {"표식": {}}
+	program["scenes"]["발견"] = [_say("found"), FINISH]
+	program["scenes"]["이전"] = [_say("already_read"), FINISH]
+	for cancel: bool in [true, false]:
+		_new_view()
+		_view.clues_path = path
+		_view._read_history.confirm("intro")
+		_view._read_history.confirm("already_read")
+		_view.play(program)
+		var store := CountingClues.new(path, program["clues"])
+		_view._clue_store = store
+		_skip.button_pressed = true
+		_tick(0.01)
+		var wait := _active("wait")
+		_check(
+			store.writes == 0 and _view._clues.is_empty() and not FileAccess.file_exists(path),
+			"미리 계산한 단서로 분기하되 앞선 대기가 끝날 때까지 획득을 확정하지 않는다"
+		)
+		if wait != null:
+			if cancel:
+				_view.get_node("HistoryControls/ReturnToTitle").pressed.emit()
+				wait.completed.emit()
+				_check(
+					(
+						store.writes == 0
+						and _view._clues.is_empty()
+						and not FileAccess.file_exists(path)
+					),
+					"대기를 취소하면 그 뒤의 단서는 파일과 메모리에 남지 않는다"
+				)
+			else:
+				wait.tween.custom_step(101.0)
+				wait.completed.emit()
+				_check(
+					(
+						store.writes == 1
+						and store.load_clues().get("clues") == {"표식": true}
+						and _view._clues == {"표식": true}
+						and _line.visible
+						and _body.text == "found"
+					),
+					"정상 완료 뒤에만 단서를 한 번 저장하고 미독 대사에 도착한다"
+				)
+		_view.free()
+	_check(DirAccess.remove_absolute(path) == OK, "시험 단서 파일을 정리한다")
+	_check(DirAccess.remove_absolute(directory) == OK, "단서 시험 경로를 정리한다")
 
 
 func _restore_and_leave() -> void:
