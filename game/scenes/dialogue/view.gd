@@ -198,7 +198,7 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 		null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
 	)
 	_close_backlog()
-	$Stage.restore({}, program["characters"])
+	$Stage.start_game(program["characters"], program.get("stage_defaults", {}))
 	var state: Dictionary = {}
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
@@ -343,7 +343,7 @@ func _save_clues_with_retry(next: Dictionary) -> void:
 	var has_wait := not _history.current.is_empty()
 	var stage_at_failure: Dictionary = $Stage.snapshot()
 	if has_wait:
-		$Stage.restore(_history.current["stage"], _program["characters"])
+		$Stage.redraw(_history.current["stage"], _program["characters"])
 	$Dialogue.stop_playback()
 	_waiting_for_clue_retry = true
 	_update_history_controls()
@@ -356,7 +356,7 @@ func _save_clues_with_retry(next: Dictionary) -> void:
 	$RetryClue.hide()
 	status.text = ""
 	if has_wait:
-		$Stage.restore(stage_at_failure, _program["characters"])
+		$Stage.redraw(stage_at_failure, _program["characters"])
 	_waiting_for_clue_retry = false
 
 
