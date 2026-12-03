@@ -29,6 +29,7 @@ offset_left = 24.0
 offset_top = 62.0
 
 [node name="Music" type="AudioStreamPlayer" parent="Stage"]
+bus = &"Music"
 
 [node name="Sound" type="Node" parent="Stage"]
 
