@@ -13,6 +13,7 @@ from .loader import (
     load_yaml,
 )
 from .schema import (
+    _CLUE_PREFIX,
     Literal,
     Variable,
     _allowed_values,
@@ -203,7 +204,7 @@ def compile_play(
         op, raw_state = next(iter(binding.items()))
         location = (*path, op)
         state = _string(doc, location, raw_state)
-        if state.startswith("단서."):
+        if state.startswith(_CLUE_PREFIX):
             raise DialogueError(
                 doc.location(location),
                 "단서에는 받을 수 없습니다. 일반 상태 ID를 쓰세요.",

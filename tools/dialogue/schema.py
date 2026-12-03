@@ -1,4 +1,4 @@
-"""인물·상태·자원 정의와 글 파일의 v0 스키마."""
+"""인물·상태·전역 단서·자원 정의와 글 파일의 스키마."""
 
 import re
 from dataclasses import dataclass, replace
@@ -18,8 +18,9 @@ _ID_PART = r"[가-힣A-Za-z][가-힣A-Za-z0-9_]*"
 _ID = re.compile(_ID_PART)
 _STATE_ID = re.compile(rf"{_ID_PART}(?:\.{_ID_PART})*")
 _DECIMAL = re.compile(r"[+-]?[0-9]+")
+_CLUE_PREFIX = "단서."
 _RESERVED = frozenset(
-    "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩 플레이".split()
+    "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩 단서획득 플레이".split()
 )
 _ASSET_KINDS = {"배경", "음악", "효과음"}
 _LOGICAL = {"true": True, "false": False}
@@ -33,6 +34,7 @@ class Definitions:
     characters: dict[str, dict[str, str | list[str]]]
     variables: dict[str, Variable]
     assets: dict[str, dict[str, str]]
+    clues: dict[str, dict[str, str | bool]]
 
 
 def _mapping(
@@ -72,14 +74,14 @@ def _id(
     return value
 
 
-def _record(
+def _fields(
     doc: YamlDocument,
+    record: dict[str, YamlValue],
     field: FieldPath,
-    value: YamlValue,
-    required: tuple[str, ...],
+    *required: str,
     optional: tuple[str, ...] = (),
-) -> dict[str, YamlValue]:
-    record = _mapping(doc, field, value)
+    missing_on_key: bool = True,
+) -> None:
     allowed = (*required, *optional)
     for name in record:
         if name not in allowed:
@@ -89,10 +91,23 @@ def _record(
             )
     for name in required:
         if name not in record:
-            location = replace(doc.location(field), field=(*field, name))
+            location = doc.location(field, key=missing_on_key)
+            if not missing_on_key:
+                location = replace(location, field=(*field, name))
             raise DialogueError(
                 location, f"필수 필드 {name!r}이 빠졌습니다. 이 항목에 추가하세요."
             )
+
+
+def _record(
+    doc: YamlDocument,
+    field: FieldPath,
+    value: YamlValue,
+    required: tuple[str, ...],
+    optional: tuple[str, ...] = (),
+) -> dict[str, YamlValue]:
+    record = _mapping(doc, field, value)
+    _fields(doc, record, field, *required, optional=optional, missing_on_key=False)
     return record
 
 
@@ -105,7 +120,8 @@ def validate_characters(doc: YamlDocument) -> dict[str, dict[str, str | list[str
                 doc.location((actor,), key=True),
                 "인물 ID가 명령 예약어입니다. 다른 인물 ID를 쓰세요.",
             )
-        record = _record(doc, (actor,), value, ("이름", "표정", "설명"))
+        record = _mapping(doc, (actor,), value)
+        _fields(doc, record, (actor,), "이름", "표정", "설명")
 
         name_field = (actor, "이름")
         name = _id(doc, name_field, _string(doc, name_field, record["이름"]))
@@ -199,6 +215,11 @@ def _check_assignment(
 def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
     variables: dict[str, Variable] = {}
     for state, value in _mapping(doc, (), doc.data).items():
+        if state.startswith(_CLUE_PREFIX):
+            raise DialogueError(
+                doc.location((state,), key=True),
+                "단서.는 전역 단서의 예약 접두어입니다. 일반 상태 ID에 쓸 수 없습니다.",
+            )
         _id(doc, (state,), state, state=True, key=True)
         record = _mapping(doc, (state,), value)
         if "타입" not in record:
@@ -208,7 +229,7 @@ def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
             )
         kind = _string(doc, (state, "타입"), record["타입"])
         if kind == "정수":
-            _record(doc, (state,), record, ("타입", "기본값", "최소", "최대"))
+            _fields(doc, record, (state,), "타입", "기본값", "최소", "최대")
             default = _integer(doc, (state, "기본값"), record["기본값"])
             minimum = _integer(doc, (state, "최소"), record["최소"])
             maximum = _integer(doc, (state, "최대"), record["최대"])
@@ -230,7 +251,7 @@ def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
             }
         elif kind in {"논리", "문자열열거"}:
             extra = ("허용값",) if kind == "문자열열거" else ()
-            _record(doc, (state,), record, ("타입", "기본값", *extra))
+            _fields(doc, record, (state,), "타입", "기본값", *extra)
             default = _literal(doc, (state, "기본값"), record["기본값"], kind)
             definition: Variable = {"타입": kind, "기본값": default}
             if kind == "문자열열거":
@@ -250,6 +271,46 @@ def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
                 f"상태 타입 {kind!r}을 알 수 없습니다. 정수, 논리, 문자열열거 중 하나를 쓰세요.",
             )
     return variables
+
+
+def validate_clues(doc: YamlDocument) -> dict[str, dict[str, str | bool]]:
+    clues: dict[str, dict[str, str | bool]] = {}
+    for clue, value in _mapping(doc, (), doc.data).items():
+        field = (clue,)
+        if len(clues) >= 5:
+            raise DialogueError(
+                doc.location(field, key=True),
+                "전역 단서는 최대 5개까지 선언할 수 있습니다.",
+            )
+        _id(doc, field, clue, key=True)
+        record = _mapping(doc, field, value)
+        _fields(doc, record, field, "타입", "기본값")
+        kind_field = (*field, "타입")
+        if _string(doc, kind_field, record["타입"]) != "논리":
+            raise DialogueError(
+                doc.location(kind_field), "전역 단서의 타입은 논리만 허용합니다."
+            )
+        default_field = (*field, "기본값")
+        if _string(doc, default_field, record["기본값"]) != "false":
+            raise DialogueError(
+                doc.location(default_field), "전역 단서의 기본값은 false만 허용합니다."
+            )
+        clues[clue] = {"타입": "논리", "기본값": False}
+    return clues
+
+
+def load_clues(directory: Path) -> dict[str, dict[str, str | bool]]:
+    file = directory / "전역단서.yml"
+    try:
+        file.lstat()
+    except FileNotFoundError:
+        return {}
+    except OSError as exc:
+        raise DialogueError(
+            SourceLocation(file),
+            "전역 단서 파일을 확인할 수 없습니다. 위치와 권한을 확인하세요.",
+        ) from exc
+    return validate_clues(load_yaml(file))
 
 
 def _find_asset(
@@ -320,7 +381,8 @@ def validate_assets(doc: YamlDocument, game_dir: Path) -> dict[str, dict[str, st
     assets: dict[str, dict[str, str]] = {}
     for asset, value in _mapping(doc, (), doc.data).items():
         _id(doc, (asset,), asset, key=True)
-        record = _record(doc, (asset,), value, ("종류", "경로"))
+        record = _mapping(doc, (asset,), value)
+        _fields(doc, record, (asset,), "종류", "경로")
         kind_field = (asset, "종류")
         kind = _string(doc, kind_field, record["종류"])
         if kind not in _ASSET_KINDS:
@@ -355,4 +417,5 @@ def load_definitions(game_dir: Path | str) -> Definitions:
         characters=validate_characters(load_yaml(directory / "인물.yml")),
         variables=validate_variables(load_yaml(directory / "상태.yml")),
         assets=validate_assets(load_yaml(directory / "자원.yml"), game_dir),
+        clues=load_clues(directory),
     )

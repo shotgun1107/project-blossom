@@ -128,6 +128,20 @@ class ModuleSchemaTests(unittest.TestCase):
             ],
         )
 
+    def test_module_and_clue_can_coexist_without_sharing_state(self):
+        self.write("정의/전역단서.yml", "발견: {타입: 논리, 기본값: false}")
+        self.write(ENTRY, PLAY.replace('시험.노드!="객잔"', "단서.발견 == true"))
+        self.write("장면/마침.yml", "- 단서획득: 발견\n- 엔딩: 마침")
+        program = json.loads(compile_dialogue(self.game))
+        self.assertIn("지도", program["modules"])
+        self.assertIn("발견", program["clues"])
+        self.assertNotIn("단서.발견", program["variables"])
+        self.assertEqual(
+            program["scenes"]["시작"][2]["값"][0]["조건"],
+            ["and", ["==", "시험.노드", "나루"], ["==", "단서.발견", True]],
+        )
+        self.assertEqual(program["scenes"]["마침"][0], {"op": "단서획득", "값": "발견"})
+
     def test_accepts_64_rows_but_reports_the_65th(self):
         def source(count):
             return (
@@ -296,6 +310,7 @@ class ModuleSchemaTests(unittest.TestCase):
             ("이동", "마침"),
             ("설정", "{}"),
             ("플레이", "{}"),
+            ("단서획득", "발견"),
             ("엔딩", "끝"),
         ]:
             with self.subTest(op=op):
