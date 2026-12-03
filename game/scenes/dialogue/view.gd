@@ -8,10 +8,12 @@ const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const Runner = preload("res://dialogue/runner.gd")
+const ClueStore = preload("res://dialogue/clues.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
+const CLUES_PATH := "user://clues.json"
 const SETTINGS_PATH := "user://settings.json"
 const SLOTS_PATH := "user://saves"
 
@@ -44,9 +46,12 @@ var playback_settings := Playback.Settings.new()
 var read_path := ""
 var settings_path := ""
 var slots_path := ""
+var clues_path := ""
 var _settings_store: Settings
 var _playback_settings_error := ""
 var _slot_store: SlotStore
+var _clue_store: ClueStore
+var _clues: Dictionary = {}
 var _history := History.new()
 var _program: Dictionary
 var _wait: WaitPoint
@@ -67,6 +72,8 @@ func _ready() -> void:
 			settings_path = SETTINGS_PATH
 		if slots_path.is_empty():
 			slots_path = SLOTS_PATH
+		if clues_path.is_empty():
+			clues_path = CLUES_PATH
 	_settings_store = Settings.new(settings_path)
 	_settings_store.settings_error.connect(_show_settings_error)
 	_system_settings.settings_error.connect(_sync_settings_error)
@@ -90,8 +97,10 @@ func _ready() -> void:
 	$HistoryControls/ReturnToTitle.visible = not title_requested.get_connections().is_empty()
 	_update_history_controls()
 	if not _history.current.is_empty():
-		$Dialogue.characters = _program["characters"]
-		_restore_current()
+		status.text = _load_clues(_program)
+		if status.text.is_empty():
+			$Dialogue.characters = _program["characters"]
+			_restore_current()
 	elif autostart:
 		var result := await play_file(program_path)
 		if result.has("error"):
@@ -164,9 +173,23 @@ func _sync_settings_error(system_error: String) -> void:
 	)
 
 
+func _load_clues(program: Dictionary) -> String:
+	var store := ClueStore.new(clues_path, program.get("clues", {}))
+	var loaded := store.load_clues()
+	if loaded.has("error"):
+		return loaded["error"]
+	_clue_store = store
+	_clues = loaded["clues"]
+	return ""
+
+
 func play(program: Dictionary, script_hash := "") -> Dictionary:
 	if _running:
 		return {"error": "이미 대본이 진행 중입니다."}
+	var error := _load_clues(program)
+	if not error.is_empty():
+		status.text = error
+		return {"error": error}
 	_history = History.new()
 	_program = program
 	$Dialogue.characters = program["characters"]
@@ -183,7 +206,7 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 
 
 func rewind() -> bool:
-	if _restoring or not _history.rewind():
+	if _clue_store == null or _restoring or not _history.rewind():
 		return false
 	_restore_current()
 	return true
@@ -195,7 +218,7 @@ func _save_slot(slot: int) -> void:
 
 
 func _load_slot(slot: int) -> void:
-	if _restoring:
+	if _clue_store == null or _restoring:
 		return
 	var result := _slot_store.load_slot(slot)
 	if result.has("error"):
@@ -262,7 +285,6 @@ func _run(error: String, restored := false) -> Dictionary:
 		if event["op"] == "선택" and choice_key == null:
 			error = "선택지를 처리할 화면 응답이 없습니다."
 			break
-		_history.remember_current()
 		error = _step_to_wait(current["next_cursor"], current["state"], choice_key)
 
 	_running = false
@@ -274,9 +296,15 @@ func _run(error: String, restored := false) -> Dictionary:
 func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> String:
 	var characters: Dictionary = _program["characters"]
 	while cursor != null:
-		var result := Runner.step(_program, cursor, state, choice_key)
+		var result := Runner.step(_program, cursor, state, choice_key, _clues)
 		if not result["ok"]:
 			return result["error"]
+		var next_clues: Dictionary = result["clues"]
+		if next_clues != _clues:
+			var error := _clue_store.save_clues(_clues, next_clues)
+			if not error.is_empty():
+				return error
+			_clues = next_clues
 		var next_cursor: Variant = result["cursor"]
 		state = result["state"]
 		choice_key = null
@@ -291,6 +319,8 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 							var values := Format.capture(tr(event["글"]), characters, tr)
 							if not values.is_empty():
 								event["substitutions"] = values
+					if not _history.current.is_empty():
+						_history.remember_current()
 					_history.arrive(cursor, next_cursor, state, $Stage.snapshot(), event)
 					return ""
 				"등장", "퇴장", "배경", "음악", "효과음":
@@ -303,9 +333,12 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 
 
 func _update_history_controls() -> void:
-	$HistoryControls/Rewind.disabled = _history.previous.is_empty()
-	$HistoryControls/OpenBacklog.disabled = _history.current.get("backlog", []).is_empty()
-	$HistoryControls/OpenSlots.disabled = _slot_store == null or slots_path.is_empty()
+	var blocked := _clue_store == null
+	$HistoryControls/Rewind.disabled = blocked or _history.previous.is_empty()
+	$HistoryControls/OpenBacklog.disabled = (
+		blocked or _history.current.get("backlog", []).is_empty()
+	)
+	$HistoryControls/OpenSlots.disabled = blocked or _slot_store == null or slots_path.is_empty()
 
 
 func _open_backlog() -> void:

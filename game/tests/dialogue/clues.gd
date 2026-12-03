@@ -1,0 +1,245 @@
+extends SceneTree
+
+const ClueStore = preload("res://dialogue/clues.gd")
+const Runner = preload("res://dialogue/runner.gd")
+const View = preload("res://scenes/dialogue/view.gd")
+const ViewScene = preload("res://scenes/dialogue/view.tscn")
+const DECLARATIONS := {
+	"시험표식": {"타입": "논리", "기본값": false},
+	"옛표식": {"타입": "논리", "기본값": false},
+}
+const PROGRAM := {
+	"entry": "발견",
+	"characters": {},
+	"variables": {},
+	"clues": DECLARATIONS,
+	"scenes":
+	{
+		"발견":
+		[
+			{"op": "단서획득", "값": "시험표식"},
+			{"op": "대사", "인물": null, "글": "다시_조사"},
+			{"op": "단서획득", "값": "시험표식"},
+			{"op": "이동", "값": "갈림길"},
+		],
+		"갈림길":
+		[
+			{
+				"op": "분기",
+				"값":
+				[
+					{"조건": ["==", "단서.시험표식", true], "이동": "기억길"},
+					{"이동": "초행길"},
+				],
+			},
+		],
+		"기억길": [{"op": "엔딩", "값": "기억"}],
+		"초행길": [{"op": "엔딩", "값": "처음"}],
+		"선택":
+		[
+			{
+				"op": "선택",
+				"값":
+				[
+					{"조건": ["not", ["!=", "단서.시험표식", true]], "글": "기억", "이동": "기억길"},
+					{"글": "처음", "이동": "초행길"},
+				],
+			},
+		],
+	},
+}
+
+
+class FailingInstall:
+	extends ClueStore
+
+	var attempts := 0
+
+	func _init(path: String, definitions: Dictionary) -> void:
+		super(path, definitions)
+
+	func _install_temp(_temp: String) -> Error:
+		attempts += 1
+		return ERR_CANT_CREATE
+
+
+var _directory := ProjectSettings.globalize_path("res://../build/tmp").simplify_path().path_join(
+	"clue-test-%d" % OS.get_process_id()
+)
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if not _check(DirAccess.make_dir_recursive_absolute(_directory) == OK, "격리된 시험 경로를 만든다"):
+		quit(1)
+		return
+	var timeout := create_timer(10.0)
+	timeout.timeout.connect(_timeout)
+	_runner()
+	await _round_trip(_directory.path_join("clues.json"))
+	await _failed_install(_directory.path_join("blocked.json"))
+	await _invalid_files(_directory.path_join("invalid.json"))
+	_check(DirAccess.remove_absolute(_directory) == OK, "임시 파일을 남기지 않는다")
+	if _failures == 0:
+		print("전역 단서 저장 검사 통과")
+	quit(0 if _failures == 0 else 1)
+
+
+func _runner() -> void:
+	var cursor := {"scene": "발견", "index": 0}
+	var current: Dictionary = {}
+	var result := Runner.step(PROGRAM, cursor, {}, null, current)
+	_check(
+		(
+			result.get("cursor") == {"scene": "발견", "index": 1}
+			and result.get("clues") == {"시험표식": true}
+			and result.get("state") == {}
+			and current.is_empty()
+		),
+		"실행기는 입력 집합과 일반 상태를 건드리지 않고 다음 집합을 계산한다"
+	)
+	var invalid := PROGRAM.duplicate(true)
+	invalid["scenes"]["발견"][0]["값"] = "미선언"
+	var rejected := Runner.step(invalid, cursor, {}, null, current)
+	_check(
+		not rejected["ok"] and rejected["cursor"] == cursor and "미선언" in rejected["error"],
+		"미선언 획득을 보고하고 커서를 보존한다"
+	)
+	var choice := {"scene": "선택", "index": 0}
+	var before := Runner.step(PROGRAM, choice, {})
+	var after := Runner.step(PROGRAM, choice, {}, null, {"시험표식": true})
+	var picked := Runner.step(PROGRAM, choice, {}, "기억", {"시험표식": true})
+	_check(
+		(
+			before["event"]["options"] == ["처음"]
+			and after["event"]["options"] == ["기억", "처음"]
+			and picked.get("cursor") == {"scene": "기억길", "index": 0}
+		),
+		"선택 표시와 선택 응답이 같은 단서 조건을 읽는다"
+	)
+
+
+func _round_trip(path: String) -> void:
+	var branch := PROGRAM.duplicate()
+	branch["entry"] = "갈림길"
+	var view := _new_view(path)
+	var ending := await view.play(branch)
+	_check(ending == {"ending": "처음"} and not FileAccess.file_exists(path), "최초에는 단서가 없다")
+	view.free()
+
+	if not _write(path, '{"version":1,"clues":[]}'):
+		return
+	view = _new_view(path)
+	view.play(PROGRAM)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check(
+		saved is Dictionary and saved.get("version") == 1 and saved.get("clues") == ["시험표식"],
+		"첫 획득으로 기존 파일을 교체한다"
+	)
+	# 실제 다시 쓰기가 일어나면 내용은 같아도 이 바이트 배열은 달라진다.
+	var formatted := '{ "version": 1, "clues": ["시험표식"] }\n'
+	if _write(path, formatted):
+		await process_frame
+		_advance(view)
+		_check(view.status.text == "엔딩 · 기억", "획득한 단서로 분기한다")
+		_check(FileAccess.get_file_as_string(path) == formatted, "두 번째 획득은 파일을 다시 쓰지 않는다")
+	view.free()
+
+	view = _new_view(path)
+	ending = await view.play(branch)
+	_check(
+		ending == {"ending": "기억"} and view._clues == {"시험표식": true}, "다시 시작해도 단서 하나만 복원하고 분기에 사용한다"
+	)
+	view.free()
+	_check(DirAccess.remove_absolute(path) == OK, "정상 저장 시험 파일을 정리한다")
+
+
+func _failed_install(path: String) -> void:
+	var original := '{"version":1,"clues":["옛표식"]}'
+	if not _write(path, original):
+		return
+	var program := PROGRAM.duplicate(true)
+	program["scenes"]["발견"].pop_front()
+	var view := _new_view(path)
+	view.play(program)
+	var store := FailingInstall.new(path, DECLARATIONS)
+	view._clue_store = store
+	var checkpoint := view._history.current.duplicate(true)
+	await process_frame
+	_advance(view)
+	_check(
+		store.attempts == 1 and "교체할 수 없습니다" in view.status.text,
+		"임시 파일을 다 쓴 뒤 실제 교체 단계에서 발생한 실패를 보고한다"
+	)
+	_check(FileAccess.get_file_as_string(path) == original, "교체 실패 뒤 원본 파일을 복구한다")
+	_check(
+		(
+			not checkpoint.is_empty()
+			and view._history.current == checkpoint
+			and view._history.previous.is_empty()
+			and view._clues == {"옛표식": true}
+		),
+		"교체 실패 뒤 커서, 이력과 기존 단서 집합을 보존한다"
+	)
+	view.free()
+	_check(DirAccess.remove_absolute(path) == OK, "교체 실패 시험 파일을 정리한다")
+
+
+func _invalid_files(path: String) -> void:
+	var invalid := {
+		'{"version":': "JSON",
+		'{"version":2,"clues":[]}': "버전",
+		'{"version":1,"clues":["시험표식","미선언"]}': "미선언",
+		'{"version":1,"clues":["시험표식","시험표식"]}': "중복",
+	}
+	for contents: String in invalid:
+		if not _write(path, contents):
+			return
+		var view := _new_view(path)
+		var result := await view.play(PROGRAM)
+		_check(
+			invalid[contents] in view.status.text and result.get("error") == view.status.text,
+			"잘못된 단서 파일의 원인을 표시한다: " + invalid[contents]
+		)
+		_check(view._clues.is_empty() and view._history.current.is_empty(), "일부만 읽고 진행하지 않는다")
+		_check(FileAccess.get_file_as_string(path) == contents, "손상된 원본은 그대로 둔다")
+		view.free()
+	_check(DirAccess.remove_absolute(path) == OK, "손상 파일 시험을 정리한다")
+
+
+func _write(path: String, contents: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not _check(file != null, "시험 파일을 연다"):
+		return false
+	var written := file.store_string(contents)
+	file.close()
+	return _check(written, "시험 파일을 다 쓴다")
+
+
+func _new_view(path: String) -> View:
+	var view := ViewScene.instantiate() as View
+	view.autostart = false
+	view.clues_path = path
+	root.add_child(view)
+	view.playback_settings.instant_text = true
+	return view
+
+
+func _advance(view: View) -> void:
+	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+
+
+func _timeout() -> void:
+	push_error("전역 단서 저장 시험 시간 초과")
+	quit(1)
+
+
+func _check(condition: bool, message: String) -> bool:
+	if not condition:
+		_failures += 1
+		push_error(message)
+	return condition
