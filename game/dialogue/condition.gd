@@ -33,7 +33,7 @@ static func evaluate(tree: Variant, state: Dictionary) -> Variant:
 
 
 static func _compare(op: String, left: Variant, right: Variant) -> Variant:
-	if left is bool and right is bool:
+	if (left is bool and right is bool) or (left is String and right is String):
 		match op:
 			"==":
 				return left == right

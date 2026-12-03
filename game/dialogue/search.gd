@@ -8,6 +8,7 @@ const DEFAULT_EDGE_LIMIT := 200_000
 class SearchNode:
 	var cursor: Dictionary
 	var state: Dictionary
+	var clues: Dictionary
 	var parent: int
 	var choice: Variant
 	var predecessors: Array[int] = []
@@ -15,6 +16,7 @@ class SearchNode:
 
 
 var _ids: Array[String] = []
+var _clue_ids: Array[String] = []
 var _nodes: Array[SearchNode] = []
 var _visited: Dictionary[Array, int] = {}
 var _locations: Dictionary[Array, bool] = {}
@@ -26,7 +28,8 @@ var _edges := 0
 
 
 ## format 0 대본을 탐색하고 CI 판정(ok), 탐색 완료 여부(complete), 진단을 반환한다.
-## 경로의 각 항목은 선택 위치와 글 키이며, 마지막 항목은 진단 위치와 해당 응답이다.
+## 경로는 선택 위치와 글 키 또는 플레이 위치와 모듈·결과를 기록한다.
+## 마지막 항목은 진단 위치와 해당 응답이다.
 static func explore(
 	program: Dictionary, node_limit: int = DEFAULT_NODE_LIMIT, edge_limit: int = DEFAULT_EDGE_LIMIT
 ) -> Dictionary:
@@ -37,6 +40,9 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 	var variables: Dictionary = program["variables"]
 	_ids.assign(variables.keys())
 	_ids.sort()
+	var definitions: Dictionary = program.get("clues", {})
+	_clue_ids.assign(definitions.keys())
+	_clue_ids.sort()
 	var defaults: Dictionary = {}
 	for id: String in _ids:
 		var definition: Dictionary = variables[id]
@@ -47,25 +53,35 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 	var entry := {"scene": program["entry"], "index": 0}
 	if node_limit <= 0:
 		return _incomplete(program, "nodes", 1, [{"cursor": entry, "choice": null}])
-	_register(_visit_key(entry, defaults), entry, defaults)
+	var initial_clues: Dictionary = {}
+	_register(_visit_key(entry, defaults, initial_clues), entry, defaults, initial_clues)
 	var head := 0
 	while head < _nodes.size():
 		var node := _nodes[head]
-		var result := Runner.step(program, node.cursor, node.state)
+		var result := Runner.step(program, node.cursor, node.state, null, node.clues)
 		var event: Variant = result.get("event")
 		var op: String = event["op"] if event != null else ""
 		if op == "엔딩":
 			_endings.append(head)
 		else:
-			# 선택 목록 조회와 엔딩을 제외한 전이 시도를 간선으로 센다.
-			var choices: Array = event["options"] if op == "선택" else [null]
-			for choice: Variant in choices:
+			# 대기 이벤트 조회와 엔딩을 제외한 전이 시도를 간선으로 센다.
+			var responses: Array = [null]
+			var module_id := ""
+			if op == "선택":
+				responses = event["options"]
+			elif op == "플레이":
+				module_id = event["값"]["모듈"]
+				responses = program["modules"][module_id]["결과"]
+			for response: Variant in responses:
+				var choice: Variant = (
+					response if module_id.is_empty() else {"module": module_id, "result": response}
+				)
 				if _edges >= edge_limit:
 					return _incomplete(program, "edges", _nodes.size() - head, _path(head, choice))
 				_edges += 1
 				var next := result
-				if choice != null:
-					next = Runner.step(program, node.cursor, node.state, choice)
+				if response != null:
+					next = Runner.step(program, node.cursor, node.state, response, node.clues)
 				if not next["ok"]:
 					_record_error(head, choice, next["error"])
 					continue
@@ -75,17 +91,18 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 						"cursor": node.cursor,
 						"index": index,
 					}
-				var key := _visit_key(next["cursor"], next["state"])
+				var next_clues: Dictionary = next["clues"]
+				var key := _visit_key(next["cursor"], next["state"], next_clues)
 				if not _visited.has(key):
 					if _nodes.size() >= node_limit:
 						return _incomplete(
 							program, "nodes", _nodes.size() - head, _path(head, choice)
 						)
-					_register(key, next["cursor"], next["state"], head, choice)
+					_register(key, next["cursor"], next["state"], next_clues, head, choice)
 				var target: int = _visited[key]
 				_nodes[target].predecessors.append(head)
 				# 화면에서 기다리는 무대 연출도 탐색에서는 자동으로 진행한다.
-				if op != "대사" and op != "선택":
+				if op != "대사" and op != "선택" and op != "플레이":
 					node.automatic_next = target
 		head += 1
 
@@ -97,19 +114,30 @@ func _explore(program: Dictionary, node_limit: int, edge_limit: int) -> Dictiona
 	return _report(true)
 
 
-func _visit_key(cursor: Dictionary, state: Dictionary) -> Array:
+func _visit_key(cursor: Dictionary, state: Dictionary, clues: Dictionary) -> Array:
 	var key := [cursor["scene"], cursor["index"]]
 	for id: String in _ids:
 		key.append(state[id])
+	var mask := 0
+	for bit in range(_clue_ids.size()):
+		if clues.has(_clue_ids[bit]):
+			mask |= 1 << bit
+	key.append(mask)
 	return key
 
 
 func _register(
-	key: Array, cursor: Dictionary, state: Dictionary, parent: int = -1, choice: Variant = null
+	key: Array,
+	cursor: Dictionary,
+	state: Dictionary,
+	clues: Dictionary,
+	parent: int = -1,
+	choice: Variant = null
 ) -> void:
 	var node := SearchNode.new()
 	node.cursor = cursor
 	node.state = state
+	node.clues = clues
 	node.parent = parent
 	node.choice = choice
 	_visited[key] = _nodes.size()
@@ -119,14 +147,21 @@ func _register(
 
 func _path(index: int, choice: Variant) -> Array[Dictionary]:
 	var node := _nodes[index]
-	var path: Array[Dictionary] = [{"cursor": node.cursor, "choice": choice}]
+	var path: Array[Dictionary] = [_path_entry(node.cursor, choice)]
 	while node.parent != -1:
 		var parent := _nodes[node.parent]
 		if node.choice != null:
-			path.append({"cursor": parent.cursor, "choice": node.choice})
+			path.append(_path_entry(parent.cursor, node.choice))
 		node = parent
 	path.reverse()
 	return path
+
+
+func _path_entry(cursor: Dictionary, choice: Variant) -> Dictionary:
+	if choice is Dictionary:
+		var result: Dictionary = choice["result"]
+		return {"cursor": cursor, "module": choice["module"], "result": result.duplicate()}
+	return {"cursor": cursor, "choice": choice}
 
 
 func _record_error(index: int, choice: Variant, reason: String) -> void:
@@ -149,8 +184,15 @@ func _record_error(index: int, choice: Variant, reason: String) -> void:
 
 func _coverage_gaps(program: Dictionary) -> Dictionary:
 	var gaps: Dictionary = {}
+	var modules: Dictionary = program.get("modules", {})
+	var fragments: Dictionary = {}
+	for module: Dictionary in modules.values():
+		for id: String in module.get("대사조각", []):
+			fragments[id] = true
 	var scenes: Dictionary = program["scenes"]
 	for scene: String in scenes:
+		if fragments.has(scene):
+			continue
 		if not _locations.has([scene, 0]):
 			gaps.get_or_add("scenes", []).append(scene)
 		var commands: Array = scenes[scene]

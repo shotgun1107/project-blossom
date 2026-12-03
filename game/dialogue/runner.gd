@@ -6,14 +6,14 @@ const Condition = preload("res://dialogue/condition.gd")
 ## 컴파일된 format 0 대본의 명령 하나를 실행한다. 입력 자료를 수정하지 않는다.
 ## 커서는 {scene, index}다. 성공 시 다음 커서, 상태, 단서 집합, 이벤트를 반환한다.
 ## 단서 집합은 획득한 ID만 키로 가진다. 파일 저장은 호출자가 맡는다.
-## 선택 대기 때는 같은 커서를, 엔딩 때는 null을 돌려준다.
-## 이벤트는 대본의 op를 사용한다. 선택은 options에 글 키, 분기는 index에 간선 순번을 담는다.
-## 실패 시 현재 커서와 상태, 오류 원인을 반환한다.
+## 선택·플레이 대기 때는 같은 커서를, 엔딩 때는 null을 돌려준다.
+## 선택은 options의 글 키, 플레이는 값의 모듈·인자를 내고 각각 글 키·결과 묶음을 받는다.
+## 분기 이벤트의 index는 간선 순번이다. 실패 시 현재 커서와 상태, 오류 원인을 반환한다.
 static func step(
 	program: Dictionary,
 	cursor: Variant,
 	state: Dictionary,
-	choice_key: Variant = null,
+	response: Variant = null,
 	clues: Dictionary = {}
 ) -> Dictionary:
 	if not cursor is Dictionary:
@@ -34,10 +34,11 @@ static func step(
 	var destination: Variant = null
 	var event: Variant = null
 	var changes: Dictionary = {}
+	var additions: Dictionary = {}
 	var add := false
 	var acquired := ""
-	if choice_key != null and op != "선택":
-		return _failure(cursor, state, "선택 명령에서만 선택 응답을 받을 수 있습니다.")
+	if response != null and op != "선택" and op != "플레이":
+		return _failure(cursor, state, "선택 또는 플레이 명령에서만 응답을 받을 수 있습니다.")
 	var definitions: Dictionary = program.get("clues", {})
 	match op:
 		"대사", "배경", "음악", "효과음", "등장", "퇴장", "무대 연출":
@@ -79,19 +80,55 @@ static func step(
 				visible[option["글"]] = option
 			if visible.is_empty():
 				return _failure(cursor, state, "보이는 선택지가 없습니다.")
-			if choice_key == null:
+			if response == null:
 				return _success(
 					{"scene": scene, "index": int(index)},
 					state.duplicate(),
 					{"op": op, "options": visible.keys()},
 					clues.duplicate()
 				)
-			if not choice_key is String or not visible.has(choice_key):
-				return _failure(cursor, state, "보이는 목록에 없는 선택 응답입니다: %s" % str(choice_key))
-			var selected: Dictionary = visible[choice_key]
+			if not response is String or not visible.has(response):
+				return _failure(cursor, state, "보이는 목록에 없는 선택 응답입니다: %s" % str(response))
+			var selected: Dictionary = visible[response]
 			add = selected.has("더함")
 			changes = selected.get("더함" if add else "설정", {})
 			destination = selected.get("이동")
+		"플레이":
+			var module_id: String = value["모듈"]
+			var modules: Dictionary = program.get("modules", {})
+			if not modules.has(module_id):
+				return _failure(cursor, state, "등록되지 않은 플레이 모듈입니다: %s" % module_id)
+			var module: Dictionary = modules[module_id]
+			var rows: Variant = module.get("결과")
+			if not rows is Array or rows.is_empty():
+				return _failure(cursor, state, "플레이 모듈 %s에 선언된 결과 목록이 없습니다." % module_id)
+			if response == null:
+				if rows.any(func(row: Variant) -> bool: return not row is Dictionary):
+					return _failure(cursor, state, "플레이 모듈 %s의 결과 행이 묶음이 아닙니다." % module_id)
+				var args: Dictionary = value["인자"].duplicate(true)
+				var arg_types: Dictionary = module["인자형"]
+				# Godot JSON은 정수 리터럴도 float로 읽는다. 씬에는 선언된 타입으로 전달한다.
+				for id: String in arg_types:
+					if arg_types[id] != "정수":
+						continue
+					var number: Variant = args.get(id)
+					if not Condition.is_script_integer(number):
+						return _failure(
+							cursor, state, "플레이 모듈 %s의 인자 %s는 32비트 정수여야 합니다." % [module_id, id]
+						)
+					args[id] = int(number)
+				event = {"op": op, "값": {"모듈": module_id, "인자": args}}
+				return _success(cursor.duplicate(), state.duplicate(), event, clues.duplicate())
+			if not _is_declared_result(rows, response):
+				return _failure(cursor, state, "플레이 모듈 %s에 선언되지 않은 결과 묶음입니다." % module_id)
+			# 컴파일러가 받기 대상을 서로 다르게 검사한다. 두 목록 모두 적용돼야 커밋한다.
+			var bindings: Dictionary = value["받기"]
+			for field: String in bindings:
+				var binding: Dictionary = bindings[field]
+				if binding.has("설정"):
+					changes[binding["설정"]] = response[field]
+				else:
+					additions[binding["더함"]] = response[field]
 		"엔딩":
 			return _success(null, state.duplicate(), command.duplicate(true), clues.duplicate())
 		_:
@@ -108,6 +145,10 @@ static func step(
 	var next_state := state.duplicate()
 	if not changes.is_empty():
 		var error := _apply_changes(program["variables"], next_state, changes, add)
+		if not error.is_empty():
+			return _failure(cursor, state, error)
+	if not additions.is_empty():
+		var error := _apply_changes(program["variables"], next_state, additions, true)
 		if not error.is_empty():
 			return _failure(cursor, state, error)
 	var next_clues := clues.duplicate()
@@ -127,6 +168,31 @@ static func _condition_state(
 	return context
 
 
+static func _is_declared_result(rows: Array, response: Variant) -> bool:
+	if not response is Dictionary:
+		return false
+	for row: Variant in rows:
+		if row is Dictionary and _matches_result(row, response):
+			return true
+	return false
+
+
+static func _matches_result(row: Dictionary, response: Dictionary) -> bool:
+	if row.size() != response.size():
+		return false
+	for field: String in row:
+		if not response.has(field):
+			return false
+		var expected: Variant = row[field]
+		var actual: Variant = response[field]
+		if Condition.is_script_integer(expected):
+			if not Condition.is_script_integer(actual) or int(expected) != int(actual):
+				return false
+		elif not (expected is String or expected is bool) or not is_same(expected, actual):
+			return false
+	return true
+
+
 static func _apply_changes(
 	variables: Dictionary, state: Dictionary, changes: Dictionary, add: bool
 ) -> String:
@@ -138,6 +204,9 @@ static func _apply_changes(
 		if definition["타입"] == "논리":
 			if add or not value is bool:
 				return "논리 상태에는 논리값만 설정할 수 있습니다: %s" % id
+		elif definition["타입"] == "문자열열거":
+			if add or not value is String or value not in definition["허용값"]:
+				return "문자열열거 상태에는 허용된 값만 설정할 수 있습니다: %s" % id
 		else:
 			if not Condition.is_script_integer(value):
 				return "정수 상태에 정수가 아닌 값을 적용할 수 없습니다: %s" % id
