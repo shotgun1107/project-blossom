@@ -3,9 +3,10 @@
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import cast
 
 from .loader import DialogueError, SourceLocation, YamlValue
-from .schema import _DECIMAL, _LOGICAL, _STATE_ID
+from .schema import _DECIMAL, _ID, _LOGICAL, _STATE_ID, Literal
 
 Condition = list["str | int | bool | Condition"]
 
@@ -13,7 +14,10 @@ _COMPARISONS = {"==", "!=", "<", "<=", ">", ">="}
 _EQUALITY = {"==", "!="}
 _PRECEDENCE = {"(": 0, "or": 1, "and": 2, "not": 3}
 _BINARY = {"and", "or"}
-_TOKEN = re.compile(rf"{_STATE_ID.pattern}|{_DECIMAL.pattern}|==|!=|<=|>=|\S")
+_QUOTED_ID = rf'"{_ID.pattern}"'
+_TOKEN = re.compile(
+    rf"{_QUOTED_ID}|{_STATE_ID.pattern}|{_DECIMAL.pattern}|==|!=|<=|>=|\S"
+)
 
 
 @dataclass(frozen=True)
@@ -24,7 +28,7 @@ class _Token:
 
 def parse_condition(
     source: YamlValue,
-    variables: Mapping[str, Mapping[str, str | int | bool]],
+    variables: Mapping[str, Mapping[str, Literal | list[Literal]]],
     location: SourceLocation,
 ) -> Condition:
     """검사된 상태 정의와 YAML 값의 위치를 받아 조건을 변환한다."""
@@ -39,7 +43,7 @@ class _Parser:
     def __init__(
         self,
         source: str,
-        variables: Mapping[str, Mapping[str, str | int | bool]],
+        variables: Mapping[str, Mapping[str, Literal | list[Literal]]],
         location: SourceLocation,
     ) -> None:
         self.source = source
@@ -139,13 +143,16 @@ class _Parser:
         literal = self.token
         if literal.text in _LOGICAL:
             kind = "논리"
-            value: int | bool = _LOGICAL[literal.text]
+            value: Literal = _LOGICAL[literal.text]
         elif _DECIMAL.fullmatch(literal.text):
             kind = "정수"
             value = self._integer(literal)
+        elif re.fullmatch(_QUOTED_ID, literal.text):
+            kind = "문자열열거"
+            value = literal.text[1:-1]
         else:
             raise self._error(
-                "리터럴이 올 자리입니다. 부호 있는 십진 정수 또는 소문자 true, false를 쓰세요."
+                "리터럴이 올 자리입니다. 부호 있는 십진 정수, 소문자 true, false 또는 큰따옴표로 감싼 열거 ID를 쓰세요."
             )
         self._take()
 
@@ -154,15 +161,22 @@ class _Parser:
                 f"상태 ID {state.text!r}가 선언되지 않았습니다. 정의 파일에 있는 ID를 쓰세요.",
                 state,
             )
-        expected = self.variables[state.text]["타입"]
+        definition = self.variables[state.text]
+        expected = definition["타입"]
         if kind != expected:
             raise self._error(
                 f"{state.text!r}의 타입은 {expected}입니다. 같은 타입의 리터럴을 쓰세요.",
                 literal,
             )
-        if kind == "논리" and operator.text not in _EQUALITY:
+        if kind != "정수" and operator.text not in _EQUALITY:
             raise self._error(
-                "논리값은 순서 비교를 할 수 없습니다. == 또는 !=를 쓰세요.", operator
+                f"{kind}값은 순서 비교를 할 수 없습니다. == 또는 !=를 쓰세요.", operator
+            )
+        if kind == "문자열열거" and value not in cast(
+            list[Literal], definition["허용값"]
+        ):
+            raise self._error(
+                f"{value!r}이 {state.text!r}의 허용값에 없습니다.", literal
             )
         return [operator.text, state.text, value]
 

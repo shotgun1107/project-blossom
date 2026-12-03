@@ -1,8 +1,9 @@
 """인물·상태·자원 정의와 글 파일의 v0 스키마."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import cast
 
 from .loader import (
     DialogueError,
@@ -18,16 +19,19 @@ _ID = re.compile(_ID_PART)
 _STATE_ID = re.compile(rf"{_ID_PART}(?:\.{_ID_PART})*")
 _DECIMAL = re.compile(r"[+-]?[0-9]+")
 _RESERVED = frozenset(
-    "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩".split()
+    "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩 플레이".split()
 )
 _ASSET_KINDS = {"배경", "음악", "효과음"}
 _LOGICAL = {"true": True, "false": False}
+
+Literal = str | int | bool
+Variable = dict[str, Literal | list[Literal]]
 
 
 @dataclass(frozen=True)
 class Definitions:
     characters: dict[str, dict[str, str | list[str]]]
-    variables: dict[str, dict[str, str | int | bool]]
+    variables: dict[str, Variable]
     assets: dict[str, dict[str, str]]
 
 
@@ -68,21 +72,28 @@ def _id(
     return value
 
 
-def _fields(
-    doc: YamlDocument, record: dict[str, YamlValue], field: FieldPath, *expected: str
-) -> None:
+def _record(
+    doc: YamlDocument,
+    field: FieldPath,
+    value: YamlValue,
+    required: tuple[str, ...],
+    optional: tuple[str, ...] = (),
+) -> dict[str, YamlValue]:
+    record = _mapping(doc, field, value)
+    allowed = (*required, *optional)
     for name in record:
-        if name not in expected:
+        if name not in allowed:
             raise DialogueError(
                 doc.location((*field, name), key=True),
-                f"허용되지 않는 필드입니다. {', '.join(expected)}만 쓰세요.",
+                f"허용되지 않는 필드입니다. {', '.join(allowed)}만 쓰세요.",
             )
-    for name in expected:
+    for name in required:
         if name not in record:
+            location = replace(doc.location(field), field=(*field, name))
             raise DialogueError(
-                doc.location(field, key=True),
-                f"필수 필드 {name!r}이 빠졌습니다. 이 항목에 추가하세요.",
+                location, f"필수 필드 {name!r}이 빠졌습니다. 이 항목에 추가하세요."
             )
+    return record
 
 
 def validate_characters(doc: YamlDocument) -> dict[str, dict[str, str | list[str]]]:
@@ -94,8 +105,7 @@ def validate_characters(doc: YamlDocument) -> dict[str, dict[str, str | list[str
                 doc.location((actor,), key=True),
                 "인물 ID가 명령 예약어입니다. 다른 인물 ID를 쓰세요.",
             )
-        record = _mapping(doc, (actor,), value)
-        _fields(doc, record, (actor,), "이름", "표정", "설명")
+        record = _record(doc, (actor,), value, ("이름", "표정", "설명"))
 
         name_field = (actor, "이름")
         name = _id(doc, name_field, _string(doc, name_field, record["이름"]))
@@ -132,19 +142,73 @@ def _integer(doc: YamlDocument, field: FieldPath, value: YamlValue) -> int:
     )
 
 
-def validate_variables(doc: YamlDocument) -> dict[str, dict[str, str | int | bool]]:
-    variables: dict[str, dict[str, str | int | bool]] = {}
+def _literal(
+    doc: YamlDocument, field: FieldPath, value: YamlValue, kind: str
+) -> Literal:
+    if kind == "정수":
+        return _integer(doc, field, value)
+    text = _string(doc, field, value)
+    if kind == "문자열열거":
+        return _id(doc, field, text)
+    if text not in _LOGICAL:
+        raise DialogueError(
+            doc.location(field),
+            "논리값 형식이 아닙니다. 소문자 true 또는 false를 쓰세요.",
+        )
+    return _LOGICAL[text]
+
+
+def _allowed_values(
+    doc: YamlDocument, field: FieldPath, value: YamlValue, kind: str
+) -> list[Literal]:
+    if not isinstance(value, list) or not value:
+        raise DialogueError(
+            doc.location(field), "허용값을 하나 이상 담은 배열이 필요합니다."
+        )
+    seen: set[Literal] = set()
+    values: list[Literal] = []
+    for index, item in enumerate(value):
+        path = (*field, index)
+        parsed = _literal(doc, path, item, kind)
+        if parsed in seen:
+            raise DialogueError(doc.location(path), f"허용값 {parsed!r}이 중복됩니다.")
+        seen.add(parsed)
+        values.append(parsed)
+    return values
+
+
+def _check_assignment(
+    doc: YamlDocument, field: FieldPath, definition: Variable, value: Literal
+) -> None:
+    if definition["타입"] == "정수":
+        minimum = cast(int, definition["최소"])
+        maximum = cast(int, definition["최대"])
+        if not minimum <= cast(int, value) <= maximum:
+            raise DialogueError(
+                doc.location(field),
+                f"설정값 {value}이 범위를 벗어났습니다. {minimum}~{maximum} 사이 값을 쓰세요.",
+            )
+    elif definition["타입"] == "문자열열거" and value not in cast(
+        list[Literal], definition["허용값"]
+    ):
+        raise DialogueError(
+            doc.location(field), f"설정값 {value!r}이 허용값에 없습니다."
+        )
+
+
+def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
+    variables: dict[str, Variable] = {}
     for state, value in _mapping(doc, (), doc.data).items():
         _id(doc, (state,), state, state=True, key=True)
         record = _mapping(doc, (state,), value)
         if "타입" not in record:
             raise DialogueError(
                 doc.location((state,), key=True),
-                "필수 필드 '타입'이 빠졌습니다. 정수 또는 논리를 지정하세요.",
+                "필수 필드 '타입'이 빠졌습니다. 정수, 논리, 문자열열거 중 하나를 지정하세요.",
             )
         kind = _string(doc, (state, "타입"), record["타입"])
         if kind == "정수":
-            _fields(doc, record, (state,), "타입", "기본값", "최소", "최대")
+            _record(doc, (state,), record, ("타입", "기본값", "최소", "최대"))
             default = _integer(doc, (state, "기본값"), record["기본값"])
             minimum = _integer(doc, (state, "최소"), record["최소"])
             maximum = _integer(doc, (state, "최대"), record["최대"])
@@ -164,20 +228,26 @@ def validate_variables(doc: YamlDocument) -> dict[str, dict[str, str | int | boo
                 "최소": minimum,
                 "최대": maximum,
             }
-        elif kind == "논리":
-            _fields(doc, record, (state,), "타입", "기본값")
-            field = (state, "기본값")
-            literal = _string(doc, field, record["기본값"])
-            if literal not in _LOGICAL:
-                raise DialogueError(
-                    doc.location(field),
-                    "논리값 형식이 아닙니다. 소문자 true 또는 false를 쓰세요.",
+        elif kind in {"논리", "문자열열거"}:
+            extra = ("허용값",) if kind == "문자열열거" else ()
+            _record(doc, (state,), record, ("타입", "기본값", *extra))
+            default = _literal(doc, (state, "기본값"), record["기본값"], kind)
+            definition: Variable = {"타입": kind, "기본값": default}
+            if kind == "문자열열거":
+                allowed = _allowed_values(
+                    doc, (state, "허용값"), record["허용값"], kind
                 )
-            variables[state] = {"타입": kind, "기본값": _LOGICAL[literal]}
+                if default not in allowed:
+                    raise DialogueError(
+                        doc.location((state, "기본값")),
+                        f"기본값 {default!r}이 허용값에 없습니다.",
+                    )
+                definition["허용값"] = allowed
+            variables[state] = definition
         else:
             raise DialogueError(
                 doc.location((state, "타입")),
-                f"상태 타입 {kind!r}을 알 수 없습니다. 정수 또는 논리를 쓰세요.",
+                f"상태 타입 {kind!r}을 알 수 없습니다. 정수, 논리, 문자열열거 중 하나를 쓰세요.",
             )
     return variables
 
@@ -250,8 +320,7 @@ def validate_assets(doc: YamlDocument, game_dir: Path) -> dict[str, dict[str, st
     assets: dict[str, dict[str, str]] = {}
     for asset, value in _mapping(doc, (), doc.data).items():
         _id(doc, (asset,), asset, key=True)
-        record = _mapping(doc, (asset,), value)
-        _fields(doc, record, (asset,), "종류", "경로")
+        record = _record(doc, (asset,), value, ("종류", "경로"))
         kind_field = (asset, "종류")
         kind = _string(doc, kind_field, record["종류"])
         if kind not in _ASSET_KINDS:
