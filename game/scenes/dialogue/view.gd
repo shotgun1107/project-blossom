@@ -174,7 +174,7 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 		null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
 	)
 	_close_backlog()
-	$Stage.restore({}, program["characters"])
+	$Stage.start_game(program["characters"], program.get("stage_defaults", {}))
 	var state: Dictionary = {}
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
