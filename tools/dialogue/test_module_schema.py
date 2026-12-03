@@ -1,4 +1,5 @@
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -128,6 +129,27 @@ class ModuleSchemaTests(unittest.TestCase):
             ],
         )
 
+    def test_moving_a_v0_scene_to_the_fragment_folder_preserves_bytes(self):
+        fixture = Path(__file__).parent / "fixtures" / "compile" / "valid"
+        game = self.game / "v0"
+        shutil.copytree(fixture, game)
+        scenes = game / "대본" / "장면"
+        original = scenes / "후속" / "가_결말.yml"
+        target = scenes / "조각" / original.name
+        target.parent.mkdir()
+        before = compile_dialogue(game)
+        original.rename(target)
+        self.assertEqual(compile_dialogue(game), before)
+
+    def test_moving_a_registered_fragment_preserves_bytes(self):
+        original = self.game / "대본" / FRAGMENT
+        target = original.parent.parent / "후속" / original.name
+        target.parent.mkdir()
+        before = compile_dialogue(self.game)
+        original.rename(target)
+        self.assertEqual(compile_dialogue(self.game), before)
+        self.rejected(ENTRY, "- 이동: 안내", (0, "이동"), "조각이 아닌")
+
     def test_module_and_clue_can_coexist_without_sharing_state(self):
         self.write("정의/전역단서.yml", "발견: {타입: 논리, 기본값: false}")
         self.write(ENTRY, PLAY.replace('시험.노드!="객잔"', "단서.발견 == true"))
@@ -208,7 +230,6 @@ class ModuleSchemaTests(unittest.TestCase):
 
     def test_rejects_bad_registrations_and_calls(self):
         for old, new, path, message in [
-            ("[안내]", "[마침]", ("대사조각", 0), "대사 조각.*없습니다"),
             ("[안내]", "[없는조각]", ("대사조각", 0), "대사 조각.*없습니다"),
             (
                 "res://map.tscn",
@@ -328,5 +349,5 @@ class ModuleSchemaTests(unittest.TestCase):
             (2, "분기", 0, "이동"),
             "조각이 아닌",
         )
-        (self.game / "대본" / ENTRY).unlink()
-        self.rejected("장면/조각/시작.yml", "- 설화: 첫줄", (), "본편 시작 장면")
+        self.write(MODULE, REGISTRATION.replace("[안내]", "[시작]"))
+        self.rejected(ENTRY, PLAY, (), "본편 시작 장면")

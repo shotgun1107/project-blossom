@@ -95,7 +95,7 @@ def _result_rows(
     return rows
 
 
-def load_modules(game_dir: Path, fragments: Collection[str]) -> dict[str, Module]:
+def load_modules(game_dir: Path, scenes: Collection[str]) -> dict[str, Module]:
     path = game_dir / "대본" / "정의" / "모듈.yml"
     try:
         path.lstat()
@@ -143,10 +143,10 @@ def load_modules(game_dir: Path, fragments: Collection[str]) -> dict[str, Module
         for index, item in enumerate(lines):
             location = (*lines_field, index)
             fragment = _id(doc, location, _string(doc, location, item))
-            if fragment not in fragments:
+            if fragment not in scenes:
                 raise DialogueError(
                     doc.location(location),
-                    f"대사 조각 {fragment!r}이 없습니다. 장면/조각/ 아래의 ID를 쓰세요.",
+                    f"대사 조각 {fragment!r}이 없습니다. 장면 파일의 확장자를 뺀 이름을 쓰세요.",
                 )
             fragment_ids.append(fragment)
 

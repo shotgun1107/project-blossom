@@ -98,11 +98,10 @@ def _scene_files(directory: Path) -> dict[str, Path]:
                 f"장면 ID {scene!r}가 {scenes[scene]}에 이미 있습니다. 장면 파일명을 바꾸세요.",
             )
         scenes[scene] = file
-    entry = scenes.get(_ENTRY)
-    if entry is None or entry.is_relative_to(directory / "조각"):
+    if _ENTRY not in scenes:
         raise DialogueError(
-            SourceLocation(entry if entry is not None else directory / "시작.yml"),
-            "본편 시작 장면이 없습니다. 장면/의 조각 폴더 밖에 시작.yml을 두세요.",
+            SourceLocation(directory / "시작.yml"),
+            "시작 장면이 없습니다. 장면/에 시작.yml을 추가하세요.",
         )
     return scenes
 
@@ -348,16 +347,18 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         assets=validate_assets(load_yaml(defs_dir / "자원.yml"), game_dir),
         clues=load_clues(defs_dir),
     )
-    scene_dir = script / "장면"
-    scene_files = _scene_files(scene_dir)
+    scene_files = _scene_files(script / "장면")
+    modules = load_modules(game_dir, scene_files.keys())
+    # 폴더가 아닌 등록된 장면 ID만 표시 전용 조각이 된다.
     fragments = {
-        scene
-        for scene, file in scene_files.items()
-        if file.is_relative_to(scene_dir / "조각")
+        fragment for module in modules.values() for fragment in module["대사조각"]
     }
-    # 조각은 모듈이 장면 ID로 찾지만 본편의 이동 대상으로는 제공하지 않는다.
+    if _ENTRY in fragments:
+        raise DialogueError(
+            SourceLocation(scene_files[_ENTRY]),
+            "본편 시작 장면은 대사 조각으로 등록할 수 없습니다. 대사조각에서 시작을 빼세요.",
+        )
     destinations = scene_files.keys() - fragments
-    modules = load_modules(game_dir, fragments)
     text_dir = script / "글" / "ko"
     keys = TextKeys(text_dir)
     name_keys = {
