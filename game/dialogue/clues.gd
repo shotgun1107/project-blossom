@@ -1,6 +1,33 @@
 extends RefCounted
 
 const VERSION := 1
+const JSON_SPACE := r"[ \t\r\n]*"
+const JSON_STRING := r'"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u(?!0000)[0-9a-fA-F]{4}))*"'
+const JSON_NUMBER := r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"
+const JSON_LIST := (
+	r"\[%s(?:%s(?:%s,%s%s)*)?%s\]"
+	% [JSON_SPACE, JSON_STRING, JSON_SPACE, JSON_SPACE, JSON_STRING, JSON_SPACE]
+)
+const JSON_FIELD := (
+	"(%s)%s:%s(%s|%s)" % [JSON_STRING, JSON_SPACE, JSON_SPACE, JSON_NUMBER, JSON_LIST]
+)
+
+# JSON 파서는 중복 키와 일부 잘못된 문법을 허용하므로 두 필드의 원문부터 확인한다.
+static var _record_pattern := RegEx.create_from_string(
+	(
+		r"\A%s\{%s%s%s,%s%s%s\}%s\z"
+		% [
+			JSON_SPACE,
+			JSON_SPACE,
+			JSON_FIELD,
+			JSON_SPACE,
+			JSON_SPACE,
+			JSON_FIELD,
+			JSON_SPACE,
+			JSON_SPACE
+		]
+	)
+)
 
 var _path: String
 var _definitions: Dictionary
@@ -30,19 +57,32 @@ func load_clues() -> Dictionary:
 	file.close()
 	if bytes.size() != length or read_error != OK:
 		return {"error": _error("파일을 끝까지 읽을 수 없습니다.")}
-	return _parse_clues(bytes.get_string_from_utf8())
+	return _parse_clues(bytes)
 
 
-func _parse_clues(contents: String) -> Dictionary:
-	var parser := JSON.new()
-	if parser.parse(contents) != OK or not parser.data is Dictionary:
-		return {"error": _error("JSON 형식이 잘못되었습니다.")}
-	var data: Dictionary = parser.data
-	var version: Variant = data.get("version")
+func _parse_clues(bytes: PackedByteArray) -> Dictionary:
+	# 문자열 변환이 NUL 뒤의 내용을 버리기 전에 원본 바이트를 검사한다.
+	if bytes.has(0):
+		return {"error": _error("JSON에 NUL 바이트가 있습니다.")}
+	var contents := bytes.get_string_from_utf8()
+	var record := _record_pattern.search(contents)
+	if contents.to_utf8_buffer() != bytes or record == null:
+		return {"error": _error("JSON은 버전과 단서 목록을 하나씩 담아야 합니다.")}
+	var fields: Dictionary = {}
+	for index: int in [1, 3]:
+		var key: Variant = JSON.parse_string(record.get_string(index))
+		if key not in ["version", "clues"] or fields.has(key):
+			return {"error": _error("JSON에 알 수 없거나 중복된 키가 있습니다.")}
+		fields[key] = JSON.parse_string(record.get_string(index + 1))
+	return _validate_clues(fields)
+
+
+func _validate_clues(fields: Dictionary) -> Dictionary:
+	var version: Variant = fields["version"]
 	if typeof(version) not in [TYPE_INT, TYPE_FLOAT] or version != VERSION:
 		return {"error": _error("지원하지 않는 버전입니다: %s" % str(version))}
-	var ids: Variant = data.get("clues")
-	if not ids is Array or data.size() != 2:
+	var ids: Variant = fields["clues"]
+	if not ids is Array:
 		return {"error": _error("단서 목록의 형식이 잘못되었습니다.")}
 	var clues: Dictionary = {}
 	for id: Variant in ids:

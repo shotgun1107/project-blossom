@@ -58,9 +58,9 @@ class FailingInstall:
 	func _init(path: String, definitions: Dictionary) -> void:
 		super(path, definitions)
 
-	func _install_temp(_temp: String) -> Error:
+	func _install_temp(temp: String) -> Error:
 		attempts += 1
-		return ERR_CANT_CREATE
+		return ERR_CANT_CREATE if attempts == 1 else super(temp)
 
 
 var _directory := ProjectSettings.globalize_path("res://../build/tmp").simplify_path().path_join(
@@ -83,6 +83,7 @@ func _run() -> void:
 	await _round_trip(_directory.path_join("clues.json"))
 	await _failed_install(_directory.path_join("blocked.json"))
 	await _invalid_files(_directory.path_join("invalid.json"))
+	await _invalid_during_play(_directory.path_join("edited.json"))
 	_check(DirAccess.remove_absolute(_directory) == OK, "임시 파일을 남기지 않는다")
 	if _failures == 0:
 		print("전역 단서 저장 검사 통과")
@@ -141,7 +142,7 @@ func _round_trip(path: String) -> void:
 		"첫 획득으로 기존 파일을 교체한다"
 	)
 	# 실제 다시 쓰기가 일어나면 내용은 같아도 이 바이트 배열은 달라진다.
-	var formatted := '{ "version": 1, "clues": ["시험표식"] }\n'
+	var formatted := ' \t{\n "\\u0063lues": ["시험표식"],\n "version": 1\n }\r\n'
 	if _write(path, formatted):
 		await process_frame
 		_advance(view)
@@ -163,14 +164,23 @@ func _failed_install(path: String) -> void:
 	if not _write(path, original):
 		return
 	var program := PROGRAM.duplicate(true)
-	program["scenes"]["발견"].pop_front()
+	program["scenes"]["발견"] = [
+		{"op": "배경", "값": "정원"},
+		{"op": "선택", "값": [{"글": "조사", "이동": "동굴"}]},
+	]
+	program["scenes"]["동굴"] = [
+		{"op": "배경", "값": "동굴"},
+		{"op": "단서획득", "값": "시험표식"},
+		{"op": "이동", "값": "갈림길"},
+	]
 	var view := _new_view(path)
 	view.play(program)
 	var store := FailingInstall.new(path, DECLARATIONS)
 	view._clue_store = store
 	var checkpoint := view._history.current.duplicate(true)
-	await process_frame
-	_advance(view)
+	var stage: Label = view.get_node("Stage/StageLabel")
+	var stage_before := stage.text
+	_press_choice(view)
 	_check(
 		store.attempts == 1 and "교체할 수 없습니다" in view.status.text,
 		"임시 파일을 다 쓴 뒤 실제 교체 단계에서 발생한 실패를 보고한다"
@@ -185,8 +195,32 @@ func _failed_install(path: String) -> void:
 		),
 		"교체 실패 뒤 커서, 이력과 기존 단서 집합을 보존한다"
 	)
+	_check("정원" in stage_before and stage.text == stage_before, "교체 실패 뒤 실제 무대를 되돌린다")
+	await process_frame
+	_press_choice(view)
+	_check(
+		store.attempts == 2 and "동굴" in stage.text and view.status.text == "엔딩 · 기억",
+		"복원된 선택을 누르면 쓰기 복구 뒤 다시 저장하고 엔딩까지 진행한다"
+	)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check(
+		saved is Dictionary and saved.get("clues") == ["시험표식", "옛표식"],
+		"재시도 성공 뒤 기존 및 신규 ID를 모두 저장한다"
+	)
 	view.free()
 	_check(DirAccess.remove_absolute(path) == OK, "교체 실패 시험 파일을 정리한다")
+
+
+func _press_choice(view: View) -> void:
+	var margin: Control = view.get_node("Dialogue/Options/Margin")
+	var choices := margin.get_child(0) if margin.get_child_count() == 1 else null
+	var button: Button
+	if choices != null and choices.get_child_count() == 1:
+		button = choices.get_child(0) as Button
+	if _check(
+		button != null and button.is_visible_in_tree() and button.text == "조사", "선택지가 조작 가능하다"
+	):
+		button.pressed.emit()
 
 
 func _invalid_files(path: String) -> void:
@@ -211,11 +245,35 @@ func _invalid_files(path: String) -> void:
 	_check(DirAccess.remove_absolute(path) == OK, "손상 파일 시험을 정리한다")
 
 
+func _invalid_during_play(path: String) -> void:
+	var with_nul := '{"version":1,"clues":[]}'.to_utf8_buffer()
+	with_nul.append(0)
+	with_nul.append_array("trailing".to_utf8_buffer())
+	var duplicate := '{"version":1,"clues":["미선언"],"clues":[]}'.to_utf8_buffer()
+	var escaped_key := '{"version":1,"\\u0076ersion":1}'.to_utf8_buffer()
+	var program := PROGRAM.duplicate(true)
+	program["scenes"]["발견"].pop_front()
+	for contents: PackedByteArray in [with_nul, duplicate, escaped_key]:
+		var view := _new_view(path)
+		view.play(program)
+		if _write_bytes(path, contents):
+			await process_frame
+			_advance(view)
+			_check("JSON" in view.status.text and view._clues.is_empty(), "손상 파일을 보고하고 획득을 취소한다")
+			_check(FileAccess.get_file_as_bytes(path) == contents, "획득을 시도해도 원본 바이트를 보존한다")
+			_check(DirAccess.remove_absolute(path) == OK, "진행 중 손상된 시험 파일을 정리한다")
+		view.free()
+
+
 func _write(path: String, contents: String) -> bool:
+	return _write_bytes(path, contents.to_utf8_buffer())
+
+
+func _write_bytes(path: String, bytes: PackedByteArray) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if not _check(file != null, "시험 파일을 연다"):
 		return false
-	var written := file.store_string(contents)
+	var written := file.store_buffer(bytes)
 	file.close()
 	return _check(written, "시험 파일을 다 쓴다")
 

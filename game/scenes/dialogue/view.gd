@@ -202,7 +202,7 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
 	var cursor := {"scene": program["entry"], "index": 0}
-	return await _run(_step_to_wait(cursor, state))
+	return await _run(_step_to_wait(cursor, state).get("error", ""))
 
 
 func rewind() -> bool:
@@ -281,11 +281,19 @@ func _run(error: String, restored := false) -> Dictionary:
 		_wait = null
 		restored = point.invalidated
 		if restored:
+			status.text = ""
 			continue
 		if event["op"] == "선택" and choice_key == null:
 			error = "선택지를 처리할 화면 응답이 없습니다."
 			break
-		error = _step_to_wait(current["next_cursor"], current["state"], choice_key)
+		var progress := _step_to_wait(current["next_cursor"], current["state"], choice_key)
+		error = progress.get("error", "")
+		status.text = error
+		if progress.get("clue_save_failed", false):
+			# 저장이 막히면 이전 대기점의 무대와 입력을 복구해 다시 진행할 수 있게 한다.
+			$Stage.restore(current["stage"], _program["characters"])
+			error = ""
+			restored = true
 
 	_running = false
 	_update_history_controls()
@@ -293,17 +301,17 @@ func _run(error: String, restored := false) -> Dictionary:
 	return {"error": error}
 
 
-func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> String:
+func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> Dictionary:
 	var characters: Dictionary = _program["characters"]
 	while cursor != null:
 		var result := Runner.step(_program, cursor, state, choice_key, _clues)
 		if not result["ok"]:
-			return result["error"]
+			return {"error": result["error"]}
 		var next_clues: Dictionary = result["clues"]
 		if next_clues != _clues:
 			var error := _clue_store.save_clues(_clues, next_clues)
 			if not error.is_empty():
-				return error
+				return {"error": error, "clue_save_failed": true}
 			_clues = next_clues
 		var next_cursor: Variant = result["cursor"]
 		state = result["state"]
@@ -322,14 +330,14 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 					if not _history.current.is_empty():
 						_history.remember_current()
 					_history.arrive(cursor, next_cursor, state, $Stage.snapshot(), event)
-					return ""
+					return {}
 				"등장", "퇴장", "배경", "음악", "효과음":
 					if event["op"] == "등장":
 						event["name_key"] = characters[event["값"]["인물"]]["이름"]
 					for part in parts:
 						part.run_stage(event)
 		cursor = next_cursor
-	return "대본이 엔딩 없이 끝났습니다."
+	return {"error": "대본이 엔딩 없이 끝났습니다."}
 
 
 func _update_history_controls() -> void:
