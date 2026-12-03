@@ -1,7 +1,7 @@
 """인물·상태·자원 정의와 글 파일의 v0 스키마."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .loader import (
@@ -83,6 +83,30 @@ def _fields(
                 doc.location(field, key=True),
                 f"필수 필드 {name!r}이 빠졌습니다. 이 항목에 추가하세요.",
             )
+
+
+def _record(
+    doc: YamlDocument,
+    field: FieldPath,
+    value: YamlValue,
+    required: tuple[str, ...],
+    optional: tuple[str, ...] = (),
+) -> dict[str, YamlValue]:
+    record = _mapping(doc, field, value)
+    allowed = (*required, *optional)
+    for key in record:
+        if key not in allowed:
+            raise DialogueError(
+                doc.location((*field, key), key=True),
+                f"허용되지 않는 필드입니다. {', '.join(allowed)}만 쓰세요.",
+            )
+    for key in required:
+        if key not in record:
+            location = replace(doc.location(field), field=(*field, key))
+            raise DialogueError(
+                location, f"필수 필드 {key!r}이 빠졌습니다. 이 항목에 추가하세요."
+            )
+    return record
 
 
 def validate_characters(doc: YamlDocument) -> dict[str, dict[str, str | list[str]]]:
