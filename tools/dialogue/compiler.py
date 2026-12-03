@@ -18,6 +18,7 @@ from .loader import (
 )
 from .schema import (
     _ASSET_KINDS,
+    _CLUE_PREFIX,
     _ID,
     _LOGICAL,
     Definitions,
@@ -26,6 +27,7 @@ from .schema import (
     _mapping,
     _record,
     _string,
+    load_clues,
     validate_assets,
     validate_characters,
     validate_texts,
@@ -168,6 +170,8 @@ class _SceneCompiler:
             compiled = self._stage_effect(field, argument)
         elif op in _CHANGES:
             compiled = self._change(field, argument, op)
+        elif op == "단서획득":
+            compiled = self._clue(field, argument)
         elif op == "분기":
             compiled = self._branch(field, argument)
         elif op == "이동":
@@ -268,6 +272,15 @@ class _SceneCompiler:
                 result[name] = stage_literal(self.doc, path, record[name])
         return result
 
+    def _clue(self, field: FieldPath, value: YamlValue) -> str:
+        clue = _id(self.doc, field, _string(self.doc, field, value))
+        if clue not in self.definitions.clues:
+            raise DialogueError(
+                self.doc.location(field),
+                f"전역 단서 {clue!r}가 선언되지 않았습니다. 전역단서.yml에 선언된 ID를 쓰세요.",
+            )
+        return clue
+
     def _change(
         self, field: FieldPath, value: YamlValue, op: str
     ) -> dict[str, int | bool]:
@@ -280,6 +293,11 @@ class _SceneCompiler:
         changes: dict[str, int | bool] = {}
         for state, literal in record.items():
             item = (*field, state)
+            if state.startswith(_CLUE_PREFIX):
+                raise DialogueError(
+                    self.doc.location(item, key=True),
+                    "전역 단서는 일반 대입으로 바꿀 수 없습니다. 단서획득 명령을 쓰세요.",
+                )
             definition = self.definitions.variables.get(state)
             if definition is None:
                 raise DialogueError(
@@ -324,7 +342,10 @@ class _SceneCompiler:
 
     def _condition(self, field: FieldPath, value: YamlValue) -> Condition:
         return parse_condition(
-            value, self.definitions.variables, self.doc.location(field)
+            value,
+            self.definitions.variables,
+            self.doc.location(field),
+            clues=self.definitions.clues,
         )
 
     def _branch(self, field: FieldPath, value: YamlValue) -> list[dict[str, object]]:
@@ -384,6 +405,7 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         characters=validate_characters(characters),
         variables=validate_variables(load_yaml(defs_dir / "상태.yml")),
         assets=validate_assets(load_yaml(defs_dir / "자원.yml"), game_dir),
+        clues=load_clues(defs_dir),
     )
     stage_defaults = load_stage_defaults(defs_dir)
     scene_files = _scene_files(script / "장면")
@@ -411,6 +433,9 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         "assets": definitions.assets,
         "scenes": scenes,
     }
+    if definitions.clues:
+        # 전역 단서를 쓰지 않는 기존 대본은 v0 JSON 바이트를 유지한다.
+        bundle["clues"] = definitions.clues
     if stage_defaults is not None:
         bundle["stage_defaults"] = {"music_volume": stage_defaults["음량"]["초기값"]}
     return (
