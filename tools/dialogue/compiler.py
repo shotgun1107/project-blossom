@@ -16,14 +16,16 @@ from .loader import (
     YamlValue,
     load_yaml,
 )
+from .module_schema import Module, compile_play, load_modules
 from .schema import (
     _ASSET_KINDS,
     _CLUE_PREFIX,
     _ID,
-    _LOGICAL,
     Definitions,
+    Literal,
+    _check_assignment,
     _id,
-    _integer,
+    _literal,
     _mapping,
     _record,
     _string,
@@ -118,21 +120,24 @@ class _SceneCompiler:
         self,
         doc: YamlDocument,
         definitions: Definitions,
-        scenes: dict[str, Path],
+        destinations: set[str],
         keys: TextKeys,
+        *,
+        modules: dict[str, Module],
         stage_defaults: StageDefaults | None,
+        fragment: bool,
     ):
         self.doc = doc
         self.definitions = definitions
-        self.scenes = scenes
+        self.destinations = destinations
         self.keys = keys
+        self.modules = modules
         self.stage_defaults = stage_defaults
+        self.fragment = fragment
 
     def compile(self) -> list[dict[str, object]]:
-        return [
-            self._command((index,), value)
-            for index, value in enumerate(self._array((), self.doc.data))
-        ]
+        commands = self._array((), self.doc.data, minimum=1 if self.fragment else 0)
+        return [self._command((index,), value) for index, value in enumerate(commands)]
 
     def _array(
         self, field: FieldPath, value: YamlValue, *, minimum: int = 0
@@ -160,6 +165,11 @@ class _SceneCompiler:
                 "인물": None if op == "서술" else op,
                 "글": self._text(field, argument),
             }
+        if self.fragment:
+            raise DialogueError(
+                self.doc.location(field, key=True),
+                "대사 조각에는 정의된 인물의 대사와 서술만 쓸 수 있습니다.",
+            )
         if op in _ASSET_KINDS:
             compiled: object = self._asset(field, argument, op)
         elif op == "등장":
@@ -181,6 +191,10 @@ class _SceneCompiler:
                 self._choice((*field, index), item)
                 for index, item in enumerate(self._array(field, argument, minimum=1))
             ]
+        elif op == "플레이":
+            compiled = compile_play(
+                self.doc, field, argument, self.modules, self.definitions.variables
+            )
         elif op == "엔딩":
             compiled = _id(self.doc, field, _string(self.doc, field, argument))
         else:
@@ -283,14 +297,14 @@ class _SceneCompiler:
 
     def _change(
         self, field: FieldPath, value: YamlValue, op: str
-    ) -> dict[str, int | bool]:
+    ) -> dict[str, Literal]:
         record = _mapping(self.doc, field, value)
         if not record:
             raise DialogueError(
                 self.doc.location(field),
                 f"{op}에 바꿀 상태가 없습니다. 상태 ID와 값을 하나 이상 쓰세요.",
             )
-        changes: dict[str, int | bool] = {}
+        changes: dict[str, Literal] = {}
         for state, literal in record.items():
             item = (*field, state)
             if state.startswith(_CLUE_PREFIX):
@@ -304,39 +318,24 @@ class _SceneCompiler:
                     self.doc.location(item, key=True),
                     f"상태 {state!r}이 없습니다. 상태.yml에 선언된 ID를 쓰세요.",
                 )
-            if definition["타입"] == "논리":
-                if op == "더함":
-                    raise DialogueError(
-                        self.doc.location(item),
-                        "논리 상태에는 더할 수 없습니다. 설정으로 바꾸거나 정수 상태를 쓰세요.",
-                    )
-                boolean = _string(self.doc, item, literal)
-                if boolean not in _LOGICAL:
-                    raise DialogueError(
-                        self.doc.location(item),
-                        "논리값 형식이 아닙니다. 소문자 true 또는 false를 쓰세요.",
-                    )
-                changes[state] = _LOGICAL[boolean]
-                continue
-            number = _integer(self.doc, item, literal)
-            minimum, maximum = (
-                cast(int, definition["최소"]),
-                cast(int, definition["최대"]),
-            )
-            if op == "설정" and not minimum <= number <= maximum:
+            kind = cast(str, definition["타입"])
+            if op == "더함" and kind != "정수":
                 raise DialogueError(
                     self.doc.location(item),
-                    f"설정값 {number}이 범위를 벗어났습니다. {minimum}~{maximum} 사이 값을 쓰세요.",
+                    f"{kind} 상태에는 더할 수 없습니다. 설정으로 바꾸거나 정수 상태를 쓰세요.",
                 )
-            changes[state] = number
+            parsed = _literal(self.doc, item, literal, kind)
+            if op == "설정":
+                _check_assignment(self.doc, item, definition, parsed)
+            changes[state] = parsed
         return changes
 
     def _destination(self, field: FieldPath, value: YamlValue) -> str:
         scene = _string(self.doc, field, value)
-        if scene not in self.scenes:
+        if scene not in self.destinations:
             raise DialogueError(
                 self.doc.location(field),
-                f"장면 {scene!r}이 없습니다. 이동에 장면 파일의 확장자를 뺀 이름을 쓰세요.",
+                f"본편 장면 {scene!r}이 없습니다. 이동에 조각이 아닌 장면 파일의 확장자를 뺀 이름을 쓰세요.",
             )
         return scene
 
@@ -409,6 +408,17 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
     )
     stage_defaults = load_stage_defaults(defs_dir)
     scene_files = _scene_files(script / "장면")
+    modules = load_modules(game_dir, scene_files.keys())
+    # 폴더가 아닌 등록된 장면 ID만 표시 전용 조각이 된다.
+    fragments = {
+        fragment for module in modules.values() for fragment in module["대사조각"]
+    }
+    if _ENTRY in fragments:
+        raise DialogueError(
+            SourceLocation(scene_files[_ENTRY]),
+            "본편 시작 장면은 대사 조각으로 등록할 수 없습니다. 대사조각에서 시작을 빼세요.",
+        )
+    destinations = scene_files.keys() - fragments
     text_dir = script / "글" / "ko"
     keys = TextKeys(text_dir)
     name_keys = {
@@ -419,7 +429,13 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         keys.require(name_key, characters.location((actor, "이름")), name=True)
     scenes = {
         scene: _SceneCompiler(
-            load_yaml(file), definitions, scene_files, keys, stage_defaults
+            load_yaml(file),
+            definitions,
+            destinations,
+            keys,
+            modules=modules,
+            stage_defaults=stage_defaults,
+            fragment=scene in fragments,
         ).compile()
         for scene, file in scene_files.items()
     }
@@ -433,8 +449,10 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         "assets": definitions.assets,
         "scenes": scenes,
     }
+    # 확장 정의가 없는 기존 대본은 v0 JSON 바이트를 유지한다.
+    if modules:
+        bundle["modules"] = modules
     if definitions.clues:
-        # 전역 단서를 쓰지 않는 기존 대본은 v0 JSON 바이트를 유지한다.
         bundle["clues"] = definitions.clues
     if stage_defaults is not None:
         bundle["stage_defaults"] = {"music_volume": stage_defaults["음량"]["초기값"]}
