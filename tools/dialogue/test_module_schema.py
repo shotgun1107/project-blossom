@@ -150,16 +150,34 @@ class ModuleSchemaTests(unittest.TestCase):
         self.assertEqual(compile_dialogue(self.game), before)
         self.rejected(ENTRY, "- 이동: 안내", (0, "이동"), "조각이 아닌")
 
-    def test_module_and_clue_can_coexist_without_sharing_state(self):
+    def test_module_clue_and_stage_effect_compile_together(self):
         self.write("정의/전역단서.yml", "발견: {타입: 논리, 기본값: false}")
-        self.write(ENTRY, PLAY.replace('시험.노드!="객잔"', "단서.발견 == true"))
+        defaults = (
+            Path(__file__).parent / "fixtures" / "stage_effect" / "연출기본값.yml"
+        )
+        self.write("정의/연출기본값.yml", defaults.read_text(encoding="utf-8"))
+        self.write(
+            ENTRY,
+            "- 무대 연출: {종류: 흔들림, 시간: 0}\n"
+            + PLAY.replace('시험.노드!="객잔"', "단서.발견 == true"),
+        )
         self.write("장면/마침.yml", "- 단서획득: 발견\n- 엔딩: 마침")
         program = json.loads(compile_dialogue(self.game))
         self.assertIn("지도", program["modules"])
         self.assertIn("발견", program["clues"])
+        self.assertEqual(program["stage_defaults"], {"music_volume": 100})
         self.assertNotIn("단서.발견", program["variables"])
+        effect, _, play, branch = program["scenes"]["시작"]
         self.assertEqual(
-            program["scenes"]["시작"][2]["값"][0]["조건"],
+            effect,
+            {
+                "op": "무대 연출",
+                "값": {"종류": "흔들림", "시간": 0, "폭": 2, "기다림": False},
+            },
+        )
+        self.assertEqual((play["op"], play["값"]["모듈"]), ("플레이", "지도"))
+        self.assertEqual(
+            branch["값"][0]["조건"],
             ["and", ["==", "시험.노드", "나루"], ["==", "단서.발견", True]],
         )
         self.assertEqual(program["scenes"]["마침"][0], {"op": "단서획득", "값": "발견"})
@@ -332,6 +350,7 @@ class ModuleSchemaTests(unittest.TestCase):
             ("설정", "{}"),
             ("플레이", "{}"),
             ("단서획득", "발견"),
+            ("무대 연출", "{종류: 흔들림, 시간: 0}"),
             ("엔딩", "끝"),
         ]:
             with self.subTest(op=op):
