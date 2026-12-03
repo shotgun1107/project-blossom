@@ -9,6 +9,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 DialogueLocales="*res://dialogue/locales.gd"
+DialogueSystemSettings="*res://scenes/dialogue/settings.runtime.gd"
 
 [display]
 
@@ -25,6 +26,10 @@ quick_save={
 quick_load={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194340)]
+}
+blossom_fullscreen={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"alt_pressed":true,"keycode":4194309), Object(InputEventKey,"alt_pressed":true,"keycode":4194310)]
 }
 
 [internationalization]

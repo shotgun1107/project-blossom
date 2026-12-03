@@ -6,6 +6,7 @@ const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
+const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
@@ -46,6 +47,7 @@ var slots_path := ""
 # 실제 게임 세션을 여는 화면에서 장면 진입 자동 저장을 켠다.
 var autosave_on_scene_entry := false
 var _settings_store: Settings
+var _playback_settings_error := ""
 var _slot_store: SlotStore
 var _history := History.new()
 var _program: Dictionary
@@ -55,6 +57,7 @@ var _restoring := false
 
 @onready var parts: Array[Part] = [$Stage, $Dialogue]
 @onready var status: Label = $Status
+@onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 
 
 func _ready() -> void:
@@ -68,6 +71,8 @@ func _ready() -> void:
 			slots_path = SLOTS_PATH
 	_settings_store = Settings.new(settings_path)
 	_settings_store.settings_error.connect(_show_settings_error)
+	_system_settings.settings_error.connect(_sync_settings_error)
+	_sync_settings_error(_system_settings.error_message)
 	_settings_store.load_into(playback_settings)
 	var read_history := Playback.new(read_path)
 	read_history.read_error.connect(_show_read_error)
@@ -164,8 +169,15 @@ func _change_setting(key: String, value: Variant) -> void:
 
 
 func _show_settings_error(message: String) -> void:
-	$SettingsError.text = message
+	_playback_settings_error = message
+	_sync_settings_error(_system_settings.error_message)
 	$Settings.show_error(message)
+
+
+func _sync_settings_error(system_error: String) -> void:
+	$SettingsError.text = (
+		system_error if _playback_settings_error.is_empty() else _playback_settings_error
+	)
 
 
 func play(program: Dictionary, script_hash := "") -> Dictionary:

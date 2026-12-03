@@ -20,6 +20,7 @@ func run_stage(change: Dictionary) -> void:
 			_set_music(value)
 		"효과음":
 			var player := AudioStreamPlayer.new()
+			player.bus = &"SFX"
 			$Sound.add_child(player)
 			player.finished.connect(player.queue_free)
 			_play_tone(player, value, false)
