@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Runner = preload("res://dialogue/runner.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const View = preload("res://scenes/dialogue/view.gd")
 const Stage = preload("res://scenes/dialogue/stage.gd")
@@ -218,9 +219,15 @@ func _music_and_cancellation() -> void:
 
 
 func _play(kind: String, duration := 0, extra := {}) -> void:
-	_stage.play_effect(
-		{"종류": kind, "시간": duration}.merged(extra), CAST, _completed.append.bind(kind)
-	)
+	var value := {"종류": kind, "시간": duration}.merged(extra)
+	if kind != "대기":
+		value["기다림"] = false
+	var command := {"op": "무대 연출", "값": value}
+	var program := {"scenes": {"시작": [command, {"op": "엔딩", "값": "끝"}]}}
+	var result := Runner.step(program, {"scene": "시작", "index": 0}, {})
+	if not _check(result["ok"] and result["event"] == command, "실행기가 연출 이벤트를 낸다: " + kind):
+		return
+	_stage.play_effect(result["event"]["값"], CAST, _completed.append.bind(kind))
 
 
 func _step(channel: String, seconds: float) -> void:
@@ -243,7 +250,8 @@ func _alpha(node_name: String, expected: float) -> bool:
 	return is_equal_approx(_stage.get_node(node_name).color.a, expected)
 
 
-func _check(condition: bool, message: String) -> void:
+func _check(condition: bool, message: String) -> bool:
 	if not condition:
 		_failures += 1
 		push_error(message)
+	return condition
