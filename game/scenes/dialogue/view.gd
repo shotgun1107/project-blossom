@@ -53,15 +53,19 @@ var _slot_store: SlotStore
 var _clue_store: ClueStore
 var _clues: Dictionary = {}
 var _history := History.new()
+var _read_history: Playback
 var _program: Dictionary
 var _wait: WaitPoint
+var _effect_wait: WaitPoint
 var _running := false
 var _restoring := false
+var _leaving := false
 var _waiting_for_clue_retry := false
 
 @onready var parts: Array[Part] = [$Stage, $Dialogue]
 @onready var status: Label = $Status
 @onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
+@onready var _skip: Button = $Dialogue/PlaybackControls/Skip
 
 
 func _ready() -> void:
@@ -80,10 +84,11 @@ func _ready() -> void:
 	_system_settings.settings_error.connect(_sync_settings_error)
 	_sync_settings_error(_system_settings.error_message)
 	_settings_store.load_into(playback_settings)
-	var read_history := Playback.new(read_path)
-	read_history.read_error.connect(_show_read_error)
-	read_history.load_history()
-	$Dialogue.configure_playback(playback_settings, read_history)
+	_read_history = Playback.new(read_path)
+	_read_history.read_error.connect(_show_read_error)
+	_read_history.load_history()
+	$Dialogue.configure_playback(playback_settings, _read_history)
+	_skip.toggled.connect(_on_skip_toggled)
 	$Dialogue.setting_changed.connect(_change_setting)
 	$Settings.setting_changed.connect(_change_setting)
 	$HistoryControls/OpenSettings.pressed.connect(_open_settings)
@@ -94,7 +99,7 @@ func _ready() -> void:
 	$HistoryControls/Rewind.pressed.connect(rewind)
 	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
 	$Backlog/Layout/Close.pressed.connect(_close_backlog)
-	$HistoryControls/ReturnToTitle.pressed.connect(title_requested.emit)
+	$HistoryControls/ReturnToTitle.pressed.connect(_return_to_title)
 	$HistoryControls/ReturnToTitle.visible = not title_requested.get_connections().is_empty()
 	_update_history_controls()
 	if not _history.current.is_empty():
@@ -160,6 +165,28 @@ func _change_setting(key: String, value: Variant) -> void:
 		_show_settings_error("")
 	$Dialogue.sync_playback_controls()
 	$Settings.sync_controls()
+	if key == "skip_mode":
+		_on_skip_toggled(_skip.button_pressed)
+
+
+func _skipping(mode: Playback.SkipMode) -> bool:
+	return _skip.button_pressed and playback_settings.skip_mode == mode
+
+
+func _on_skip_toggled(enabled: bool) -> void:
+	if enabled and _skipping(Playback.SkipMode.ALL_LINES):
+		$Stage.finish_effects()
+
+
+func _return_to_title() -> void:
+	_leaving = true
+	var point := _effect_wait
+	if point != null:
+		point.invalidated = true
+	$Stage.cancel_effects()
+	if point != null:
+		point.complete()
+	title_requested.emit()
 
 
 func _show_settings_error(message: String) -> void:
@@ -204,8 +231,8 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 		state[id] = program["variables"][id]["기본값"]
 	var cursor := {"scene": program["entry"], "index": 0}
 	_running = true
-	var progress_error := await _step_to_wait(cursor, state)
-	return await _run(progress_error)
+	var progress := await _step_to_wait(cursor, state)
+	return await _run(progress.get("error", ""), progress.get("restored", false))
 
 
 func rewind() -> bool:
@@ -216,6 +243,9 @@ func rewind() -> bool:
 
 
 func _save_slot(slot: int) -> void:
+	if _effect_wait != null:
+		$Slots.show_message("무대 연출을 기다리는 동안에는 저장할 수 없습니다.")
+		return
 	if _waiting_for_clue_retry:
 		return
 	var error := _slot_store.save_slot(slot, _history)
@@ -242,7 +272,7 @@ func _on_slots_visibility_changed() -> void:
 
 func _restore_current() -> void:
 	_restoring = true
-	var point := _wait
+	var point := _effect_wait if _effect_wait != null else _wait
 	if point != null:
 		point.invalidated = true
 	_close_backlog()
@@ -261,13 +291,14 @@ func _restore_current() -> void:
 func _run(error: String, restored := false) -> Dictionary:
 	_running = true
 	status.text = ""
-	while error.is_empty():
+	while error.is_empty() and not _leaving:
 		if restored:
 			$Dialogue.stop_playback()
 		_update_history_controls()
 		var current := _history.current
 		var event: Dictionary = current["event"].duplicate(true)
 		if event["op"] == "엔딩":
+			_skip.set_pressed_no_signal(false)
 			_running = false
 			status.text = "엔딩 · %s" % event["값"]
 			return {"ending": event["값"]}
@@ -290,20 +321,30 @@ func _run(error: String, restored := false) -> Dictionary:
 		if event["op"] == "선택" and choice_key == null:
 			error = "선택지를 처리할 화면 응답이 없습니다."
 			break
-		error = await _step_to_wait(current["next_cursor"], current["state"], choice_key)
+		if not _leaving:
+			var progress := await _step_to_wait(
+				current["next_cursor"], current["state"], choice_key
+			)
+			error = progress.get("error", "")
+			restored = progress.get("restored", false)
 
 	_running = false
+	if _leaving:
+		return {"cancelled": true}
+	_skip.set_pressed_no_signal(false)
 	_update_history_controls()
 	status.text = error
 	return {"error": error}
 
 
-func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> String:
+func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> Dictionary:
+	var changes: Array[Dictionary] = []
+	var collect := _skipping(Playback.SkipMode.READ_ONLY)
 	var characters: Dictionary = _program["characters"]
 	while cursor != null:
 		var result := Runner.step(_program, cursor, state, choice_key, _clues)
 		if not result["ok"]:
-			return result["error"]
+			return {"error": result["error"]}
 		var next_clues: Dictionary = result["clues"]
 		if next_clues != _clues:
 			# 쓰기를 재시도하는 동안 이 전이의 커서와 상태를 그대로 둔다.
@@ -316,6 +357,15 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 		if event != null:
 			match event["op"]:
 				"대사", "선택", "엔딩":
+					# 다음 대기점을 확인한 뒤 이 구간의 연출만 순서대로 처리한다.
+					var instant: bool = (
+						_skipping(Playback.SkipMode.READ_ONLY)
+						and event["op"] == "대사"
+						and _read_history.has_read(event["글"])
+					)
+					for change in changes:
+						if not await _play_stage_change(change, instant):
+							return {"restored": not _leaving}
 					if event["op"] == "대사":
 						var actor: Variant = event["인물"]
 						event["name_key"] = "" if actor == null else characters[actor]["이름"]
@@ -326,14 +376,49 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 					if not _history.current.is_empty():
 						_history.remember_current()
 					_history.arrive(cursor, next_cursor, state, $Stage.snapshot(), event)
-					return ""
-				"등장", "퇴장", "배경", "음악", "효과음":
-					if event["op"] == "등장":
-						event["name_key"] = characters[event["값"]["인물"]]["이름"]
-					for part in parts:
-						part.run_stage(event)
+					return {}
+				"등장", "퇴장", "배경", "음악", "효과음", "무대 연출":
+					if collect:
+						changes.append(event)
+					elif not await _play_stage_change(event):
+						return {"restored": not _leaving}
 		cursor = next_cursor
-	return "대본이 엔딩 없이 끝났습니다."
+	return {"error": "대본이 엔딩 없이 끝났습니다."}
+
+
+func _play_stage_change(event: Dictionary, instant := false) -> bool:
+	var characters: Dictionary = _program["characters"]
+	if event["op"] != "무대 연출":
+		if event["op"] == "등장":
+			event["name_key"] = characters[event["값"]["인물"]]["이름"]
+		for part in parts:
+			part.run_stage(event)
+		return true
+
+	var effect: Dictionary = event["값"]
+	instant = instant or _skipping(Playback.SkipMode.ALL_LINES)
+	if instant or not (effect["종류"] == "대기" or effect["기다림"]):
+		$Stage.play_effect(effect, characters, Callable(), instant)
+		return true
+
+	var point := WaitPoint.new(1)
+	_effect_wait = point
+	$Stage.play_effect(effect, characters, _on_effect_completed.bind(point))
+	if not point.done:
+		$Dialogue.sync_playback_controls()
+		$Dialogue/PlaybackControls.show()
+		_update_history_controls()
+		await point.completed
+		# 완료 프레임의 입력을 다음 대사에 넘기지 않는다.
+		$Dialogue.cancel_line()
+		$Dialogue/PlaybackControls.hide()
+	_effect_wait = null
+	return not point.invalidated
+
+
+func _on_effect_completed(point: WaitPoint) -> void:
+	if _effect_wait == point and not point.invalidated:
+		point.complete()
 
 
 func _save_clues_with_retry(next: Dictionary) -> void:
@@ -390,6 +475,8 @@ func _close_backlog() -> void:
 func _run_line(line: Dictionary, point: WaitPoint) -> void:
 	for part in parts:
 		_show_line(part, line, point)
+	if $Slots.visible:
+		$Dialogue.set_process(false)
 	if not point.done and point.pending > 0:
 		await point.completed
 
