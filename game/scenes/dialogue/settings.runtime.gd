@@ -62,6 +62,9 @@ func _apply(key: String) -> void:
 			if window.mode != mode:
 				window.mode = mode
 		return
+	if key == "reduce_shake_flash":
+		# 무대가 settings_changed를 받아 표시를 바꾼다.
+		return
 	var index := AudioServer.get_bus_index(Store.VOLUME_BUSES[key])
 	if index < 0:
 		push_error("오디오 버스가 없습니다. (%s)" % Store.VOLUME_BUSES[key])
