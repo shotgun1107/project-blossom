@@ -98,14 +98,26 @@ static func step(
 			var modules: Dictionary = program.get("modules", {})
 			if not modules.has(module_id):
 				return _failure(cursor, state, "등록되지 않은 플레이 모듈입니다: %s" % module_id)
-			var rows: Variant = modules[module_id].get("결과")
+			var module: Dictionary = modules[module_id]
+			var rows: Variant = module.get("결과")
 			if not rows is Array or rows.is_empty():
 				return _failure(cursor, state, "플레이 모듈 %s에 선언된 결과 목록이 없습니다." % module_id)
 			if response == null:
 				if rows.any(func(row: Variant) -> bool: return not row is Dictionary):
 					return _failure(cursor, state, "플레이 모듈 %s의 결과 행이 묶음이 아닙니다." % module_id)
-				var args: Dictionary = value["인자"]
-				event = {"op": op, "값": {"모듈": module_id, "인자": args.duplicate(true)}}
+				var args: Dictionary = value["인자"].duplicate(true)
+				var arg_types: Dictionary = module["인자형"]
+				# Godot JSON은 정수 리터럴도 float로 읽는다. 씬에는 선언된 타입으로 전달한다.
+				for id: String in arg_types:
+					if arg_types[id] != "정수":
+						continue
+					var number: Variant = args.get(id)
+					if not Condition.is_script_integer(number):
+						return _failure(
+							cursor, state, "플레이 모듈 %s의 인자 %s는 32비트 정수여야 합니다." % [module_id, id]
+						)
+					args[id] = int(number)
+				event = {"op": op, "값": {"모듈": module_id, "인자": args}}
 				return _success(cursor.duplicate(), state.duplicate(), event, clues.duplicate())
 			if not _is_declared_result(rows, response):
 				return _failure(cursor, state, "플레이 모듈 %s에 선언되지 않은 결과 묶음입니다." % module_id)

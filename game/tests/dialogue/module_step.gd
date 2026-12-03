@@ -30,14 +30,23 @@ func _initialize() -> void:
 
 
 func _test_wait_and_return(program: Dictionary) -> void:
-	var expected := {"op": "플레이", "값": {"모듈": "시험지도", "인자": {"힌트": true}}}
+	var expected := {"op": "플레이", "값": {"모듈": "시험지도", "인자": {"층": 2, "힌트": true}}}
+	var source_args: Dictionary = program["scenes"]["시작"][0]["값"]["인자"]
+	_expect(is_same(source_args["층"], 2.0), "JSON 파서가 읽은 정수 인자는 float")
 	var cursor := CURSOR.duplicate()
 	var state := INITIAL.duplicate()
 	var wait := Runner.step(program, cursor, state)
 	_expect(wait["ok"] and wait["cursor"] == CURSOR and wait["state"] == INITIAL, "같은 커서·상태에서 대기")
-	_expect(wait.get("event") == expected, "대기 이벤트에 모듈 ID와 인자만 포함")
-	if wait.get("event") == expected:
-		wait["event"]["값"]["인자"]["힌트"] = false
+	var event: Variant = wait.get("event")
+	_expect(event == expected, "대기 이벤트에 모듈 ID와 인자만 포함")
+	if event is Dictionary and event.get("값") is Dictionary and event["값"].get("인자") is Dictionary:
+		var args: Dictionary = event["값"]["인자"]
+		_expect(is_same(args.get("층"), 2) and is_same(args.get("힌트"), true), "씬에 넘길 정수·논리 타입")
+		args["층"] = 3
+		args["힌트"] = false
+		_expect(
+			is_same(source_args["층"], 2.0) and is_same(source_args["힌트"], true), "원본 인자 값과 타입 보존"
+		)
 		wait["state"]["호감.설화"] = 10
 		wait["cursor"]["index"] = 1
 		var again := Runner.step(program, cursor, state)
@@ -66,6 +75,13 @@ func _test_wait_and_return(program: Dictionary) -> void:
 
 
 func _test_rejection(program: Dictionary) -> void:
+	var bad_args := program.duplicate(true)
+	for invalid_arg: Variant in [2.5, 2147483648.0, true]:
+		bad_args["scenes"]["시작"][0]["값"]["인자"]["층"] = invalid_arg
+		var rejected := Runner.step(bad_args, CURSOR, INITIAL)
+		_expect(not rejected["ok"] and "32비트" in rejected.get("error", ""), "잘못된 정수 인자 거절")
+		_expect(rejected["cursor"] == CURSOR and rejected["state"] == INITIAL, "인자 오류 시 커서·상태 보존")
+
 	for invalid: Variant in [
 		"시험나루",
 		{"노드": "시험나루", "호감변화": 0, "표식후보": true},
