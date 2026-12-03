@@ -168,10 +168,9 @@ func _apply_end(playback: EffectPlayback) -> void:
 
 
 func start_game(characters: Dictionary, defaults: Dictionary) -> void:
-	restore({}, characters)
 	# 연출 기본값 파일 없이 컴파일한 v0 대본은 기존 음량을 유지한다.
 	_music_volume = int(defaults.get("music_volume", LEGACY_MUSIC_VOLUME))
-	_music_player.volume_linear = _music_volume / 100.0
+	redraw({}, characters)
 
 
 func snapshot() -> Dictionary:
@@ -187,6 +186,12 @@ func snapshot() -> Dictionary:
 
 
 func restore(stage: Dictionary, characters: Dictionary) -> void:
+	_music_volume = LEGACY_MUSIC_VOLUME
+	redraw(stage, characters)
+
+
+# 단서 쓰기 재시도처럼 무대만 임시로 되그릴 때는 현재 목표 음량을 유지한다.
+func redraw(stage: Dictionary, characters: Dictionary) -> void:
 	cancel_effects()
 	for id in _order:
 		var actor: Label = _actors[id]["label"]
@@ -200,7 +205,6 @@ func restore(stage: Dictionary, characters: Dictionary) -> void:
 		player.queue_free()
 	_background = stage.get("background", "")
 	_draw_background(_background)
-	_music_volume = LEGACY_MUSIC_VOLUME
 	_music_player.volume_linear = _music_volume / 100.0
 	var music: String = stage.get("music", "")
 	if music != _music:

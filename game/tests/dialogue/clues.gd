@@ -96,6 +96,7 @@ func _run() -> void:
 	_runner()
 	await _round_trip(_directory.path_join("clues.json"))
 	await _failed_install(_directory.path_join("blocked.json"))
+	await _retry_music(_directory.path_join("music.json"))
 	await _failed_second_install(_directory.path_join("consecutive.json"))
 	await _failed_initial_write(_directory.path_join("unavailable"))
 	await _invalid_files(_directory.path_join("invalid.json"))
@@ -225,6 +226,59 @@ func _failed_install(path: String) -> void:
 	)
 	view.free()
 	_check(DirAccess.remove_absolute(path) == OK, "교체 실패 시험 파일을 정리한다")
+
+
+func _retry_music(path: String) -> void:
+	var program := PROGRAM.duplicate(true)
+	program["scenes"]["발견"] = [
+		{"op": "음악", "값": "정원"},
+		{"op": "선택", "값": [{"글": "조사"}]},
+		{"op": "단서획득", "값": "시험표식"},
+		{"op": "대사", "인물": null, "글": "발견"},
+		{"op": "음악", "값": "동굴"},
+		{"op": "엔딩", "값": "완료"},
+	]
+	for volume: int in [35, 0]:
+		program["stage_defaults"] = {"music_volume": volume}
+		var gain := volume / 100.0
+		for fail_on: int in [0, 1]:
+			var view := _new_view(path)
+			view.play(program)
+			var store := FailingInstall.new(path, DECLARATIONS, fail_on)
+			view._clue_store = store
+			var music: AudioStreamPlayer = view.get_node("Stage/Music")
+			var stream := music.stream
+			_check(
+				music.playing and is_equal_approx(music.volume_linear, gain),
+				"초기 음악 음량 %d%%" % volume
+			)
+			_press_choice(view)
+			if fail_on == 1:
+				_check(store.attempts == 1 and not view.status.text.is_empty(), "첫 교체 실패를 보고한다")
+				_check(
+					music.stream == stream and is_equal_approx(music.volume_linear, gain),
+					"재시도 대기 중 같은 곡과 음량 %d%%를 유지한다" % volume
+				)
+				await process_frame
+				_press_retry(view)
+			_check(store.attempts == fail_on + 1 and view._clues.has("시험표식"), "단서 교체에 성공한다")
+			_check(
+				music.stream == stream and is_equal_approx(music.volume_linear, gain),
+				"저장 성공 후 같은 곡과 음량 %d%%를 유지한다" % volume
+			)
+			await process_frame
+			_advance(view)
+			_check(
+				(
+					view.status.text == "엔딩 · 완료"
+					and music.stream != stream
+					and is_equal_approx(music.volume_linear, gain)
+				),
+				"다음 곡도 이전 목표 음량 %d%%로 시작한다" % volume
+			)
+			view.free()
+			_check(DirAccess.remove_absolute(path) == OK, "음량 시험 파일을 정리한다")
+	await create_timer(0.3).timeout
 
 
 func _failed_second_install(path: String) -> void:
