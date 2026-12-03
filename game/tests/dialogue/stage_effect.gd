@@ -32,6 +32,8 @@ func _run() -> void:
 	_visuals_and_wait()
 	_actors_and_replacement()
 	_music_and_cancellation()
+	_skip_reentrancy(true)
+	_skip_reentrancy(false)
 	_play("대기", 1000)
 	var pending: Tween = _stage._effects["wait"].tween
 	_view.free()
@@ -218,7 +220,27 @@ func _music_and_cancellation() -> void:
 	_check(_completed.size() == 4, "취소된 재생의 늦은 완료를 무시한다")
 
 
-func _play(kind: String, duration := 0, extra := {}) -> void:
+func _skip_reentrancy(reset_stage: bool) -> void:
+	_completed.clear()
+	var restart := func() -> void:
+		if reset_stage:
+			_stage.start_game(CAST, {"music_volume": 40})
+		_play("대기", 1000, {}, _completed.append.bind("새 대기"))
+	_play("전환", 1000, FADE, restart)
+	_play("대기", 1000, {}, _completed.append.bind("옛 대기"))
+	_stage.finish_effects()
+	var reason := "새 게임" if reset_stage else "같은 대상 교체"
+	_check(_completed.is_empty(), "%s 이후 옛 대기의 완료를 전달하지 않는다" % reason)
+	if not _check(_stage._effects.has("wait"), "%s 이후 새 대기는 계속 재생된다" % reason):
+		return
+	_step("wait", 0.5)
+	_check(_completed.is_empty(), "콜백에서 시작한 대기도 지정 시간보다 일찍 끝나지 않는다")
+	_step("wait", 0.51)
+	_stage.finish_effects()
+	_check(_completed == ["새 대기"], "새 대기는 자기 완료만 한 번 전달한다")
+
+
+func _play(kind: String, duration := 0, extra := {}, on_completed := Callable()) -> void:
 	var value := {"종류": kind, "시간": duration}.merged(extra)
 	if kind != "대기":
 		value["기다림"] = false
@@ -227,7 +249,8 @@ func _play(kind: String, duration := 0, extra := {}) -> void:
 	var result := Runner.step(program, {"scene": "시작", "index": 0}, {})
 	if not _check(result["ok"] and result["event"] == command, "실행기가 연출 이벤트를 낸다: " + kind):
 		return
-	_stage.play_effect(result["event"]["값"], CAST, _completed.append.bind(kind))
+	var complete := on_completed if on_completed.is_valid() else _completed.append.bind(kind)
+	_stage.play_effect(result["event"]["값"], CAST, complete)
 
 
 func _step(channel: String, seconds: float) -> void:

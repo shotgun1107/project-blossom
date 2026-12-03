@@ -125,10 +125,14 @@ func play_effect(
 
 
 func finish_effects() -> void:
-	var active := _effects.values()
-	cancel_effects()
-	for playback: EffectPlayback in active:
-		playback.completed.emit()
+	var active := _effects.duplicate()
+	# 화면부터 정리하되, 콜백이 초기화하거나 교체한 재생은 알리지 않는다.
+	for channel: String in active:
+		var playback: EffectPlayback = active[channel]
+		if _effects.get(channel) == playback:
+			_apply_end(playback)
+	for channel: String in active:
+		_complete_effect(channel, active[channel])
 
 
 func cancel_effects() -> void:
@@ -137,8 +141,11 @@ func cancel_effects() -> void:
 
 
 func _complete_effect(channel: String, playback: EffectPlayback) -> void:
+	if _effects.get(channel) != playback:
+		return
+	_apply_end(playback)
 	if _effects.get(channel) == playback:
-		_settle_effect(channel)
+		_effects.erase(channel)
 		playback.completed.emit()
 
 
@@ -147,11 +154,17 @@ func _settle_effect(channel: String) -> void:
 	if playback == null:
 		return
 	_effects.erase(channel)
+	_apply_end(playback)
+
+
+func _apply_end(playback: EffectPlayback) -> void:
 	if playback.tween != null:
 		playback.tween.kill()
 		playback.tween = null
-	if playback.settle.is_valid():
-		playback.settle.call()
+	var settle := playback.settle
+	playback.settle = Callable()
+	if settle.is_valid():
+		settle.call()
 
 
 func start_game(characters: Dictionary, defaults: Dictionary) -> void:
