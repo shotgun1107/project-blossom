@@ -43,6 +43,7 @@ func _run() -> void:
 	await _skip(false)
 	await _restore(false)
 	await _restore(true)
+	await _leave_with_backlog()
 	_check(DirAccess.remove_absolute(_directory.path_join("1.json")) == OK, "시험 슬롯을 정리한다")
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
 	if _failures == 0:
@@ -101,19 +102,35 @@ func _read_and_return() -> void:
 	)
 	view._close_backlog()
 	await process_frame
-	_click_line(panel)
-	_check(
-		view._read_history.has_read(SECOND) and stub.inputs == 0 and stub.resumes == 0,
-		"마지막 클릭은 읽음만 기록하고 모듈에 전달하지 않는다"
-	)
+	var line: Control = panel.get_node("Line")
+	var position := line.get_global_rect().position + Vector2(4, 4)
+	# 헤드리스 창의 대사창에는 뷰포트 좌표로도 누름을 전달한다.
+	root.push_input(_mouse(position, true), true)
+	_check(Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT), "시험 입력이 전역 누름 상태에 반영된다")
+	_check(view._read_history.has_read(SECOND) and stub.inputs == 0, "마지막 누름은 대사만 넘긴다")
+	for frame in range(6):
+		await process_frame
+	_check(stub.resumes == 0 and not stub.is_processing_input(), "마지막 클릭을 누른 동안 모듈이 멈춘다")
+	_mouse(position, false)
+	_check(stub.releases == 0, "마지막 클릭을 놓는 이벤트도 모듈로 보내지 않는다")
 	await process_frame
+	await process_frame
+	if not is_instance_valid(stub):
+		_check(false, "새로 누르기 전에는 결과를 받지 않는다")
+		view.free()
+		return
 	_check(
-		stub.resumes == 1 and stub.is_processing_input() and view._module_call != null,
-		"같은 모듈 씬에 한 번 복귀한다"
+		stub.resumes == 1 and stub.is_processing_input() and view._history.current == entry,
+		"마지막 클릭이 끝나면 결과 없이 같은 모듈 씬에 한 번 복귀한다"
 	)
 	await create_timer(Stub.TURN_DELAY + 0.05).timeout
 	_check(stub.turn.timeouts == 1, "복귀 뒤 멈췄던 턴 타이머가 한 번 만료된다")
-	stub.finished.emit(Stub.SUCCESS)
+	_mouse(position, true)
+	_mouse(position, false)
+	_check(
+		stub.inputs == 1 and stub.releases == 1,
+		"새 클릭만 받는다 (누름 %d회, 해제 %d회)" % [stub.inputs, stub.releases]
+	)
 	await process_frame
 	var current := view._history.current
 	_check(
@@ -241,6 +258,22 @@ func _restore(load: bool) -> void:
 	await process_frame
 
 
+func _leave_with_backlog() -> void:
+	var view := _start()
+	_panel(view)._on_advance()
+	var stub := _stub(view) as LinesStub
+	if stub != null:
+		var turn := stub.turn
+		stub.request_lines.emit("안내")
+		view._open_backlog()
+		var backlog: Control = view.get_node("Backlog")
+		_check(backlog.is_visible_in_tree(), "이탈 전에 조각 백로그를 연다")
+		root.remove_child(view)
+		_check(turn.cancellations == 1 and not backlog.visible, "이탈하면 포커스 없이 백로그와 호출을 정리한다")
+	view.free()
+	await process_frame
+
+
 func _start(path := LINES_SCENE, timer := false) -> View:
 	var view: View = ViewScene.instantiate()
 	view.autostart = false
@@ -306,13 +339,15 @@ func _body(panel: DialoguePanel) -> Label:
 	return panel.get_node("Line/Margin/Text/Body")
 
 
-func _click_line(panel: DialoguePanel) -> void:
-	var line: Control = panel.get_node("Line")
+func _mouse(position: Vector2, pressed: bool) -> InputEventMouseButton:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	click.position = line.get_global_rect().position + Vector2(4, 4)
-	root.push_input(click, true)
+	click.pressed = pressed
+	click.position = position
+	click.global_position = position
+	Input.parse_input_event(click)
+	Input.flush_buffered_events()
+	return click
 
 
 func _check(condition: bool, message: String) -> void:

@@ -3,12 +3,17 @@ extends "res://tests/dialogue/fixtures/module_session/stub.gd"
 var pauses := 0
 var resumes := 0
 var inputs := 0
+var releases := 0
 var _remaining := 0.0
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		inputs += 1
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			inputs += 1
+		else:
+			releases += 1
+			finished.emit(SUCCESS)
 
 
 func pause_for_lines() -> void:

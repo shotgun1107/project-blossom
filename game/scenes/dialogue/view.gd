@@ -535,12 +535,18 @@ func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 	call.line_wait = null
 	$Dialogue.stop_playback()
 	_update_history_controls()
-	# 마지막 클릭이나 자동·스킵 콜백의 입력 처리가 끝난 뒤에만 모듈 입력을 연다.
+	# 마지막 입력 이벤트의 처리 중에는 모듈 입력을 열지 않는다.
 	_resume_module_after_lines.call_deferred(call)
 
 
 func _resume_module_after_lines(call: ModuleCall) -> void:
 	if not _module_is_live(call):
+		return
+	# 대사창을 누를 때 시작한 클릭은 놓는 이벤트까지 조각의 입력이다.
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed(&"ui_accept"):
+		get_tree().process_frame.connect(
+			_resume_module_after_lines.bind(call), CONNECT_ONE_SHOT | CONNECT_DEFERRED
+		)
 		return
 	_close_backlog()
 	call.lines_playing = false
@@ -622,7 +628,7 @@ func _invalidate_module(call: ModuleCall) -> void:
 			$Dialogue.cancel_line()
 			point.complete()
 			call.line_wait = null
-		_close_backlog()
+		_close_backlog(false)
 	if is_instance_valid(call.scene):
 		call.scene.call(&"cancel")
 	if is_instance_valid(call.scene):
@@ -718,12 +724,12 @@ func _open_backlog() -> void:
 	$Backlog.open(entries)
 
 
-func _close_backlog() -> void:
+func _close_backlog(restore_focus := true) -> void:
 	if $Backlog.visible:
 		$Backlog.hide()
 		$HistoryControls.show()
 		$Dialogue.show()
-		if not $Dialogue.focus_current():
+		if restore_focus and not $Dialogue.focus_current():
 			$HistoryControls/OpenBacklog.grab_focus()
 
 
