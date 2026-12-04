@@ -1,5 +1,6 @@
 extends SceneTree
 
+const SlotStore = preload("res://dialogue/slots.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Part = preload("res://scenes/dialogue/part.gd")
@@ -49,6 +50,8 @@ func _run() -> void:
 	_path = directory.path_join("slots-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	if _check(DirAccess.make_dir_recursive_absolute(_path) == OK, "시험 전용 경로를 만든다"):
 		_check(await _round_trip(), "슬롯 왕복 시험을 끝까지 실행한다")
+		_cleanup()
+		await _special_slots()
 		_cleanup()
 	await create_timer(0.3).timeout
 	if _failures == 0:
@@ -184,6 +187,118 @@ func _round_trip() -> bool:
 	view.queue_free()
 	await process_frame
 	return true
+
+
+func _special_slots() -> void:
+	var view := _new_view()
+	view.autosave_enabled = true
+	view.playback_settings.instant_text = true
+	view.play_file(FIXTURE)
+	var auto_path := _path.path_join("saves/auto.json")
+	var quick_path := _path.path_join("saves/quick.json")
+	var intro := view._history.current
+	var initial_auto := FileAccess.get_file_as_string(auto_path)
+	var saved_auto := view._slot_store.load_slot(SlotStore.AUTO)
+	_check(
+		saved_auto.has("history") and _same_snapshot(saved_auto["history"].current, intro),
+		"첫 장면의 첫 대사 입력 대기점에서 자동 저장한다"
+	)
+
+	view.playback_settings.auto_advance = true
+	_press_key(KEY_F9)
+	_check(
+		(
+			"빠른 저장 파일이 없습니다" in view.get_node("SaveMessage").text
+			and view._history.current == intro
+			and view._history.previous.is_empty()
+			and view.playback_settings.auto_advance
+			and not FileAccess.file_exists(quick_path)
+		),
+		"빠른 슬롯이 없으면 F9는 안내만 하고 게임과 파일을 바꾸지 않는다"
+	)
+	view.playback_settings.auto_advance = false
+	_press_key(KEY_F5)
+	_check(
+		(
+			FileAccess.file_exists(quick_path)
+			and FileAccess.get_file_as_string(quick_path) == initial_auto
+		),
+		"F5는 같은 상태를 기존 슬롯 형식으로 빠른 슬롯에 저장한다"
+	)
+	_advance(view)
+	_check(
+		FileAccess.get_file_as_string(auto_path) == initial_auto, "같은 장면의 두 번째 대기점에는 자동 저장하지 않는다"
+	)
+	var choice := _choice(view, 0)
+	if not _check(choice != null, "같은 장면의 선택지에 도착한다"):
+		view.queue_free()
+		await process_frame
+		return
+	var options_snapshot := view._history.current
+	var previous := view._history.previous.duplicate()
+	view.get_node("Dialogue/QuickControls/Save").pressed.emit()
+	var quick_contents := FileAccess.get_file_as_string(quick_path)
+	choice.pressed.emit()
+	var branch := view._history.current
+	var branch_auto := FileAccess.get_file_as_string(auto_path)
+	saved_auto = view._slot_store.load_slot(SlotStore.AUTO)
+	_check(
+		(
+			branch["cursor"]["scene"] == "우회"
+			and branch_auto != initial_auto
+			and saved_auto.has("history")
+			and _same_snapshot(saved_auto["history"].current, branch)
+		),
+		"다음 장면의 첫 대사에서 같은 자동 슬롯을 교체한다"
+	)
+
+	var skip: Button = view.get_node("Dialogue/PlaybackControls/Skip")
+	skip.button_pressed = true
+	view.playback_settings.auto_advance = true
+	_press_key(KEY_F9)
+	_check(
+		(
+			_same_snapshot(view._history.current, options_snapshot)
+			and _same_snapshot(view._history.previous, previous)
+			and _choice(view, 1) != null
+			and not view.playback_settings.auto_advance
+			and not skip.button_pressed
+		),
+		"F9로 선택지와 이력을 복원하고 스킵·자동 진행을 끈다"
+	)
+	_check(FileAccess.get_file_as_string(auto_path) == branch_auto, "불러오기로 자동 저장을 덮어쓰지 않는다")
+	var restored := view._history.current
+	var restored_previous := view._history.previous.duplicate()
+	var wrong_version: Variant = JSON.parse_string(quick_contents)
+	if _check(wrong_version is Dictionary, "빠른 저장 파일을 읽는다"):
+		wrong_version["save_version"] = 2
+		for entry: Array in [["{", "JSON"], [JSON.stringify(wrong_version), "버전"]]:
+			var file := FileAccess.open(quick_path, FileAccess.WRITE)
+			if not _check(file != null, "시험용 손상 파일을 연다"):
+				break
+			file.store_string(entry[0])
+			file.close()
+			view.get_node("Dialogue/QuickControls/Load").pressed.emit()
+			var message: String = view.get_node("SaveMessage").text
+			_check(
+				(
+					"빠른" in message
+					and entry[1] in message
+					and FileAccess.get_file_as_string(quick_path) == entry[0]
+					and view._history.current == restored
+					and view._history.previous == restored_previous
+				),
+				"빠른 불러오기는 손상 원인을 안내하고 파일과 이력을 보존한다 (%s)" % entry[1]
+			)
+	view.queue_free()
+	await process_frame
+
+
+func _press_key(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	root.push_input(event)
 
 
 func _restore_in_new_process() -> bool:

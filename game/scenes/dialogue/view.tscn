@@ -77,6 +77,14 @@ offset_right = -24.0
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="SaveMessage" type="Label" parent="."]
+anchor_top = 0.34
+anchor_right = 1.0
+offset_left = 24.0
+offset_right = -24.0
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="Dialogue" type="Control" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -105,6 +113,22 @@ popup/item_0/text = "읽은 대사만"
 popup/item_0/id = 0
 popup/item_1/text = "전체 대사"
 popup/item_1/id = 1
+
+[node name="QuickControls" type="HBoxContainer" parent="Dialogue"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_right = -24.0
+offset_top = 24.0
+alignment = 2
+
+[node name="Save" type="Button" parent="Dialogue/QuickControls"]
+layout_mode = 2
+text = "빠른 저장 (F5)"
+
+[node name="Load" type="Button" parent="Dialogue/QuickControls"]
+layout_mode = 2
+text = "빠른 불러오기 (F9)"
 
 [node name="Line" type="PanelContainer" parent="Dialogue"]
 visible = false
