@@ -35,6 +35,11 @@ func _initialize() -> void:
 func _run() -> void:
 	await _restore_during_effects()
 	await _restore_during_module()
+	for label: String in ["missing", "corrupt", "save", "title", "valid"]:
+		await _slot_button_input(label, LinesStub.PollMode.NONE)
+	for mode: LinesStub.PollMode in [LinesStub.PollMode.PROCESS, LinesStub.PollMode.PHYSICS]:
+		await _slot_button_input("missing", mode)
+		await _slot_button_input("valid", mode)
 	await _autosave_and_clues(false)
 	await _autosave_and_clues(true)
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
@@ -264,6 +269,143 @@ func _restore_during_module() -> void:
 	_finish(title)
 
 
+func _slot_button_input(label: String, mode: LinesStub.PollMode) -> void:
+	var request := {
+		"모듈": "시험",
+		"인자": {"층": 2, "즉시": false, "타이머": false},
+		"받기": {"점수": {"더함": "호감"}},
+	}
+	var scenes := {
+		"시작": [_say("first"), {"op": "플레이", "값": request}, {"op": "이동", "값": "발견"}],
+		"발견": [{"op": "단서획득", "값": "표식"}, _say("found"), {"op": "엔딩", "값": "끝"}],
+	}
+	var modules := {
+		"시험":
+		{
+			"씬": LINES_SCENE,
+			"인자형": {"층": "정수", "즉시": "논리", "타이머": "논리"},
+			"결과": [LinesStub.SUCCESS],
+		},
+	}
+	var variables := {"호감": {"타입": "정수", "최소": 0, "최대": 10, "기본값": 0}}
+	var context := "%s-%d" % [label, mode]
+	var title := _new_title(context, scenes, {"표식": {}}, modules, variables)
+	if title == null:
+		return
+	var view := _new_game(title)
+	if view == null:
+		_finish(title)
+		return
+	var auto_path := view.slots_path.path_join("auto.json")
+	var quick_path := view.slots_path.path_join("quick.json")
+	if label == "valid":
+		_press_key(KEY_F5)
+	elif label == "corrupt":
+		_write(quick_path, "{")
+	var auto := FileAccess.get_file_as_bytes(auto_path)
+	var quick := FileAccess.get_file_as_bytes(quick_path)
+	var first := view._history.current.duplicate(true)
+	_advance(view)
+	var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
+	if not _check(stub != null, "버튼 입력 시험에서 지도 모듈을 연다: " + context):
+		_finish(title)
+		return
+	var call := view._module_call
+	stub.set_process(mode == LinesStub.PollMode.PROCESS)
+	stub.set_physics_process(mode == LinesStub.PollMode.PHYSICS)
+	var turn := stub.turn
+	var accept := stub.accept
+	var matches := {
+		"missing": "파일이 없습니다",
+		"corrupt": "JSON",
+		"save": "플레이 모듈 진행 중",
+		"title": "플레이 모듈 진행 중",
+	}
+	var keyboard := mode != LinesStub.PollMode.NONE
+	var button: Button = view.get_node("Dialogue/QuickControls/Load")
+	if label == "title":
+		button = view.get_node(RETURN)
+	elif label == "save":
+		button = view.get_node("Dialogue/QuickControls/Save")
+	await process_frame
+	if keyboard:
+		button.grab_focus()
+	await _click_or_enter(button.get_global_rect().get_center(), keyboard)
+	if label == "valid":
+		_check(
+			(
+				turn.cancellations == 1
+				and view._module_call == null
+				and view._history.current["cursor"] == first["cursor"]
+				and view._history.current["backlog"] == first["backlog"]
+				and view._history.current["state"] == {"호감": 0}
+				and view._history.previous.is_empty()
+				and _at(view, "first")
+				and accept.presses == 0
+				and accept.releases == 0
+				and not FileAccess.file_exists(view.clues_path)
+			),
+			"유효한 슬롯 버튼은 지도 입력 없이 한 번만 취소·복원한다: " + context
+		)
+	elif _check(is_instance_valid(stub) and view._module_call == call, "거절 후 호출 유지: " + context):
+		var message: Label = view.get_node("SaveMessage")
+		_check(
+			(
+				matches[label] in message.text
+				and view._history.current == first
+				and view._history.previous.is_empty()
+				and FileAccess.file_exists(quick_path) == (label == "corrupt")
+				and FileAccess.get_file_as_bytes(quick_path) == quick
+				and not auto.is_empty()
+				and FileAccess.get_file_as_bytes(auto_path) == auto
+				and not FileAccess.file_exists(view.clues_path)
+				and stub.inputs == 0
+				and stub.releases == 0
+				and accept.presses == 0
+				and accept.releases == 0
+			),
+			"버튼 거절은 입력·진행·슬롯·단서를 바꾸지 않는다: " + context
+		)
+		if keyboard:
+			button.release_focus()
+		await _click_or_enter(root.get_visible_rect().get_center(), keyboard)
+		_check(
+			(
+				view._module_call == null
+				and _at(view, "found")
+				and view._history.current["state"]["호감"] == 1
+				and view._history.previous == [first]
+				and view._clue_store.load_clues().get("clues") == {"표식": true}
+				and FileAccess.get_file_as_bytes(auto_path) != auto
+			),
+			"다음 지도 입력만 결과·단서·자동 저장을 확정한다: " + context
+		)
+	_finish(title)
+
+
+func _click_or_enter(position: Vector2, keyboard: bool) -> void:
+	for pressed: bool in [true, false]:
+		if keyboard:
+			var enter := InputEventKey.new()
+			enter.keycode = KEY_ENTER
+			enter.physical_keycode = KEY_ENTER
+			enter.pressed = pressed
+			Input.parse_input_event(enter)
+			Input.flush_buffered_events()
+		else:
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.position = position
+			click.global_position = position
+			click.pressed = pressed
+			root.push_input(click, true)
+		await physics_frame
+		await process_frame
+	for frame in range(3):
+		await physics_frame
+		await process_frame
+
+
 func _autosave_and_clues(block_auto: bool) -> void:
 	var scenes := {
 		"시작": [_say("first"), {"op": "이동", "값": "다음"}],
@@ -348,7 +490,9 @@ func _autosave_and_clues(block_auto: bool) -> void:
 	_finish(title)
 
 
-func _new_title(label: String, scenes: Dictionary, clues := {}, modules := {}) -> Title:
+func _new_title(
+	label: String, scenes: Dictionary, clues := {}, modules := {}, variables := {}
+) -> Title:
 	var directory := _directory.path_join(label)
 	if not _check(DirAccess.make_dir_recursive_absolute(directory) == OK, "시험 전용 경로를 만든다"):
 		return null
@@ -356,7 +500,7 @@ func _new_title(label: String, scenes: Dictionary, clues := {}, modules := {}) -
 	var program := {
 		"entry": "시작",
 		"characters": {},
-		"variables": {},
+		"variables": variables,
 		"assets": {"낮": {"종류": "배경"}, "밤": {"종류": "배경"}},
 		"scenes": scenes,
 		"clues": clues,
