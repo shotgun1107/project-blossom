@@ -126,10 +126,8 @@ func _ready() -> void:
 	$HistoryControls/ReturnToTitle.pressed.connect(_return_to_title)
 	_update_history_controls()
 	if not _history.current.is_empty():
-		status.text = _load_clues(_program)
-		if status.text.is_empty():
-			$Dialogue.characters = _program["characters"]
-			_restore_current()
+		$Dialogue.characters = _program["characters"]
+		_restore_current()
 	elif autostart:
 		var result := await play_file(program_path)
 		if result.has("error"):
@@ -159,17 +157,37 @@ func prepare_slot_start(saved: Dictionary) -> void:
 	_program = saved["program"]
 	_slot_store = saved["store"]
 	_history = saved["history"]
+	_clue_store = saved["clue_store"]
+	_clues = saved["clues"]
 
 
 static func read_slot_start(path: String, directory: String, slot: int) -> Dictionary:
 	var data := _read_program(path)
 	if data.has("error"):
 		return data
-	var store := SlotStore.new(directory, data["program"], data["hash"])
-	var result := store.load_slot(slot)
-	if result.has("error"):
-		return result
-	return {"program": data["program"], "store": store, "history": result["history"]}
+	var program: Dictionary = data["program"]
+	var store := SlotStore.new(directory, program, data["hash"])
+	var saved := store.load_slot(slot)
+	if saved.has("error"):
+		return saved
+	# 타이틀과 같은 사용자 데이터 폴더에서 읽고, 검증을 마치기 전에는 화면을 바꾸지 않는다.
+	var clue_path := directory.get_base_dir().path_join("clues.json")
+	var clue_store := ClueStore.new(clue_path, program.get("clues", {}))
+	var loaded := clue_store.load_clues()
+	if loaded.has("error"):
+		return loaded
+	var history: History = saved["history"]
+	var clues: Dictionary = loaded["clues"]
+	var error := _refresh_choice(program, history.current, clues)
+	if not error.is_empty():
+		return {"error": "%s · %s" % [SlotStore.slot_label(slot), error]}
+	return {
+		"program": program,
+		"store": store,
+		"history": history,
+		"clue_store": clue_store,
+		"clues": clues
+	}
 
 
 static func _read_program(path: String) -> Dictionary:
@@ -303,11 +321,16 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 func rewind() -> bool:
 	if _clue_store == null or _restoring or _waiting_for_clue_retry:
 		return false
-	if _module_call != null:
-		if _history.current.is_empty():
-			return false
-	elif not _history.rewind():
+	var in_module := _module_call != null
+	if _history.current.is_empty() or (not in_module and _history.previous.is_empty()):
 		return false
+	var target: Dictionary = _history.current if in_module else _history.previous.back()
+	var error := _refresh_choice(_program, target, _clues)
+	if not error.is_empty():
+		$SaveMessage.text = "되감기 · " + error
+		return false
+	if not in_module:
+		_history.rewind()
 	_restore_current()
 	return true
 
@@ -344,8 +367,22 @@ func _restore_slot(slot: int) -> String:
 	var result := _slot_store.load_slot(slot)
 	if result.has("error"):
 		return result["error"]
-	_history = result["history"]
+	var history: History = result["history"]
+	var error := _refresh_choice(_program, history.current, _clues)
+	if not error.is_empty():
+		return "%s · %s" % [SlotStore.slot_label(slot), error]
+	_history = history
 	_restore_current()
+	return ""
+
+
+static func _refresh_choice(program: Dictionary, snapshot: Dictionary, clues: Dictionary) -> String:
+	if snapshot["event"]["op"] != "선택":
+		return ""
+	var step := Runner.step(program, snapshot["cursor"], snapshot["state"], null, clues)
+	if not step["ok"]:
+		return step["error"]
+	snapshot["event"] = step["event"]
 	return ""
 
 

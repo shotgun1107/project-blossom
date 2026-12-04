@@ -135,14 +135,23 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 	var reason := _validate_state(state)
 	if not reason.is_empty():
 		return reason
-	return _validate_snapshot_step(snapshot, cursor, state)
+	return _validate_snapshot_step(snapshot, cursor, state, command)
 
 
-func _validate_snapshot_step(snapshot: Dictionary, cursor: Dictionary, state: Dictionary) -> String:
-	# 대기 명령만 순수 전이로 확인한다. 저장된 상태와 표시 효과는 적용하지 않는다.
-	var expected := Runner.step(_program, cursor, state)
-	if not expected["ok"]:
-		return "대기점이 유효하지 않습니다. " + expected["error"]
+func _validate_snapshot_step(
+	snapshot: Dictionary, cursor: Dictionary, state: Dictionary, command: Dictionary
+) -> String:
+	var expected: Dictionary
+	if command["op"] == "선택":
+		# 저장한 목록은 형식만 확인한다. 현재 단서로는 대기점을 열 때만 다시 계산한다.
+		var saved: Variant = snapshot["event"]
+		if not saved is Dictionary or not _valid_saved_options(saved.get("options"), command["값"]):
+			return "표시 이벤트가 대기점과 일치하지 않습니다."
+		expected = {"cursor": cursor, "event": {"op": "선택", "options": saved["options"]}}
+	else:
+		expected = Runner.step(_program, cursor, state)
+		if not expected["ok"]:
+			return "대기점이 유효하지 않습니다. " + expected["error"]
 	var next: Variant = snapshot["next_cursor"]
 	var expected_next: Variant = expected["cursor"]
 	if expected_next == null:
@@ -161,6 +170,18 @@ func _validate_snapshot_step(snapshot: Dictionary, cursor: Dictionary, state: Di
 	if next != null:
 		next["index"] = int(next["index"])
 	return ""
+
+
+func _valid_saved_options(options: Variant, declared: Array) -> bool:
+	if not options is Array or options.is_empty():
+		return false
+	var matched := 0
+	for option: Dictionary in declared:
+		if options[matched] == option["글"]:
+			matched += 1
+			if matched == options.size():
+				return true
+	return false
 
 
 func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
