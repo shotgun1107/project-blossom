@@ -2,6 +2,7 @@ extends Node
 
 signal finished(bundle: Dictionary)
 signal save_allowed_changed(allowed: bool)
+signal request_lines(id: String)
 
 const SUCCESS := {"점수": 1, "발견": true}
 const TURN_DELAY := 0.4
