@@ -1,0 +1,163 @@
+extends RefCounted
+
+const History = preload("res://dialogue/history.gd")
+const Runner = preload("res://dialogue/runner.gd")
+const SlotStore = preload("res://dialogue/slots.gd")
+
+
+# 검증을 통과한 씬만 진행 중인 트리에 붙인다. 사용하지 않은 씬은 여기서 정리한다.
+class Prepared:
+	var scene: Node
+
+	func take_scene() -> Node:
+		var instance := scene
+		scene = null
+		return instance
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and scene != null:
+			scene.free()
+
+
+static func instantiate(module: Dictionary, id: String) -> Dictionary:
+	var path: String = module["씬"]
+	var packed := load(path) as PackedScene if ResourceLoader.exists(path, "PackedScene") else null
+	if packed == null or not packed.can_instantiate():
+		return {"error": "플레이 모듈 %s의 씬을 열 수 없습니다: %s" % [id, path]}
+	var scene := packed.instantiate()
+	if not (
+		scene.has_method(&"start") and scene.has_method(&"cancel") and scene.has_signal(&"finished")
+	):
+		scene.free()
+		return {"error": "플레이 모듈 %s에 start, cancel 또는 finished가 없습니다." % id}
+	if (
+		module.has("저장판")
+		and not (
+			scene.has_signal(&"save_allowed_changed")
+			and scene.has_method(&"can_save")
+			and scene.has_method(&"snapshot")
+			and scene.has_method(&"restore")
+		)
+	):
+		scene.free()
+		return {"error": "플레이 모듈 %s의 저장·복원 계약이 구현되지 않았습니다." % id}
+	return {"scene": scene}
+
+
+static func can_save(scene: Node) -> bool:
+	return is_same(scene.call(&"can_save"), true)
+
+
+static func capture(scene: Node) -> Variant:
+	var value: Variant = scene.call(&"snapshot")
+	return value.duplicate(true) if value is Dictionary and _is_json(value, 0) else null
+
+
+static func entry_point(
+	step: Dictionary, stage: Dictionary, backlog: Array, version: int, entry: Dictionary
+) -> Dictionary:
+	var cursor: Dictionary = step["cursor"]
+	var event: Dictionary = step["event"]
+	return {
+		"cursor": cursor,
+		"next_cursor": cursor.duplicate(),
+		"state": step["state"],
+		"stage": stage,
+		"event": event,
+		"backlog": backlog,
+		"module": {"id": event["값"]["모듈"], "version": version, "entry": entry},
+	}
+
+
+static func entry_only(point: Dictionary) -> Dictionary:
+	var entry := point.duplicate(true)
+	var saved: Dictionary = entry["module"]
+	if saved.has("current"):
+		entry["backlog"] = saved["entry_backlog"]
+		saved.erase("current")
+		saved.erase("entry_backlog")
+	return entry
+
+
+static func slot_history(
+	history: History, entry: Dictionary, current: Dictionary, backlog: Array
+) -> History:
+	var saved := History.new()
+	saved.previous = history.previous.duplicate()
+	if not history.current.is_empty():
+		saved.current = history.current
+		saved.remember_current()
+	saved.current = entry.duplicate(true)
+	saved.current["module"]["current"] = current
+	saved.current["module"]["entry_backlog"] = saved.current["backlog"]
+	saved.current["backlog"] = backlog
+	return saved
+
+
+static func load_slot(store: SlotStore, program: Dictionary, slot: int) -> Dictionary:
+	var result := store.load_slot(slot)
+	if not result.has("error"):
+		var checked := _prepare_load(program, result["history"])
+		if checked.has("error"):
+			return {"error": "%s · %s" % [SlotStore.slot_label(slot), checked["error"]]}
+		result.merge(checked)
+	return result
+
+
+static func _prepare_load(program: Dictionary, history: History) -> Dictionary:
+	for index in range(history.previous.size()):
+		var point := history.previous[index]
+		if point.has("module"):
+			var result := prepare(program, point, "entry")
+			if result.has("error"):
+				return {"error": "history[%d] · %s" % [index, result["error"]]}
+	if not history.current.has("module"):
+		return {}
+	var entry := prepare(program, history.current, "entry")
+	if entry.has("error"):
+		return {"error": "current · " + entry["error"]}
+	var current := prepare(program, history.current, "current")
+	if current.has("error"):
+		return {"error": "current · " + current["error"]}
+	return current
+
+
+static func prepare(program: Dictionary, point: Dictionary, key: String) -> Dictionary:
+	var saved: Dictionary = point["module"]
+	var id: String = saved["id"]
+	var step := Runner.step(program, point["cursor"], point["state"])
+	if not step["ok"]:
+		return {"error": step["error"]}
+	var created := instantiate(program["modules"][id], id)
+	if created.has("error"):
+		return created
+	var prepared := Prepared.new()
+	prepared.scene = created["scene"]
+	var args: Dictionary = step["event"]["값"]["인자"]
+	if not is_same(prepared.scene.call(&"restore", args, saved[key].duplicate(true)), true):
+		var label := "진입" if key == "entry" else "현재"
+		return {"error": "플레이 모듈 %s의 %s 사본을 복원할 수 없습니다." % [id, label]}
+	if key == "current" and not can_save(prepared.scene):
+		return {"error": "플레이 모듈 %s의 현재 사본은 저장 가능한 단계가 아닙니다." % id}
+	return {"prepared": prepared}
+
+
+static func _is_json(value: Variant, depth: int) -> bool:
+	if depth >= 512:
+		return false
+	match typeof(value):
+		TYPE_DICTIONARY:
+			for key: Variant in value:
+				if not key is String or not _is_json(value[key], depth + 1):
+					return false
+		TYPE_ARRAY:
+			for element: Variant in value:
+				if not _is_json(element, depth + 1):
+					return false
+		TYPE_FLOAT:
+			return is_finite(value)
+		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING:
+			return true
+		_:
+			return false
+	return true

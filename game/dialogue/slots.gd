@@ -127,15 +127,38 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 	if not _valid_cursor(cursor):
 		return "커서의 형식 또는 범위가 잘못되었습니다."
 	var command: Dictionary = _program["scenes"][cursor["scene"]][int(cursor["index"])]
-	if command["op"] not in ["대사", "선택", "엔딩"]:
+	if command["op"] not in ["대사", "선택", "플레이", "엔딩"]:
 		return "커서가 대기점이나 엔딩을 가리키지 않습니다."
 	if command["op"] == "엔딩" and not allow_ending:
-		return "이력에는 대사와 선택 대기점만 저장할 수 있습니다."
+		return "이력에는 대사·선택·플레이 대기점만 저장할 수 있습니다."
 	var state: Variant = snapshot["state"]
 	var reason := _validate_state(state)
-	if not reason.is_empty():
-		return reason
-	return _validate_snapshot_step(snapshot, cursor, state)
+	if reason.is_empty():
+		if command["op"] == "플레이":
+			reason = _validate_module(snapshot, command["값"]["모듈"], allow_ending)
+		elif snapshot.has("module"):
+			reason = "플레이 대기점이 아닌 곳에 모듈 사본이 있습니다."
+	return _validate_snapshot_step(snapshot, cursor, state) if reason.is_empty() else reason
+
+
+func _validate_module(snapshot: Dictionary, id: String, is_current: bool) -> String:
+	var saved: Variant = snapshot.get("module")
+	var version: Variant = _program.get("modules", {}).get(id, {}).get("저장판")
+	if not saved is Dictionary or saved.get("id") != id:
+		return "플레이 모듈 ID가 대기점과 일치하지 않습니다. (%s)" % id
+	if not Condition.is_script_integer(saved.get("version")) or saved["version"] != version:
+		return "플레이 모듈 저장판이 다릅니다. (%s)" % id
+	if not saved.get("entry") is Dictionary:
+		return "플레이 모듈 진입 사본이 객체가 아닙니다. (%s)" % id
+	if is_current:
+		return (
+			_validate_snapshot_backlog(saved.get("entry_backlog"), {"op": "플레이"})
+			if saved.get("current") is Dictionary
+			else "플레이 모듈 현재 사본이 객체가 아닙니다. (%s)" % id
+		)
+	if saved.has("current") or saved.has("entry_backlog"):
+		return "이력의 플레이 대기점에는 진입 사본과 진입 백로그만 둘 수 있습니다."
+	return ""
 
 
 func _validate_snapshot_step(snapshot: Dictionary, cursor: Dictionary, state: Dictionary) -> String:
@@ -172,11 +195,22 @@ func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
 		# 표시 당시 치환값은 아래에서 검증한 마지막 백로그 항목과 대조한다.
 		if saved_event.has("substitutions"):
 			event["substitutions"] = saved_event["substitutions"]
+	elif event["op"] == "플레이":
+		_normalize_module_args(saved_event.get("값"), event["값"]["인자"])
 	if saved_event != event:
 		return "표시 이벤트가 대기점과 일치하지 않습니다."
 	if not _valid_stage(snapshot["stage"]):
 		return "무대의 자원, 표정 또는 인물 순서가 잘못되었습니다."
 	return _validate_snapshot_backlog(snapshot["backlog"], event)
+
+
+func _normalize_module_args(request: Variant, expected: Dictionary) -> void:
+	if not request is Dictionary or not request.get("인자") is Dictionary:
+		return
+	var args: Dictionary = request["인자"]
+	for id: String in expected:
+		if expected[id] is int and Condition.is_script_integer(args.get(id)):
+			args[id] = int(args[id])
 
 
 func _validate_snapshot_backlog(backlog: Variant, event: Dictionary) -> String:
@@ -213,6 +247,9 @@ func _validate_state(state: Variant) -> String:
 		if definition["타입"] == "논리":
 			if not value is bool:
 				return "논리 상태의 타입이 잘못되었습니다. (%s)" % id
+		elif definition["타입"] == "문자열열거":
+			if not value is String or value not in definition["허용값"]:
+				return "문자열열거 상태의 타입 또는 값이 잘못되었습니다. (%s)" % id
 		elif (
 			not Condition.is_script_integer(value)
 			or value < definition["최소"]

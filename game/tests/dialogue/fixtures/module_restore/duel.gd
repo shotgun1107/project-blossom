@@ -1,0 +1,62 @@
+extends Node
+
+signal finished(bundle: Dictionary)
+signal save_allowed_changed(allowed: bool)
+signal request_lines(id: String)
+
+const WIN := {"호감": 1, "승패": "승리"}
+const LOSE := {"호감": 0, "승패": "패배"}
+
+var progress := {"turn": 1, "phase": "entry"}
+var starts := 0
+var restores := 0
+var cancellations := 0
+var resumed_lines := 0
+
+
+func start(_args: Dictionary) -> void:
+	starts += 1
+
+
+func set_phase(phase: String, turn: int) -> void:
+	progress["phase"] = phase
+	progress["turn"] = turn
+	save_allowed_changed.emit(can_save())
+
+
+func can_save() -> bool:
+	return progress["phase"] == "between"
+
+
+func snapshot() -> Dictionary:
+	return progress
+
+
+func restore(args: Dictionary, point: Dictionary) -> bool:
+	var turn: Variant = point.get("turn")
+	if (
+		not is_same(args.get("층"), 2)
+		or point.size() != 2
+		or (not turn is int and not turn is float)
+		or turn != int(turn)
+		or turn < 1
+		or point.get("phase") not in ["entry", "between", "timing"]
+	):
+		return false
+	progress = {"turn": int(turn), "phase": point["phase"]}
+	restores += 1
+	return true
+
+
+func cancel() -> void:
+	cancellations += 1
+	finished.emit(WIN)
+	save_allowed_changed.emit(true)
+
+
+func pause_for_lines() -> void:
+	pass
+
+
+func resume_after_lines() -> void:
+	resumed_lines += 1

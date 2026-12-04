@@ -7,6 +7,7 @@ const SlotStore = preload("res://dialogue/slots.gd")
 const COUNT := 3
 
 var _message := Label.new()
+var _save_buttons: Array[Button] = []
 var _special_rows: Array[Control] = []
 
 
@@ -47,6 +48,11 @@ func show_message(text: String) -> void:
 	_message.text = text
 
 
+func set_save_enabled(enabled: bool) -> void:
+	for button in _save_buttons:
+		button.disabled = not enabled
+
+
 func set_special_rows_visible(shown: bool) -> void:
 	for row in _special_rows:
 		row.visible = shown
@@ -61,14 +67,16 @@ func _add_slot(layout: Control, slot: int, node_name: String, can_save: bool) ->
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	if can_save:
-		_add_button(row, "Save", "저장", func() -> void: save_requested.emit(slot))
+		var button := _add_button(row, "Save", "저장", func() -> void: save_requested.emit(slot))
+		_save_buttons.append(button)
 	_add_button(row, "Load", "불러오기", func() -> void: load_requested.emit(slot))
 	return row
 
 
-func _add_button(parent: Control, node_name: String, caption: String, action: Callable) -> void:
+func _add_button(parent: Control, node_name: String, caption: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.name = node_name
 	button.text = caption
 	button.pressed.connect(action)
 	parent.add_child(button)
+	return button
