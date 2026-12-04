@@ -539,13 +539,30 @@ func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 	_resume_module_after_lines.call_deferred(call)
 
 
-func _resume_module_after_lines(call: ModuleCall) -> void:
+func _resume_module_after_lines(
+	call: ModuleCall, released_frame := -1, released_tick := -1
+) -> void:
 	if not _module_is_live(call):
 		return
-	# 대사창을 누를 때 시작한 클릭은 놓는 이벤트까지 조각의 입력이다.
+	# 놓기 이벤트와 그 입력을 기억하는 프레임·물리 틱까지 조각의 입력이다.
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed(&"ui_accept"):
+		released_frame = -1
+	elif (
+		released_frame == -1
+		or Input.is_action_just_pressed(&"ui_accept")
+		or Input.is_action_just_released(&"ui_accept")
+	):
+		released_frame = Engine.get_process_frames()
+		# Godot은 입력 변화를 현재 일반 프레임과 다음 물리 틱에 기록한다.
+		released_tick = Engine.get_physics_frames() + 1
+	if (
+		released_frame == -1
+		or Engine.get_process_frames() <= released_frame
+		or Engine.get_physics_frames() <= released_tick
+	):
 		get_tree().process_frame.connect(
-			_resume_module_after_lines.bind(call), CONNECT_ONE_SHOT | CONNECT_DEFERRED
+			_resume_module_after_lines.bind(call, released_frame, released_tick),
+			CONNECT_ONE_SHOT | CONNECT_DEFERRED
 		)
 		return
 	_close_backlog()

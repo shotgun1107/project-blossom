@@ -38,6 +38,8 @@ func _run() -> void:
 	)
 	_directory = parent.path_join("module-lines-%d" % OS.get_process_id())
 	await _read_and_return()
+	await _poll_accept(LinesStub.PollMode.PROCESS)
+	await _poll_accept(LinesStub.PollMode.PHYSICS)
 	await _without_hooks()
 	await _skip(true)
 	await _skip(false)
@@ -113,8 +115,7 @@ func _read_and_return() -> void:
 	_check(stub.resumes == 0 and not stub.is_processing_input(), "마지막 클릭을 누른 동안 모듈이 멈춘다")
 	_mouse(position, false)
 	_check(stub.releases == 0, "마지막 클릭을 놓는 이벤트도 모듈로 보내지 않는다")
-	await process_frame
-	await process_frame
+	await _input_frames()
 	if not is_instance_valid(stub):
 		_check(false, "새로 누르기 전에는 결과를 받지 않는다")
 		view.free()
@@ -155,6 +156,43 @@ func _read_and_return() -> void:
 		view._history.current == current and view._module_call == null,
 		"조각 이후 슬롯 복원은 백로그를 보존하고 조각을 다시 재생하지 않는다"
 	)
+	view.free()
+
+
+func _poll_accept(mode: LinesStub.PollMode) -> void:
+	var view := _start()
+	var panel := _panel(view)
+	panel._on_advance()
+	var stub := _stub(view) as LinesStub
+	if stub == null:
+		view.free()
+		return
+	stub.poll_mode = mode
+	var accept := stub.accept
+	var lines: Array = view._program["scenes"]["안내"]
+	lines.pop_front()
+	stub.request_lines.emit("안내")
+	await process_frame
+	_enter(true)
+	for frame in range(6):
+		await process_frame
+	_enter(false)
+	_check(view._read_history.has_read(SECOND), "Enter가 마지막 줄을 넘긴다")
+	await _input_frames()
+	var context := "물리 틱" if mode == LinesStub.PollMode.PHYSICS else "일반 프레임"
+	var idle := accept.presses == 0 and accept.releases == 0 and view._module_call != null
+	_check(idle, context + ": 마지막 Enter의 누름·해제로 결과를 반환하지 않는다")
+	if idle:
+		_check(stub.resumes == 1, context + ": 입력이 끝난 뒤 한 번 재개한다")
+		_enter(true)
+		await _input_frames()
+		_enter(false)
+		await _input_frames()
+		_check(accept.presses == 1 and accept.releases == 1, context + ": 다음 Enter만 읽는다")
+		_check(
+			view._module_call == null and view._history.current["state"]["호감"] == 1,
+			context + ": 다음 Enter로 결과를 한 번 반환한다"
+		)
 	view.free()
 
 
@@ -209,7 +247,7 @@ func _skip(read_only: bool) -> void:
 	_check(
 		stub.resumes == 0 and not panel._skip.button_pressed, "스킵과 자동 진행을 끝에서 끄고 콜백 도중에는 복귀하지 않는다"
 	)
-	await process_frame
+	await _input_frames()
 	_check(
 		stub.resumes == 1 and not panel._auto.button_pressed and not panel.is_processing(),
 		"콜백 이후 모듈에만 복귀한다"
@@ -348,6 +386,21 @@ func _mouse(position: Vector2, pressed: bool) -> InputEventMouseButton:
 	Input.parse_input_event(click)
 	Input.flush_buffered_events()
 	return click
+
+
+func _enter(pressed: bool) -> void:
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = pressed
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+
+
+func _input_frames() -> void:
+	for frame in range(3):
+		await physics_frame
+		await process_frame
+	await process_frame
 
 
 func _check(condition: bool, message: String) -> void:
