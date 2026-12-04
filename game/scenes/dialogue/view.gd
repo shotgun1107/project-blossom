@@ -9,6 +9,7 @@ const Settings = preload("res://dialogue/settings.gd")
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const ClueStore = preload("res://dialogue/clues.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
+const Runner = preload("res://dialogue/runner.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
@@ -38,6 +39,19 @@ class WaitPoint:
 		completed.emit()
 
 
+class ModuleCall:
+	extends WaitPoint
+	var scene: Node
+	var resume_auto: bool
+	var answered := false
+	var result: Dictionary
+
+	func _init(module_scene: Node, auto_advance: bool) -> void:
+		super(1)
+		scene = module_scene
+		resume_auto = auto_advance
+
+
 @export var autostart := true
 
 var program_path := PROGRAM_PATH
@@ -57,6 +71,7 @@ var _program: Dictionary
 var _wait: WaitPoint
 var _effect_wait: WaitPoint
 var _effect_segment: Playback.Segment
+var _module_call: ModuleCall
 var _running := false
 var _restoring := false
 var _leaving := false
@@ -191,13 +206,22 @@ func _on_skip_toggled(enabled: bool) -> void:
 
 func _return_to_title() -> void:
 	_leaving = true
-	var point := _effect_wait
+	var point: WaitPoint = _cancel_module()
+	if point == null:
+		point = _effect_wait
 	if point != null:
 		point.invalidated = true
 	$Stage.cancel_effects()
 	if point != null:
 		point.complete()
 	title_requested.emit()
+
+
+func _exit_tree() -> void:
+	_leaving = true
+	var call := _cancel_module()
+	if call != null:
+		call.complete()
 
 
 func _show_settings_error(message: String) -> void:
@@ -247,13 +271,21 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 
 
 func rewind() -> bool:
-	if _clue_store == null or _restoring or _waiting_for_clue_retry or not _history.rewind():
+	if _clue_store == null or _restoring or _waiting_for_clue_retry:
+		return false
+	if _module_call != null:
+		if _history.current.is_empty():
+			return false
+	elif not _history.rewind():
 		return false
 	_restore_current()
 	return true
 
 
 func _save_slot(slot: int) -> void:
+	if _module_call != null:
+		$Slots.show_message("플레이 모듈 진행 중에는 저장할 수 없습니다.")
+		return
 	if _effect_wait != null:
 		$Slots.show_message("무대 연출을 기다리는 동안에는 저장할 수 없습니다.")
 		return
@@ -283,7 +315,11 @@ func _on_slots_visibility_changed() -> void:
 
 func _restore_current() -> void:
 	_restoring = true
-	var point := _effect_wait if _effect_wait != null else _wait
+	var point: WaitPoint = _cancel_module()
+	if point != null:
+		status.text = ""
+	else:
+		point = _effect_wait if _effect_wait != null else _wait
 	if point != null:
 		point.invalidated = true
 	_close_backlog()
@@ -377,10 +413,82 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 						result["from"], result["cursor"], result["state"], $Stage.snapshot(), event
 					)
 					return {}
+				"플레이":
+					var returned := await _play_module(result)
+					if not returned.has("cursor"):
+						return returned
+					segment = Playback.Segment.new(
+						_program, returned["cursor"], returned["state"], null, _clues
+					)
 				"등장", "퇴장", "배경", "음악", "효과음", "무대 연출":
 					if not await _play_stage_change(event, segment):
 						return {"restored": not _leaving}
 	return {"error": "대본이 엔딩 없이 끝났습니다."}
+
+
+func _play_module(waiting_step: Dictionary) -> Dictionary:
+	var request: Dictionary = waiting_step["event"]["값"]
+	var id: String = request["모듈"]
+	var path: String = _program["modules"][id]["씬"]
+	var packed := load(path) as PackedScene if ResourceLoader.exists(path, "PackedScene") else null
+	if packed == null or not packed.can_instantiate():
+		return {"error": "플레이 모듈 %s의 씬을 열 수 없습니다: %s" % [id, path]}
+	var scene := packed.instantiate()
+	if not (
+		scene.has_method(&"start") and scene.has_method(&"cancel") and scene.has_signal(&"finished")
+	):
+		scene.free()
+		return {"error": "플레이 모듈 %s에 start, cancel 또는 finished가 없습니다." % id}
+
+	# 진입 대기점은 이번 호출에만 보관한다. 모듈 이력의 저장·복원은 module-restore 범위다.
+	var call := ModuleCall.new(scene, playback_settings.auto_advance)
+	_module_call = call
+	$Dialogue.stop_playback()
+	$Settings.hide()
+	_update_history_controls()
+	$ModuleHost.add_child(scene)
+	if not call.invalidated:
+		scene.connect(&"finished", _on_module_finished.bind(call, waiting_step))
+		scene.call(&"start", request["인자"].duplicate(true))
+	if not call.done:
+		await call.completed
+	if call.invalidated:
+		return {"restored": not _leaving}
+
+	_module_call = null
+	scene.queue_free()
+	status.text = ""
+	playback_settings.auto_advance = call.resume_auto
+	$Dialogue.sync_playback_controls()
+	_update_history_controls()
+	return call.result
+
+
+func _on_module_finished(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
+	if _module_call != call or call.answered:
+		return
+	call.answered = true
+	if not bundle is Dictionary:
+		status.text = "플레이 모듈은 결과 묶음을 반환해야 합니다."
+		return
+	var result := Runner.step(
+		_program, waiting_step["cursor"], waiting_step["state"], bundle, _clues
+	)
+	if not result["ok"]:
+		status.text = result["error"]
+		return
+	call.result = result
+	call.complete()
+
+
+func _cancel_module() -> ModuleCall:
+	var call := _module_call
+	if call != null:
+		_module_call = null
+		call.invalidated = true
+		call.scene.call(&"cancel")
+		call.scene.queue_free()
+	return call
 
 
 func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> bool:
@@ -448,10 +556,14 @@ func _save_clues_with_retry(next: Dictionary) -> void:
 
 func _update_history_controls() -> void:
 	var blocked := _clue_store == null or _waiting_for_clue_retry
-	$HistoryControls/Rewind.disabled = blocked or _history.previous.is_empty()
-	$HistoryControls/OpenBacklog.disabled = (
-		blocked or _history.current.get("backlog", []).is_empty()
+	var in_module := _module_call != null
+	$HistoryControls/Rewind.disabled = (
+		blocked or (_history.current.is_empty() if in_module else _history.previous.is_empty())
 	)
+	$HistoryControls/OpenBacklog.disabled = (
+		blocked or in_module or _history.current.get("backlog", []).is_empty()
+	)
+	$HistoryControls/OpenSettings.disabled = in_module
 	$HistoryControls/OpenSlots.disabled = blocked or _slot_store == null or slots_path.is_empty()
 
 
