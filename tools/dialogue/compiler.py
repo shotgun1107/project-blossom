@@ -16,19 +16,32 @@ from .loader import (
     YamlValue,
     load_yaml,
 )
+from .module_schema import Module, compile_play, load_modules
 from .schema import (
     _ASSET_KINDS,
+    _CLUE_PREFIX,
     _ID,
-    _LOGICAL,
     Definitions,
+    Literal,
+    _check_assignment,
     _id,
-    _integer,
+    _literal,
     _mapping,
+    _record,
     _string,
+    load_clues,
     validate_assets,
     validate_characters,
     validate_texts,
     validate_variables,
+)
+from .stage_effect import (
+    DEFAULTS_FILE,
+    OPTIONAL_FIELDS,
+    REQUIRED_FIELDS,
+    StageDefaults,
+    load_stage_defaults,
+    stage_literal,
 )
 
 _ENTRY = "시작"
@@ -107,19 +120,24 @@ class _SceneCompiler:
         self,
         doc: YamlDocument,
         definitions: Definitions,
-        scenes: dict[str, Path],
+        destinations: set[str],
         keys: TextKeys,
+        *,
+        modules: dict[str, Module],
+        stage_defaults: StageDefaults | None,
+        fragment: bool,
     ):
         self.doc = doc
         self.definitions = definitions
-        self.scenes = scenes
+        self.destinations = destinations
         self.keys = keys
+        self.modules = modules
+        self.stage_defaults = stage_defaults
+        self.fragment = fragment
 
     def compile(self) -> list[dict[str, object]]:
-        return [
-            self._command((index,), value)
-            for index, value in enumerate(self._array((), self.doc.data))
-        ]
+        commands = self._array((), self.doc.data, minimum=1 if self.fragment else 0)
+        return [self._command((index,), value) for index, value in enumerate(commands)]
 
     def _array(
         self, field: FieldPath, value: YamlValue, *, minimum: int = 0
@@ -131,29 +149,6 @@ class _SceneCompiler:
                 f"{count}배열이 필요합니다. 항목들을 배열로 작성하세요.",
             )
         return value
-
-    def _record(
-        self,
-        field: FieldPath,
-        value: YamlValue,
-        required: tuple[str, ...],
-        optional: tuple[str, ...] = (),
-    ) -> dict[str, YamlValue]:
-        record = _mapping(self.doc, field, value)
-        allowed = (*required, *optional)
-        for key in record:
-            if key not in allowed:
-                raise DialogueError(
-                    self.doc.location((*field, key), key=True),
-                    f"허용되지 않는 필드입니다. {', '.join(allowed)}만 쓰세요.",
-                )
-        for key in required:
-            if key not in record:
-                location = replace(self.doc.location(field), field=(*field, key))
-                raise DialogueError(
-                    location, f"필수 필드 {key!r}이 빠졌습니다. 이 항목에 추가하세요."
-                )
-        return record
 
     def _command(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
         command = _mapping(self.doc, field, value)
@@ -170,14 +165,23 @@ class _SceneCompiler:
                 "인물": None if op == "서술" else op,
                 "글": self._text(field, argument),
             }
+        if self.fragment:
+            raise DialogueError(
+                self.doc.location(field, key=True),
+                "대사 조각에는 정의된 인물의 대사와 서술만 쓸 수 있습니다.",
+            )
         if op in _ASSET_KINDS:
             compiled: object = self._asset(field, argument, op)
         elif op == "등장":
             compiled = self._appearance(field, argument)
         elif op == "퇴장":
             compiled = self._actor(field, argument)
+        elif op == "무대 연출":
+            compiled = self._stage_effect(field, argument)
         elif op in _CHANGES:
             compiled = self._change(field, argument, op)
+        elif op == "단서획득":
+            compiled = self._clue(field, argument)
         elif op == "분기":
             compiled = self._branch(field, argument)
         elif op == "이동":
@@ -187,6 +191,10 @@ class _SceneCompiler:
                 self._choice((*field, index), item)
                 for index, item in enumerate(self._array(field, argument, minimum=1))
             ]
+        elif op == "플레이":
+            compiled = compile_play(
+                self.doc, field, argument, self.modules, self.definitions.variables
+            )
         elif op == "엔딩":
             compiled = _id(self.doc, field, _string(self.doc, field, argument))
         else:
@@ -221,74 +229,122 @@ class _SceneCompiler:
         return actor
 
     def _appearance(self, field: FieldPath, value: YamlValue) -> dict[str, str]:
-        record = self._record(field, value, ("인물", "표정"))
+        record = _record(self.doc, field, value, ("인물", "표정"))
         actor = self._actor((*field, "인물"), record["인물"])
-        pose_field = (*field, "표정")
-        pose = _string(self.doc, pose_field, record["표정"])
+        pose = self._pose((*field, "표정"), record["표정"], actor)
+        return {"인물": actor, "표정": pose}
+
+    def _pose(self, field: FieldPath, value: YamlValue, actor: str) -> str:
+        pose = _string(self.doc, field, value)
         if pose not in self.definitions.characters[actor]["표정"]:
             raise DialogueError(
-                self.doc.location(pose_field),
+                self.doc.location(field),
                 f"{actor!r}에 표정 {pose!r}이 없습니다. 이 인물의 표정 ID를 쓰세요.",
             )
-        return {"인물": actor, "표정": pose}
+        return pose
+
+    def _stage_effect(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
+        record = _mapping(self.doc, field, value)
+        kind_field = (*field, "종류")
+        if "종류" not in record:
+            raise DialogueError(
+                replace(self.doc.location(field), field=kind_field),
+                "필수 필드 '종류'가 빠졌습니다. 연출 종류를 지정하세요.",
+            )
+        kind = _string(self.doc, kind_field, record["종류"])
+        if kind not in REQUIRED_FIELDS:
+            raise DialogueError(
+                self.doc.location(kind_field),
+                f"무대 연출 종류 {kind!r}을 알 수 없습니다.",
+            )
+        required = REQUIRED_FIELDS[kind]
+        optional = OPTIONAL_FIELDS.get(kind, ())
+        if "시간" not in optional:
+            required += ("시간",)
+        if kind != "대기":
+            optional += ("기다림",)
+        _record(self.doc, field, value, ("종류", *required), optional)
+        if self.stage_defaults is None:
+            raise DialogueError(
+                self.doc.location(field),
+                f"무대 연출을 쓰려면 정의/{DEFAULTS_FILE}을 추가하세요.",
+            )
+
+        result: dict[str, object] = {"종류": kind}
+        for name in (*required, *optional):
+            path = (*field, name)
+            if name not in record:
+                group = "공통" if name == "기다림" else kind
+                result[name] = self.stage_defaults[group][name]
+            elif name in ("배경", "음악"):
+                result[name] = self._asset(path, record[name], name)
+            elif name == "인물":
+                result[name] = self._actor(path, record[name])
+            elif name == "표정":
+                result[name] = self._pose(path, record[name], cast(str, result["인물"]))
+            else:
+                result[name] = stage_literal(self.doc, path, record[name])
+        return result
+
+    def _clue(self, field: FieldPath, value: YamlValue) -> str:
+        clue = _id(self.doc, field, _string(self.doc, field, value))
+        if clue not in self.definitions.clues:
+            raise DialogueError(
+                self.doc.location(field),
+                f"전역 단서 {clue!r}가 선언되지 않았습니다. 전역단서.yml에 선언된 ID를 쓰세요.",
+            )
+        return clue
 
     def _change(
         self, field: FieldPath, value: YamlValue, op: str
-    ) -> dict[str, int | bool]:
+    ) -> dict[str, Literal]:
         record = _mapping(self.doc, field, value)
         if not record:
             raise DialogueError(
                 self.doc.location(field),
                 f"{op}에 바꿀 상태가 없습니다. 상태 ID와 값을 하나 이상 쓰세요.",
             )
-        changes: dict[str, int | bool] = {}
+        changes: dict[str, Literal] = {}
         for state, literal in record.items():
             item = (*field, state)
+            if state.startswith(_CLUE_PREFIX):
+                raise DialogueError(
+                    self.doc.location(item, key=True),
+                    "전역 단서는 일반 대입으로 바꿀 수 없습니다. 단서획득 명령을 쓰세요.",
+                )
             definition = self.definitions.variables.get(state)
             if definition is None:
                 raise DialogueError(
                     self.doc.location(item, key=True),
                     f"상태 {state!r}이 없습니다. 상태.yml에 선언된 ID를 쓰세요.",
                 )
-            if definition["타입"] == "논리":
-                if op == "더함":
-                    raise DialogueError(
-                        self.doc.location(item),
-                        "논리 상태에는 더할 수 없습니다. 설정으로 바꾸거나 정수 상태를 쓰세요.",
-                    )
-                boolean = _string(self.doc, item, literal)
-                if boolean not in _LOGICAL:
-                    raise DialogueError(
-                        self.doc.location(item),
-                        "논리값 형식이 아닙니다. 소문자 true 또는 false를 쓰세요.",
-                    )
-                changes[state] = _LOGICAL[boolean]
-                continue
-            number = _integer(self.doc, item, literal)
-            minimum, maximum = (
-                cast(int, definition["최소"]),
-                cast(int, definition["최대"]),
-            )
-            if op == "설정" and not minimum <= number <= maximum:
+            kind = cast(str, definition["타입"])
+            if op == "더함" and kind != "정수":
                 raise DialogueError(
                     self.doc.location(item),
-                    f"설정값 {number}이 범위를 벗어났습니다. {minimum}~{maximum} 사이 값을 쓰세요.",
+                    f"{kind} 상태에는 더할 수 없습니다. 설정으로 바꾸거나 정수 상태를 쓰세요.",
                 )
-            changes[state] = number
+            parsed = _literal(self.doc, item, literal, kind)
+            if op == "설정":
+                _check_assignment(self.doc, item, definition, parsed)
+            changes[state] = parsed
         return changes
 
     def _destination(self, field: FieldPath, value: YamlValue) -> str:
         scene = _string(self.doc, field, value)
-        if scene not in self.scenes:
+        if scene not in self.destinations:
             raise DialogueError(
                 self.doc.location(field),
-                f"장면 {scene!r}이 없습니다. 이동에 장면 파일의 확장자를 뺀 이름을 쓰세요.",
+                f"본편 장면 {scene!r}이 없습니다. 이동에 조각이 아닌 장면 파일의 확장자를 뺀 이름을 쓰세요.",
             )
         return scene
 
     def _condition(self, field: FieldPath, value: YamlValue) -> Condition:
         return parse_condition(
-            value, self.definitions.variables, self.doc.location(field)
+            value,
+            self.definitions.variables,
+            self.doc.location(field),
+            clues=self.definitions.clues,
         )
 
     def _branch(self, field: FieldPath, value: YamlValue) -> list[dict[str, object]]:
@@ -302,7 +358,7 @@ class _SceneCompiler:
         for index, item in enumerate(items):
             path = (*field, index)
             last = index == len(items) - 1
-            record = self._record(path, item, ("이동",), ("조건",))
+            record = _record(self.doc, path, item, ("이동",), ("조건",))
             entry: dict[str, object] = {}
             if last and "조건" in record:
                 raise DialogueError(
@@ -321,7 +377,7 @@ class _SceneCompiler:
         return result
 
     def _choice(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
-        record = self._record(field, value, ("글",), ("조건", *_CHANGES, "이동"))
+        record = _record(self.doc, field, value, ("글",), ("조건", *_CHANGES, "이동"))
         if all(op in record for op in _CHANGES):
             raise DialogueError(
                 self.doc.location((*field, "더함"), key=True),
@@ -348,8 +404,21 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         characters=validate_characters(characters),
         variables=validate_variables(load_yaml(defs_dir / "상태.yml")),
         assets=validate_assets(load_yaml(defs_dir / "자원.yml"), game_dir),
+        clues=load_clues(defs_dir),
     )
+    stage_defaults = load_stage_defaults(defs_dir)
     scene_files = _scene_files(script / "장면")
+    modules = load_modules(game_dir, scene_files.keys())
+    # 폴더가 아닌 등록된 장면 ID만 표시 전용 조각이 된다.
+    fragments = {
+        fragment for module in modules.values() for fragment in module["대사조각"]
+    }
+    if _ENTRY in fragments:
+        raise DialogueError(
+            SourceLocation(scene_files[_ENTRY]),
+            "본편 시작 장면은 대사 조각으로 등록할 수 없습니다. 대사조각에서 시작을 빼세요.",
+        )
+    destinations = scene_files.keys() - fragments
     text_dir = script / "글" / "ko"
     keys = TextKeys(text_dir)
     name_keys = {
@@ -359,12 +428,20 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
     for actor, name_key in name_keys.items():
         keys.require(name_key, characters.location((actor, "이름")), name=True)
     scenes = {
-        scene: _SceneCompiler(load_yaml(file), definitions, scene_files, keys).compile()
+        scene: _SceneCompiler(
+            load_yaml(file),
+            definitions,
+            destinations,
+            keys,
+            modules=modules,
+            stage_defaults=stage_defaults,
+            fragment=scene in fragments,
+        ).compile()
         for scene, file in scene_files.items()
     }
     keys.check_orphans()
     _check_placeholders(text_dir, name_keys)
-    bundle = {
+    bundle: dict[str, object] = {
         "format": 0,
         "entry": _ENTRY,
         "characters": definitions.characters,
@@ -372,6 +449,13 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         "assets": definitions.assets,
         "scenes": scenes,
     }
+    # 확장 정의가 없는 기존 대본은 v0 JSON 바이트를 유지한다.
+    if modules:
+        bundle["modules"] = modules
+    if definitions.clues:
+        bundle["clues"] = definitions.clues
+    if stage_defaults is not None:
+        bundle["stage_defaults"] = {"music_volume": stage_defaults["음량"]["초기값"]}
     return (
         json.dumps(bundle, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         + "\n"

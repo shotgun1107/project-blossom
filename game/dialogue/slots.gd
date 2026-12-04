@@ -4,6 +4,8 @@ const Condition = preload("res://dialogue/condition.gd")
 const History = preload("res://dialogue/history.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const VERSION := 1
+const AUTO := -1
+const QUICK := -2
 
 var _directory: String
 var _program: Dictionary
@@ -27,7 +29,7 @@ func save_slot(slot: int, history: History) -> String:
 		return _error(slot, reason)
 	if history.current.is_empty():
 		return _error(slot, "저장할 대기점이 없습니다.")
-	var path := _path(slot)
+	var path := _path(_directory, slot)
 	if (
 		DirAccess.make_dir_recursive_absolute(_directory) != OK
 		or DirAccess.dir_exists_absolute(path)
@@ -63,7 +65,7 @@ func load_slot(slot: int) -> Dictionary:
 	var reason := _availability(slot)
 	if not reason.is_empty():
 		return {"error": _error(slot, reason)}
-	var path := _path(slot)
+	var path := _path(_directory, slot)
 	var file := FileAccess.open(path, FileAccess.READ)
 	if (
 		file == null
@@ -72,10 +74,15 @@ func load_slot(slot: int) -> Dictionary:
 	):
 		file = FileAccess.open(path + ".bak", FileAccess.READ)
 	if file == null:
-		return {
-			"error":
-			_error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(FileAccess.get_open_error()))
-		}
+		var open_error := FileAccess.get_open_error()
+		var message := _error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(open_error))
+		if (
+			slot == QUICK
+			and open_error == ERR_FILE_NOT_FOUND
+			and not DirAccess.dir_exists_absolute(path)
+		):
+			message = "빠른 저장 파일이 없습니다."
+		return {"error": message}
 	var parser := JSON.new()
 	var parsed := parser.parse(file.get_as_text())
 	file.close()
@@ -285,19 +292,38 @@ func _speaker(actor: Variant) -> String:
 
 
 func _availability(slot: int) -> String:
-	if slot < 1:
+	if slot < 1 and slot not in [AUTO, QUICK]:
 		return "슬롯 번호는 양의 정수여야 합니다."
 	if _directory.is_empty() or _script_hash.is_empty():
 		return "파일에서 읽은 실행 대본과 저장 경로가 필요합니다."
 	return ""
 
 
-func _path(slot: int) -> String:
-	return _directory.path_join("%d.json" % slot)
+static func has_slot(directory: String, slot: int) -> bool:
+	var path := _path(directory, slot)
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+
+
+static func slot_label(slot: int) -> String:
+	match slot:
+		AUTO:
+			return "자동"
+		QUICK:
+			return "빠른"
+	return "슬롯 %d" % slot
+
+
+static func _path(directory: String, slot: int) -> String:
+	match slot:
+		AUTO:
+			return directory.path_join("auto.json")
+		QUICK:
+			return directory.path_join("quick.json")
+	return directory.path_join("%d.json" % slot)
 
 
 func _error(slot: int, reason: String) -> String:
-	return "슬롯 %d · %s" % [slot, reason]
+	return "%s · %s" % [slot_label(slot), reason]
 
 
 func _replace(temp: String, path: String) -> bool:

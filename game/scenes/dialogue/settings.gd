@@ -4,6 +4,7 @@ signal setting_changed(key: String, value: Variant)
 
 const Playback = preload("res://dialogue/playback.gd")
 const Store = preload("res://dialogue/settings.gd")
+const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 
 var _settings: Playback.Settings
 var _fields := GridContainer.new()
@@ -12,7 +13,14 @@ var _instant: CheckBox
 var _auto: CheckBox
 var _delay: LineEdit
 var _skip: OptionButton
+var _fullscreen: OptionButton
+var _reduce_shake_flash: CheckBox
+var _volumes: Dictionary[String, HSlider] = {}
+var _volume_labels: Dictionary[String, Label] = {}
 var _error := Label.new()
+var _playback_error := ""
+
+@onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 
 
 func _ready() -> void:
@@ -36,6 +44,25 @@ func _ready() -> void:
 	_skip.add_item("전체 대사")
 	_skip.item_selected.connect(func(index: int) -> void: setting_changed.emit("skip_mode", index))
 	_add_field("스킵 대상", _skip)
+	_add_volume("전체 음량", "master_volume")
+	_add_volume("음악 음량", "music_volume")
+	_add_volume("효과음 음량", "sfx_volume")
+	_fullscreen = OptionButton.new()
+	_fullscreen.add_item("창 모드")
+	_fullscreen.add_item("전체 화면")
+	_fullscreen.tooltip_text = "Alt+Enter로 전환"
+	_fullscreen.item_selected.connect(
+		func(index: int) -> void: _change_system("fullscreen", index == 1)
+	)
+	_add_field("화면 모드", _fullscreen)
+	_reduce_shake_flash = CheckBox.new()
+	_reduce_shake_flash.toggled.connect(
+		func(enabled: bool) -> void: _change_system("reduce_shake_flash", enabled)
+	)
+	_add_field("흔들림·번쩍임 줄이기", _reduce_shake_flash)
+	_system_settings.settings_changed.connect(_sync_system_controls)
+	_system_settings.settings_error.connect(_sync_error)
+	_sync_error(_system_settings.error_message)
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(_error)
 	var close := Button.new()
@@ -49,7 +76,7 @@ func _ready() -> void:
 func open(settings: Playback.Settings) -> void:
 	_settings = settings
 	sync_controls()
-	popup_centered(Vector2i(460, 325))
+	popup_centered(Vector2i(460, 460))
 	_speed.grab_focus()
 
 
@@ -61,10 +88,47 @@ func sync_controls() -> void:
 	_auto.set_pressed_no_signal(_settings.auto_advance)
 	_delay.text = str(_settings.auto_delay)
 	_skip.select(_settings.skip_mode)
+	_sync_system_controls()
 
 
 func show_error(message: String) -> void:
-	_error.text = message
+	_playback_error = message
+	_sync_error(_system_settings.error_message)
+
+
+func _sync_error(system_error: String) -> void:
+	_error.text = system_error if _playback_error.is_empty() else _playback_error
+
+
+func _change_system(key: String, value: Variant) -> void:
+	if not _system_settings.change(key, value):
+		_sync_system_controls()
+
+
+func _sync_system_controls() -> void:
+	for key: String in _volumes:
+		var value: float = _system_settings.value(key)
+		_volumes[key].set_value_no_signal(value)
+		_volume_labels[key].text = "%d%%" % value
+	_fullscreen.select(1 if _system_settings.value("fullscreen") else 0)
+	_reduce_shake_flash.set_pressed_no_signal(_system_settings.value("reduce_shake_flash"))
+
+
+func _add_volume(caption: String, key: String) -> void:
+	var row := HBoxContainer.new()
+	var slider := HSlider.new()
+	slider.max_value = 100.0
+	slider.step = 1.0
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.value_changed.connect(func(value: float) -> void: _change_system(key, value))
+	row.add_child(slider)
+	var amount := Label.new()
+	amount.custom_minimum_size.x = 48
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(amount)
+	_volumes[key] = slider
+	_volume_labels[key] = amount
+	_add_field(caption, row)
 
 
 func _add_field(caption: String, field: Control) -> void:

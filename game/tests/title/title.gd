@@ -3,6 +3,7 @@ extends SceneTree
 const Title = preload("res://scenes/title/title.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const Playback = preload("res://dialogue/playback.gd")
+const SlotStore = preload("res://dialogue/slots.gd")
 const FIXTURE := "res://tests/dialogue/fixtures/slots/program.json"
 const BUTTONS := "Menu/Buttons/"
 const SLOT_UI := "Slots/Margin/Layout/"
@@ -61,7 +62,11 @@ func _exercise_menu(directory: String) -> void:
 		view._history.current["cursor"]["scene"] == "시작" and view.playback_settings.instant_text,
 		"시작 장면에서 타이틀의 설정을 적용한다"
 	)
+	var auto_path := directory.path_join("saves/auto.json")
+	_check(FileAccess.file_exists(auto_path), "새 게임의 첫 입력 대기점에서 자동 저장한다")
+	var auto_before := FileAccess.get_file_as_bytes(auto_path)
 	await _check_return_cancel(view)
+	_check(FileAccess.get_file_as_bytes(auto_path) == auto_before, "복귀 취소는 자동 슬롯을 보존한다")
 	_advance(view)
 	_choose_first(view)
 	var slot_path := directory.path_join("saves/1.json")
@@ -80,6 +85,12 @@ func _exercise_menu(directory: String) -> void:
 		"엔딩에서 돌아오면 타이틀을 표시하고 이어하기를 활성화한다"
 	)
 
+	var saved := View.read_slot_start(FIXTURE, auto_path.get_base_dir(), SlotStore.AUTO)
+	_check(
+		saved.has("history") and saved["history"].current["event"]["op"] == "엔딩",
+		"타이틀로 돌아가기 직전의 엔딩을 자동 저장한다"
+	)
+	_check(DirAccess.remove_absolute(auto_path) == OK, "일반 슬롯만 검사하도록 자동 슬롯을 제거한다")
 	_check(DirAccess.rename_absolute(slot_path, slot_path + ".bak") == OK, "시험 슬롯을 백업만 남은 상태로 옮긴다")
 	view = null
 	title.queue_free()
@@ -131,8 +142,29 @@ func _exercise_menu(directory: String) -> void:
 		),
 		"새 게임은 상태·이력을 초기화하고 설정·읽음 기록을 유지한다"
 	)
-	_confirm_return(view)
-	await process_frame
+	_check(DirAccess.remove_absolute(slot_path + ".bak") == OK, "특수 슬롯만 검사하도록 일반 슬롯을 제거한다")
+	_advance(view)
+	if not await _retry_title_after_save_error(title, view, auto_path):
+		title.queue_free()
+		await process_frame
+		return
+	view = _continue_special(title, "Auto", "자동")
+	if view != null:
+		_check(view._history.current["event"]["op"] == "선택", "타이틀에서 자동 슬롯의 선택 대기점을 복원한다")
+		view.get_node("Dialogue/QuickControls/Save").pressed.emit()
+		_choose_first(view)
+		_confirm_return(view)
+		await process_frame
+		_check(DirAccess.remove_absolute(auto_path) == OK, "빠른 슬롯만 남긴다")
+		title.queue_free()
+		await process_frame
+		title = (load(main_scene) as PackedScene).instantiate() as Title
+		title.program_path = FIXTURE
+		title.data_directory = directory
+		root.add_child(title)
+		view = _continue_special(title, "Quick", "빠른")
+		if view != null:
+			_check(view._history.current["event"]["op"] == "선택", "타이틀에서 빠른 슬롯의 선택 대기점을 복원한다")
 	title.queue_free()
 	await process_frame
 
@@ -247,6 +279,70 @@ func _key(window: Window, key: Key) -> void:
 	window.push_input(event, true)
 
 
+func _retry_title_after_save_error(title: Title, view: View, auto_path: String) -> bool:
+	var backup := auto_path + ".bak"
+	var contents := FileAccess.get_file_as_string(auto_path)
+	if not _check(
+		(
+			DirAccess.rename_absolute(auto_path, backup) == OK
+			and DirAccess.make_dir_absolute(auto_path) == OK
+		),
+		"이전 자동 저장을 남겨 둔 채 자동 슬롯 경로에 쓰기를 막는다"
+	):
+		return false
+	var current := view._history.current.duplicate(true)
+	var previous := view._history.previous.duplicate(true)
+	_confirm_return(view)
+	await process_frame
+	if not _check(is_instance_valid(view) and view.get_parent() == title, "저장 실패 때 대사 화면을 유지한다"):
+		return false
+	var message: Label = view.get_node("SaveMessage")
+	_check(
+		message.is_visible_in_tree() and "자동 · 슬롯 파일을 만들 수 없습니다" in message.text,
+		"자동 저장 오류를 대사 화면에 표시한다"
+	)
+	_check(
+		(
+			view._history.current == current
+			and view._history.previous == previous
+			and view.get_node("Dialogue/Options").is_visible_in_tree()
+			and not view.get_node("HistoryControls/OpenSlots").disabled
+		),
+		"선택지와 이력을 유지하고 게임 중 슬롯 창을 사용할 수 있다"
+	)
+	_check(FileAccess.get_file_as_string(backup) == contents, "쓰기 실패 때 이전 자동 저장을 보존한다")
+	if not _check(
+		(
+			DirAccess.remove_absolute(auto_path) == OK
+			and DirAccess.rename_absolute(backup, auto_path) == OK
+		),
+		"자동 슬롯을 다시 쓸 수 있게 복구한다"
+	):
+		return false
+	_confirm_return(view)
+	await process_frame
+	return _check(not title.has_node("DialogueView"), "복구한 뒤 같은 버튼으로 타이틀에 돌아간다")
+
+
+func _continue_special(title: Title, row: String, caption: String) -> View:
+	var resume: Button = title.get_node(BUTTONS + "Continue")
+	_check(not resume.disabled, "%s 슬롯만 있어도 이어하기를 활성화한다" % caption)
+	resume.pressed.emit()
+	var slot_row: Control = title.get_node(SLOT_UI + row)
+	_check(
+		(
+			slot_row.is_visible_in_tree()
+			and slot_row.get_child(0).text == caption
+			and not slot_row.has_node("Save")
+		),
+		"불러오기 창에 읽기 전용 %s 칸을 따로 표시한다" % caption
+	)
+	slot_row.get_node("Load").pressed.emit()
+	var view := title.get_node_or_null("DialogueView") as View
+	_check(view != null, "%s 칸에서 대사 화면으로 이어한다" % caption)
+	return view
+
+
 func _advance(view: View) -> void:
 	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 
@@ -259,7 +355,14 @@ func _choose_first(view: View) -> void:
 
 func _cleanup(directory: String) -> void:
 	for relative: String in [
-		"saves/1.json", "saves/1.json.bak", "saves", "settings.json", "read.json"
+		"saves/1.json",
+		"saves/1.json.bak",
+		"saves/auto.json",
+		"saves/auto.json.bak",
+		"saves/quick.json",
+		"saves",
+		"settings.json",
+		"read.json"
 	]:
 		var path := directory.path_join(relative)
 		if FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path):

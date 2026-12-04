@@ -1,0 +1,103 @@
+extends Node
+
+signal settings_changed
+signal settings_error(message: String)
+
+const Store = preload("res://dialogue/settings.gd")
+const SETTINGS_PATH := "user://settings.json"
+
+
+class WindowShortcut:
+	extends Node
+
+	var handle: Callable
+
+	func _input(event: InputEvent) -> void:
+		handle.call(event, get_viewport())
+
+
+var error_message := ""
+var _values := Store.SYSTEM_DEFAULTS.duplicate()
+var _store: Store
+
+
+func _ready() -> void:
+	var path := "" if DisplayServer.get_name() == "headless" else SETTINGS_PATH
+	load_from(path)
+	get_tree().node_added.connect(_add_window_shortcut)
+
+
+func load_from(path: String) -> bool:
+	_store = Store.new(path)
+	_store.settings_error.connect(_report_error)
+	var saved := _store.load_system()
+	if not saved.is_empty():
+		_values = saved
+		_report_error("")
+	for key: String in _values:
+		_apply(key)
+	settings_changed.emit()
+	return not saved.is_empty()
+
+
+func value(key: String) -> Variant:
+	return _values[key]
+
+
+func change(key: String, new_value: Variant) -> bool:
+	if not _store.change_system(key, new_value):
+		return false
+	_values[key] = new_value
+	_apply(key)
+	_report_error("")
+	settings_changed.emit()
+	return true
+
+
+func _apply(key: String) -> void:
+	if key == "fullscreen":
+		if DisplayServer.get_name() != "headless":
+			var window := get_tree().root
+			var mode := Window.MODE_FULLSCREEN if _values[key] else Window.MODE_WINDOWED
+			if window.mode != mode:
+				window.mode = mode
+		return
+	if key == "reduce_shake_flash":
+		# 무대가 settings_changed를 받아 표시를 바꾼다.
+		return
+	var index := AudioServer.get_bus_index(Store.VOLUME_BUSES[key])
+	if index < 0:
+		push_error("오디오 버스가 없습니다. (%s)" % Store.VOLUME_BUSES[key])
+		return
+	var gain: float = _values[key] / 100.0
+	if gain > 0.0:
+		AudioServer.set_bus_volume_db(index, linear_to_db(gain))
+	AudioServer.set_bus_mute(index, gain == 0.0)
+
+
+func _report_error(message: String) -> void:
+	error_message = message
+	settings_error.emit(message)
+	if not message.is_empty():
+		push_warning(message)
+
+
+func _input(event: InputEvent) -> void:
+	_handle_shortcut(event, get_viewport())
+
+
+func _handle_shortcut(event: InputEvent, viewport: Viewport) -> void:
+	if not event.is_action("blossom_fullscreen", true):
+		return
+	viewport.set_input_as_handled()
+	if event.is_pressed() and not event.is_echo():
+		change("fullscreen", not _values["fullscreen"])
+
+
+func _add_window_shortcut(node: Node) -> void:
+	# 하위 창에 포커스가 있으면 입력이 루트의 _input까지 전달되지 않는다.
+	if node is Window and not node.has_node("_FullscreenShortcut"):
+		var shortcut := WindowShortcut.new()
+		shortcut.name = "_FullscreenShortcut"
+		shortcut.handle = _handle_shortcut
+		node.add_child(shortcut, false, Node.INTERNAL_MODE_FRONT)

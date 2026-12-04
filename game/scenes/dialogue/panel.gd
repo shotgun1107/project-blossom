@@ -2,6 +2,9 @@ extends "res://scenes/dialogue/part.gd"
 
 signal line_confirmed
 signal option_confirmed(index: int)
+signal quick_save_requested
+signal quick_key_input(event: InputEvent)
+signal quick_load_requested
 signal setting_changed(key: String, value: Variant)
 
 const Format = preload("res://dialogue/format.gd")
@@ -41,11 +44,24 @@ func _ready() -> void:
 		func(index: int) -> void: setting_changed.emit("skip_mode", index)
 	)
 	$Line.gui_input.connect(_on_line_input)
+	$QuickControls/Save.pressed.connect(quick_save_requested.emit)
+	$QuickControls/Load.pressed.connect(quick_load_requested.emit)
+
+
+func _input(event: InputEvent) -> void:
+	# 모듈보다 먼저 예약된 단축키의 누름과 해제를 모두 처리한다.
+	if event.is_action(&"quick_save") or event.is_action(&"quick_load"):
+		quick_key_input.emit(event)
 
 
 func configure_playback(settings: Playback.Settings, read_history: Playback) -> void:
 	_settings = settings
 	_read_history = read_history
+
+
+func enable_quick_controls(enabled: bool) -> void:
+	$QuickControls/Save.disabled = not enabled
+	$QuickControls/Load.disabled = not enabled
 
 
 func stop_playback() -> void:
