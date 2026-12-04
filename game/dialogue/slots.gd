@@ -207,9 +207,13 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 func _validate_module(snapshot: Dictionary, id: String, is_current: bool) -> String:
 	var saved: Variant = snapshot.get("module")
 	var version: Variant = _program.get("modules", {}).get(id, {}).get("저장판")
-	if not saved is Dictionary or saved.get("id") != id:
+	if not saved is Dictionary or not saved.get("id") is String or saved["id"] != id:
 		return "플레이 모듈 ID가 대기점과 일치하지 않습니다. (%s)" % id
-	if not Condition.is_script_integer(saved.get("version")) or saved["version"] != version:
+	if not (
+		Condition.is_script_integer(version)
+		and Condition.is_script_integer(saved.get("version"))
+		and saved["version"] == version
+	):
 		return "플레이 모듈 저장판이 다릅니다. (%s)" % id
 	if not (saved.get("entry") is Dictionary and saved.get("scene_autosave_pending") is bool):
 		return "플레이 모듈 진입 사본 또는 장면 자동 저장 정보의 형식이 잘못되었습니다. (%s)" % id

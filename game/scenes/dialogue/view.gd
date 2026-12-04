@@ -298,8 +298,8 @@ func rewind() -> bool:
 		return false
 	if target.has("module"):
 		var checked := ModuleCheckpoint.prepare(_program, target, "entry")
-		if checked.has("error"):
-			status.text = checked["error"]
+		if not ModuleCheckpoint.is_prepared(checked.get("prepared")):
+			status.text = checked.get("error", ModuleCheckpoint.PREPARE_ERROR)
 			return false
 		_prepared_module = checked["prepared"]
 	if not use_current:
@@ -572,6 +572,8 @@ func _play_module(
 			return created
 		scene = created["scene"]
 	else:
+		if not ModuleCheckpoint.is_prepared(_prepared_module):
+			return {"error": ModuleCheckpoint.PREPARE_ERROR}
 		scene = _prepared_module.take_scene()
 		_prepared_module = null
 

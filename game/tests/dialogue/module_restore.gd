@@ -99,6 +99,8 @@ func _exercise(title: Title) -> void:
 		),
 		"진입 사본·백로그와 현재 사본·백로그를 나누어 고정한다"
 	)
+	_invalid_module_ids(view, saved)
+	_key(KEY_F5)
 	_blocked_saves(view, duel)
 	_invalid_loads(view, saved)
 
@@ -172,7 +174,7 @@ func _invalid_loads(view: View, saved: Dictionary) -> void:
 	var past := view._history.previous.duplicate(true)
 	var call := view._module_call
 	var duel := _duel(view)
-	for key in ["id", "version", "entry", "current", "phase", "cursor", "hash"]:
+	for key in ["id", "version", "entry", "current", "phase", "cursor", "hash", "no_scene"]:
 		var damaged := saved.duplicate(true)
 		var point: Dictionary = damaged["current"]
 		var module: Dictionary = point["module"]
@@ -199,6 +201,9 @@ func _invalid_loads(view: View, saved: Dictionary) -> void:
 			"hash":
 				damaged["script_hash"] = "다른 해시"
 				reason = "해시"
+			"no_scene":
+				module["current"]["discard"] = true
+				reason = "복원 씬을 준비"
 		if not _write(_slot("2"), damaged):
 			return
 		var bytes := FileAccess.get_file_as_bytes(_slot("2"))
@@ -218,6 +223,45 @@ func _invalid_loads(view: View, saved: Dictionary) -> void:
 		)
 
 
+func _invalid_module_ids(view: View, saved: Dictionary, index := -1) -> void:
+	var is_current := index == -1
+	var path := _slot("quick" if is_current else "2")
+	var location := "빠른 · current" if is_current else "슬롯 2 · history[%d]" % index
+	var history := view._history
+	var before := history.current.duplicate(true)
+	var past := history.previous.duplicate(true)
+	var call := view._module_call
+	var duel := _duel(view)
+	for id: Variant in [3, true, {}, [], null, "다른모듈"]:
+		var damaged := saved.duplicate(true)
+		var point: Dictionary = damaged["current"] if is_current else damaged["history"][index]
+		point["module"]["id"] = id
+		if not _write(path, damaged):
+			return
+		var bytes := FileAccess.get_file_as_bytes(path)
+		var message: String
+		if is_current:
+			_key(KEY_F9)
+			message = view.get_node("SaveMessage").text
+		else:
+			view._load_slot(2)
+			message = view.get_node("Slots/Margin/Layout/Message").text
+		if not _check(
+			(
+				location in message
+				and "모듈 ID" in message
+				and view._history == history
+				and history.current == before
+				and history.previous == past
+				and view._module_call == call
+				and duel.cancellations == 0
+				and bytes == FileAccess.get_file_as_bytes(path)
+			),
+			"손상된 모듈 ID에서도 슬롯·호출·이력을 보존한다: %s · %s · %s" % [location, str(id), message]
+		):
+			return
+
+
 func _finish_and_rewind(view: View, duel: Duel) -> void:
 	var auto_before := FileAccess.get_file_as_bytes(_slot("auto"))
 	duel.finished.emit(Duel.WIN)
@@ -233,6 +277,7 @@ func _finish_and_rewind(view: View, duel: Duel) -> void:
 		"결과 직전 상태와 진입 사본을 한 번만 이력에 둔다"
 	)
 	view._save_slot(3)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_slot("3")))
 	view._load_slot(3)
 	_check(view._history.current["state"] == Duel.WIN, "이력이 있는 후속 대기점을 재대입 없이 불러온다")
 	if not _check(view.rewind(), "로드한 이력에서도 모듈 진입으로 되감는다"):
@@ -249,6 +294,8 @@ func _finish_and_rewind(view: View, duel: Duel) -> void:
 		"되감기는 저장 불가능한 초기 단계와 진입 당시 백로그를 복원한다"
 	):
 		return
+	if _check(saved is Dictionary, "이력이 있는 슬롯을 손상 시험의 바탕으로 읽는다"):
+		_invalid_module_ids(view, saved, 1)
 	replay.finished.emit(Duel.LOSE)
 	await process_frame
 	_check(view._history.current["state"] == Duel.LOSE, "되감은 호출에서 다른 결과를 받는다")
@@ -378,10 +425,11 @@ func _advance(view: View) -> void:
 
 
 func _key(key: Key) -> void:
-	var event := InputEventKey.new()
-	event.physical_keycode = key
-	event.pressed = true
-	root.push_input(event)
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.pressed = pressed
+		root.push_input(event)
 
 
 func _slot(name: String) -> String:

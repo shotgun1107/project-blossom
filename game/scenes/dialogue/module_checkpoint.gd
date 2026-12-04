@@ -3,6 +3,7 @@ extends RefCounted
 const History = preload("res://dialogue/history.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
+const PREPARE_ERROR := "플레이 모듈 복원 씬을 준비할 수 없습니다."
 
 
 # 검증을 통과한 씬만 진행 중인 트리에 붙인다. 사용하지 않은 씬은 여기서 정리한다.
@@ -15,7 +16,7 @@ class Prepared:
 		return instance
 
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_PREDELETE and scene != null:
+		if what == NOTIFICATION_PREDELETE and is_instance_valid(scene):
 			scene.free()
 
 
@@ -108,28 +109,45 @@ static func save_active(
 	return store.save_slot(slot, saved)
 
 
+static func is_prepared(value: Variant) -> bool:
+	return (
+		value is Prepared
+		and is_instance_valid(value.scene)
+		and not value.scene.is_queued_for_deletion()
+	)
+
+
 static func load_slot(store: SlotStore, program: Dictionary, slot: int) -> Dictionary:
 	var result := store.load_slot(slot)
-	if not result.has("error"):
-		var checked := _prepare_load(program, result["history"])
-		if checked.has("error"):
-			return {"error": "%s · %s" % [SlotStore.slot_label(slot), checked["error"]]}
-		result.merge(checked)
+	if result.has("error"):
+		return result
+	var label := SlotStore.slot_label(slot) + " · "
+	var history: History = result.get("history")
+	if history == null or history.current.is_empty():
+		return {"error": label + "슬롯의 대기점을 복원할 수 없습니다."}
+	var checked := _prepare_load(program, history)
+	if checked.has("error"):
+		return {"error": label + checked["error"]}
+	if not checked.has("prepared"):
+		return {"error": label + "슬롯의 모듈 검증을 끝내지 못했습니다."}
+	if history.current["event"]["op"] == "플레이" and not is_prepared(checked["prepared"]):
+		return {"error": label + "current · " + PREPARE_ERROR}
+	result.merge(checked)
 	return result
 
 
 static func _prepare_load(program: Dictionary, history: History) -> Dictionary:
 	for index in range(history.previous.size()):
 		var point := history.previous[index]
-		if point.has("module"):
+		if point["event"]["op"] == "플레이":
 			var result := prepare(program, point, "entry")
-			if result.has("error"):
-				return {"error": "history[%d] · %s" % [index, result["error"]]}
-	if not history.current.has("module"):
-		return {}
+			if not is_prepared(result.get("prepared")):
+				return {"error": "history[%d] · %s" % [index, result.get("error", PREPARE_ERROR)]}
+	if history.current["event"]["op"] != "플레이":
+		return {"prepared": null}
 	var entry := prepare(program, history.current, "entry")
-	if entry.has("error"):
-		return {"error": "current · " + entry["error"]}
+	if not is_prepared(entry.get("prepared")):
+		return {"error": "current · " + entry.get("error", PREPARE_ERROR)}
 	var current := prepare(program, history.current, "current")
 	if current.has("error"):
 		return {"error": "current · " + current["error"]}
@@ -151,6 +169,8 @@ static func prepare(program: Dictionary, point: Dictionary, key: String) -> Dict
 	if not is_same(prepared.scene.call(&"restore", args, saved[key].duplicate(true)), true):
 		var label := "진입" if key == "entry" else "현재"
 		return {"error": "플레이 모듈 %s의 %s 사본을 복원할 수 없습니다." % [id, label]}
+	if not is_prepared(prepared):
+		return {"error": PREPARE_ERROR}
 	if key == "current" and not can_save(prepared.scene):
 		return {"error": "플레이 모듈 %s의 현재 사본은 저장 가능한 단계가 아닙니다." % id}
 	return {"prepared": prepared}

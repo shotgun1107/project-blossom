@@ -34,9 +34,10 @@ func snapshot() -> Dictionary:
 
 func restore(args: Dictionary, point: Dictionary) -> bool:
 	var turn: Variant = point.get("turn")
+	var discard := is_same(point.get("discard"), true)
 	if (
 		not is_same(args.get("층"), 2)
-		or point.size() != (3 if point.has("rng") else 2)
+		or point.size() != 2 + int(point.has("rng")) + int(discard)
 		or (not turn is int and not turn is float)
 		or turn != int(turn)
 		or turn < 1
@@ -50,6 +51,8 @@ func restore(args: Dictionary, point: Dictionary) -> bool:
 			return false
 		progress["rng"] = int(rng)
 	restores += 1
+	if discard:
+		queue_free()
 	return true
 
 
