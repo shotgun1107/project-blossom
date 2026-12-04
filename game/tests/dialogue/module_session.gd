@@ -26,7 +26,7 @@ func _run() -> void:
 	await _reject_result()
 	await _restore("되감기")
 	await _restore("불러오기")
-	for method: String in ["타이틀", "분리", "교체", "삭제"]:
+	for method: String in ["타이틀", "분리", "교체", "삭제", "모듈만 닫기"]:
 		await _leave(method)
 	await _synchronous_result()
 	DirAccess.remove_absolute(_directory.path_join("1.json"))
@@ -47,7 +47,7 @@ func _return_once() -> void:
 	panel._on_advance()
 	var stub := _stub(view)
 	if stub != null:
-		_check(stub.initial_args == {"층": 2, "즉시": false}, "등록 씬을 띄워 인자 사본을 전달한다")
+		_check(stub.initial_args == {"층": 2, "즉시": false, "타이머": false}, "등록 씬을 띄워 인자 사본을 전달한다")
 		var original: Dictionary = view._program["scenes"]["시작"][1]["값"]["인자"]
 		_check(is_same(original["층"], 2.0), "씬에서 인자를 수정해도 실행 대본은 보존한다")
 		_check(
@@ -122,7 +122,7 @@ func _restore(method: String) -> void:
 		stub.emit_late()
 		_check(
 			(
-				stub.cancellations == 1
+				stub.turn.cancellations == 1
 				and view._module_call == null
 				and view._history.current == intro
 			),
@@ -161,15 +161,13 @@ func _leave(method: String) -> void:
 	if stub == null:
 		view.free()
 		return
-	var cancellations: Array[bool] = []
-	stub.cancelled.connect(cancellations.append.bind(true))
-	stub.tree_exiting.connect(stub.emit_late)
+	var turn := stub.turn
+	_check(process_frame.is_connected(turn.on_frame), "모듈이 프레임과 턴 타이머를 연결한다")
 	match method:
 		"교체":
 			current_scene = view
 			if change_scene_to_packed(StubScene) == OK:
 				await scene_changed
-				unload_current_scene()
 			else:
 				_check(false, "시험 씬을 교체할 수 있어야 한다")
 		"삭제":
@@ -181,8 +179,18 @@ func _leave(method: String) -> void:
 		"타이틀":
 			view._return_to_title()
 			stub.emit_late()
-	await process_frame
-	_check(cancellations.size() == 1, method + " 때 호출을 한 번만 취소한다")
+		"모듈만 닫기":
+			stub.get_parent().remove_child(stub)
+	await create_timer(Stub.TURN_DELAY + 0.05).timeout
+	_check(turn.cancellations == 1 and turn.cleanups == 1, method + " 때 정리까지 한 번 마친다")
+	_check(not process_frame.is_connected(turn.on_frame), method + " 뒤 프레임 연결을 해제한다")
+	_check(turn.timeouts == 0, method + " 뒤 만료 시각에도 옛 타이머가 실행되지 않는다")
+	if process_frame.is_connected(turn.on_frame):
+		process_frame.disconnect(turn.on_frame)
+	if method == "교체" and current_scene != null:
+		unload_current_scene()
+	if method == "모듈만 닫기":
+		_check("결과 없이" in view.status.text, "뷰가 남아 있으면 중단 원인을 표시한다")
 	_check(history.current == before and history.previous.is_empty(), method + " 때 커서·상태·이력 보존")
 	_check(not FileAccess.file_exists(clues_path), method + " 중 늦은 응답이 단서 파일을 쓰지 않는다")
 	if FileAccess.file_exists(clues_path):
@@ -211,12 +219,12 @@ func _start(score := 0, immediate := false, clues_path := "") -> View:
 	root.add_child(view)
 	var module := {
 		"씬": StubScene.resource_path,
-		"인자형": {"층": "정수", "즉시": "논리"},
+		"인자형": {"층": "정수", "즉시": "논리", "타이머": "논리"},
 		"결과": [Stub.SUCCESS, {"점수": 0, "발견": false}],
 	}
 	var request := {
 		"모듈": "시험",
-		"인자": {"층": 2.0, "즉시": immediate},
+		"인자": {"층": 2.0, "즉시": immediate, "타이머": not clues_path.is_empty()},
 		"받기": {"점수": {"더함": "호감"}, "발견": {"설정": "발견"}},
 	}
 	var commands := [

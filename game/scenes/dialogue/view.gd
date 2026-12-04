@@ -446,6 +446,7 @@ func _play_module(waiting_step: Dictionary) -> Dictionary:
 	$Dialogue.stop_playback()
 	$Settings.hide()
 	_update_history_controls()
+	scene.tree_exiting.connect(_on_module_exiting.bind(call))
 	$ModuleHost.add_child(scene)
 	if not call.invalidated:
 		scene.connect(&"finished", _on_module_finished.bind(call, waiting_step))
@@ -453,7 +454,7 @@ func _play_module(waiting_step: Dictionary) -> Dictionary:
 	if not call.done:
 		await call.completed
 	if call.invalidated:
-		return {"restored": not _leaving}
+		return call.result if call.result.has("error") else {"restored": not _leaving}
 
 	_module_call = null
 	scene.queue_free()
@@ -465,7 +466,7 @@ func _play_module(waiting_step: Dictionary) -> Dictionary:
 
 
 func _on_module_finished(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
-	if _module_call != call or call.answered:
+	if _module_call != call or call.invalidated or call.answered:
 		return
 	call.answered = true
 	# 자식은 부모의 _exit_tree보다 먼저 이탈한다. 이탈·취소 처리가 결과 적용보다 앞서게 한다.
@@ -474,7 +475,9 @@ func _on_module_finished(bundle: Variant, call: ModuleCall, waiting_step: Dictio
 
 
 func _apply_module_result(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
-	if _module_call != call or not is_instance_valid(call.scene) or not call.scene.is_inside_tree():
+	if _module_call != call or call.invalidated or not is_instance_valid(call.scene):
+		return
+	if not call.scene.is_inside_tree():
 		return
 	var node := call.scene
 	while node != null:
@@ -494,15 +497,36 @@ func _apply_module_result(bundle: Variant, call: ModuleCall, waiting_step: Dicti
 	call.complete()
 
 
+func _on_module_exiting(call: ModuleCall) -> void:
+	if _module_call != call or call.invalidated:
+		return
+	# 부모의 _exit_tree 시점에는 모듈이 이미 get_tree()를 사용할 수 없다.
+	_invalidate_module(call)
+	_finish_unexpected_module_exit.call_deferred(call)
+
+
+func _finish_unexpected_module_exit(call: ModuleCall) -> void:
+	# 뷰도 나갔다면 _exit_tree에서 대기를 끝낸다. 모듈만 나간 경우를 따로 알린다.
+	if _module_call == call:
+		_module_call = null
+		call.result = {"error": "플레이 모듈 씬이 결과 없이 닫혔습니다."}
+		call.complete()
+
+
 func _cancel_module() -> ModuleCall:
 	var call := _module_call
-	if call != null:
-		_module_call = null
-		call.invalidated = true
-		if is_instance_valid(call.scene):
-			call.scene.call(&"cancel")
-			call.scene.queue_free()
+	_module_call = null
+	if call != null and not call.invalidated:
+		_invalidate_module(call)
 	return call
+
+
+func _invalidate_module(call: ModuleCall) -> void:
+	call.invalidated = true
+	if is_instance_valid(call.scene):
+		call.scene.call(&"cancel")
+	if is_instance_valid(call.scene):
+		call.scene.queue_free()
 
 
 func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> bool:
