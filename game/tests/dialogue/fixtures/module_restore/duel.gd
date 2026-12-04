@@ -36,7 +36,7 @@ func restore(args: Dictionary, point: Dictionary) -> bool:
 	var turn: Variant = point.get("turn")
 	if (
 		not is_same(args.get("층"), 2)
-		or point.size() != 2
+		or point.size() != (3 if point.has("rng") else 2)
 		or (not turn is int and not turn is float)
 		or turn != int(turn)
 		or turn < 1
@@ -44,6 +44,11 @@ func restore(args: Dictionary, point: Dictionary) -> bool:
 	):
 		return false
 	progress = {"turn": int(turn), "phase": point["phase"]}
+	if point.has("rng"):
+		var rng: Variant = point["rng"]
+		if (not rng is int and not rng is float) or rng != int(rng):
+			return false
+		progress["rng"] = int(rng)
 	restores += 1
 	return true
 

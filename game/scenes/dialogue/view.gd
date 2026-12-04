@@ -12,33 +12,13 @@ const SlotStore = preload("res://dialogue/slots.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
+const WaitPoint = preload("res://scenes/dialogue/wait_point.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
 const CLUES_PATH := "user://clues.json"
 const SETTINGS_PATH := "user://settings.json"
 const SLOTS_PATH := "user://saves"
 const EFFECT_SAVE_ERROR := "무대 연출을 기다리는 동안에는 저장할 수 없습니다."
-
-
-class WaitPoint:
-	signal completed
-
-	var pending: int
-	var winner: Part
-	var choice := -1
-	var dispatching := true
-	var done := false
-	var invalidated := false
-	var is_options := false
-
-	func _init(count: int) -> void:
-		pending = count
-
-	func complete() -> void:
-		if done:
-			return
-		done = true
-		completed.emit()
 
 
 class ModuleCall:
@@ -356,11 +336,8 @@ func _write_slot(slot: int) -> String:
 	if not _slots_available():
 		return "플레이 모듈을 저장할 슬롯 경로와 실행 대본이 필요합니다."
 	var call := _module_call
-	var current: Variant = ModuleCheckpoint.capture(call.scene)
-	if current == null:
-		return "플레이 모듈의 현재 사본은 JSON 객체여야 합니다."
-	return _slot_store.save_slot(
-		slot, ModuleCheckpoint.slot_history(_history, call.entry, current, call.backlog)
+	return ModuleCheckpoint.save_active(
+		_slot_store, slot, _history, call.entry, call.scene, call.backlog
 	)
 
 
@@ -523,7 +500,11 @@ func _step_to_wait(
 	cursor: Variant, state: Dictionary, choice_key: Variant = null, resume: Dictionary = {}
 ) -> Dictionary:
 	var segment := Playback.Segment.new(_program, cursor, state, choice_key, _clues)
-	var entering_scene := _history.current.is_empty()
+	var entering_scene: bool = (
+		_history.current.is_empty()
+		if resume.is_empty()
+		else resume["module"]["scene_autosave_pending"]
+	)
 	# 조각의 백로그는 다음 대본 대기점에만 넘긴다. 취소 시 이전 스냅샷은 그대로다.
 	var source := _history.current if resume.is_empty() else resume
 	var backlog: Array = source.get("backlog", []).duplicate()
@@ -552,7 +533,7 @@ func _step_to_wait(
 						_save_auto_slot()
 					return {}
 				"플레이":
-					var returned := await _play_module(result, backlog, resume)
+					var returned := await _play_module(result, backlog, resume, entering_scene)
 					resume = {}
 					if not returned.has("cursor"):
 						return returned
@@ -578,7 +559,9 @@ func _prepare_line(line: Dictionary) -> void:
 			line["substitutions"] = values
 
 
-func _play_module(waiting_step: Dictionary, backlog: Array, resume: Dictionary) -> Dictionary:
+func _play_module(
+	waiting_step: Dictionary, backlog: Array, resume: Dictionary, entering_scene: bool
+) -> Dictionary:
 	var request: Dictionary = waiting_step["event"]["값"]
 	var id: String = request["모듈"]
 	var module: Dictionary = _program["modules"][id]
@@ -616,7 +599,12 @@ func _play_module(waiting_step: Dictionary, backlog: Array, resume: Dictionary) 
 					_cancel_module()
 					return {"error": "플레이 모듈 %s의 진입 사본은 JSON 객체여야 합니다." % id}
 				call.entry = ModuleCheckpoint.entry_point(
-					waiting_step, $Stage.snapshot(), entry_backlog, module["저장판"], entry
+					waiting_step,
+					$Stage.snapshot(),
+					entry_backlog,
+					module["저장판"],
+					entry,
+					entering_scene
 				)
 		else:
 			call.entry = ModuleCheckpoint.entry_only(resume)

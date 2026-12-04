@@ -54,7 +54,12 @@ static func capture(scene: Node) -> Variant:
 
 
 static func entry_point(
-	step: Dictionary, stage: Dictionary, backlog: Array, version: int, entry: Dictionary
+	step: Dictionary,
+	stage: Dictionary,
+	backlog: Array,
+	version: int,
+	entry: Dictionary,
+	scene_autosave_pending: bool
 ) -> Dictionary:
 	var cursor: Dictionary = step["cursor"]
 	var event: Dictionary = step["event"]
@@ -65,7 +70,13 @@ static func entry_point(
 		"stage": stage,
 		"event": event,
 		"backlog": backlog,
-		"module": {"id": event["값"]["모듈"], "version": version, "entry": entry},
+		"module":
+		{
+			"id": event["값"]["모듈"],
+			"version": version,
+			"entry": entry,
+			"scene_autosave_pending": scene_autosave_pending,
+		},
 	}
 
 
@@ -79,9 +90,12 @@ static func entry_only(point: Dictionary) -> Dictionary:
 	return entry
 
 
-static func slot_history(
-	history: History, entry: Dictionary, current: Dictionary, backlog: Array
-) -> History:
+static func save_active(
+	store: SlotStore, slot: int, history: History, entry: Dictionary, scene: Node, backlog: Array
+) -> String:
+	var current: Variant = capture(scene)
+	if current == null:
+		return "플레이 모듈의 현재 사본은 JSON 객체여야 합니다."
 	var saved := History.new()
 	saved.previous = history.previous.duplicate()
 	if not history.current.is_empty():
@@ -91,7 +105,7 @@ static func slot_history(
 	saved.current["module"]["current"] = current
 	saved.current["module"]["entry_backlog"] = saved.current["backlog"]
 	saved.current["backlog"] = backlog
-	return saved
+	return store.save_slot(slot, saved)
 
 
 static func load_slot(store: SlotStore, program: Dictionary, slot: int) -> Dictionary:

@@ -18,14 +18,18 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_check(DirAccess.make_dir_recursive_absolute(_directory) == OK, "시험 경로를 만든다")
-	var title := TitleScene.instantiate() as Title
-	title.data_directory = _directory
-	title.program_path = _directory.path_join("program.json")
-	if _write(title.program_path, _program()):
-		root.add_child(title)
-		title.get_node("Menu/Buttons/NewGame").pressed.emit()
-		await _exercise(title)
-	title.free()
+	for across_scene: bool in [false, true]:
+		var title := TitleScene.instantiate() as Title
+		title.data_directory = _directory
+		title.program_path = _directory.path_join("program.json")
+		if _write(title.program_path, _program(across_scene)):
+			root.add_child(title)
+			if across_scene:
+				await _scene_autosave(title)
+			else:
+				title.get_node("Menu/Buttons/NewGame").pressed.emit()
+				await _exercise(title)
+		title.free()
 	for name in [
 		"saves/1.json",
 		"saves/2.json",
@@ -74,9 +78,11 @@ func _exercise(title: Title) -> void:
 		await process_frame
 	if not _check(duel.resumed_lines == 1 and not save.disabled, "조각 뒤 저장 상태를 되살린다"):
 		return
+	duel.progress["rng"] = 4321
 	save.pressed.emit()
 	_key(KEY_F5)
 	_check(view._save_auto_slot(), "같은 턴에서 자동 저장도 허용한다")
+	_check_integer_round_trip(view, duel)
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_slot("1")))
 	if not _check(saved is Dictionary and saved["current"].has("module"), "모듈 대기점이 슬롯에 있다"):
 		return
@@ -110,7 +116,7 @@ func _exercise(title: Title) -> void:
 			duel.cancellations == 1
 			and resumed.starts == 0
 			and resumed.restores == 1
-			and resumed.progress == {"turn": 4, "phase": "between"}
+			and resumed.progress == {"turn": 4, "phase": "between", "rng": 4321}
 			and not save.disabled
 			and view._module_call.backlog == point["backlog"]
 			and resumed.resumed_lines == 0
@@ -130,6 +136,18 @@ func _exercise(title: Title) -> void:
 		return
 	await _finish_and_rewind(view, resumed)
 	await _title_round_trip(title)
+
+
+func _check_integer_round_trip(view: View, duel: Duel) -> void:
+	var before := _slot_bytes()
+	duel.progress["rng"] = 9007199254740993
+	_key(KEY_F5)
+	_check(
+		"원래 값" in view.get_node("SaveMessage").text and before == _slot_bytes(),
+		"왕복할 수 없는 64비트 정수는 성공으로 표시하지 않고 기존 슬롯을 보존한다"
+	)
+	duel.progress["rng"] = 4321
+	_key(KEY_F5)
 
 
 func _blocked_saves(view: View, duel: Duel) -> void:
@@ -201,9 +219,14 @@ func _invalid_loads(view: View, saved: Dictionary) -> void:
 
 
 func _finish_and_rewind(view: View, duel: Duel) -> void:
+	var auto_before := FileAccess.get_file_as_bytes(_slot("auto"))
 	duel.finished.emit(Duel.WIN)
 	await process_frame
 	_check(view._history.current["state"] == Duel.WIN, "첫 결과 묶음을 적용한다")
+	_check(
+		auto_before == FileAccess.get_file_as_bytes(_slot("auto")),
+		"이미 대사를 본 같은 장면에서는 모듈 복원 뒤에도 자동 저장하지 않는다"
+	)
 	var history := view._history.previous
 	_check(
 		history.size() == 2 and history.back()["module"]["entry"]["turn"] == 1,
@@ -250,8 +273,55 @@ func _title_round_trip(title: Title) -> void:
 	)
 
 
-func _program() -> Dictionary:
-	return {
+func _scene_autosave(title: Title) -> void:
+	var new_game: Button = title.get_node("Menu/Buttons/NewGame")
+	var first_auto: PackedByteArray
+	var result_auto: Dictionary
+	for restored: bool in [false, true]:
+		new_game.pressed.emit()
+		var view := title.get_node_or_null("DialogueView") as View
+		if not _check(view != null, "장면 전환 확인용 새 게임을 시작한다"):
+			return
+		var auto := _slot("auto")
+		if restored:
+			_check(FileAccess.get_file_as_bytes(auto) == first_auto, "새 게임은 이전 장면부터 저장한다")
+			_key(KEY_F9)
+			_check(FileAccess.get_file_as_bytes(auto) == first_auto, "모듈 로드 자체는 자동 저장하지 않는다")
+		else:
+			first_auto = FileAccess.get_file_as_bytes(auto)
+			view.playback_settings.instant_text = true
+			view.get_node("Dialogue").sync_playback_controls()
+			_advance(view)
+		var duel := _duel(view)
+		if not _check(duel != null, "첫 대사를 보기 전의 경기장 모듈을 연다"):
+			return
+		if not restored:
+			duel.set_phase("between", 3)
+			_key(KEY_F5)
+		duel.finished.emit(Duel.WIN)
+		await process_frame
+		var slot := view._slot_store.load_slot(SlotStore.AUTO)
+		if not _check(slot.has("history"), "자동 슬롯을 읽는다: " + slot.get("error", "")):
+			return
+		var current: Dictionary = slot["history"].current
+		if restored:
+			_check(current == result_auto, "복원한 턴에서 결과를 내도 새 장면 첫 대사를 자동 저장한다")
+		else:
+			result_auto = current
+			_check(
+				(
+					current["cursor"]["scene"] == "경기장"
+					and current["event"].get("글") == "복귀"
+					and current["state"] == Duel.WIN
+				),
+				"복원하지 않고 진행해도 경기장 첫 대사를 자동 저장한다"
+			)
+		view._return_to_title()
+		await process_frame
+
+
+func _program(across_scene: bool) -> Dictionary:
+	var program := {
 		"entry": "시작",
 		"characters": {},
 		"assets": {},
@@ -291,6 +361,12 @@ func _program() -> Dictionary:
 			"안내": [{"op": "대사", "인물": null, "글": "조각"}]
 		},
 	}
+	if across_scene:
+		var scenes: Dictionary = program["scenes"]
+		var first: Array = scenes["시작"]
+		scenes["경기장"] = [{"op": "설정", "값": {"호감": 0}}] + first.slice(1)
+		scenes["시작"] = [first.front(), {"op": "이동", "값": "경기장"}]
+	return program
 
 
 func _duel(view: View) -> Duel:
