@@ -1,5 +1,6 @@
 extends "res://scenes/dialogue/part.gd"
 
+const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const LEGACY_MUSIC_VOLUME := 100
 const CHANNELS := {
 	"전환": "background",
@@ -31,16 +32,20 @@ var _order: Array[String] = []
 var _effects: Dictionary[String, EffectPlayback] = {}
 var _transition: ColorRect
 var _flash: ColorRect
+var _reduce_shake_flash := false
 
 @onready var _backdrop: ColorRect = $Backdrop
 @onready var _initial_color := _backdrop.color
 @onready var _stage_label: Label = $StageLabel
 @onready var _music_player: AudioStreamPlayer = $Music
+@onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 
 
 func _ready() -> void:
 	_transition = _add_curtain(&"Transition")
 	_flash = _add_curtain(&"Flash")
+	_system_settings.settings_changed.connect(_sync_effect_settings)
+	_sync_effect_settings()
 
 
 func _exit_tree() -> void:
@@ -116,10 +121,11 @@ func play_effect(
 				tween.tween_method(_shake.bind(effect["폭"] / 100.0), 0.0, 1.0, seconds)
 		"flash":
 			_flash.color = Color(Color(effect["색"]), 0.0)
-			playback.settle = _flash.set_indexed.bind(^"color:a", 0.0)
+			playback.settle = _set_flash_alpha.bind(0.0)
 			if tween != null:
-				tween.tween_property(_flash, "color:a", effect["밝기"] / 100.0, seconds / 2.0)
-				tween.tween_property(_flash, "color:a", 0.0, seconds / 2.0)
+				var peak: float = effect["밝기"] / 100.0
+				tween.tween_method(_set_flash_alpha, 0.0, peak, seconds / 2.0)
+				tween.tween_method(_set_flash_alpha, peak, 0.0, seconds / 2.0)
 		"actors":
 			_play_actor(effect, characters, playback, seconds)
 		"music":
@@ -251,8 +257,20 @@ func _draw_background(id: String) -> void:
 	_update_stage_label()
 
 
+func _sync_effect_settings() -> void:
+	_reduce_shake_flash = _system_settings.value("reduce_shake_flash")
+	if _reduce_shake_flash:
+		# 화면만 원위치로 돌리고 재생 중인 트윈과 완료 신호는 건드리지 않는다.
+		_shake(0.0, 0.0)
+		_set_flash_alpha(0.0)
+
+
+func _set_flash_alpha(alpha: float) -> void:
+	_flash.color.a = 0.0 if _reduce_shake_flash else alpha
+
+
 func _shake(progress: float, width: float) -> void:
-	var offset := sin(TAU * 3.0 * progress) * width * size.x
+	var offset := 0.0 if _reduce_shake_flash else sin(TAU * 3.0 * progress) * width * size.x
 	position.x = offset
 	# 흔들리는 동안 배경의 가장자리를 채우고 막은 화면에 고정한다.
 	_backdrop.offset_left = minf(0.0, -offset)

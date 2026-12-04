@@ -5,8 +5,22 @@ const TitleScene = preload("res://scenes/title/title.tscn")
 const View = preload("res://scenes/dialogue/view.gd")
 const Stage = preload("res://scenes/dialogue/stage.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
+const Part = preload("res://scenes/dialogue/part.gd")
+const LinesStub = preload("res://tests/dialogue/fixtures/module_session/lines_stub.gd")
+const LINES_SCENE := "res://tests/dialogue/fixtures/module_session/lines_stub.tscn"
 const SLOT_UI := "Slots/Margin/Layout/"
 const RETURN := "HistoryControls/ReturnToTitle"
+const FRAGMENT := "module line"
+
+
+class LatePart:
+	extends Part
+	signal release
+
+	func run_line(line: Dictionary) -> void:
+		if line["글"] == FRAGMENT:
+			await release
+
 
 var _directory := ProjectSettings.globalize_path("res://../build/tmp").path_join(
 	"slot-integration-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -20,6 +34,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _restore_during_effects()
+	await _restore_during_module()
 	await _autosave_and_clues(false)
 	await _autosave_and_clues(true)
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
@@ -148,6 +163,107 @@ func _restore_during_effects() -> void:
 	_finish(title)
 
 
+func _restore_during_module() -> void:
+	var request := {
+		"모듈": "시험",
+		"인자": {"층": 2, "즉시": false, "타이머": false},
+		"받기": {},
+	}
+	var scenes := {
+		"시작":
+		[
+			_say("first"),
+			_say("checkpoint"),
+			{"op": "플레이", "값": request},
+			_say("after"),
+			{"op": "엔딩", "값": "끝"},
+		],
+		"안내": [_say(FRAGMENT)],
+	}
+	var modules := {
+		"시험":
+		{
+			"씬": LINES_SCENE,
+			"인자형": {"층": "정수", "즉시": "논리", "타이머": "논리"},
+			"대사조각": ["안내"],
+			"결과": [LinesStub.SUCCESS],
+		},
+	}
+	var title := _new_title("module", scenes, {}, modules)
+	if title == null:
+		return
+	var view := _new_game(title)
+	if view == null:
+		_finish(title)
+		return
+	var late := LatePart.new()
+	view.add_child(late)
+	view.parts.append(late)
+	var auto_path := view.slots_path.path_join("auto.json")
+	var quick_path := view.slots_path.path_join("quick.json")
+	_press_key(KEY_F5)
+	var auto := FileAccess.get_file_as_bytes(auto_path)
+	var quick := FileAccess.get_file_as_bytes(quick_path)
+	_check(not quick.is_empty() and quick == auto, "모듈에 들어가기 전에 두 슬롯을 저장한다")
+	var first := view._history.current.duplicate(true)
+	for fragment: bool in [false, true]:
+		await process_frame
+		_advance(view)
+		var checkpoint := view._history.current.duplicate(true)
+		_check(_at(view, "checkpoint"), "슬롯에 없는 대사까지 진행한다")
+		await process_frame
+		_advance(view)
+		var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
+		if not _check(stub != null, "등록된 모듈 호출을 시작한다"):
+			break
+		var reason := "대사 조각 재생 중" if fragment else "플레이 모듈 진행 중"
+		if fragment:
+			stub.request_lines.emit("안내")
+			view.playback_settings.auto_advance = true
+			_check(stub.pauses == 1 and view._module_call.line_wait != null, "대사 조각을 재생한다")
+		var call := view._module_call
+		var line_wait := call.line_wait
+		var message: Label = view.get_node("SaveMessage")
+		_press_key(KEY_F5)
+		_check(
+			reason in message.text and FileAccess.get_file_as_bytes(quick_path) == quick,
+			"F5는 이유를 알리고 기존 빠른 슬롯을 보존한다: " + reason
+		)
+		message.text = ""
+		view.get_node(RETURN).pressed.emit()
+		if not _check(not view._leaving, "복귀 직전 자동 저장을 거절하고 게임에 남는다: " + reason):
+			break
+		_check(
+			(
+				reason in message.text
+				and FileAccess.get_file_as_bytes(auto_path) == auto
+				and view._history.current == checkpoint
+				and view._module_call == call
+				and call.line_wait == line_wait
+				and stub.turn.cancellations == 0
+				and view.playback_settings.auto_advance == fragment
+			),
+			"자동 저장 거절은 슬롯·대기점·호출·재생을 바꾸지 않는다: " + reason
+		)
+		_press_key(KEY_F9)
+		late.release.emit()
+		stub.emit_late()
+		_check(stub.turn.cancellations == 1 and stub.resumes == 0, "F9는 모듈을 한 번만 취소한다")
+		await process_frame
+		_check(
+			(
+				not is_instance_valid(stub)
+				and view._module_call == null
+				and view._history.current == first
+				and view._history.previous.is_empty()
+				and _at(view, "first")
+				and not view.playback_settings.auto_advance
+			),
+			"F9는 호출과 조각을 취소하고 늦은 응답 없이 대사·상태·이력을 복원한다: " + reason
+		)
+	_finish(title)
+
+
 func _autosave_and_clues(block_auto: bool) -> void:
 	var scenes := {
 		"시작": [_say("first"), {"op": "이동", "값": "다음"}],
@@ -232,7 +348,7 @@ func _autosave_and_clues(block_auto: bool) -> void:
 	_finish(title)
 
 
-func _new_title(label: String, scenes: Dictionary, clues := {}) -> Title:
+func _new_title(label: String, scenes: Dictionary, clues := {}, modules := {}) -> Title:
 	var directory := _directory.path_join(label)
 	if not _check(DirAccess.make_dir_recursive_absolute(directory) == OK, "시험 전용 경로를 만든다"):
 		return null
@@ -244,6 +360,7 @@ func _new_title(label: String, scenes: Dictionary, clues := {}) -> Title:
 		"assets": {"낮": {"종류": "배경"}, "밤": {"종류": "배경"}},
 		"scenes": scenes,
 		"clues": clues,
+		"modules": modules,
 	}
 	if not _write(path, JSON.stringify(program)):
 		return null

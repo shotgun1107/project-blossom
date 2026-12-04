@@ -8,7 +8,11 @@ const LIMITS := {"characters_per_second": [5.0, 100.0], "auto_delay": [0.5, 5.0]
 const KEYS := ["characters_per_second", "instant_text", "auto_advance", "auto_delay", "skip_mode"]
 const VOLUME_BUSES := {"master_volume": &"Master", "music_volume": &"Music", "sfx_volume": &"SFX"}
 const SYSTEM_DEFAULTS := {
-	"master_volume": 80, "music_volume": 80, "sfx_volume": 80, "fullscreen": false
+	"master_volume": 80,
+	"music_volume": 80,
+	"sfx_volume": 80,
+	"fullscreen": false,
+	"reduce_shake_flash": false,
 }
 
 var _path: String
@@ -113,7 +117,7 @@ func _valid(key: String, value: Variant) -> bool:
 			and value == int(value)
 		)
 	match key:
-		"instant_text", "auto_advance", "fullscreen":
+		"instant_text", "auto_advance", "fullscreen", "reduce_shake_flash":
 			return value is bool
 		"skip_mode":
 			return (
