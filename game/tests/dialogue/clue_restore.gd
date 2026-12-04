@@ -48,6 +48,7 @@ func _follows_current_clues(directory: String) -> void:
 	_pick(view, 0)
 	_save(view, "Slot2")
 	old_slots["2.json"] = FileAccess.get_file_as_string(directory.path_join("saves/2.json"))
+	_rejects_malformed_options(view, old_slots)
 	_load(view, "Slot2")
 	_check(
 		view._history.current["event"].get("글") == "복원_실패직전" and view._clues.is_empty(),
@@ -105,6 +106,46 @@ func _follows_current_clues(directory: String) -> void:
 	view = await _reach_gate(title)
 	_check_restored(view, checkpoint, "새 게임")
 	title.free()
+
+
+func _rejects_malformed_options(view: View, slots: Dictionary) -> void:
+	var path := view.slots_path.path_join("quick.json")
+	var current := view._history.current.duplicate(true)
+	var previous := view._history.previous.duplicate(true)
+	for slot: String in ["1.json", "2.json"]:
+		var saved: Variant = JSON.parse_string(slots.get(slot, ""))
+		if not _check(saved is Dictionary, "변조할 원본 슬롯을 읽는다: " + slot):
+			continue
+		var point: Dictionary = saved["current"] if slot == "1.json" else saved["history"].back()
+		var location := (
+			"current" if slot == "1.json" else "history[%d]" % (saved["history"].size() - 1)
+		)
+		for value: Variant in [3, true, {}, ["복원_도전"]]:
+			point["event"]["options"] = [value]
+			var contents := JSON.stringify(saved)
+			if not _write_slot(path, contents):
+				break
+			view.get_node("Dialogue/QuickControls/Load").pressed.emit()
+			var message: String = view.get_node("SaveMessage").text
+			_check(
+				("빠른 · " + location) in message and "표시 이벤트" in message,
+				"잘못된 선택지 타입의 위치와 원인을 알린다: %s %s" % [location, var_to_str(value)]
+			)
+			_check(
+				view._history.current == current and view._history.previous == previous,
+				"손상 슬롯은 진행과 이력을 바꾸지 않는다"
+			)
+			_check(FileAccess.get_file_as_string(path) == contents, "손상 슬롯의 원본을 보존한다")
+	_write_slot(path, slots["quick.json"])
+
+
+func _write_slot(path: String, contents: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not _check(file != null, "시험 슬롯 파일을 연다"):
+		return false
+	var written := file.store_string(contents)
+	file.close()
+	return _check(written, "시험 슬롯 파일에 쓴다")
 
 
 func _preserves_progress_when_empty(directory: String) -> void:

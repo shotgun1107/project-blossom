@@ -175,6 +175,8 @@ func _validate_snapshot_step(
 func _valid_saved_options(options: Variant, declared: Array) -> bool:
 	if not options is Array or options.is_empty():
 		return false
+	if options.any(func(key: Variant) -> bool: return not key is String):
+		return false
 	var matched := 0
 	for option: Dictionary in declared:
 		if options[matched] == option["글"]:
