@@ -325,7 +325,7 @@ func _ask_confirmation(question: StringName, accept: Callable) -> void:
 		host = $Slots
 	elif $Settings.visible:
 		host = $Settings
-	_confirm.ask(question, accept, host, $ModuleHost)
+	_confirm.ask(question, accept, host, $ModuleHost if _module_call != null else null)
 
 
 func _request_save_slot(slot: int) -> void:
@@ -458,6 +458,10 @@ func _save_auto_slot() -> bool:
 
 func _update_playback_block() -> void:
 	$Dialogue.playback_blocked = $Slots.visible or _confirm.visible
+	# 무대에 묶인 Tween도 멈춰 확인 중 대본이 다음 명령으로 넘어가지 않게 한다.
+	$Stage.process_mode = (
+		Node.PROCESS_MODE_DISABLED if _confirm.visible else Node.PROCESS_MODE_INHERIT
+	)
 
 
 func _on_slots_visibility_changed() -> void:
@@ -749,6 +753,8 @@ func _module_is_live(call: ModuleCall) -> bool:
 
 
 func _apply_module_result(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
+	if _confirm.visible:
+		await _confirm.dismissed
 	if not _module_is_live(call):
 		return
 	if not bundle is Dictionary:
@@ -840,6 +846,8 @@ func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> bool:
 
 
 func _on_effect_completed(point: WaitPoint) -> void:
+	if _confirm.visible:
+		await _confirm.dismissed
 	if _effect_wait == point and not point.invalidated:
 		point.complete()
 
