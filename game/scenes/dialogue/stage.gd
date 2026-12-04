@@ -203,13 +203,13 @@ func snapshot() -> Dictionary:
 
 
 func restore(stage: Dictionary, characters: Dictionary) -> void:
-	_music_volume = LEGACY_MUSIC_VOLUME
+	_music_volume = int(stage.get("music_volume", LEGACY_MUSIC_VOLUME))
 	redraw(stage, characters)
 
 
+# 단서 쓰기 재시도처럼 무대만 임시로 되그릴 때는 현재 목표 음량을 유지한다.
 func redraw(stage: Dictionary, characters: Dictionary) -> void:
 	cancel_effects()
-	_music_volume = int(stage.get("music_volume", _music_volume))
 	for id in _order:
 		var actor: Label = _actors[id]["label"]
 		remove_child(actor)
