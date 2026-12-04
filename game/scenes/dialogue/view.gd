@@ -40,14 +40,6 @@ class WaitPoint:
 		completed.emit()
 
 
-class SlotButtonInput:
-	extends Node
-	signal received(event: InputEvent)
-
-	func _input(event: InputEvent) -> void:
-		received.emit(event)
-
-
 class ModuleCall:
 	extends WaitPoint
 	var scene: Node
@@ -57,8 +49,6 @@ class ModuleCall:
 	var backlog: Array
 	var lines_playing := false
 	var line_wait: WaitPoint
-	var button_input_blocked := false
-	var saved_process_mode: Node.ProcessMode
 
 	func _init(module_scene: Node, auto_advance: bool, entries: Array) -> void:
 		super(1)
@@ -134,11 +124,6 @@ func _ready() -> void:
 	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
 	$Backlog/Layout/Close.pressed.connect(_close_backlog)
 	$HistoryControls/ReturnToTitle.pressed.connect(_return_to_title)
-	$HistoryControls/ReturnToTitle.visible = not title_requested.get_connections().is_empty()
-	# _input은 씬 트리의 역순이다. 이 노드가 ModuleHost보다 먼저 버튼 입력을 본다.
-	var slot_buttons := SlotButtonInput.new()
-	slot_buttons.received.connect(_guard_slot_button_input)
-	add_child(slot_buttons)
 	_update_history_controls()
 	if not _history.current.is_empty():
 		status.text = _load_clues(_program)
@@ -149,45 +134,6 @@ func _ready() -> void:
 		var result := await play_file(program_path)
 		if result.has("error"):
 			status.text = result["error"]
-
-
-func _guard_slot_button_input(event: InputEvent) -> void:
-	var call := _module_call
-	if call == null or call.button_input_blocked or not _module_is_live(call):
-		return
-	var mouse: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
-	if not (event.is_pressed() and (mouse or event.is_action_pressed(&"ui_accept"))):
-		return
-	var buttons: Array[Button] = [$HistoryControls/ReturnToTitle]
-	if _can_quick_access():
-		buttons.append($Dialogue/QuickControls/Save)
-		buttons.append($Dialogue/QuickControls/Load)
-	for button in buttons:
-		if not button.is_visible_in_tree() or button.disabled:
-			continue
-		if (
-			(mouse and button.get_global_rect().has_point(event.position))
-			or (not mouse and button.has_focus() and event.is_action_pressed(&"ui_accept"))
-		):
-			# GUI는 그대로 입력을 받되 모듈은 전역 Input의 눌림·해제도 읽지 않는다.
-			call.saved_process_mode = call.scene.process_mode
-			call.button_input_blocked = true
-			call.scene.process_mode = Node.PROCESS_MODE_DISABLED
-			_resume_module_after_button.call_deferred(call)
-			return
-
-
-func _resume_module_after_button(
-	call: ModuleCall, released_frame := -1, released_tick := -1
-) -> void:
-	if not _module_is_live(call):
-		return
-	if not _confirm_input_released(
-		_resume_module_after_button, call, released_frame, released_tick
-	):
-		return
-	call.button_input_blocked = false
-	call.scene.process_mode = call.saved_process_mode
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -692,17 +638,7 @@ func _resume_module_after_lines(
 ) -> void:
 	if not _module_is_live(call):
 		return
-	if not _confirm_input_released(_resume_module_after_lines, call, released_frame, released_tick):
-		return
-	_close_backlog()
-	call.lines_playing = false
-	call.scene.call(&"resume_after_lines")
-
-
-func _confirm_input_released(
-	resume: Callable, call: ModuleCall, released_frame: int, released_tick: int
-) -> bool:
-	# 놓기 이벤트와 그 입력을 기억하는 프레임·물리 틱까지 원래 UI의 입력이다.
+	# 놓기 이벤트와 그 입력을 기억하는 프레임·물리 틱까지 조각의 입력이다.
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed(&"ui_accept"):
 		released_frame = -1
 	elif (
@@ -719,10 +655,13 @@ func _confirm_input_released(
 		or Engine.get_physics_frames() <= released_tick
 	):
 		get_tree().process_frame.connect(
-			resume.bind(call, released_frame, released_tick), CONNECT_ONE_SHOT | CONNECT_DEFERRED
+			_resume_module_after_lines.bind(call, released_frame, released_tick),
+			CONNECT_ONE_SHOT | CONNECT_DEFERRED
 		)
-		return false
-	return true
+		return
+	_close_backlog()
+	call.lines_playing = false
+	call.scene.call(&"resume_after_lines")
 
 
 func _on_module_finished(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
@@ -881,6 +820,12 @@ func _update_history_controls() -> void:
 	var slots_enabled := not blocked and _slots_available()
 	$HistoryControls/OpenSlots.disabled = not slots_enabled
 	$Dialogue.enable_quick_controls(slots_enabled)
+	# 모듈 입력 중에는 같은 클릭·확인 키를 받을 대사 버튼을 포커스에서도 뺀다.
+	var module_owns_input := in_module and _module_call.line_wait == null
+	$Dialogue/QuickControls.visible = not module_owns_input
+	$HistoryControls/ReturnToTitle.visible = (
+		not module_owns_input and not title_requested.get_connections().is_empty()
+	)
 
 
 func _visible_backlog() -> Array:

@@ -35,11 +35,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await _restore_during_effects()
 	await _restore_during_module()
-	for label: String in ["missing", "corrupt", "save", "title", "valid"]:
-		await _slot_button_input(label, LinesStub.PollMode.NONE)
-	for mode: LinesStub.PollMode in [LinesStub.PollMode.PROCESS, LinesStub.PollMode.PHYSICS]:
-		await _slot_button_input("missing", mode)
-		await _slot_button_input("valid", mode)
+	await _module_input_ownership()
 	await _autosave_and_clues(false)
 	await _autosave_and_clues(true)
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
@@ -226,6 +222,7 @@ func _restore_during_module() -> void:
 			stub.request_lines.emit("안내")
 			view.playback_settings.auto_advance = true
 			_check(stub.pauses == 1 and view._module_call.line_wait != null, "대사 조각을 재생한다")
+			_check(_slot_buttons_visible(view), "대사 조각을 읽을 때는 버튼을 표시한다")
 		var call := view._module_call
 		var line_wait := call.line_wait
 		var message: Label = view.get_node("SaveMessage")
@@ -235,7 +232,15 @@ func _restore_during_module() -> void:
 			"F5는 이유를 알리고 기존 빠른 슬롯을 보존한다: " + reason
 		)
 		message.text = ""
-		view.get_node(RETURN).pressed.emit()
+		if fragment:
+			await process_frame
+			var button: Button = view.get_node(RETURN)
+			var center := button.get_global_rect().get_center()
+			_push_click(center, true)
+			_push_click(center, false)
+		else:
+			# 버튼이 숨겨져 있어도 복귀 요청 자체의 저장 규칙은 유지한다.
+			view._return_to_title()
 		if not _check(not view._leaving, "복귀 직전 자동 저장을 거절하고 게임에 남는다: " + reason):
 			break
 		_check(
@@ -266,10 +271,11 @@ func _restore_during_module() -> void:
 			),
 			"F9는 호출과 조각을 취소하고 늦은 응답 없이 대사·상태·이력을 복원한다: " + reason
 		)
+		_check(_slot_buttons_visible(view), "F9로 모듈을 취소하면 버튼을 다시 표시한다")
 	_finish(title)
 
 
-func _slot_button_input(label: String, mode: LinesStub.PollMode) -> void:
+func _module_input_ownership() -> void:
 	var request := {
 		"모듈": "시험",
 		"인자": {"층": 2, "즉시": false, "타이머": false},
@@ -288,8 +294,7 @@ func _slot_button_input(label: String, mode: LinesStub.PollMode) -> void:
 		},
 	}
 	var variables := {"호감": {"타입": "정수", "최소": 0, "최대": 10, "기본값": 0}}
-	var context := "%s-%d" % [label, mode]
-	var title := _new_title(context, scenes, {"표식": {}}, modules, variables)
+	var title := _new_title("module-input", scenes, {"표식": {}}, modules, variables)
 	if title == null:
 		return
 	var view := _new_game(title)
@@ -298,112 +303,95 @@ func _slot_button_input(label: String, mode: LinesStub.PollMode) -> void:
 		return
 	var auto_path := view.slots_path.path_join("auto.json")
 	var quick_path := view.slots_path.path_join("quick.json")
-	if label == "valid":
-		_press_key(KEY_F5)
-	elif label == "corrupt":
-		_write(quick_path, "{")
 	var auto := FileAccess.get_file_as_bytes(auto_path)
-	var quick := FileAccess.get_file_as_bytes(quick_path)
 	var first := view._history.current.duplicate(true)
+	var load_button: Button = view.get_node("Dialogue/QuickControls/Load")
+	load_button.grab_focus()
+	_check(_slot_buttons_visible(view) and load_button.has_focus(), "일반 대사에서 버튼에 포커스를 준다")
 	_advance(view)
 	var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
-	if not _check(stub != null, "버튼 입력 시험에서 지도 모듈을 연다: " + context):
+	if not _check(stub != null, "지도 모듈을 연다"):
 		_finish(title)
 		return
+	var hidden := func(button: Button) -> bool:
+		return not button.is_visible_in_tree() and not button.has_focus()
+	_check(_slot_buttons(view).all(hidden), "지도에 진입하면 버튼이 숨겨지고 이전 포커스를 놓는다")
 	var call := view._module_call
-	stub.set_process(mode == LinesStub.PollMode.PROCESS)
-	stub.set_physics_process(mode == LinesStub.PollMode.PHYSICS)
-	var turn := stub.turn
-	var accept := stub.accept
-	var matches := {
-		"missing": "파일이 없습니다",
-		"corrupt": "JSON",
-		"save": "플레이 모듈 진행 중",
-		"title": "플레이 모듈 진행 중",
-	}
-	var keyboard := mode != LinesStub.PollMode.NONE
-	var button: Button = view.get_node("Dialogue/QuickControls/Load")
-	if label == "title":
-		button = view.get_node(RETURN)
-	elif label == "save":
-		button = view.get_node("Dialogue/QuickControls/Save")
+	_parse_key(KEY_F9, true)
+	_parse_key(KEY_F9, false)
+	_check(
+		(
+			"파일이 없습니다" in view.get_node("SaveMessage").text
+			and view._module_call == call
+			and view._history.current == first
+			and view._history.previous.is_empty()
+			and not auto.is_empty()
+			and FileAccess.get_file_as_bytes(auto_path) == auto
+			and not FileAccess.file_exists(quick_path)
+			and not FileAccess.file_exists(view.clues_path)
+		),
+		"지도에 F9를 눌러 빠른 파일이 없으면 안내만 표시한다"
+	)
+	_parse_key(KEY_ENTER, true)
 	await process_frame
-	if keyboard:
-		button.grab_focus()
-	await _click_or_enter(button.get_global_rect().get_center(), keyboard)
-	if label == "valid":
-		_check(
-			(
-				turn.cancellations == 1
-				and view._module_call == null
-				and view._history.current["cursor"] == first["cursor"]
-				and view._history.current["backlog"] == first["backlog"]
-				and view._history.current["state"] == {"호감": 0}
-				and view._history.previous.is_empty()
-				and _at(view, "first")
-				and accept.presses == 0
-				and accept.releases == 0
-				and not FileAccess.file_exists(view.clues_path)
-			),
-			"유효한 슬롯 버튼은 지도 입력 없이 한 번만 취소·복원한다: " + context
-		)
-	elif _check(is_instance_valid(stub) and view._module_call == call, "거절 후 호출 유지: " + context):
-		var message: Label = view.get_node("SaveMessage")
-		_check(
-			(
-				matches[label] in message.text
-				and view._history.current == first
-				and view._history.previous.is_empty()
-				and FileAccess.file_exists(quick_path) == (label == "corrupt")
-				and FileAccess.get_file_as_bytes(quick_path) == quick
-				and not auto.is_empty()
-				and FileAccess.get_file_as_bytes(auto_path) == auto
-				and not FileAccess.file_exists(view.clues_path)
-				and stub.inputs == 0
-				and stub.releases == 0
-				and accept.presses == 0
-				and accept.releases == 0
-			),
-			"버튼 거절은 입력·진행·슬롯·단서를 바꾸지 않는다: " + context
-		)
-		if keyboard:
-			button.release_focus()
-		await _click_or_enter(root.get_visible_rect().get_center(), keyboard)
-		_check(
-			(
-				view._module_call == null
-				and _at(view, "found")
-				and view._history.current["state"]["호감"] == 1
-				and view._history.previous == [first]
-				and view._clue_store.load_clues().get("clues") == {"표식": true}
-				and FileAccess.get_file_as_bytes(auto_path) != auto
-			),
-			"다음 지도 입력만 결과·단서·자동 저장을 확정한다: " + context
-		)
+	_parse_key(KEY_ENTER, false)
+	var map_center := root.get_visible_rect().get_center()
+	# Enter 해제 직후, 프레임 대기 없이 지도에서 별개의 클릭을 시작한다.
+	_push_click(map_center, true)
+	_check(stub.inputs == 1 and stub.releases == 0, "해제 직후 지도 누름을 버리지 않는다")
+	await process_frame
+	_push_click(map_center, false)
+	_check(stub.releases == 1, "별도 지도 클릭의 해제도 한 번만 받는다")
+	await process_frame
+	_check(
+		(
+			view._module_call == null
+			and _at(view, "found")
+			and view._history.current["state"]["호감"] == 1
+			and view._history.previous == [first]
+			and view._clue_store.load_clues().get("clues") == {"표식": true}
+			and FileAccess.get_file_as_bytes(auto_path) != auto
+		),
+		"첫 지도 클릭만 결과·단서·자동 저장을 확정한다"
+	)
+	_check(_slot_buttons_visible(view), "모듈을 정상 종료하면 버튼을 다시 표시한다")
+	await process_frame
+	var save_button: Button = view.get_node("Dialogue/QuickControls/Save")
+	var center := save_button.get_global_rect().get_center()
+	_push_click(center, true)
+	_push_click(center, false)
+	_check(FileAccess.file_exists(quick_path), "복귀한 대사 화면에서 빠른 저장 버튼이 동작한다")
 	_finish(title)
 
 
-func _click_or_enter(position: Vector2, keyboard: bool) -> void:
-	for pressed: bool in [true, false]:
-		if keyboard:
-			var enter := InputEventKey.new()
-			enter.keycode = KEY_ENTER
-			enter.physical_keycode = KEY_ENTER
-			enter.pressed = pressed
-			Input.parse_input_event(enter)
-			Input.flush_buffered_events()
-		else:
-			var click := InputEventMouseButton.new()
-			click.button_index = MOUSE_BUTTON_LEFT
-			click.position = position
-			click.global_position = position
-			click.pressed = pressed
-			root.push_input(click, true)
-		await physics_frame
-		await process_frame
-	for frame in range(3):
-		await physics_frame
-		await process_frame
+func _slot_buttons(view: View) -> Array[Button]:
+	return [
+		view.get_node("Dialogue/QuickControls/Save"),
+		view.get_node("Dialogue/QuickControls/Load"),
+		view.get_node(RETURN),
+	]
+
+
+func _slot_buttons_visible(view: View) -> bool:
+	return _slot_buttons(view).all(func(button: Button) -> bool: return button.is_visible_in_tree())
+
+
+func _parse_key(key: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _push_click(position: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = position
+	event.global_position = position
+	event.pressed = pressed
+	root.push_input(event, true)
 
 
 func _autosave_and_clues(block_auto: bool) -> void:
