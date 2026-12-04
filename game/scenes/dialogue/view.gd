@@ -230,7 +230,6 @@ func _on_skip_toggled(enabled: bool) -> void:
 func _return_to_title() -> void:
 	if _leaving:
 		return
-	# 다음 연출이나 단서 전이가 끝나기 전에는 마지막으로 확정한 대기점만 저장한다.
 	if autosave_enabled and not _save_auto_slot():
 		if _module_call == null:
 			$Dialogue.stop_playback()
@@ -312,11 +311,11 @@ func rewind() -> bool:
 	return true
 
 
-func _save_block_reason(allow_effect_wait := false) -> String:
+func _save_block_reason() -> String:
 	if _module_call != null:
 		var reason := "대사 조각 재생 중" if _module_call.lines_playing else "플레이 모듈 진행 중"
 		return "%s에는 저장할 수 없습니다." % reason
-	return EFFECT_SAVE_ERROR if _effect_wait != null and not allow_effect_wait else ""
+	return EFFECT_SAVE_ERROR if _effect_wait != null else ""
 
 
 func _save_slot(slot: int) -> void:
@@ -388,8 +387,7 @@ func _quick_load() -> void:
 
 
 func _save_auto_slot() -> bool:
-	# 복귀 직전 연출 대기는 마지막 확정 대기점을 쓸 수 있지만 모듈은 저장할 수 없다.
-	var reason := _save_block_reason(true)
+	var reason := _save_block_reason()
 	if not reason.is_empty():
 		$SaveMessage.text = reason
 		return false

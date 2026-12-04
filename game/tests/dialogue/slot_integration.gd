@@ -105,6 +105,26 @@ func _restore_during_effects() -> void:
 			view.get_node(SLOT_UI + "Auto/Load").pressed.emit()
 			_check(not view.get_node("Slots").visible, "게임 중 자동 슬롯 불러오기가 성공한다")
 		else:
+			var history := view._history.previous.duplicate()
+			view.get_node(RETURN).pressed.emit()
+			await process_frame
+			if not _check(is_instance_valid(view), "연출 대기 중 자동 저장을 거절하고 게임에 남는다"):
+				break
+			_check(
+				(
+					pending.is_valid()
+					and parallel.is_valid()
+					and view._history.current == checkpoint
+					and view._history.previous == history
+					and FileAccess.get_file_as_string(auto_path) == initial_auto
+					and "무대 연출" in view.get_node("SaveMessage").text
+				),
+				"쓰기 가능한 자동 슬롯도 연출 대기 중에는 덮어쓰지 않는다"
+			)
+			pending.custom_step(101.0)
+			if not _check(_at(view, "after") and parallel.is_valid(), "대기를 끝내고 병행 재생 중인 대사에 도착한다"):
+				break
+			checkpoint = view._history.current
 			var backup := auto_path + ".bak"
 			if not _block_auto(auto_path):
 				break
@@ -114,8 +134,7 @@ func _restore_during_effects() -> void:
 				break
 			_check(
 				(
-					pending.is_valid()
-					and parallel.is_valid()
+					parallel.is_valid()
 					and view._history.current == checkpoint
 					and FileAccess.get_file_as_string(backup) == initial_auto
 					and "자동" in view.get_node("SaveMessage").text
@@ -138,9 +157,9 @@ func _restore_during_effects() -> void:
 				_check(
 					(
 						loaded._history.current == checkpoint
-						and loaded._history.previous.size() == 1
+						and loaded._history.previous.size() == 2
 						and loaded.get_node("Stage")._effects.is_empty()
-						and loaded.get_node("Stage")._shown_background == "낮"
+						and loaded.get_node("Stage")._shown_background == "밤"
 						and not saved.is_empty()
 						and FileAccess.get_file_as_string(auto_path) == saved
 					),
