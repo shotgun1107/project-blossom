@@ -4,7 +4,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const DialoguePanel = preload("res://scenes/dialogue/panel.gd")
 const Stub = preload("res://tests/dialogue/fixtures/module_session/stub.gd")
-const INITIAL := {"호감": 0, "발견": false}
+const StubScene = preload("res://tests/dialogue/fixtures/module_session/stub.tscn")
 const RETURNED := {"호감": 1, "발견": true}
 
 var _failures := 0
@@ -26,9 +26,9 @@ func _run() -> void:
 	await _reject_result()
 	await _restore("되감기")
 	await _restore("불러오기")
-	await _leave(false)
-	await _leave(true)
-	_synchronous_result()
+	for method: String in ["타이틀", "분리", "교체", "삭제"]:
+		await _leave(method)
+	await _synchronous_result()
 	DirAccess.remove_absolute(_directory.path_join("1.json"))
 	DirAccess.remove_absolute(_directory)
 	if _failures == 0:
@@ -65,22 +65,21 @@ func _return_once() -> void:
 		_check(
 			before == FileAccess.get_file_as_bytes(_directory.path_join("1.json")), "저장 거절 시 슬롯 보존"
 		)
-		stub.finished.emit(Stub.SUCCESS)
-		var after: Dictionary = view._history.current.duplicate(true)
-		stub.emit_late()
+		var bundle := Stub.SUCCESS.duplicate()
+		stub.tree_exiting.connect(stub.emit_late)
+		stub.finished.emit(bundle)
+		bundle.clear()
+		stub.finished.emit({"점수": 0, "발견": false})
+		await process_frame
+		var after: Dictionary = view._history.current
 		_check(
-			(
-				after == view._history.current
-				and after["state"] == RETURNED
-				and after["cursor"]["index"] == 2
-			),
+			after["state"] == RETURNED and after["cursor"]["index"] == 2,
 			"같은 호출의 결과를 전부 한 번만 적용하고 다음 대사를 표시한다"
 		)
 		_check(
 			view.playback_settings.auto_advance and not panel._skip.button_pressed,
 			"이전의 자동 진행만 재개한다"
 		)
-		await process_frame
 		_check(not is_instance_valid(stub), "성공한 씬을 닫는다")
 		panel._process(view.playback_settings.auto_delay)
 		_check(view.status.text == "엔딩 · 끝", "재개한 타이머가 다음 대사를 넘긴다")
@@ -94,8 +93,9 @@ func _reject_result() -> void:
 	if stub != null:
 		var previous := view._history.current.duplicate(true)
 		stub.finished.emit(Stub.SUCCESS)
-		_check("범위" in view.status.text, "실행기의 결과 거절 원인을 알린다")
 		stub.finished.emit({"점수": 0, "발견": false})
+		await process_frame
+		_check("범위" in view.status.text, "실행기의 결과 거절 원인을 알린다")
 		_check(
 			view._history.current == previous and view._module_call != null,
 			"묶음의 일부도 반영하지 않으며 같은 호출의 두 번째 응답을 버린다"
@@ -139,6 +139,7 @@ func _restore(method: String) -> void:
 			next.save_allowed_changed.emit(true)
 			_save_blocked(view)
 			next.finished.emit(Stub.SUCCESS)
+			await process_frame
 			_check(
 				(
 					view._history.current["state"] == RETURNED
@@ -150,31 +151,50 @@ func _restore(method: String) -> void:
 	await process_frame
 
 
-func _leave(detach: bool) -> void:
-	var view := _start()
+func _leave(method: String) -> void:
+	var clues_path := _directory.path_join("clues.json")
+	var view := _start(0, false, clues_path)
+	var history := view._history
+	var before := history.current.duplicate(true)
 	view.get_node("Dialogue")._on_advance()
 	var stub := _stub(view)
-	if stub != null:
-		if detach:
+	if stub == null:
+		view.free()
+		return
+	var cancellations: Array[bool] = []
+	stub.cancelled.connect(cancellations.append.bind(true))
+	stub.tree_exiting.connect(stub.emit_late)
+	match method:
+		"교체":
+			current_scene = view
+			if change_scene_to_packed(StubScene) == OK:
+				await scene_changed
+				unload_current_scene()
+			else:
+				_check(false, "시험 씬을 교체할 수 있어야 한다")
+		"삭제":
+			stub.emit_late()
+			view.queue_free()
+		"분리":
 			root.remove_child(view)
-		else:
+			stub.emit_late()
+		"타이틀":
 			view._return_to_title()
-		stub.emit_late()
-		_check(
-			(
-				stub.cancellations == 1
-				and view._module_call == null
-				and view._history.current["state"] == INITIAL
-			),
-			"타이틀 복귀나 트리 이탈에서 한 번 취소하고 응답을 버린다"
-		)
-	view.free()
+			stub.emit_late()
 	await process_frame
+	_check(cancellations.size() == 1, method + " 때 호출을 한 번만 취소한다")
+	_check(history.current == before and history.previous.is_empty(), method + " 때 커서·상태·이력 보존")
+	_check(not FileAccess.file_exists(clues_path), method + " 중 늦은 응답이 단서 파일을 쓰지 않는다")
+	if FileAccess.file_exists(clues_path):
+		DirAccess.remove_absolute(clues_path)
+	if is_instance_valid(view):
+		view.free()
 
 
 func _synchronous_result() -> void:
 	var view := _start(0, true)
 	view.get_node("Dialogue")._on_advance()
+	await process_frame
 	_check(
 		view._module_call == null and view._history.current["state"] == RETURNED,
 		"start 안의 즉시 반환을 놓치지 않고 중복도 버린다"
@@ -182,14 +202,15 @@ func _synchronous_result() -> void:
 	view.free()
 
 
-func _start(score := 0, immediate := false) -> View:
+func _start(score := 0, immediate := false, clues_path := "") -> View:
 	var view: View = ViewScene.instantiate()
 	view.autostart = false
 	view.slots_path = _directory
+	view.clues_path = clues_path
 	view.playback_settings.instant_text = true
 	root.add_child(view)
 	var module := {
-		"씬": "res://tests/dialogue/fixtures/module_session/stub.tscn",
+		"씬": StubScene.resource_path,
 		"인자형": {"층": "정수", "즉시": "논리"},
 		"결과": [Stub.SUCCESS, {"점수": 0, "발견": false}],
 	}
@@ -216,6 +237,9 @@ func _start(score := 0, immediate := false) -> View:
 		"modules": {"시험": module},
 		"scenes": {"시작": commands},
 	}
+	if not clues_path.is_empty():
+		program["clues"] = {"표식": {}}
+		commands.insert(2, {"op": "단서획득", "값": "표식"})
 	view.play(program, "module-session-test")
 	return view
 

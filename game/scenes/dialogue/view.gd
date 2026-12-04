@@ -468,6 +468,19 @@ func _on_module_finished(bundle: Variant, call: ModuleCall, waiting_step: Dictio
 	if _module_call != call or call.answered:
 		return
 	call.answered = true
+	# 자식은 부모의 _exit_tree보다 먼저 이탈한다. 이탈·취소 처리가 결과 적용보다 앞서게 한다.
+	var snapshot: Variant = bundle.duplicate(true) if bundle is Dictionary else null
+	_apply_module_result.call_deferred(snapshot, call, waiting_step)
+
+
+func _apply_module_result(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
+	if _module_call != call or not is_instance_valid(call.scene) or not call.scene.is_inside_tree():
+		return
+	var node := call.scene
+	while node != null:
+		if node.is_queued_for_deletion():
+			return
+		node = node.get_parent()
 	if not bundle is Dictionary:
 		status.text = "플레이 모듈은 결과 묶음을 반환해야 합니다."
 		return
@@ -486,8 +499,9 @@ func _cancel_module() -> ModuleCall:
 	if call != null:
 		_module_call = null
 		call.invalidated = true
-		call.scene.call(&"cancel")
-		call.scene.queue_free()
+		if is_instance_valid(call.scene):
+			call.scene.call(&"cancel")
+			call.scene.queue_free()
 	return call
 
 

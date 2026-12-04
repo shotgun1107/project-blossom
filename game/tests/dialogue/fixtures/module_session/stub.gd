@@ -2,6 +2,7 @@ extends Node
 
 signal finished(bundle: Dictionary)
 signal save_allowed_changed(allowed: bool)
+signal cancelled
 
 const SUCCESS := {"점수": 1, "발견": true}
 
@@ -20,6 +21,7 @@ func start(args: Dictionary) -> void:
 
 func cancel() -> void:
 	cancellations += 1
+	cancelled.emit()
 	emit_late()
 
 
