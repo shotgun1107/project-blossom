@@ -45,11 +45,15 @@ class ModuleCall:
 	var resume_auto: bool
 	var answered := false
 	var result: Dictionary
+	var backlog: Array
+	var lines_playing := false
+	var line_wait: WaitPoint
 
-	func _init(module_scene: Node, auto_advance: bool) -> void:
+	func _init(module_scene: Node, auto_advance: bool, entries: Array) -> void:
 		super(1)
 		scene = module_scene
 		resume_auto = auto_advance
+		backlog = entries
 
 
 @export var autostart := true
@@ -176,7 +180,10 @@ func _open_settings() -> void:
 
 
 func _change_setting(key: String, value: Variant) -> void:
-	if _settings_store.change(playback_settings, key, value):
+	if key == "auto_advance" and _module_call != null:
+		# 조각의 자동 진행은 본편 설정을 바꾸지 않는다.
+		playback_settings.auto_advance = value
+	elif _settings_store.change(playback_settings, key, value):
 		_show_settings_error("")
 	$Dialogue.sync_playback_controls()
 	$Settings.sync_controls()
@@ -196,7 +203,7 @@ func _skip_read_segment(segment: Playback.Segment) -> bool:
 
 
 func _on_skip_toggled(enabled: bool) -> void:
-	if not enabled or _leaving or _restoring:
+	if not enabled or _leaving or _restoring or _module_call != null:
 		return
 	if _skipping(Playback.SkipMode.ALL_LINES):
 		$Stage.finish_effects()
@@ -284,7 +291,8 @@ func rewind() -> bool:
 
 func _save_slot(slot: int) -> void:
 	if _module_call != null:
-		$Slots.show_message("플레이 모듈 진행 중에는 저장할 수 없습니다.")
+		var reason := "대사 조각 재생 중" if _module_call.lines_playing else "플레이 모듈 진행 중"
+		$Slots.show_message("%s에는 저장할 수 없습니다." % reason)
 		return
 	if _effect_wait != null:
 		$Slots.show_message("무대 연출을 기다리는 동안에는 저장할 수 없습니다.")
@@ -386,7 +394,8 @@ func _run(error: String, restored := false) -> Dictionary:
 
 func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = null) -> Dictionary:
 	var segment := Playback.Segment.new(_program, cursor, state, choice_key, _clues)
-	var characters: Dictionary = _program["characters"]
+	# 조각의 백로그는 다음 대본 대기점에만 넘긴다. 취소 시 이전 스냅샷은 그대로다.
+	var backlog: Array = _history.current.get("backlog", []).duplicate()
 	while true:
 		var result := segment.take_step()
 		if not result["ok"]:
@@ -401,20 +410,16 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 			match event["op"]:
 				"대사", "선택", "엔딩":
 					if event["op"] == "대사":
-						var actor: Variant = event["인물"]
-						event["name_key"] = "" if actor == null else characters[actor]["이름"]
-						if not event.has("substitutions"):
-							var values := Format.capture(tr(event["글"]), characters, tr)
-							if not values.is_empty():
-								event["substitutions"] = values
+						_prepare_line(event)
 					if not _history.current.is_empty():
 						_history.remember_current()
+					_history.current = {"backlog": backlog}
 					_history.arrive(
 						result["from"], result["cursor"], result["state"], $Stage.snapshot(), event
 					)
 					return {}
 				"플레이":
-					var returned := await _play_module(result)
+					var returned := await _play_module(result, backlog)
 					if not returned.has("cursor"):
 						return returned
 					segment = Playback.Segment.new(
@@ -426,10 +431,21 @@ func _step_to_wait(cursor: Variant, state: Dictionary, choice_key: Variant = nul
 	return {"error": "대본이 엔딩 없이 끝났습니다."}
 
 
-func _play_module(waiting_step: Dictionary) -> Dictionary:
+func _prepare_line(line: Dictionary) -> void:
+	var characters: Dictionary = _program["characters"]
+	var actor: Variant = line["인물"]
+	line["name_key"] = "" if actor == null else characters[actor]["이름"]
+	if not line.has("substitutions"):
+		var values := Format.capture(tr(line["글"]), characters, tr)
+		if not values.is_empty():
+			line["substitutions"] = values
+
+
+func _play_module(waiting_step: Dictionary, backlog: Array) -> Dictionary:
 	var request: Dictionary = waiting_step["event"]["값"]
 	var id: String = request["모듈"]
-	var path: String = _program["modules"][id]["씬"]
+	var module: Dictionary = _program["modules"][id]
+	var path: String = module["씬"]
 	var packed := load(path) as PackedScene if ResourceLoader.exists(path, "PackedScene") else null
 	if packed == null or not packed.can_instantiate():
 		return {"error": "플레이 모듈 %s의 씬을 열 수 없습니다: %s" % [id, path]}
@@ -441,7 +457,7 @@ func _play_module(waiting_step: Dictionary) -> Dictionary:
 		return {"error": "플레이 모듈 %s에 start, cancel 또는 finished가 없습니다." % id}
 
 	# 진입 대기점은 이번 호출에만 보관한다. 모듈 이력의 저장·복원은 module-restore 범위다.
-	var call := ModuleCall.new(scene, playback_settings.auto_advance)
+	var call := ModuleCall.new(scene, playback_settings.auto_advance, backlog)
 	_module_call = call
 	$Dialogue.stop_playback()
 	$Settings.hide()
@@ -450,6 +466,10 @@ func _play_module(waiting_step: Dictionary) -> Dictionary:
 	$ModuleHost.add_child(scene)
 	if not call.invalidated:
 		scene.connect(&"finished", _on_module_finished.bind(call, waiting_step))
+		if scene.has_signal(&"request_lines"):
+			scene.connect(
+				&"request_lines", _on_module_lines_requested.bind(call, module.get("대사조각", []))
+			)
 		scene.call(&"start", request["인자"].duplicate(true))
 	if not call.done:
 		await call.completed
@@ -465,8 +485,96 @@ func _play_module(waiting_step: Dictionary) -> Dictionary:
 	return call.result
 
 
+func _on_module_lines_requested(id: String, call: ModuleCall, allowed: Array) -> void:
+	if not _module_is_live(call):
+		return
+	if id not in allowed:
+		status.text = "이 플레이 모듈에 등록되지 않은 대사 조각입니다: %s" % id
+		return
+	if call.lines_playing or call.answered:
+		status.text = "대사 조각 재생 또는 결과 반환 중에는 새 조각을 요청할 수 없습니다."
+		return
+	var scene := call.scene
+	if not (scene.has_method(&"pause_for_lines") and scene.has_method(&"resume_after_lines")):
+		status.text = "대사 조각을 요청하려면 pause_for_lines와 resume_after_lines가 필요합니다."
+		return
+	var lines: Array = _program["scenes"].get(id, [])
+	if lines.is_empty():
+		status.text = "대사 조각에 표시할 줄이 없습니다: %s" % id
+		return
+	status.text = ""
+	call.lines_playing = true
+	scene.call(&"pause_for_lines")
+	if _module_is_live(call):
+		_play_module_lines(lines, call)
+
+
+func _play_module_lines(lines: Array, call: ModuleCall) -> void:
+	for command: Dictionary in lines:
+		var line := command.duplicate(true)
+		_prepare_line(line)
+		(
+			call
+			. backlog
+			. append(
+				{
+					"name_key": line["name_key"],
+					"text_key": line["글"],
+					"substitutions": line.get("substitutions", {}).duplicate(true),
+				}
+			)
+		)
+		if call.backlog.size() > History.LIMIT:
+			call.backlog.pop_front()
+		var point := WaitPoint.new(parts.size())
+		call.line_wait = point
+		_update_history_controls()
+		await _run_line(line, point)
+		if not _module_is_live(call) or point.invalidated:
+			return
+	call.line_wait = null
+	$Dialogue.stop_playback()
+	_update_history_controls()
+	# 마지막 입력 이벤트의 처리 중에는 모듈 입력을 열지 않는다.
+	_resume_module_after_lines.call_deferred(call)
+
+
+func _resume_module_after_lines(
+	call: ModuleCall, released_frame := -1, released_tick := -1
+) -> void:
+	if not _module_is_live(call):
+		return
+	# 놓기 이벤트와 그 입력을 기억하는 프레임·물리 틱까지 조각의 입력이다.
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed(&"ui_accept"):
+		released_frame = -1
+	elif (
+		released_frame == -1
+		or Input.is_action_just_pressed(&"ui_accept")
+		or Input.is_action_just_released(&"ui_accept")
+	):
+		released_frame = Engine.get_process_frames()
+		# Godot은 입력 변화를 현재 일반 프레임과 다음 물리 틱에 기록한다.
+		released_tick = Engine.get_physics_frames() + 1
+	if (
+		released_frame == -1
+		or Engine.get_process_frames() <= released_frame
+		or Engine.get_physics_frames() <= released_tick
+	):
+		get_tree().process_frame.connect(
+			_resume_module_after_lines.bind(call, released_frame, released_tick),
+			CONNECT_ONE_SHOT | CONNECT_DEFERRED
+		)
+		return
+	_close_backlog()
+	call.lines_playing = false
+	call.scene.call(&"resume_after_lines")
+
+
 func _on_module_finished(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
 	if _module_call != call or call.invalidated or call.answered:
+		return
+	if call.lines_playing:
+		status.text = "대사 조각 재생 중에는 플레이 모듈 결과를 반환할 수 없습니다."
 		return
 	call.answered = true
 	# 자식은 부모의 _exit_tree보다 먼저 이탈한다. 이탈·취소 처리가 결과 적용보다 앞서게 한다.
@@ -474,16 +582,22 @@ func _on_module_finished(bundle: Variant, call: ModuleCall, waiting_step: Dictio
 	_apply_module_result.call_deferred(snapshot, call, waiting_step)
 
 
-func _apply_module_result(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
+func _module_is_live(call: ModuleCall) -> bool:
 	if _module_call != call or call.invalidated or not is_instance_valid(call.scene):
-		return
+		return false
 	if not call.scene.is_inside_tree():
-		return
+		return false
 	var node := call.scene
 	while node != null:
 		if node.is_queued_for_deletion():
-			return
+			return false
 		node = node.get_parent()
+	return true
+
+
+func _apply_module_result(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
+	if not _module_is_live(call):
+		return
 	if not bundle is Dictionary:
 		status.text = "플레이 모듈은 결과 묶음을 반환해야 합니다."
 		return
@@ -523,6 +637,15 @@ func _cancel_module() -> ModuleCall:
 
 func _invalidate_module(call: ModuleCall) -> void:
 	call.invalidated = true
+	if call.lines_playing:
+		$Dialogue.stop_playback()
+		var point := call.line_wait
+		if point != null:
+			point.invalidated = true
+			$Dialogue.cancel_line()
+			point.complete()
+			call.line_wait = null
+		_close_backlog(false)
 	if is_instance_valid(call.scene):
 		call.scene.call(&"cancel")
 	if is_instance_valid(call.scene):
@@ -598,15 +721,19 @@ func _update_history_controls() -> void:
 	$HistoryControls/Rewind.disabled = (
 		blocked or (_history.current.is_empty() if in_module else _history.previous.is_empty())
 	)
-	$HistoryControls/OpenBacklog.disabled = (
-		blocked or in_module or _history.current.get("backlog", []).is_empty()
-	)
+	$HistoryControls/OpenBacklog.disabled = blocked or _visible_backlog().is_empty()
 	$HistoryControls/OpenSettings.disabled = in_module
 	$HistoryControls/OpenSlots.disabled = blocked or _slot_store == null or slots_path.is_empty()
 
 
+func _visible_backlog() -> Array:
+	if _module_call != null:
+		return _module_call.backlog if _module_call.line_wait != null else []
+	return _history.current.get("backlog", [])
+
+
 func _open_backlog() -> void:
-	var entries: Array = _history.current.get("backlog", [])
+	var entries := _visible_backlog()
 	if entries.is_empty():
 		return
 	$Dialogue.hide()
@@ -614,12 +741,12 @@ func _open_backlog() -> void:
 	$Backlog.open(entries)
 
 
-func _close_backlog() -> void:
+func _close_backlog(restore_focus := true) -> void:
 	if $Backlog.visible:
 		$Backlog.hide()
 		$HistoryControls.show()
 		$Dialogue.show()
-		if not $Dialogue.focus_current():
+		if restore_focus and not $Dialogue.focus_current():
 			$HistoryControls/OpenBacklog.grab_focus()
 
 
