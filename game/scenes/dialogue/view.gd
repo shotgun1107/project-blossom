@@ -331,7 +331,7 @@ func _save_slot(slot: int) -> void:
 
 
 func _load_slot(slot: int) -> void:
-	if not _can_use_slots():
+	if not _can_use_slots() or (_module_owns_input() and slot in [SlotStore.AUTO, SlotStore.QUICK]):
 		return
 	var error := _restore_slot(slot)
 	if error.is_empty():
@@ -820,12 +820,17 @@ func _update_history_controls() -> void:
 	var slots_enabled := not blocked and _slots_available()
 	$HistoryControls/OpenSlots.disabled = not slots_enabled
 	$Dialogue.enable_quick_controls(slots_enabled)
-	# 모듈 입력 중에는 같은 클릭·확인 키를 받을 대사 버튼을 포커스에서도 뺀다.
-	var module_owns_input := in_module and _module_call.line_wait == null
+	# 모듈 입력 중에는 같은 클릭·확인 키를 받을 특수 슬롯 버튼을 포커스에서도 뺀다.
+	var module_owns_input := _module_owns_input()
+	$Slots.set_special_rows_visible(not module_owns_input)
 	$Dialogue/QuickControls.visible = not module_owns_input
 	$HistoryControls/ReturnToTitle.visible = (
 		not module_owns_input and not title_requested.get_connections().is_empty()
 	)
+
+
+func _module_owns_input() -> bool:
+	return _module_call != null and _module_call.line_wait == null
 
 
 func _visible_backlog() -> Array:

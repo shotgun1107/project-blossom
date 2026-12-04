@@ -7,6 +7,7 @@ const SlotStore = preload("res://dialogue/slots.gd")
 const COUNT := 3
 
 var _message := Label.new()
+var _special_rows: Array[Control] = []
 
 
 func _ready() -> void:
@@ -22,9 +23,13 @@ func _ready() -> void:
 	margin.add_child(layout)
 	for slot in range(1, COUNT + 1):
 		_add_slot(layout, slot, "Slot%d" % slot, true)
-	layout.add_child(HSeparator.new())
-	_add_slot(layout, SlotStore.AUTO, "Auto", false)
-	_add_slot(layout, SlotStore.QUICK, "Quick", false)
+	var separator := HSeparator.new()
+	layout.add_child(separator)
+	_special_rows = [
+		separator,
+		_add_slot(layout, SlotStore.AUTO, "Auto", false),
+		_add_slot(layout, SlotStore.QUICK, "Quick", false),
+	]
 	_message.name = "Message"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -42,7 +47,12 @@ func show_message(text: String) -> void:
 	_message.text = text
 
 
-func _add_slot(layout: Control, slot: int, node_name: String, can_save: bool) -> void:
+func set_special_rows_visible(shown: bool) -> void:
+	for row in _special_rows:
+		row.visible = shown
+
+
+func _add_slot(layout: Control, slot: int, node_name: String, can_save: bool) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = node_name
 	layout.add_child(row)
@@ -53,6 +63,7 @@ func _add_slot(layout: Control, slot: int, node_name: String, can_save: bool) ->
 	if can_save:
 		_add_button(row, "Save", "저장", func() -> void: save_requested.emit(slot))
 	_add_button(row, "Load", "불러오기", func() -> void: load_requested.emit(slot))
+	return row
 
 
 func _add_button(parent: Control, node_name: String, caption: String, action: Callable) -> void:

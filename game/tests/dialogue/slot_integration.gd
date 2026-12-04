@@ -317,6 +317,20 @@ func _module_input_ownership() -> void:
 		return not button.is_visible_in_tree() and not button.has_focus()
 	_check(_slot_buttons(view).all(hidden), "지도에 진입하면 버튼이 숨겨지고 이전 포커스를 놓는다")
 	var call := view._module_call
+	await _walk_slot_rows(view, false)
+	if not _check(view._module_call == call, "슬롯 창을 닫아도 같은 모듈 입력을 기다린다"):
+		_finish(title)
+		return
+	_check(
+		(
+			view._history.current == first
+			and view._history.previous.is_empty()
+			and FileAccess.get_file_as_bytes(auto_path) == auto
+			and not FileAccess.file_exists(quick_path)
+			and not FileAccess.file_exists(view.clues_path)
+		),
+		"슬롯 창에서 Tab·Enter로 닫으면 특수 슬롯·진행·단서를 바꾸지 않는다"
+	)
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
 	_check(
@@ -361,7 +375,44 @@ func _module_input_ownership() -> void:
 	_push_click(center, true)
 	_push_click(center, false)
 	_check(FileAccess.file_exists(quick_path), "복귀한 대사 화면에서 빠른 저장 버튼이 동작한다")
+	await _walk_slot_rows(view, true)
 	_finish(title)
+
+
+func _walk_slot_rows(view: View, show_special: bool) -> void:
+	var open_button: Button = view.get_node("HistoryControls/OpenSlots")
+	open_button.grab_focus()
+	_tap_window_key(root, KEY_ENTER)
+	await process_frame
+	var window: Window = view.get_node("Slots")
+	if not _check(window.visible, "Enter로 게임 중 슬롯 창을 연다"):
+		return
+	var auto: Button = window.get_node("Margin/Layout/Auto/Load")
+	var quick: Button = window.get_node("Margin/Layout/Quick/Load")
+	_check(
+		auto.is_visible_in_tree() == show_special and quick.is_visible_in_tree() == show_special,
+		"지도에서는 자동·빠른 행을 숨기고 일반 대사에서는 표시한다"
+	)
+	var last_regular: Button = window.get_node("Margin/Layout/Slot3/Load")
+	var close: Button = window.get_node("Margin/Layout/Close")
+	var expected := [auto, quick, close] if show_special else [close]
+	last_regular.grab_focus()
+	for button: Button in expected:
+		_tap_window_key(window, KEY_TAB)
+		_check(button.has_focus(), "Tab은 표시된 버튼에만 포커스를 준다: " + str(button.get_path()))
+	if close.has_focus():
+		_tap_window_key(window, KEY_ENTER)
+		_check(not window.visible, "닫기에 포커스를 둔 Enter로 슬롯 창을 닫는다")
+	open_button.release_focus()
+
+
+func _tap_window_key(window: Window, key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		window.push_input(event, true)
 
 
 func _slot_buttons(view: View) -> Array[Button]:
