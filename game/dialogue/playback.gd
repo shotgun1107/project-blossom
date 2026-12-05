@@ -47,7 +47,17 @@ class Segment:
 		_checkpoints = checkpoints
 
 	func take_step() -> Dictionary:
-		return _step() if _ahead.is_empty() else _ahead.pop_back()
+		var result: Dictionary = _step() if _ahead.is_empty() else _ahead.pop_back()
+		var event: Variant = result.get("event")
+		if event != null and is_popup(event):
+			# 닫기 다음의 선조회와 연출 그룹은 팝업 앞 구간과 분리한다.
+			_planned = false
+			_line_key = ""
+			effect_group = RefCounted.new()
+		return result
+
+	static func is_popup(event: Dictionary) -> bool:
+		return event["op"] == "무대 연출" and event["값"]["종류"] == "팝업"
 
 	func next_line_key() -> String:
 		if _planned:
@@ -65,8 +75,8 @@ class Segment:
 			if event["op"] == "대사":
 				_line_key = event["글"]
 				break
-			# 강제회귀도 경계다. 복원된 대기점은 연결자가 검증하고 그린다.
-			if event["op"] in ["선택", "플레이", "엔딩", "강제회귀"]:
+			# 강제회귀와 팝업은 연결자가 처리할 진행 경계다.
+			if event["op"] in ["선택", "플레이", "엔딩", "강제회귀"] or is_popup(event):
 				break
 		_ahead.reverse()
 		return _line_key
