@@ -1,0 +1,30 @@
+{
+  "role": "Principal Investigator (PI)",
+  "agent_id": "e3b3caa3-190b-4654-b830-e806305a1e79",
+  "provider_model": "codex/gpt-6.2-astra",
+  "thinking_option_id": "xhigh",
+  "mode_id": "full-access",
+  "workspace_id": "wks_277c21b4b3aa521d",
+  "server_id": "srv_S81EEx0xKM6b",
+  "completed_at": "2026-12-05T20:47:22+09:00",
+  "base_commit": "0f6d7b68d915b470dd278451e14359a5efc141ff",
+  "briefing_input": "research/nature-god-anomaly/formal-logic/briefing/initial-proposal-for-pi.md",
+  "immutability_check_exit": 0,
+  "immutability_check_output": "OK: 25/25 immutable research sources verified (SHA-256 match).",
+  "outputs": [
+    {
+      "path": "research/nature-god-anomaly/formal-logic/pi/research-plan.md",
+      "bytes": 61909,
+      "sha256": "ab67c524926fac939beeee4b8e65aa6ec1d1fb68420880d3cec8735a4ac06804",
+      "bom": false,
+      "crlf": false
+    },
+    {
+      "path": "research/nature-god-anomaly/formal-logic/pi/checkpoint.md",
+      "bytes": 2745,
+      "sha256": "a0518ff2ed234696d623b9904123dc84570560e4e7fc111c06f5211faf6da42b",
+      "bom": false,
+      "crlf": false
+    }
+  ]
+}

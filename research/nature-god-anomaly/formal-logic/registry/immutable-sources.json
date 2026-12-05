@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-12-05T20:29:14+09:00",
+  "git_preservation_commit": "0f6d7b6",
+  "file_count": 25,
+  "files": [
+    {
+      "path": "research/nature-god-anomaly/01-independent/a-ontology.md",
+      "bytes": 15602,
+      "sha256": "0f77a289b6c68e8633701f68759da96bf6a5bc3535717da44f5549f409a7b34b"
+    },
+    {
+      "path": "research/nature-god-anomaly/01-independent/b-epistemology.md",
+      "bytes": 15299,
+      "sha256": "393e9ad2fe7534c16d8d9152f6c5aadd0308019cd38bb2ecb0834397b483a55b"
+    },
+    {
+      "path": "research/nature-god-anomaly/01-independent/c-anthropology.md",
+      "bytes": 18374,
+      "sha256": "501bed21a98eba8dad01e3540fa86f2dc0efc554680aa89c7a45fb87398d75d0"
+    },
+    {
+      "path": "research/nature-god-anomaly/02-comparison/d-meta-critique.md",
+      "bytes": 25954,
+      "sha256": "8f4c0925ca145fcf2bb022b01b6ab2f531876a831642b7b689e3830f5e8c6120"
+    },
+    {
+      "path": "research/nature-god-anomaly/02-comparison/neon-comparison.md",
+      "bytes": 20311,
+      "sha256": "c9a7b09341d406b553b8cb9bc7bad13f464f442f818528dab0c503d6e3945a69"
+    },
+    {
+      "path": "research/nature-god-anomaly/03-cross-critique/a-critique.md",
+      "bytes": 22530,
+      "sha256": "c919b9a2312ec3c30eed0f4bf759684f3bed4b87c9a16a70f3c8d97d22b9b4fe"
+    },
+    {
+      "path": "research/nature-god-anomaly/03-cross-critique/b-critique.md",
+      "bytes": 21479,
+      "sha256": "5cbb7d18ec9271eb637a575dc3298942e8b6a4866da71cb043a597f1c6596a9a"
+    },
+    {
+      "path": "research/nature-god-anomaly/03-cross-critique/c-critique.md",
+      "bytes": 21341,
+      "sha256": "11cc537d3abf9e2a6b59025af50f262cc676e78dd20e9d178251a738f4cc73a1"
+    },
+    {
+      "path": "research/nature-god-anomaly/03-cross-critique/neon-stage3-comparison.md",
+      "bytes": 20292,
+      "sha256": "2d05553ac738ea8d472a7c737e045dd623c301447338955aa6314f8559d0db5b"
+    },
+    {
+      "path": "research/nature-god-anomaly/04-reconsideration/a-reconsideration.md",
+      "bytes": 30037,
+      "sha256": "a18419b4c5c78606e0085df4f7a7b2b7f0dade339e965db61221b62e47eb9cc7"
+    },
+    {
+      "path": "research/nature-god-anomaly/04-reconsideration/b-reconsideration.md",
+      "bytes": 29642,
+      "sha256": "0de2b1cb467528923d3f72d16e6ef9037ed2462f4d465b20be16862951a613b5"
+    },
+    {
+      "path": "research/nature-god-anomaly/04-reconsideration/c-reconsideration.md",
+      "bytes": 32375,
+      "sha256": "ecbe86a7b803e42638768a476861b158988bd173e19a366962f3eae9b9da75e6"
+    },
+    {
+      "path": "research/nature-god-anomaly/04-reconsideration/neon-stage4-evolution.md",
+      "bytes": 12195,
+      "sha256": "1210f36517a622757db1b0a8351e8be3d64f458b4ef9087e29fb18e1f564a0e0"
+    },
+    {
+      "path": "research/nature-god-anomaly/05-synthesis/d-reverification-2.md",
+      "bytes": 312,
+      "sha256": "c7ce00b27aeef9e2581505faa68903118030d7ce7d38608f7a1c71b14324ef4d"
+    },
+    {
+      "path": "research/nature-god-anomaly/05-synthesis/d-reverification.md",
+      "bytes": 3855,
+      "sha256": "0f6251b60eb3e217288901da8c68e86c859ea2529cd39b1a39046faf3d10a7d3"
+    },
+    {
+      "path": "research/nature-god-anomaly/05-synthesis/d-verification.md",
+      "bytes": 31871,
+      "sha256": "832af8c79bf659c888c8b12025c402b214e2be9c245391b3c46617e084bacec6"
+    },
+    {
+      "path": "research/nature-god-anomaly/05-synthesis/neon-synthesis-revised.md",
+      "bytes": 41464,
+      "sha256": "6fc64a211a7bd5490ae968bdf2de2eeb823ec5a4e13756bb31b95cacde7eebc5"
+    },
+    {
+      "path": "research/nature-god-anomaly/05-synthesis/neon-synthesis.md",
+      "bytes": 20389,
+      "sha256": "269de9338e456480bd3522c7da4bdd24c84357b56410847a5a973e0bfe0c0af7"
+    },
+    {
+      "path": "research/nature-god-anomaly/07-necropolis-review/b-balanced.md",
+      "bytes": 37104,
+      "sha256": "bb24160d30fd7031e25abab0824179d579741cb0dda224ce45409c10e4a1e588"
+    },
+    {
+      "path": "research/nature-god-anomaly/07-necropolis-review/c-minimal-premises.md",
+      "bytes": 38946,
+      "sha256": "954266c02fae6e3d0ed2000700acf08f00e72a49df6885fb6c3b37e8931b9eb8"
+    },
+    {
+      "path": "research/nature-god-anomaly/07-necropolis-review/d-external.md",
+      "bytes": 38695,
+      "sha256": "17e9547d816064224cf720b5b2198e31e417fafb1008d47e6470ee9384851b66"
+    },
+    {
+      "path": "research/nature-god-anomaly/07-necropolis-review/prompts.md",
+      "bytes": 18674,
+      "sha256": "e0a80a1e76b041dd0ea692aa510edd906c5da4d2bdc190eef3f7287d558f7d01"
+    },
+    {
+      "path": "research/nature-god-anomaly/07-necropolis-review/story-rough-briefing.md",
+      "bytes": 38248,
+      "sha256": "98f496e9fb07984be3cf359092cb108ec98d9d45b0baf20f934d4f8224bef2cb"
+    },
+    {
+      "path": "research/nature-god-anomaly/07-necropolis-review/네크로폴리스-독립고찰-원문모음.md",
+      "bytes": 170568,
+      "sha256": "a22ece762ebe84bf861c2a8edfb22b30dea5a311234b91df0e0b3042cce33d83"
+    },
+    {
+      "path": "research/nature-god-anomaly/prompts.md",
+      "bytes": 38439,
+      "sha256": "2e4ac98b6543b1757dbe192b6333f2f5c8857f53a4718dd4bacc31b9b9d99320"
+    }
+  ]
+}
