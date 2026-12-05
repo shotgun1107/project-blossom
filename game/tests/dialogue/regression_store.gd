@@ -39,6 +39,7 @@ class FailingStore:
 
 var _directory := "user://regression-store-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var _hash := JSON.stringify(PROGRAM).sha256_text()
+var _utf8_bom := PackedByteArray([0xef, 0xbb, 0xbf])
 var _failures := 0
 
 
@@ -79,27 +80,8 @@ func _migrate_legacy(store: SlotStore, history: History) -> void:
 	var paths := {1: "1.json", SlotStore.QUICK: "quick.json", SlotStore.AUTO: "auto.json"}
 	for slot: int in paths:
 		var path := _directory.path_join(paths[slot])
-		if not _write(path, contents):
-			return
-		var loaded := store.load_slot(slot)
-		if not _check(
-			loaded.has("history"), "v1 %s 읽기: %s" % [paths[slot], loaded.get("error", "")]
-		):
-			continue
-		var migrated: History = loaded["history"]
-		for point: Dictionary in [migrated.current, migrated.previous[0]]:
-			_check(
-				(
-					point.has("current_checkpoint")
-					and point["current_checkpoint"] == null
-					and point["checkpoint_refs"] == {}
-				),
-				"v1 대기점의 두 필드를 빈 값으로 초기화한다"
-			)
-		_check(FileAccess.get_file_as_string(path) == contents, "v1 로드는 원본을 변경하지 않는다")
-		_check(store.save_slot(slot, migrated).is_empty(), "이전한 슬롯을 다시 저장한다")
-		var rewritten: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-		_check(rewritten["save_version"] == 2 and rewritten["kind"] == "resume", "다음 저장부터는 v2를 쓴다")
+		for prefix: PackedByteArray in [PackedByteArray(), _utf8_bom]:
+			_migrate_slot(store, slot, path, prefix + contents.to_utf8_buffer())
 	var legacy_digest := contents.sha256_text()
 	if _write(_checkpoint_path(legacy_digest), contents):
 		_check(
@@ -107,6 +89,36 @@ func _migrate_legacy(store: SlotStore, history: History) -> void:
 			"복귀점 경로는 v1을 이전하지 않는다"
 		)
 		DirAccess.remove_absolute(_checkpoint_path(legacy_digest))
+
+
+func _migrate_slot(store: SlotStore, slot: int, path: String, bytes: PackedByteArray) -> void:
+	if not _write_bytes(path, bytes):
+		return
+	var loaded := store.load_slot(slot)
+	if not _check(loaded.has("history"), "v1 %s 읽기: %s" % [path, loaded.get("error", "")]):
+		return
+	var migrated: History = loaded["history"]
+	for point: Dictionary in [migrated.current, migrated.previous[0]]:
+		_check(
+			(
+				point.has("current_checkpoint")
+				and point["current_checkpoint"] == null
+				and point["checkpoint_refs"] == {}
+			),
+			"v1 대기점의 두 필드를 빈 값으로 초기화한다"
+		)
+	_check(FileAccess.get_file_as_bytes(path) == bytes, "v1 로드는 서명까지 원본을 보존한다")
+	_check(store.save_slot(slot, migrated).is_empty(), "이전한 슬롯을 다시 저장한다")
+	var saved := FileAccess.get_file_as_bytes(path)
+	var rewritten: Dictionary = JSON.parse_string(saved.get_string_from_utf8())
+	_check(
+		(
+			saved.slice(0, 3) != _utf8_bom
+			and rewritten["save_version"] == 2
+			and rewritten["kind"] == "resume"
+		),
+		"다음 저장부터는 서명 없이 v2를 쓴다"
+	)
 
 
 func _checkpoint_round_trip(store: SlotStore) -> void:
@@ -243,12 +255,17 @@ func _rejected_checkpoint_metadata(store: SlotStore, raw_a: Dictionary) -> void:
 
 func _checkpoint_byte_boundaries(store: SlotStore, raw_a: Dictionary) -> void:
 	var text := _with_replacement_character(raw_a.duplicate(true))
-	var valid_digest := _write_checkpoint((text + " \t\r\n").to_utf8_buffer())
-	var good := store.load_checkpoint("A", valid_digest)
-	_check(
-		good.has("history") and good["history"].current["event"]["substitutions"]["표시"] == "�",
-		"올바른 UTF-8 대체 문자와 끝 공백은 그대로 읽는다"
-	)
+	for prefix: PackedByteArray in [PackedByteArray(), _utf8_bom]:
+		var valid_digest := _write_checkpoint(prefix + (text + " \t\r\n").to_utf8_buffer())
+		var good := store.load_checkpoint("A", valid_digest)
+		_check(
+			(
+				good.has("history")
+				and good["history"].current["checkpoint_refs"]["A"] == valid_digest
+				and good["history"].current["event"]["substitutions"]["표시"] == "�"
+			),
+			"서명을 포함해 바이트 해시를 검사하고 UTF-8 대체 문자와 끝 공백을 정상 처리한다"
+		)
 	var view := ViewScene.instantiate() as View
 	view.autostart = false
 	view.autosave_enabled = false
@@ -267,16 +284,19 @@ func _checkpoint_byte_boundaries(store: SlotStore, raw_a: Dictionary) -> void:
 	)
 	var resume_text := _with_replacement_character(resume)
 	var nul_tail := PackedByteArray([0, 120])
-	for row: Array in [
+	var rows := [
 		[text.to_utf8_buffer() + nul_tail, resume_text.to_utf8_buffer() + nul_tail, "NUL"],
 		[_invalid_utf8(text), _invalid_utf8(resume_text), "UTF-8"],
 		[(text + "x").to_utf8_buffer(), (resume_text + "x").to_utf8_buffer(), "JSON"],
-	]:
-		var digest := _bad_checkpoint(store, row[0], row[2])
-		if not digest.is_empty():
-			_reject_resume_reference(store, digest, row[2], view)
-			DirAccess.remove_absolute(_checkpoint_path(digest))
-		_bad_quick_load(view, row[1], row[2])
+	]
+	for prefix: PackedByteArray in [PackedByteArray(), _utf8_bom]:
+		for row: Array in rows:
+			var digest := _bad_checkpoint(store, prefix + row[0], row[2])
+			if not digest.is_empty():
+				_reject_resume_reference(store, digest, row[2], view)
+				DirAccess.remove_absolute(_checkpoint_path(digest))
+			_bad_quick_load(view, prefix + row[1], row[2])
+	_bad_quick_load(view, _utf8_bom + _utf8_bom + resume_text.to_utf8_buffer(), "UTF-8")
 	view.queue_free()
 
 

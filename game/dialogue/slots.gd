@@ -383,6 +383,9 @@ func _checkpoint_text(path: String, digest: String) -> Dictionary:
 
 
 func _decode_utf8(bytes: PackedByteArray) -> Dictionary:
+	# 기존 슬롯의 선두 서명 하나만 본문과 구별한다. 복귀점 해시는 그 앞에서 전체를 검사한다.
+	if bytes.size() >= 3 and bytes[0] == 0xef and bytes[1] == 0xbb and bytes[2] == 0xbf:
+		bytes = bytes.slice(3)
 	# 텍스트 변환은 NUL 뒤를 잃거나 잘못된 UTF-8을 대체 문자로 바꿀 수 있다.
 	if bytes.has(0):
 		return {"error": "JSON 파일에 NUL 바이트가 있습니다."}

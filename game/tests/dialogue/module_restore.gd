@@ -139,7 +139,7 @@ func _exercise(title: Title) -> void:
 			and view._history.current["current_checkpoint"] == null
 			and view._history.current["checkpoint_refs"] == {}
 		),
-		"v1 모듈 빠른 슬롯을 원본 변경 없이 빈 참조와 함께 복원한다"
+		"UTF-8 서명이 있는 v1 모듈 빠른 슬롯을 원본 변경 없이 빈 참조와 함께 복원한다"
 	)
 	resumed.set_phase("timing", 5)
 	duel.save_allowed_changed.emit(true)
@@ -163,7 +163,7 @@ func _write_legacy_quick(saved: Dictionary) -> PackedByteArray:
 		point.erase("checkpoint_refs")
 	return (
 		FileAccess.get_file_as_bytes(_slot("quick"))
-		if _write(_slot("quick"), legacy)
+		if _write(_slot("quick"), legacy, PackedByteArray([0xef, 0xbb, 0xbf]))
 		else PackedByteArray()
 	)
 
@@ -516,11 +516,11 @@ func _slot_bytes() -> Array:
 	]
 
 
-func _write(path: String, data: Dictionary) -> bool:
+func _write(path: String, data: Dictionary, prefix := PackedByteArray()) -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if not _check(file != null, "시험 파일을 연다: " + path):
 		return false
-	var written := file.store_string(JSON.stringify(data))
+	var written := file.store_buffer(prefix + JSON.stringify(data).to_utf8_buffer())
 	file.close()
 	return _check(written, "시험 파일을 쓴다: " + path)
 
