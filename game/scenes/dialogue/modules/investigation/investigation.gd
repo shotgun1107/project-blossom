@@ -1,0 +1,208 @@
+extends Control
+
+signal finished(bundle: Dictionary)
+signal request_lines(id: String)
+signal save_allowed_changed(allowed: bool)
+signal focus_changed(id: String)
+signal area_checked(id: String)
+
+enum Phase { CLOSED, SELECTING, REQUESTED, READING }
+
+const Condition = preload("res://dialogue/condition.gd")
+const ProgramSource = preload("res://scenes/dialogue/slot_restore.gd")
+const AREA_UNITS := 1000.0
+
+@export_file("*.json") var program_path := "res://generated/dialogue/program.json"
+
+var _phase := Phase.CLOSED
+var _areas: Dictionary[String, Dictionary] = {}
+var _site: Dictionary
+var _results: Array
+var _focus_id := ""
+var _checked_ids: Array[String] = []
+var _pending_id := ""
+var _pressed_id := ""
+var _background_path := ""
+var _background_rect := Rect2()
+
+
+func _ready() -> void:
+	grab_focus()
+
+
+func start(args: Dictionary) -> void:
+	var number: Variant = args.get("현장")
+	if args.size() != 1 or not Condition.is_script_integer(number) or number <= 0:
+		push_error("현장조사에는 양의 정수 현장 번호 하나가 필요합니다.")
+		return
+	var data := ProgramSource.read_program(program_path)
+	if data.has("error"):
+		push_error(data["error"])
+		return
+	var program: Dictionary = data["program"]
+	var sites: Dictionary = program.get("investigations", {})
+	var key := str(int(number))
+	if not sites.has(key):
+		push_error("현장조사 번호 %s가 실행 대본에 없습니다." % key)
+		return
+
+	_site = sites[key]
+	_results = program["modules"][_site["모듈"]]["결과"]
+	_background_path = program["assets"][_site["배경"]]["경로"]
+	for area: Dictionary in _site["영역"]:
+		_areas[area["ID"]] = area
+	_set_focus(_areas.keys()[0])
+	_set_phase(Phase.SELECTING)
+
+
+func get_background_path() -> String:
+	return _background_path
+
+
+func get_area_ids() -> Array[String]:
+	return _areas.keys()
+
+
+func get_focus_id() -> String:
+	return _focus_id
+
+
+func get_checked_ids() -> Array[String]:
+	return _checked_ids.duplicate()
+
+
+# 표시 층은 실제로 그린 배경의 뷰포트 좌표만 전달한다.
+func set_background_rect(rect: Rect2) -> void:
+	if rect != _background_rect:
+		_pressed_id = ""
+		_background_rect = rect
+
+
+func get_area_rect(id: String) -> Rect2:
+	var units: Array = _areas[id]["사각형"]
+	var origin := _background_rect.position
+	var size_in_viewport := _background_rect.size
+	return Rect2(
+		origin.x + size_in_viewport.x * units[0] / AREA_UNITS,
+		origin.y + size_in_viewport.y * units[1] / AREA_UNITS,
+		size_in_viewport.x * units[2] / AREA_UNITS,
+		size_in_viewport.y * units[3] / AREA_UNITS
+	)
+
+
+func handle_play_input(event: InputEvent) -> void:
+	if _phase != Phase.SELECTING:
+		return
+	if event is InputEventMouseMotion:
+		var hovered := _area_at(event.position)
+		if not hovered.is_empty():
+			_set_focus(hovered)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var target := _area_at(event.position)
+		if event.pressed:
+			_pressed_id = target
+		else:
+			var pressed := _pressed_id
+			_pressed_id = ""
+			if not target.is_empty() and target == pressed:
+				_set_focus(target)
+				_request(target)
+	elif event is InputEventKey:
+		if event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"ui_up"):
+			_move_focus(-1)
+		elif event.is_action_pressed(&"ui_right") or event.is_action_pressed(&"ui_down"):
+			_move_focus(1)
+		elif event.is_action_released(&"ui_accept"):
+			_request(_focus_id)
+
+
+func pause_for_lines() -> void:
+	if _phase == Phase.REQUESTED:
+		_set_phase(Phase.READING)
+
+
+func resume_after_lines() -> void:
+	if _phase != Phase.READING or _pending_id.is_empty():
+		return
+	var id := _pending_id
+	_pending_id = ""
+	_checked_ids.append(id)
+	area_checked.emit(id)
+	if _phase != Phase.READING:
+		return
+	if _all_checked(_site["완료"]["필수"]):
+		_finish()
+	else:
+		grab_focus()
+		_set_phase(Phase.SELECTING)
+
+
+func can_save() -> bool:
+	return _phase == Phase.SELECTING
+
+
+func cancel() -> void:
+	_pending_id = ""
+	_set_phase(Phase.CLOSED)
+
+
+func _area_at(point: Vector2) -> String:
+	if not _background_rect.has_point(point):
+		return ""
+	# 표시용 Rect2의 위치·크기를 따로 반올림하지 않고 같은 천분율 경계를 비교한다.
+	var x := (point.x - _background_rect.position.x) * AREA_UNITS
+	var y := (point.y - _background_rect.position.y) * AREA_UNITS
+	var width := _background_rect.size.x
+	var height := _background_rect.size.y
+	for id: String in _areas:
+		var units: Array = _areas[id]["사각형"]
+		if (
+			x >= units[0] * width
+			and x < (units[0] + units[2]) * width
+			and y >= units[1] * height
+			and y < (units[1] + units[3]) * height
+		):
+			return id
+	return ""
+
+
+func _move_focus(direction: int) -> void:
+	var ids := get_area_ids()
+	_set_focus(ids[posmod(ids.find(_focus_id) + direction, ids.size())])
+
+
+func _set_focus(id: String) -> void:
+	if id != _focus_id:
+		_focus_id = id
+		focus_changed.emit(id)
+
+
+func _set_phase(phase: Phase) -> void:
+	var was_allowed := can_save()
+	_phase = phase
+	_pressed_id = ""
+	if was_allowed != can_save():
+		save_allowed_changed.emit(can_save())
+
+
+func _request(id: String) -> void:
+	if _phase != Phase.SELECTING or id in _checked_ids:
+		return
+	_pending_id = id
+	_set_phase(Phase.REQUESTED)
+	if _phase == Phase.REQUESTED:
+		request_lines.emit(_areas[id]["조각"])
+
+
+func _all_checked(ids: Array) -> bool:
+	return ids.all(func(id: String) -> bool: return id in _checked_ids)
+
+
+func _finish() -> void:
+	_set_phase(Phase.CLOSED)
+	for row: Dictionary in _site["반환표"]:
+		var ids: Array = row["확인"]
+		if ids.size() == _checked_ids.size() and _all_checked(ids):
+			finished.emit(_results[int(row["행"])].duplicate(true))
+			return
+	push_error("현장조사의 확인 집합에 대응하는 반환 행이 없습니다.")
