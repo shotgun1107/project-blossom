@@ -27,6 +27,7 @@ func arrive(
 		)
 		if backlog.size() > LIMIT:
 			backlog.pop_front()
+	var context := checkpoint_context(current)
 	current = {
 		"cursor": cursor.duplicate(),
 		"next_cursor": next_cursor.duplicate() if next_cursor != null else null,
@@ -34,6 +35,14 @@ func arrive(
 		"stage": stage.duplicate(true),
 		"event": event.duplicate(true),
 		"backlog": backlog,
+	}
+	current.merge(context)
+
+
+static func checkpoint_context(point: Dictionary) -> Dictionary:
+	return {
+		"current_checkpoint": point.get("current_checkpoint"),
+		"checkpoint_refs": point.get("checkpoint_refs", {}).duplicate(),
 	}
 
 

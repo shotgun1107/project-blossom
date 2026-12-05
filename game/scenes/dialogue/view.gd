@@ -518,7 +518,8 @@ func _step_to_wait(
 						_prepare_line(event)
 					if not _history.current.is_empty():
 						_history.remember_current()
-					_history.current = {"backlog": backlog}
+					_history.current = History.checkpoint_context(source)
+					_history.current["backlog"] = backlog
 					_history.arrive(
 						result["from"], result["cursor"], result["state"], $Stage.snapshot(), event
 					)
@@ -599,6 +600,7 @@ func _play_module(
 					entry,
 					entering_scene
 				)
+				call.entry.merge(History.checkpoint_context(_history.current))
 		else:
 			call.entry = ModuleCheckpoint.entry_only(resume)
 		if _module_is_live(call):

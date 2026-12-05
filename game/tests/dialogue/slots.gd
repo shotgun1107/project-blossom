@@ -68,8 +68,12 @@ func _round_trip() -> bool:
 	_slot_button(view, 1, "Save")
 	var first: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(1)))
 	_check(
-		first["save_version"] == 1 and first["script_hash"] == FileAccess.get_sha256(FIXTURE),
-		"실행 JSON 바이트의 해시를 저장한다"
+		(
+			first["save_version"] == 2
+			and first["kind"] == "resume"
+			and first["script_hash"] == FileAccess.get_sha256(FIXTURE)
+		),
+		"v2 편의 슬롯에 실행 JSON 바이트의 해시를 저장한다"
 	)
 	_close_slots(view)
 	_advance(view)
@@ -267,31 +271,48 @@ func _special_slots() -> void:
 		"F9로 선택지와 이력을 복원하고 스킵·자동 진행을 끈다"
 	)
 	_check(FileAccess.get_file_as_string(auto_path) == branch_auto, "불러오기로 자동 저장을 덮어쓰지 않는다")
-	var restored := view._history.current
-	var restored_previous := view._history.previous.duplicate()
-	var wrong_version: Variant = JSON.parse_string(quick_contents)
-	if _check(wrong_version is Dictionary, "빠른 저장 파일을 읽는다"):
-		wrong_version["save_version"] = 2
-		for entry: Array in [["{", "JSON"], [JSON.stringify(wrong_version), "버전"]]:
-			var file := FileAccess.open(quick_path, FileAccess.WRITE)
-			if not _check(file != null, "시험용 손상 파일을 연다"):
-				break
-			file.store_string(entry[0])
-			file.close()
-			view.get_node("Dialogue/QuickControls/Load").pressed.emit()
-			var message: String = view.get_node("SaveMessage").text
-			_check(
-				(
-					"빠른" in message
-					and entry[1] in message
-					and FileAccess.get_file_as_string(quick_path) == entry[0]
-					and view._history.current == restored
-					and view._history.previous == restored_previous
-				),
-				"빠른 불러오기는 손상 원인을 안내하고 파일과 이력을 보존한다 (%s)" % entry[1]
-			)
+	if _check(view._restore_slot(SlotStore.AUTO).is_empty(), "빠른 슬롯과 다른 대기점으로 옮긴다"):
+		_quick_corruption_cases(view, quick_path, quick_contents)
 	view.queue_free()
 	await process_frame
+
+
+func _quick_corruption_cases(view: View, path: String, contents: String) -> void:
+	var original: Variant = JSON.parse_string(contents)
+	if not _check(original is Dictionary, "빠른 저장 파일을 읽는다"):
+		return
+	var cases := [["{", "JSON"]]
+	for row: Array in [
+		["save_version", [3, false, "틀림", [], {}], "버전"],
+		["kind", ["anchor", 17, false, [], {}], "종류"],
+		["script_hash", [17, false, [], {}], "대본 해시"],
+	]:
+		for value: Variant in row[1]:
+			var damaged: Dictionary = original.duplicate(true)
+			damaged[row[0]] = value
+			cases.append([JSON.stringify(damaged), row[2]])
+	var history := view._history
+	var current := history.current.duplicate(true)
+	var previous := history.previous.duplicate(true)
+	for entry: Array in cases:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if not _check(file != null, "시험용 손상 파일을 연다"):
+			return
+		file.store_string(entry[0])
+		file.close()
+		_press_key(KEY_F9)
+		var message: String = view.get_node("SaveMessage").text
+		_check(
+			(
+				"빠른" in message
+				and entry[1] in message
+				and FileAccess.get_file_as_string(path) == entry[0]
+				and view._history == history
+				and history.current == current
+				and history.previous == previous
+			),
+			"F9는 손상 원인을 안내하고 파일과 진행을 보존한다 (%s)" % entry[1]
+		)
 
 
 func _press_key(key: Key) -> void:
@@ -319,7 +340,7 @@ func _corruption_cases(view: View) -> void:
 	var current := view._history.current
 	var previous := view._history.previous.duplicate()
 	var cases := [
-		[["save_version"], 2, "버전"],
+		[["save_version"], 3, "버전"],
 		[["script_hash"], "other", "해시"],
 		[["current", "cursor", "index"], 400, "커서"],
 		[["current", "next_cursor", "index"], 0, "다음 커서"],
