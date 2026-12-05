@@ -31,6 +31,8 @@ var _music_volume := LEGACY_MUSIC_VOLUME
 var _actors: Dictionary = {}
 var _order: Array[String] = []
 var _effects: Dictionary[String, EffectPlayback] = {}
+# 삽입 순서는 아래층부터다. 화면에 남아 있는 해제 트윈은 이 목록에 넣지 않는다.
+var _filter_targets: Dictionary = {}
 var _filters: Control
 var _transition: ColorRect
 var _flash: ColorRect
@@ -212,6 +214,7 @@ func snapshot() -> Dictionary:
 		"music_volume": _music_volume,
 		"expressions": expressions,
 		"order": _order.duplicate(),
+		"filters": _filter_targets.values().duplicate(true),
 	}
 
 
@@ -232,6 +235,11 @@ func _reset_stage(stage: Dictionary, characters: Dictionary) -> void:
 	cancel_effects()
 	for layer: ColorRect in _filters.get_children():
 		_remove_filter(layer)
+	_filter_targets.clear()
+	for filter: Dictionary in stage.get("filters", []):
+		var id: String = filter["층"]
+		_filter_targets[id] = filter.duplicate()
+		_add_curtain(StringName(id), _filters).color = _filter_target_color(filter)
 	_draw_stage(stage, characters)
 
 
@@ -272,20 +280,28 @@ func _add_curtain(node_name: StringName, parent: Control) -> ColorRect:
 func _play_filter(
 	effect: Dictionary, layer: ColorRect, playback: EffectPlayback, seconds: float
 ) -> void:
+	var id: String = effect["층"]
 	var target: Color
 	if effect["종류"] == "필터 해제":
+		_filter_targets.erase(id)
 		if layer == null:
 			return
 		target = Color(layer.color, 0.0)
 		playback.settle = _remove_filter.bind(layer)
 	else:
-		target = Color(Color(effect["색"]), effect["농도"] / 100.0)
+		var filter := {"층": id, "색": effect["색"], "농도": effect["농도"]}
+		_filter_targets[id] = filter
+		target = _filter_target_color(filter)
 		if layer == null:
-			layer = _add_curtain(StringName(effect["층"]), _filters)
+			layer = _add_curtain(StringName(id), _filters)
 			layer.color = Color(target, 0.0)
 		playback.settle = layer.set_color.bind(target)
 	if playback.tween != null:
 		playback.tween.tween_property(layer, "color", target, seconds)
+
+
+func _filter_target_color(filter: Dictionary) -> Color:
+	return Color(Color(filter["색"]), filter["농도"] / 100.0)
 
 
 func _remove_filter(layer: ColorRect) -> void:
