@@ -4,6 +4,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const Title = preload("res://scenes/title/title.gd")
 const TitleScene = preload("res://scenes/title/title.tscn")
 const SlotStore = preload("res://dialogue/slots.gd")
+const Stage = preload("res://scenes/dialogue/stage.gd")
 const Duel = preload("res://tests/dialogue/fixtures/module_restore/duel.gd")
 const DUEL_SCENE := "res://tests/dialogue/fixtures/module_restore/duel.tscn"
 const INITIAL := {"호감": 0, "승패": "미정"}
@@ -174,7 +175,9 @@ func _invalid_loads(view: View, saved: Dictionary) -> void:
 	var past := view._history.previous.duplicate(true)
 	var call := view._module_call
 	var duel := _duel(view)
-	for key in ["id", "version", "entry", "current", "phase", "cursor", "hash", "no_scene"]:
+	for key in [
+		"id", "version", "entry", "current", "phase", "cursor", "hash", "no_scene", "volume"
+	]:
 		var damaged := saved.duplicate(true)
 		var point: Dictionary = damaged["current"]
 		var module: Dictionary = point["module"]
@@ -204,6 +207,9 @@ func _invalid_loads(view: View, saved: Dictionary) -> void:
 			"no_scene":
 				module["current"]["discard"] = true
 				reason = "복원 씬을 준비"
+			"volume":
+				point["stage"]["music_volume"] = 101
+				reason = "music_volume"
 		if not _write(_slot("2"), damaged):
 			return
 		var bytes := FileAccess.get_file_as_bytes(_slot("2"))
@@ -264,9 +270,23 @@ func _invalid_module_ids(view: View, saved: Dictionary, index := -1) -> void:
 
 func _finish_and_rewind(view: View, duel: Duel) -> void:
 	var auto_before := FileAccess.get_file_as_bytes(_slot("auto"))
-	duel.finished.emit(Duel.WIN)
+	var window: Window = view.get_node("Slots")
+	view.get_node("HistoryControls/OpenSlots").pressed.emit()
 	await process_frame
-	_check(view._history.current["state"] == Duel.WIN, "첫 결과 묶음을 적용한다")
+	var close: Button = window.get_node("Margin/Layout/Close")
+	close.grab_focus()
+	_key(KEY_ENTER, window)
+	_check(
+		not window.visible and duel.play_events == 0 and _duel(view) == duel,
+		"복원한 모듈은 슬롯 닫기 입력을 받지 않는다"
+	)
+	_key(KEY_ENTER)
+	var played := duel.play_events
+	await process_frame
+	_check(
+		played == 2 and view._history.current["state"] == Duel.WIN,
+		"슬롯을 닫자마자 별도로 누른 Enter만 연결자를 거쳐 첫 결과 묶음을 적용한다"
+	)
 	_check(
 		auto_before == FileAccess.get_file_as_bytes(_slot("auto")),
 		"이미 대사를 본 같은 장면에서는 모듈 복원 뒤에도 자동 저장하지 않는다"
@@ -342,9 +362,24 @@ func _scene_autosave(title: Title) -> void:
 		var duel := _duel(view)
 		if not _check(duel != null, "첫 대사를 보기 전의 경기장 모듈을 연다"):
 			return
-		if not restored:
+		var stage: Stage = view.get_node("Stage")
+		var music: AudioStreamPlayer = stage.get_node("Music")
+		if restored:
+			_check(
+				stage._effects.is_empty() and is_equal_approx(music.volume_linear, 0.37),
+				"모듈 복원은 페이드를 다시 재생하지 않고 끝 음량을 즉시 적용한다"
+			)
+		else:
+			_check(
+				stage._effects.has("music") and music.volume_linear > 0.37, "병행 음량 연출 중 모듈을 저장한다"
+			)
 			duel.set_phase("between", 3)
 			_key(KEY_F5)
+			var quick := view._slot_store.load_slot(SlotStore.QUICK)
+			_check(
+				quick.has("history") and quick["history"].current["stage"]["music_volume"] == 37,
+				"모듈 슬롯에는 페이드 중간값이 아니라 목표 음량을 쓴다"
+			)
 		duel.finished.emit(Duel.WIN)
 		await process_frame
 		var slot := view._slot_store.load_slot(SlotStore.AUTO)
@@ -411,7 +446,15 @@ func _program(across_scene: bool) -> Dictionary:
 	if across_scene:
 		var scenes: Dictionary = program["scenes"]
 		var first: Array = scenes["시작"]
-		scenes["경기장"] = [{"op": "설정", "값": {"호감": 0}}] + first.slice(1)
+		scenes["경기장"] = (
+			[
+				{
+					"op": "무대 연출",
+					"값": {"종류": "음량", "목표": 37, "시간": 30000, "기다림": false},
+				}
+			]
+			+ first.slice(1)
+		)
 		scenes["시작"] = [first.front(), {"op": "이동", "값": "경기장"}]
 	return program
 
@@ -424,12 +467,14 @@ func _advance(view: View) -> void:
 	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 
 
-func _key(key: Key) -> void:
+func _key(key: Key, window: Window = null) -> void:
+	var viewport := root if window == null else window
 	for pressed: bool in [true, false]:
 		var event := InputEventKey.new()
+		event.keycode = key
 		event.physical_keycode = key
 		event.pressed = pressed
-		root.push_input(event)
+		viewport.push_input(event, true)
 
 
 func _slot(name: String) -> String:

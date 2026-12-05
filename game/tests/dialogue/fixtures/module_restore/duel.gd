@@ -12,6 +12,7 @@ var starts := 0
 var restores := 0
 var cancellations := 0
 var resumed_lines := 0
+var play_events := 0
 
 
 func start(_args: Dictionary) -> void:
@@ -22,6 +23,13 @@ func set_phase(phase: String, turn: int) -> void:
 	progress["phase"] = phase
 	progress["turn"] = turn
 	save_allowed_changed.emit(can_save())
+
+
+func handle_play_input(event: InputEvent) -> void:
+	if event.is_action(&"ui_accept"):
+		play_events += 1
+		if not event.is_pressed():
+			finished.emit(WIN)
 
 
 func can_save() -> bool:

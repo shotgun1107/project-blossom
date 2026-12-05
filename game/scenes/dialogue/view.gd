@@ -11,6 +11,8 @@ const ClueStore = preload("res://dialogue/clues.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
+const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
+const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const WaitPoint = preload("res://scenes/dialogue/wait_point.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
@@ -19,26 +21,6 @@ const CLUES_PATH := "user://clues.json"
 const SETTINGS_PATH := "user://settings.json"
 const SLOTS_PATH := "user://saves"
 const EFFECT_SAVE_ERROR := "무대 연출을 기다리는 동안에는 저장할 수 없습니다."
-
-
-class ModuleCall:
-	extends WaitPoint
-	var scene: Node
-	var resume_auto: bool
-	var answered := false
-	var result: Dictionary
-	var backlog: Array
-	var lines_playing := false
-	var line_wait: WaitPoint
-	var entry: Dictionary = {}
-	var save_allowed := false
-
-	func _init(module_scene: Node, auto_advance: bool, entries: Array) -> void:
-		super(1)
-		scene = module_scene
-		resume_auto = auto_advance
-		backlog = entries
-
 
 @export var autostart := true
 
@@ -110,12 +92,8 @@ func _ready() -> void:
 	$HistoryControls/ReturnToTitle.pressed.connect(_return_to_title)
 	_update_history_controls()
 	if not _history.current.is_empty():
-		status.text = _load_clues(_program)
-		if status.text.is_empty():
-			$Dialogue.characters = _program["characters"]
-			_restore_current()
-		else:
-			_prepared_module = null
+		$Dialogue.characters = _program["characters"]
+		_restore_current()
 	elif autostart:
 		var result := await play_file(program_path)
 		if result.has("error"):
@@ -134,8 +112,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	# 최상위 PASS인 이 뷰는 빈 영역 클릭이 부모 GUI에서 소비되지 않게 한다.
+	var call := _module_call
+	if (
+		call == null
+		or not call.input_ready
+		or _restoring
+		or call.lines_playing
+		or call.answered
+		or $Slots.visible
+		or $Settings.visible
+		or $Backlog.visible
+		or not _module_is_live(call)
+		or not call.scene.has_method(&"handle_play_input")
+	):
+		return
+	if call.accepts_input(event, get_viewport().gui_get_focus_owner() is BaseButton):
+		call.scene.call(&"handle_play_input", event)
+
+
 func play_file(path: String) -> Dictionary:
-	var data := _read_program(path)
+	var data := SlotRestore.read_program(path)
 	if data.has("error"):
 		return data
 	return await play(data["program"], data["hash"])
@@ -146,32 +144,12 @@ func prepare_slot_start(saved: Dictionary) -> void:
 	_slot_store = saved["store"]
 	_history = saved["history"]
 	_prepared_module = saved.get("prepared")
+	_clue_store = saved["clue_store"]
+	_clues = saved["clues"]
 
 
 static func read_slot_start(path: String, directory: String, slot: int) -> Dictionary:
-	var data := _read_program(path)
-	if data.has("error"):
-		return data
-	var store := SlotStore.new(directory, data["program"], data["hash"])
-	var result := ModuleCheckpoint.load_slot(store, data["program"], slot)
-	if not result.has("error"):
-		result.merge({"program": data["program"], "store": store})
-	return result
-
-
-static func _read_program(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return {"error": "시험 대본을 먼저 변환해 주세요."}
-	var bytes := file.get_buffer(file.get_length())
-	file.close()
-	var parser := JSON.new()
-	if parser.parse(bytes.get_string_from_utf8()) != OK or not parser.data is Dictionary:
-		return {"error": "시험 대본을 읽을 수 없습니다."}
-	var hash_context := HashingContext.new()
-	if hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(bytes) != OK:
-		return {"error": "실행 대본의 해시를 계산할 수 없습니다."}
-	return {"program": parser.data, "hash": hash_context.finish().hex_encode()}
+	return SlotRestore.read_start(path, directory, slot)
 
 
 func _show_read_error(message: String) -> void:
@@ -217,7 +195,6 @@ func _on_skip_toggled(enabled: bool) -> void:
 func _return_to_title() -> void:
 	if _leaving:
 		return
-	# 다음 연출이나 단서 전이가 끝나기 전에는 마지막으로 확정한 대기점만 저장한다.
 	if autosave_enabled and not _save_auto_slot():
 		if _module_call == null:
 			$Dialogue.stop_playback()
@@ -296,6 +273,10 @@ func rewind() -> bool:
 	var target: Dictionary = _history.current if use_current else _history.previous.back()
 	if target.is_empty():
 		return false
+	var error := SlotRestore.refresh_choice(_program, target, _clues)
+	if not error.is_empty():
+		$SaveMessage.text = "되감기 · " + error
+		return false
 	if target.has("module"):
 		var checked := ModuleCheckpoint.prepare(_program, target, "entry")
 		if not ModuleCheckpoint.is_prepared(checked.get("prepared")):
@@ -308,7 +289,9 @@ func rewind() -> bool:
 	return true
 
 
-func _save_block_reason(allow_effect_wait: bool) -> String:
+func _save_block_reason() -> String:
+	if _effect_wait != null:
+		return EFFECT_SAVE_ERROR
 	var call := _module_call
 	if call != null:
 		if call.lines_playing:
@@ -317,15 +300,13 @@ func _save_block_reason(allow_effect_wait: bool) -> String:
 			if ModuleCheckpoint.can_save(call.scene):
 				return ""
 		return "플레이 모듈 진행 중에는 저장할 수 없습니다. 저장 가능한 단계가 아닙니다."
-	if _effect_wait != null and not allow_effect_wait:
-		return EFFECT_SAVE_ERROR
 	if _history.current.has("module"):
 		return "플레이 모듈의 결과 처리 중에는 저장할 수 없습니다."
 	return ""
 
 
 func _write_slot(slot: int) -> String:
-	var reason := _save_block_reason(slot == SlotStore.AUTO)
+	var reason := _save_block_reason()
 	if not reason.is_empty():
 		return reason
 	if _module_call == null:
@@ -362,8 +343,12 @@ func _restore_slot(slot: int) -> String:
 	var result := ModuleCheckpoint.load_slot(_slot_store, _program, slot)
 	if result.has("error"):
 		return result["error"]
+	var history: History = result["history"]
+	var error := SlotRestore.refresh_choice(_program, history.current, _clues)
+	if not error.is_empty():
+		return "%s · %s" % [SlotStore.slot_label(slot), error]
 	_prepared_module = result.get("prepared")
-	_history = result["history"]
+	_history = history
 	_restore_current()
 	return ""
 
@@ -403,7 +388,6 @@ func _quick_load() -> void:
 
 
 func _save_auto_slot() -> bool:
-	# 복귀 직전 연출 대기는 마지막 확정 대기점을 쓸 수 있다.
 	var error := _write_slot(SlotStore.AUTO)
 	if not error.is_empty():
 		$SaveMessage.text = error
@@ -412,7 +396,16 @@ func _save_auto_slot() -> bool:
 
 func _on_slots_visibility_changed() -> void:
 	$Dialogue.set_process(not $Slots.visible and $Dialogue/Line.visible)
-	if not $Slots.visible and not $Dialogue.focus_current():
+	if $Slots.visible:
+		if _module_call != null:
+			_module_call.input_presses.clear()
+	elif _module_owns_input():
+		# 닫기 직후의 새 Enter는 슬롯 열기 버튼이 아니라 모듈에 전달한다.
+		for viewport: Viewport in [get_viewport(), $Slots]:
+			var focus := viewport.gui_get_focus_owner()
+			if focus != null:
+				focus.release_focus()
+	elif not $Dialogue.focus_current():
 		$HistoryControls/OpenSlots.grab_focus()
 
 
@@ -582,8 +575,6 @@ func _play_module(
 	$Dialogue.stop_playback()
 	$Settings.hide()
 	_update_history_controls()
-	var process_mode_before := scene.process_mode
-	scene.process_mode = Node.PROCESS_MODE_DISABLED
 	scene.tree_exiting.connect(_on_module_exiting.bind(call))
 	$ModuleHost.add_child(scene)
 	if not call.invalidated:
@@ -614,7 +605,8 @@ func _play_module(
 			if not call.entry.is_empty():
 				scene.connect(&"save_allowed_changed", _on_module_save_allowed.bind(call))
 				call.save_allowed = ModuleCheckpoint.can_save(scene)
-			scene.process_mode = process_mode_before
+			# 입력은 진입 사본을 고정하거나 복원한 씬을 붙인 뒤에만 전달한다.
+			call.input_ready = true
 			_update_history_controls()
 	if not call.done:
 		await call.completed
@@ -659,6 +651,7 @@ func _on_module_lines_requested(id: String, call: ModuleCall, allowed: Array) ->
 		return
 	status.text = ""
 	call.lines_playing = true
+	call.input_presses.clear()
 	scene.call(&"pause_for_lines")
 	if _module_is_live(call):
 		_play_module_lines(lines, call)

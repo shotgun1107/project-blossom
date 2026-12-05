@@ -4,6 +4,7 @@ const Condition = preload("res://dialogue/condition.gd")
 const History = preload("res://dialogue/history.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const VERSION := 1
+const LEGACY_MUSIC_VOLUME := 100
 const AUTO := -1
 const QUICK := -2
 
@@ -201,7 +202,9 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 			reason = _validate_module(snapshot, command["값"]["모듈"], allow_ending)
 		elif snapshot.has("module"):
 			reason = "플레이 대기점이 아닌 곳에 모듈 사본이 있습니다."
-	return _validate_snapshot_step(snapshot, cursor, state) if reason.is_empty() else reason
+	return (
+		_validate_snapshot_step(snapshot, cursor, state, command) if reason.is_empty() else reason
+	)
 
 
 func _validate_module(snapshot: Dictionary, id: String, is_current: bool) -> String:
@@ -228,11 +231,20 @@ func _validate_module(snapshot: Dictionary, id: String, is_current: bool) -> Str
 	return ""
 
 
-func _validate_snapshot_step(snapshot: Dictionary, cursor: Dictionary, state: Dictionary) -> String:
-	# 대기 명령만 순수 전이로 확인한다. 저장된 상태와 표시 효과는 적용하지 않는다.
-	var expected := Runner.step(_program, cursor, state)
-	if not expected["ok"]:
-		return "대기점이 유효하지 않습니다. " + expected["error"]
+func _validate_snapshot_step(
+	snapshot: Dictionary, cursor: Dictionary, state: Dictionary, command: Dictionary
+) -> String:
+	var expected: Dictionary
+	if command["op"] == "선택":
+		# 저장한 목록은 형식만 확인한다. 현재 단서로는 대기점을 열 때만 다시 계산한다.
+		var saved: Variant = snapshot["event"]
+		if not saved is Dictionary or not _valid_saved_options(saved.get("options"), command["값"]):
+			return "표시 이벤트가 대기점과 일치하지 않습니다."
+		expected = {"cursor": cursor, "event": {"op": "선택", "options": saved["options"]}}
+	else:
+		expected = Runner.step(_program, cursor, state)
+		if not expected["ok"]:
+			return "대기점이 유효하지 않습니다. " + expected["error"]
 	var next: Variant = snapshot["next_cursor"]
 	var expected_next: Variant = expected["cursor"]
 	if expected_next == null:
@@ -253,6 +265,20 @@ func _validate_snapshot_step(snapshot: Dictionary, cursor: Dictionary, state: Di
 	return ""
 
 
+func _valid_saved_options(options: Variant, declared: Array) -> bool:
+	if not options is Array or options.is_empty():
+		return false
+	if options.any(func(key: Variant) -> bool: return not key is String):
+		return false
+	var matched := 0
+	for option: Dictionary in declared:
+		if options[matched] == option["글"]:
+			matched += 1
+			if matched == options.size():
+				return true
+	return false
+
+
 func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
 	var saved_event: Variant = snapshot["event"]
 	if not saved_event is Dictionary:
@@ -268,6 +294,11 @@ func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
 		return "표시 이벤트가 대기점과 일치하지 않습니다."
 	if not _valid_stage(snapshot["stage"]):
 		return "무대의 자원, 표정 또는 인물 순서가 잘못되었습니다."
+	var stage: Dictionary = snapshot["stage"]
+	var volume: Variant = stage.get("music_volume", LEGACY_MUSIC_VOLUME)
+	if not Condition.is_script_integer(volume) or volume < 0 or volume > 100:
+		return "무대 음악 목표 음량(music_volume)은 0~100 정수여야 합니다."
+	stage["music_volume"] = int(volume)
 	return _validate_snapshot_backlog(snapshot["backlog"], event)
 
 

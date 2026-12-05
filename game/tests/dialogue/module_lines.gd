@@ -38,8 +38,8 @@ func _run() -> void:
 	)
 	_directory = parent.path_join("module-lines-%d" % OS.get_process_id())
 	await _read_and_return()
-	await _poll_accept(LinesStub.PollMode.PROCESS)
-	await _poll_accept(LinesStub.PollMode.PHYSICS)
+	await _accept_input(0)
+	await _accept_input(6)
 	await _without_hooks()
 	await _skip(true)
 	await _skip(false)
@@ -112,7 +112,7 @@ func _read_and_return() -> void:
 	_check(view._read_history.has_read(SECOND) and stub.inputs == 0, "마지막 누름은 대사만 넘긴다")
 	for frame in range(6):
 		await process_frame
-	_check(stub.resumes == 0 and not stub.is_processing_input(), "마지막 클릭을 누른 동안 모듈이 멈춘다")
+	_check(stub.resumes == 0 and stub.input_paused, "마지막 클릭을 누른 동안 모듈이 멈춘다")
 	_mouse(position, false)
 	_check(stub.releases == 0, "마지막 클릭을 놓는 이벤트도 모듈로 보내지 않는다")
 	await _input_frames()
@@ -121,7 +121,7 @@ func _read_and_return() -> void:
 		view.free()
 		return
 	_check(
-		stub.resumes == 1 and stub.is_processing_input() and view._history.current == entry,
+		stub.resumes == 1 and not stub.input_paused and view._history.current == entry,
 		"마지막 클릭이 끝나면 결과 없이 같은 모듈 씬에 한 번 복귀한다"
 	)
 	await create_timer(Stub.TURN_DELAY + 0.05).timeout
@@ -159,7 +159,7 @@ func _read_and_return() -> void:
 	view.free()
 
 
-func _poll_accept(mode: LinesStub.PollMode) -> void:
+func _accept_input(held_frames: int) -> void:
 	var view := _start()
 	var panel := _panel(view)
 	panel._on_advance()
@@ -167,19 +167,19 @@ func _poll_accept(mode: LinesStub.PollMode) -> void:
 	if stub == null:
 		view.free()
 		return
-	stub.poll_mode = mode
 	var accept := stub.accept
 	var lines: Array = view._program["scenes"]["안내"]
 	lines.pop_front()
 	stub.request_lines.emit("안내")
 	await process_frame
+	var context := "같은 프레임 Enter" if held_frames == 0 else "길게 누른 Enter"
 	_enter(true)
-	for frame in range(6):
+	for frame in range(held_frames):
 		await process_frame
+	_check(accept.presses == 0 and stub.resumes == 0, context + ": 누르는 동안에는 모듈이 멈춘다")
 	_enter(false)
 	_check(view._read_history.has_read(SECOND), "Enter가 마지막 줄을 넘긴다")
 	await _input_frames()
-	var context := "물리 틱" if mode == LinesStub.PollMode.PHYSICS else "일반 프레임"
 	var idle := accept.presses == 0 and accept.releases == 0 and view._module_call != null
 	_check(idle, context + ": 마지막 Enter의 누름·해제로 결과를 반환하지 않는다")
 	if idle:
