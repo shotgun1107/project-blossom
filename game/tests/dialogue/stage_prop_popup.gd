@@ -4,6 +4,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const DialoguePanel = preload("res://scenes/dialogue/panel.gd")
 const Playback = preload("res://dialogue/playback.gd")
+const PropPopup = preload("res://scenes/dialogue/prop_popup.gd")
 const LinesStub = preload("res://tests/dialogue/fixtures/module_session/lines_stub.gd")
 const MODULE_PATH := "res://tests/dialogue/fixtures/module_session/lines_stub.tscn"
 const SHEET := "res://tests/dialogue/fixtures/stage_prop_popup/sheet.tres"
@@ -72,23 +73,38 @@ func _round_trip(mode: Playback.SkipMode) -> void:
 		"시트 한 장을 비율을 유지해 띄우며 닫기만 포커스되고 이전 재생은 멈춘다"
 	)
 	await process_frame
+	var notice: Label = _view.get_node("PropPopup/SaveError")
+	var save_message: Label = _view.get_node("SaveMessage")
+	_check(not notice.is_visible_in_tree(), "새 팝업은 저장 거절 안내 없이 열린다")
+	_key(KEY_F5, true)
+	_key(KEY_F5, false)
+	_check(
+		(
+			notice.is_visible_in_tree()
+			and notice.text == PropPopup.SAVE_ERROR
+			and save_message.text.is_empty()
+			and point == _view._popup.point
+			and _close.has_focus()
+			and _view._history.current == prior
+			and _view._history.previous == previous
+			and _slot_bytes() == before_bytes
+		),
+		"F5를 누르고 놓으면 모달 안에만 거절 이유를 보이고 포커스·대기점·파일을 보존한다"
+	)
 	var menu: Button = _view.get_node("HistoryControls/OpenSlots")
 	var center := menu.get_global_rect().get_center()
 	_click(center, true)
 	_click(center, false)
-	for key: Key in [KEY_TAB, KEY_F5, KEY_F9, KEY_ESCAPE]:
+	for key: Key in [KEY_TAB, KEY_F9, KEY_ESCAPE]:
 		_key(key, true)
 		_key(key, false)
 	_panel._process(20.0)
 	_view._save_slot(1)
 	var message: Label = _view.get_node("Slots/Margin/Layout/Message")
-	_check(message.text == View.POPUP_SAVE_ERROR, "일반 저장 거절 이유")
+	_check(message.text == PropPopup.SAVE_ERROR, "일반 저장 거절 이유")
 	_view._quick_save()
-	var save_message: Label = _view.get_node("SaveMessage")
-	_check(save_message.text == View.POPUP_SAVE_ERROR, "빠른 저장 거절 이유")
-	_check(
-		not _view._save_auto_slot() and save_message.text == View.POPUP_SAVE_ERROR, "자동 저장 거절 이유"
-	)
+	_check(save_message.text == PropPopup.SAVE_ERROR, "빠른 저장 거절 이유")
+	_check(not _view._save_auto_slot() and save_message.text == PropPopup.SAVE_ERROR, "자동 저장 거절 이유")
 	_check(
 		(
 			point == _view._popup.point
@@ -125,7 +141,10 @@ func _round_trip(mode: Playback.SkipMode) -> void:
 	await process_frame
 	_panel._on_advance()
 	_view.get_node("Stage").finish_effects()
-	_check(_view._popup.visible and _view._popup.point != point, "앞 대기점에서 다시 진행하면 팝업을 다시 연다")
+	_check(
+		_view._popup.visible and _view._popup.point != point and not notice.is_visible_in_tree(),
+		"앞 대기점에서 다시 진행하면 이전 안내 없이 팝업을 다시 연다"
+	)
 	var cancelled := _view._popup.point
 	_view._load_slot(2)
 	_view._popup._finish(cancelled)

@@ -1,12 +1,14 @@
 extends ColorRect
 
 const WaitPoint = preload("res://scenes/dialogue/wait_point.gd")
+const SAVE_ERROR := "소품 팝업을 닫기 전에는 저장할 수 없습니다."
 
 var point: WaitPoint
 var _held: Dictionary[Vector3i, bool] = {}
 
 @onready var _image: TextureRect = $Image
 @onready var _close: Button = $Close
+@onready var _save_error: Label = $SaveError
 
 
 func open_prop(id: String, assets: Dictionary) -> String:
@@ -26,6 +28,7 @@ func wait_for_close() -> bool:
 	var active := point
 	var close := _finish.bind(active)
 	_close.pressed.connect(close)
+	_save_error.hide()
 	show()
 	_close.grab_focus()
 	await active.completed
@@ -57,7 +60,12 @@ func _input(event: InputEvent) -> void:
 			else:
 				_held.erase(press)
 	get_viewport().set_input_as_handled()
-	if active != null and _close.has_focus() and event.is_action_pressed(&"ui_accept", false, true):
+	if active == null:
+		return
+	if event.is_action_pressed(&"quick_save", false, true):
+		_save_error.text = SAVE_ERROR
+		_save_error.show()
+	elif _close.has_focus() and event.is_action_pressed(&"ui_accept", false, true):
 		_finish(active)
 
 
