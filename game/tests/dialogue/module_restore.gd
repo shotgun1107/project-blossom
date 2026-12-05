@@ -104,6 +104,7 @@ func _exercise(title: Title) -> void:
 	_key(KEY_F5)
 	_blocked_saves(view, duel)
 	_invalid_loads(view, saved)
+	var legacy_bytes := _write_legacy_quick(saved)
 
 	view.playback_settings.auto_advance = true
 	view.get_node("Dialogue/PlaybackControls/Skip").set_pressed_no_signal(true)
@@ -129,6 +130,17 @@ func _exercise(title: Title) -> void:
 		),
 		"턴 사이와 백로그를 복원하고 진입·조각·스킵·자동 진행을 재실행하지 않는다"
 	)
+	_check(
+		(
+			not legacy_bytes.is_empty()
+			and FileAccess.get_file_as_bytes(_slot("quick")) == legacy_bytes
+			and view._module_call.entry["current_checkpoint"] == null
+			and view._module_call.entry["checkpoint_refs"] == {}
+			and view._history.current["current_checkpoint"] == null
+			and view._history.current["checkpoint_refs"] == {}
+		),
+		"v1 모듈 빠른 슬롯을 원본 변경 없이 빈 참조와 함께 복원한다"
+	)
 	resumed.set_phase("timing", 5)
 	duel.save_allowed_changed.emit(true)
 	_check(save.disabled, "취소한 호출의 늦은 저장 허가를 무시한다")
@@ -139,6 +151,21 @@ func _exercise(title: Title) -> void:
 		return
 	await _finish_and_rewind(view, resumed)
 	await _title_round_trip(title)
+
+
+func _write_legacy_quick(saved: Dictionary) -> PackedByteArray:
+	var legacy := saved.duplicate(true)
+	legacy["save_version"] = 1
+	legacy.erase("kind")
+	var points: Array = [legacy["current"]] + legacy["history"]
+	for point: Dictionary in points:
+		point.erase("current_checkpoint")
+		point.erase("checkpoint_refs")
+	return (
+		FileAccess.get_file_as_bytes(_slot("quick"))
+		if _write(_slot("quick"), legacy)
+		else PackedByteArray()
+	)
 
 
 func _check_integer_round_trip(view: View, duel: Duel) -> void:

@@ -1,0 +1,235 @@
+extends SceneTree
+
+const History = preload("res://dialogue/history.gd")
+const SlotStore = preload("res://dialogue/slots.gd")
+const STAGE := {"background": "", "music": "", "expressions": {}, "order": [], "music_volume": 100}
+const PROGRAM := {
+	"characters": {},
+	"variables": {},
+	"assets": {},
+	"scenes":
+	{
+		"시작":
+		[
+			{"op": "복귀점", "값": "A"},
+			{"op": "대사", "인물": null, "글": "첫번째"},
+			{"op": "복귀점", "값": "B"},
+			{"op": "대사", "인물": null, "글": "두번째"},
+			{"op": "엔딩", "값": "끝"},
+		]
+	},
+}
+
+
+class FailingStore:
+	extends SlotStore
+
+	func _replace(_temp: String, _path: String) -> bool:
+		return false
+
+
+var _directory := "user://regression-store-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+var _hash := JSON.stringify(PROGRAM).sha256_text()
+var _failures := 0
+
+
+func _initialize() -> void:
+	var store := SlotStore.new(_directory, PROGRAM, _hash)
+	var history := History.new()
+	_arrive(history, 1, "첫번째")
+	history.remember_current()
+	_arrive(history, 3, "두번째")
+	_migrate_legacy(store, history)
+	_checkpoint_round_trip(store)
+	for directory: String in [_directory.path_join("checkpoints"), _directory]:
+		for file in DirAccess.get_files_at(directory):
+			DirAccess.remove_absolute(directory.path_join(file))
+		if DirAccess.dir_exists_absolute(directory):
+			DirAccess.remove_absolute(directory)
+	if _failures == 0:
+		print("회귀 슬롯 저장 검사 통과")
+	quit(0 if _failures == 0 else 1)
+
+
+func _migrate_legacy(store: SlotStore, history: History) -> void:
+	var legacy := {
+		"save_version": 1,
+		"script_hash": _hash,
+		"current": history.current.duplicate(true),
+		"history": history.previous.duplicate(true)
+	}
+	for point: Dictionary in [legacy["current"], legacy["history"][0]]:
+		point.erase("current_checkpoint")
+		point.erase("checkpoint_refs")
+	var contents := JSON.stringify(legacy)
+	var paths := {1: "1.json", SlotStore.QUICK: "quick.json", SlotStore.AUTO: "auto.json"}
+	for slot: int in paths:
+		var path := _directory.path_join(paths[slot])
+		if not _write(path, contents):
+			return
+		var loaded := store.load_slot(slot)
+		if not _check(
+			loaded.has("history"), "v1 %s 읽기: %s" % [paths[slot], loaded.get("error", "")]
+		):
+			continue
+		var migrated: History = loaded["history"]
+		for point: Dictionary in [migrated.current, migrated.previous[0]]:
+			_check(
+				(
+					point.has("current_checkpoint")
+					and point["current_checkpoint"] == null
+					and point["checkpoint_refs"] == {}
+				),
+				"v1 대기점의 두 필드를 빈 값으로 초기화한다"
+			)
+		_check(FileAccess.get_file_as_string(path) == contents, "v1 로드는 원본을 변경하지 않는다")
+		_check(store.save_slot(slot, migrated).is_empty(), "이전한 슬롯을 다시 저장한다")
+		var rewritten: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		_check(rewritten["save_version"] == 2 and rewritten["kind"] == "resume", "다음 저장부터는 v2를 쓴다")
+	var legacy_digest := contents.sha256_text()
+	if _write(_checkpoint_path(legacy_digest), contents):
+		_check(
+			"버전" in store.load_checkpoint("B", legacy_digest).get("error", ""),
+			"복귀점 경로는 v1을 이전하지 않는다"
+		)
+		DirAccess.remove_absolute(_checkpoint_path(legacy_digest))
+
+
+func _checkpoint_round_trip(store: SlotStore) -> void:
+	var history := History.new()
+	_arrive(history, 1, "첫번째")
+	var a := store.save_checkpoint("A", history)
+	if not _check(a.has("hash"), "A 저장: " + a.get("error", "")):
+		return
+	var hash_a: String = a["hash"]
+	var file_a := _checkpoint_path(hash_a)
+	var bytes_a := FileAccess.get_file_as_string(file_a)
+	var raw_a: Dictionary = JSON.parse_string(bytes_a)
+	_check(
+		(
+			FileAccess.get_sha256(file_a) == hash_a
+			and raw_a["current"]["checkpoint_refs"] == {"A": "self"}
+		),
+		"파일 바이트로 주소를 만들고 자신의 참조만 self로 쓴다"
+	)
+	_check(
+		history.current["checkpoint_refs"] == {} and store.save_checkpoint("A", history) == a,
+		"저장은 호출자의 맵을 변경하지 않으며 같은 사본은 재사용한다"
+	)
+	history.current["current_checkpoint"] = "A"
+	history.current["checkpoint_refs"] = {"A": hash_a}
+	history.remember_current()
+	_arrive(history, 3, "두번째")
+	var b := store.save_checkpoint("B", history)
+	if not _check(b.has("hash"), "B 저장: " + b.get("error", "")):
+		return
+	var hash_b: String = b["hash"]
+	history.current["current_checkpoint"] = "B"
+	history.current["checkpoint_refs"]["B"] = hash_b
+	var restarted := SlotStore.new(_directory, PROGRAM, _hash)
+	var checkpoint := restarted.load_checkpoint("B", hash_b)
+	_check(
+		(
+			checkpoint.has("history")
+			and checkpoint["history"].current == history.current
+			and checkpoint["history"].previous == history.previous
+		),
+		"복귀점에서 self를 해시로 풀고 현재·이력의 서로 다른 맵을 복원한다"
+	)
+	if not _check(store.save_slot(1, history).is_empty(), "A·B를 방문한 편의 슬롯을 저장한다"):
+		return
+	var resume := restarted.load_slot(1)
+	if _check(
+		resume.has("history") and resume["history"].current == history.current,
+		"편의 슬롯에서도 ID별 참조가 왕복한다"
+	):
+		var restored: History = resume["history"]
+		_check(
+			(
+				restored.rewind()
+				and restored.current["current_checkpoint"] == "A"
+				and restored.current["checkpoint_refs"] == {"A": hash_a}
+			),
+			"되감기는 뒤에 방문한 B를 합치지 않는다"
+		)
+	_check("선언 ID" in store.load_checkpoint("B", hash_a).get("error", ""), "다른 선언의 사본은 읽지 않는다")
+	_check("커서" in store.save_checkpoint("A", history).get("error", ""), "다른 선언의 커서에는 저장하지 않는다")
+	_rejected_saves(store, history, hash_b)
+	if _write(file_a, bytes_a + " "):
+		_check(
+			"해시" in restarted.load_checkpoint("B", hash_b).get("error", ""),
+			"B가 참조하는 A의 바이트 손상을 검사한다"
+		)
+		_check(FileAccess.get_file_as_string(file_a) == bytes_a + " ", "손상된 복귀점 원본은 그대로 둔다")
+	DirAccess.remove_absolute(file_a)
+	_check("열 수 없습니다" in restarted.load_slot(1).get("error", ""), "필요한 복귀점 파일을 디스크에서 찾지 못하면 실패한다")
+
+
+func _rejected_saves(store: SlotStore, history: History, hash_b: String) -> void:
+	var path := _directory.path_join("1.json")
+	var original := FileAccess.get_file_as_string(path)
+	for pair: Array in [["kind", "anchor", "종류"], ["save_version", 9, "버전"]]:
+		var damaged: Dictionary = JSON.parse_string(original)
+		damaged[pair[0]] = pair[1]
+		var contents := JSON.stringify(damaged)
+		if _write(path, contents):
+			_check(
+				(
+					pair[2] in store.load_slot(1).get("error", "")
+					and FileAccess.get_file_as_string(path) == contents
+				),
+				"잘못된 종류·버전은 원본을 변경하지 않는다"
+			)
+	if not _write(path, original):
+		return
+	history.current["current_checkpoint"] = "C"
+	_check("현재 복귀점" in store.save_slot(1, history), "맵에 없는 현재 ID로 저장할 수 없다")
+	history.current["current_checkpoint"] = "B"
+	var refs: Dictionary = history.previous[0]["checkpoint_refs"]
+	var hash_a: String = refs["A"]
+	refs["A"] = "self"
+	_check("history[0]" in store.save_slot(1, history), "이력이나 편의 슬롯에는 self를 저장할 수 없다")
+	refs["A"] = hash_a
+	history.previous.clear()
+	var failing := FailingStore.new(_directory, PROGRAM, _hash)
+	var checkpoint_path := _checkpoint_path(hash_b)
+	var checkpoint := FileAccess.get_file_as_string(checkpoint_path)
+	_check(
+		"교체" in failing.save_slot(1, history) and FileAccess.get_file_as_string(path) == original,
+		"교체 실패 시 이전 편의 슬롯을 보존한다"
+	)
+	_check(
+		(
+			"교체" in failing.save_checkpoint("B", history).get("error", "")
+			and FileAccess.get_file_as_string(checkpoint_path) == checkpoint
+			and DirAccess.get_files_at(checkpoint_path.get_base_dir()).size() == 2
+		),
+		"복귀점 교체 실패 시 새 참조·임시 파일 없이 기존 사본만 남긴다"
+	)
+
+
+func _arrive(history: History, index: int, key: String) -> void:
+	history.arrive(
+		{"scene": "시작", "index": index},
+		{"scene": "시작", "index": index + 1},
+		{},
+		STAGE,
+		{"op": "대사", "인물": null, "글": key, "name_key": ""}
+	)
+
+
+func _checkpoint_path(digest: String) -> String:
+	return _directory.path_join("checkpoints/%s.json" % digest)
+
+
+func _write(path: String, contents: String) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	return _check(file != null and file.store_string(contents), "시험 파일을 쓴다: " + path)
+
+
+func _check(condition: bool, message: String) -> bool:
+	if not condition:
+		_failures += 1
+		push_error(message)
+	return condition
