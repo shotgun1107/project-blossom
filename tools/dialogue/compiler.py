@@ -18,7 +18,7 @@ from .loader import (
 )
 from .module_schema import Module, compile_play, load_modules
 from .schema import (
-    _ASSET_KINDS,
+    _ASSET_COMMANDS,
     _CLUE_PREFIX,
     _ID,
     Definitions,
@@ -170,7 +170,7 @@ class _SceneCompiler:
                 self.doc.location(field, key=True),
                 "대사 조각에는 정의된 인물의 대사와 서술만 쓸 수 있습니다.",
             )
-        if op in _ASSET_KINDS:
+        if op in _ASSET_COMMANDS:
             compiled: object = self._asset(field, argument, op)
         elif op == "등장":
             compiled = self._appearance(field, argument)
@@ -259,15 +259,26 @@ class _SceneCompiler:
             )
         required = REQUIRED_FIELDS[kind]
         optional = OPTIONAL_FIELDS.get(kind, ())
-        if "시간" not in optional:
-            required += ("시간",)
-        if kind != "대기":
-            optional += ("기다림",)
+        if kind != "팝업":
+            if "시간" not in optional:
+                required += ("시간",)
+            if kind != "대기":
+                optional += ("기다림",)
         _record(self.doc, field, value, ("종류", *required), optional)
+        if kind == "팝업":
+            return {
+                "종류": kind,
+                "소품": self._asset((*field, "소품"), record["소품"], "소품"),
+            }
         if self.stage_defaults is None:
             raise DialogueError(
                 self.doc.location(field),
                 f"무대 연출을 쓰려면 정의/{DEFAULTS_FILE}을 추가하세요.",
+            )
+        if kind == "필터" and kind not in self.stage_defaults:
+            raise DialogueError(
+                self.doc.location(kind_field),
+                f"필터를 쓰려면 정의/{DEFAULTS_FILE}에 필터.농도를 추가하세요.",
             )
 
         result: dict[str, object] = {"종류": kind}

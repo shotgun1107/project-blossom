@@ -22,7 +22,8 @@ _CLUE_PREFIX = "단서."
 _RESERVED = frozenset(
     "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩 단서획득 플레이".split()
 )
-_ASSET_KINDS = {"배경", "음악", "효과음"}
+_ASSET_COMMANDS = {"배경", "음악", "효과음"}
+_ASSET_KINDS = _ASSET_COMMANDS | {"소품"}
 _LOGICAL = {"true": True, "false": False}
 
 Literal = str | int | bool
@@ -388,7 +389,7 @@ def validate_assets(doc: YamlDocument, game_dir: Path) -> dict[str, dict[str, st
         if kind not in _ASSET_KINDS:
             raise DialogueError(
                 doc.location(kind_field),
-                f"자원 종류 {kind!r}을 알 수 없습니다. 배경, 음악, 효과음 중 하나를 쓰세요.",
+                f"자원 종류 {kind!r}을 알 수 없습니다. 배경, 음악, 효과음, 소품 중 하나를 쓰세요.",
             )
         path_field = (asset, "경로")
         path = _string(doc, path_field, record["경로"])
