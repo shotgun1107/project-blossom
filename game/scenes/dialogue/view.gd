@@ -663,6 +663,8 @@ func _play_module(waiting_step: Dictionary, backlog: Array) -> Dictionary:
 
 
 func _on_module_lines_requested(id: String, call: ModuleCall, allowed: Array) -> void:
+	if _confirm.visible:
+		await _confirm.dismissed
 	if not _module_is_live(call):
 		return
 	if id not in allowed:
@@ -713,7 +715,6 @@ func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 	call.line_wait = null
 	$Dialogue.stop_playback()
 	_update_history_controls()
-	# 마지막 입력 이벤트의 처리 중에는 모듈 입력을 열지 않는다.
 	_resume_module_after_lines.call_deferred(call)
 
 

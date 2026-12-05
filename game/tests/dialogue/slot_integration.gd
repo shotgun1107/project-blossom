@@ -43,6 +43,8 @@ func _run() -> void:
 	for mode: String in ["F9 취소", "F9 확인", "복귀 취소", "복귀 확인"]:
 		await _effect_confirmation(mode)
 	await _restore_during_module()
+	for accepted: bool in [false, true]:
+		await _module_fragment_confirmation(accepted)
 	for use_enter: bool in [false, true]:
 		await _module_input_ownership(use_enter, false)
 		await _module_input_ownership(use_enter, true)
@@ -398,6 +400,95 @@ func _restore_during_module() -> void:
 			"F9는 호출과 조각을 취소하고 늦은 응답 없이 대사·상태·이력을 복원한다: " + reason
 		)
 		_check(_slot_buttons_visible(view), "F9로 모듈을 취소하면 버튼을 다시 표시한다")
+	_finish(title)
+
+
+func _module_fragment_confirmation(accepted: bool) -> void:
+	var request := {"모듈": "시험", "인자": {"층": 2, "즉시": false, "타이머": false}, "받기": {}}
+	var scenes := {
+		"시작": [_say("first"), {"op": "플레이", "값": request}, {"op": "엔딩", "값": "끝"}],
+		"안내": [_say(FRAGMENT), _say("second module line")],
+	}
+	var modules := {
+		"시험":
+		{
+			"씬": LINES_SCENE,
+			"인자형": {"층": "정수", "즉시": "논리", "타이머": "논리"},
+			"대사조각": ["안내"],
+			"결과": [LinesStub.SUCCESS],
+		},
+	}
+	var title := _new_title("module-fragment-confirm-%s" % accepted, scenes, {}, modules)
+	if title == null:
+		return
+	var view := _new_game(title)
+	if view == null:
+		_finish(title)
+		return
+	_press_key(KEY_F5)
+	var first := view._history.current.duplicate(true)
+	_advance(view)
+	var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
+	if not _check(stub != null, "타이머가 있는 모듈을 연다"):
+		_finish(title)
+		return
+	var call := view._module_call
+	var backlog := call.backlog.duplicate(true)
+	var turn := stub.turn
+	var timer := Timer.new()
+	timer.one_shot = true
+	stub.add_child(timer)
+	timer.timeout.connect(stub.request_lines.emit.bind("안내"))
+	timer.start(0.05)
+	_parse_key(KEY_F9, true)
+	_parse_key(KEY_F9, false)
+	await timer.timeout
+	await process_frame
+	var confirm := view._confirm
+	_check(
+		(
+			confirm.visible
+			and view._module_call == call
+			and not call.lines_playing
+			and call.line_wait == null
+			and call.backlog == backlog
+			and stub.pauses == 0
+			and not view.get_node("Dialogue/Line").visible
+		),
+		"확인 중에 모듈이 조각을 요청해도 조각과 백로그는 아직 시작하지 않는다"
+	)
+	if accepted:
+		_confirm_yes(view)
+		await process_frame
+		_check(
+			(
+				turn.cancellations == 1
+				and view._module_call == null
+				and not call.lines_playing
+				and call.backlog == backlog
+				and view._history.current == first
+				and _at(view, "first")
+			),
+			"예는 옛 호출을 한 번 취소하고 대기 중이던 조각을 표시하지 않는다"
+		)
+	else:
+		_tap_window_key(confirm, KEY_ENTER)
+		await process_frame
+		var expected := backlog + [{"name_key": "", "text_key": FRAGMENT, "substitutions": {}}]
+		var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
+		_check(
+			(
+				not confirm.visible
+				and view._module_call == call
+				and turn.cancellations == 0
+				and stub.pauses == 1
+				and call.lines_playing
+				and call.backlog == expected
+				and body.is_visible_in_tree()
+				and body.text == FRAGMENT
+			),
+			"아니요 뒤 같은 호출에서 조각의 첫 줄을 한 번만 표시하고 백로그에 넣는다"
+		)
 	_finish(title)
 
 
