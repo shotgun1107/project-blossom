@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pr_watch as watch
 
@@ -124,6 +124,68 @@ class FakeCli:
             )
             return self.log
         raise AssertionError(args)
+
+
+class SaveTests(unittest.TestCase):
+    def setUp(self):
+        build = watch.ROOT / "build"
+        build.mkdir(exist_ok=True)
+        directory = Path(self.enterContext(TemporaryDirectory(dir=build)))
+        self.path = directory / "state.json"
+        self.previous = '{"version": 1}\n'
+        self.path.write_text(self.previous, encoding="utf-8")
+        self.state = {"version": 2}
+
+    def test_save_retries_temporary_replace_failure(self):
+        real_replace = Path.replace
+        locked = iter((True, True, False))
+
+        def replace_after_unlock(source, target):
+            if next(locked):
+                raise PermissionError("state file locked")
+            return real_replace(source, target)
+
+        with (
+            patch.object(
+                Path, "replace", autospec=True, side_effect=replace_after_unlock
+            ) as replace,
+            patch.object(watch.time, "sleep") as sleep,
+        ):
+            watch.save(self.path, self.state)
+
+        self.assertEqual(
+            replace.call_args_list, [call(self.path.with_suffix(".tmp"), self.path)] * 3
+        )
+        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), self.state)
+        self.assertFalse(self.path.with_suffix(".tmp").exists())
+
+    def test_save_raises_if_replace_stays_locked(self):
+        error = PermissionError("state file locked")
+        with (
+            patch.object(Path, "replace", autospec=True, side_effect=error) as replace,
+            patch.object(watch.time, "sleep") as sleep,
+            self.assertRaises(PermissionError) as raised,
+        ):
+            watch.save(self.path, self.state)
+
+        self.assertIs(raised.exception, error)
+        self.assertEqual(replace.call_count, 4)
+        self.assertEqual(sleep.call_count, 3)
+        self.assertEqual(self.path.read_text(encoding="utf-8"), self.previous)
+
+    def test_save_does_not_retry_other_replace_errors(self):
+        error = FileNotFoundError("temporary state file missing")
+        with (
+            patch.object(Path, "replace", autospec=True, side_effect=error) as replace,
+            patch.object(watch.time, "sleep") as sleep,
+            self.assertRaises(FileNotFoundError) as raised,
+        ):
+            watch.save(self.path, self.state)
+
+        self.assertIs(raised.exception, error)
+        replace.assert_called_once()
+        sleep.assert_not_called()
 
 
 class WatchTests(unittest.TestCase):

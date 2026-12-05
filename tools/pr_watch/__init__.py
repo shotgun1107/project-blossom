@@ -121,7 +121,15 @@ def save(path, state):
     temporary.write_text(
         json.dumps(state, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )
-    temporary.replace(path)
+    # On Windows, another process can briefly lock either file.
+    for retries_left in range(3, -1, -1):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError:
+            if not retries_left:
+                raise
+            time.sleep(0.05)
 
 
 def workflow_run(run_id):
