@@ -230,17 +230,22 @@ func _failed_install(path: String) -> void:
 
 func _retry_music(path: String) -> void:
 	var program := PROGRAM.duplicate(true)
+	var volume_effect := {"종류": "음량", "목표": 35, "시간": 0, "기다림": false}
 	program["scenes"]["발견"] = [
 		{"op": "음악", "값": "정원"},
 		{"op": "선택", "값": [{"글": "조사"}]},
+		{"op": "무대 연출", "값": volume_effect},
 		{"op": "단서획득", "값": "시험표식"},
 		{"op": "대사", "인물": null, "글": "발견"},
 		{"op": "음악", "값": "동굴"},
 		{"op": "엔딩", "값": "완료"},
 	]
-	for volume: int in [35, 0]:
-		program["stage_defaults"] = {"music_volume": volume}
-		var gain := volume / 100.0
+	for volumes: Array in [[35, 35], [0, 0], [100, 0], [35, 72]]:
+		var initial: int = volumes[0]
+		var target: int = volumes[1]
+		program["stage_defaults"] = {"music_volume": initial}
+		volume_effect["목표"] = target
+		var gain := target / 100.0
 		for fail_on: int in [0, 1]:
 			var view := _new_view(path)
 			view.play(program)
@@ -249,22 +254,22 @@ func _retry_music(path: String) -> void:
 			var music: AudioStreamPlayer = view.get_node("Stage/Music")
 			var stream := music.stream
 			_check(
-				music.playing and is_equal_approx(music.volume_linear, gain),
-				"초기 음악 음량 %d%%" % volume
+				music.playing and is_equal_approx(music.volume_linear, initial / 100.0),
+				"초기 음악 음량 %d%%" % initial
 			)
 			_press_choice(view)
 			if fail_on == 1:
 				_check(store.attempts == 1 and not view.status.text.is_empty(), "첫 교체 실패를 보고한다")
 				_check(
 					music.stream == stream and is_equal_approx(music.volume_linear, gain),
-					"재시도 대기 중 같은 곡과 음량 %d%%를 유지한다" % volume
+					"재시도 대기 중 같은 곡과 바뀐 목표 음량 %d%% → %d%%를 유지한다" % [initial, target]
 				)
 				await process_frame
 				_press_retry(view)
 			_check(store.attempts == fail_on + 1 and view._clues.has("시험표식"), "단서 교체에 성공한다")
 			_check(
 				music.stream == stream and is_equal_approx(music.volume_linear, gain),
-				"저장 성공 후 같은 곡과 음량 %d%%를 유지한다" % volume
+				"저장 성공 후 같은 곡과 음량 %d%%를 유지한다" % target
 			)
 			await process_frame
 			_advance(view)
@@ -274,7 +279,7 @@ func _retry_music(path: String) -> void:
 					and music.stream != stream
 					and is_equal_approx(music.volume_linear, gain)
 				),
-				"다음 곡도 이전 목표 음량 %d%%로 시작한다" % volume
+				"다음 곡도 이전 목표 음량 %d%%로 시작한다" % target
 			)
 			view.free()
 			_check(DirAccess.remove_absolute(path) == OK, "음량 시험 파일을 정리한다")
