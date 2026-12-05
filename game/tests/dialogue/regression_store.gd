@@ -155,6 +155,7 @@ func _checkpoint_round_trip(store: SlotStore) -> void:
 	_check("선언 ID" in store.load_checkpoint("B", hash_a).get("error", ""), "다른 선언의 사본은 읽지 않는다")
 	_check("커서" in store.save_checkpoint("A", history).get("error", ""), "다른 선언의 커서에는 저장하지 않는다")
 	_rejected_saves(store, history, hash_b)
+	_rejected_checkpoint_metadata(store, raw_a)
 	if _write(file_a, bytes_a + " "):
 		_check(
 			"해시" in restarted.load_checkpoint("B", hash_b).get("error", ""),
@@ -206,6 +207,78 @@ func _rejected_saves(store: SlotStore, history: History, hash_b: String) -> void
 		),
 		"복귀점 교체 실패 시 새 참조·임시 파일 없이 기존 사본만 남긴다"
 	)
+
+
+func _rejected_checkpoint_metadata(store: SlotStore, raw_a: Dictionary) -> void:
+	for value: Variant in [false, 2.5, [], {}]:
+		for row: Array in [["kind", "종류"], ["script_hash", "해시"], ["checkpoint_id", "선언 ID"]]:
+			var damaged := raw_a.duplicate(true)
+			damaged[row[0]] = value
+			var digest := _bad_checkpoint(store, damaged, row[1])
+			if not digest.is_empty():
+				DirAccess.remove_absolute(_checkpoint_path(digest))
+
+		var damaged := raw_a.duplicate(true)
+		damaged["current"]["checkpoint_refs"]["A"] = value
+		var digest := _bad_checkpoint(store, damaged, "자기 참조")
+		if not digest.is_empty():
+			_reject_resume_reference(store, digest)
+			DirAccess.remove_absolute(_checkpoint_path(digest))
+
+
+func _bad_checkpoint(store: SlotStore, data: Dictionary, reason: String) -> String:
+	var contents := JSON.stringify(data)
+	var digest := contents.sha256_text()
+	var path := _checkpoint_path(digest)
+	if not _write(path, contents):
+		return ""
+	var result := store.load_checkpoint("A", digest)
+	_check(
+		(
+			reason in result.get("error", "")
+			and not result.has("history")
+			and FileAccess.get_file_as_string(path) == contents
+		),
+		"파일 바이트 해시가 맞아도 손상된 복귀점을 거절하고 원본을 보존한다 (%s)" % reason
+	)
+	return digest
+
+
+func _reject_resume_reference(store: SlotStore, digest: String) -> void:
+	var path := _directory.path_join("1.json")
+	var original := FileAccess.get_file_as_string(path)
+	var loaded := store.load_slot(1)
+	if not _check(loaded.has("history"), "손상 참조 시험 전에 정상 편의 슬롯을 읽는다"):
+		return
+	var history: History = loaded["history"]
+	history.current["checkpoint_refs"]["A"] = digest
+	var directory := _checkpoint_path(digest).get_base_dir()
+	var files := DirAccess.get_files_at(directory)
+	_check(
+		(
+			"자기 참조" in store.save_checkpoint("B", history).get("error", "")
+			and DirAccess.get_files_at(directory) == files
+		),
+		"손상된 복귀점에 의존하는 새 복귀점을 발행하지 않는다"
+	)
+	_check(
+		"자기 참조" in store.save_slot(1, history) and FileAccess.get_file_as_string(path) == original,
+		"손상된 복귀점 참조로 편의 슬롯을 덮어쓰지 않는다"
+	)
+	var damaged: Dictionary = JSON.parse_string(original)
+	damaged["current"]["checkpoint_refs"]["A"] = digest
+	var contents := JSON.stringify(damaged)
+	var bad_path := _directory.path_join("2.json")
+	if _write(bad_path, contents):
+		var result := store.load_slot(2)
+		_check(
+			(
+				"자기 참조" in result.get("error", "")
+				and not result.has("history")
+				and FileAccess.get_file_as_string(bad_path) == contents
+			),
+			"손상된 복귀점에 의존하는 편의 슬롯을 거절하고 원본을 보존한다"
+		)
 
 
 func _arrive(history: History, index: int, key: String) -> void:

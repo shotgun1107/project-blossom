@@ -233,24 +233,34 @@ func _decode(
 
 
 func _validate_header(data: Dictionary, kind: String, id: String) -> String:
-	var version: Variant = data.get("save_version")
-	var legacy: bool = kind == RESUME and version == 1
-	if not Condition.is_script_integer(version) or (version != VERSION and not legacy):
-		return "저장 버전이 다릅니다. (%s)" % str(version)
-	if (legacy and data.has("kind")) or (not legacy and data.get("kind") != kind):
+	var raw_version: Variant = data.get("save_version")
+	if not Condition.is_script_integer(raw_version):
+		return "저장 버전은 정수여야 합니다. (%s)" % str(raw_version)
+	var version := int(raw_version)
+	var legacy := kind == RESUME and version == 1
+	if version != VERSION and not legacy:
+		return "저장 버전이 다릅니다. (%s)" % version
+	if (
+		(legacy and data.has("kind"))
+		or (not legacy and not _string_matches(data.get("kind"), kind))
+	):
 		return "슬롯 종류(kind)가 경로와 일치하지 않습니다. (%s)" % kind
-	if data.get("script_hash") != _script_hash:
+	if not _string_matches(data.get("script_hash"), _script_hash):
 		return "대본 해시가 다릅니다."
-	if kind == CHECKPOINT and data.get("checkpoint_id") != id:
+	if kind == CHECKPOINT and not _string_matches(data.get("checkpoint_id"), id):
 		return "복귀점 선언 ID가 참조와 일치하지 않습니다. (%s)" % id
 	return ""
+
+
+func _string_matches(value: Variant, expected: String) -> bool:
+	return value is String and value == expected
 
 
 func _restore_history(
 	data: Dictionary, id: String, digest: String, pending: Array[Array]
 ) -> Dictionary:
 	var history := History.new()
-	var legacy: bool = data["save_version"] == 1
+	var legacy := int(data["save_version"]) == 1
 	var current: Variant = data.get("current")
 	var reason := _validate_snapshot(current, true)
 	if reason.is_empty() and not id.is_empty() and current["cursor"] != _checkpoint_cursors[id]:
@@ -295,17 +305,20 @@ func _restore_references(
 	if not refs is Dictionary or not point.has("current_checkpoint"):
 		return "복귀점 참조 맵 또는 현재 ID가 없습니다."
 	if (
-		(not refs.is_empty() or current != null)
+		(not refs.is_empty() or typeof(current) != TYPE_NIL)
 		and (not current is String or not refs.has(current))
 	):
 		return "현재 복귀점 ID가 참조 맵과 일치하지 않습니다."
-	if not owner.is_empty() and (current != owner or refs.get(owner) != SELF):
+	if (
+		not owner.is_empty()
+		and (not _string_matches(current, owner) or not _string_matches(refs.get(owner), SELF))
+	):
 		return "복귀점 현재 ID와 자기 참조(self)가 선언과 일치하지 않습니다. (%s)" % owner
 	for id: Variant in refs:
-		if not owner.is_empty() and id == owner:
+		if not owner.is_empty() and _string_matches(id, owner):
 			refs[id] = digest
 		elif not id is String or not _valid_hash(refs[id]):
-			return "복귀점 참조 해시가 잘못되었습니다. (%s)" % id
+			return "복귀점 참조 해시가 잘못되었습니다. (%s)" % str(id)
 		else:
 			pending.append([id, refs[id]])
 	return ""
