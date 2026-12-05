@@ -1,0 +1,38 @@
+{
+  "phase": "M3",
+  "approved_at": "2026-12-06T02:08:21+09:00",
+  "phase1_commit": "3fd467b",
+  "phase2_commit": "19efadd",
+  "workspace_id": "wks_277c21b4b3aa521d",
+  "server_id": "srv_S81EEx0xKM6b",
+  "archived_phase2_agents": [
+    "bf71d510-5397-4c28-8539-84682bcd3468",
+    "c5235f61-00df-42c6-b682-80b856112667",
+    "a450c05a-226f-4940-9c07-612b59de0399",
+    "cccc2a8e-af71-4104-abc6-b2787ee7b438"
+  ],
+  "scope_constraints": {
+    "no_new_propositions_or_tracks": true,
+    "no_new_world_axioms": true,
+    "no_sol_or_full_audit_rerun": true,
+    "immutable_evidence_preserved": true,
+    "no_creative_commercial_or_story_sync": true
+  },
+  "pi_m3_dispatch": {
+    "agent_id": "e3b3caa3-190b-4654-b830-e806305a1e79",
+    "provider_model": "codex/gpt-6.2-astra",
+    "thinking_option_id": "xhigh",
+    "started_at": "2026-12-06T02:08:21+09:00",
+    "completed_at": "2026-12-06T02:18:35+09:00",
+    "target_file": "research/nature-god-anomaly/formal-logic/pi/m3-synthesis.md",
+    "bytes": 45187,
+    "sha256": "b04b966c0c4d471247495d93897cffb4ce6b50872a6275ad026f2208ef63a521",
+    "status": "completed"
+  },
+  "archived_pi_agent": "e3b3caa3-190b-4654-b830-e806305a1e79",
+  "closeout_record_target": "research/nature-god-anomaly/formal-logic/audit/research-closeout.md",
+  "closeout_record_bytes": 5166,
+  "closeout_record_sha256": "73d48b9473a392742f8b186709eae63c9be12afc9a6fb47dcbce7a971beedb68",
+  "closed_at": "2026-12-06T02:18:35+09:00",
+  "m3_status": "closed"
+}
