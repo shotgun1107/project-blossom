@@ -49,6 +49,7 @@ class ModuleCall:
 	var backlog: Array
 	var lines_playing := false
 	var line_wait: WaitPoint
+	var input_presses: Dictionary[Vector3i, bool] = {}
 
 	func _init(module_scene: Node, auto_advance: bool, entries: Array) -> void:
 		super(1)
@@ -146,6 +147,50 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# 최상위 PASS인 이 뷰는 빈 영역 클릭이 부모 GUI에서 소비되지 않게 한다.
+	var call := _module_call
+	if (
+		call == null
+		or call.lines_playing
+		or call.answered
+		or $Slots.visible
+		or $Settings.visible
+		or $Backlog.visible
+		or not _module_is_live(call)
+		or not call.scene.has_method(&"handle_play_input")
+	):
+		return
+	# 메뉴에서 시작한 누름의 해제·반복은 창이 닫혀도 플레이 입력이 아니다.
+	var press := _module_press_id(event)
+	# BaseButton은 확인 키를 처리해도 누름이 unhandled로 올 수 있다.
+	if event.is_action(&"ui_accept") and get_viewport().gui_get_focus_owner() is BaseButton:
+		call.input_presses.erase(press)
+		return
+	if press != Vector3i.ZERO:
+		if event.is_echo():
+			if not call.input_presses.has(press):
+				return
+		elif event.is_pressed():
+			call.input_presses[press] = true
+		elif not call.input_presses.erase(press):
+			return
+	call.scene.call(&"handle_play_input", event)
+
+
+func _module_press_id(event: InputEvent) -> Vector3i:
+	if event is InputEventKey:
+		var key: int = (
+			event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+		)
+		return Vector3i(1, event.device, key)
+	if event is InputEventMouseButton:
+		return Vector3i(2, event.device, event.button_index)
+	if event is InputEventJoypadButton:
+		return Vector3i(3, event.device, event.button_index)
+	return Vector3i.ZERO
 
 
 func play_file(path: String) -> Dictionary:
@@ -403,7 +448,16 @@ func _save_auto_slot() -> bool:
 
 func _on_slots_visibility_changed() -> void:
 	$Dialogue.set_process(not $Slots.visible and $Dialogue/Line.visible)
-	if not $Slots.visible and not $Dialogue.focus_current():
+	if $Slots.visible:
+		if _module_call != null:
+			_module_call.input_presses.clear()
+	elif _module_owns_input():
+		# 닫기 직후의 새 Enter는 슬롯 열기 버튼이 아니라 모듈에 전달한다.
+		for viewport: Viewport in [get_viewport(), $Slots]:
+			var focus := viewport.gui_get_focus_owner()
+			if focus != null:
+				focus.release_focus()
+	elif not $Dialogue.focus_current():
 		$HistoryControls/OpenSlots.grab_focus()
 
 
@@ -598,6 +652,7 @@ func _on_module_lines_requested(id: String, call: ModuleCall, allowed: Array) ->
 		return
 	status.text = ""
 	call.lines_playing = true
+	call.input_presses.clear()
 	scene.call(&"pause_for_lines")
 	if _module_is_live(call):
 		_play_module_lines(lines, call)

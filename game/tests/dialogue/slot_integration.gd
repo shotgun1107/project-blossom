@@ -35,7 +35,8 @@ func _initialize() -> void:
 func _run() -> void:
 	await _restore_during_effects()
 	await _restore_during_module()
-	await _module_input_ownership()
+	await _module_input_ownership(false)
+	await _module_input_ownership(true)
 	await _autosave_and_clues(false)
 	await _autosave_and_clues(true)
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
@@ -275,7 +276,7 @@ func _restore_during_module() -> void:
 	_finish(title)
 
 
-func _module_input_ownership() -> void:
+func _module_input_ownership(use_enter: bool) -> void:
 	var request := {
 		"모듈": "시험",
 		"인자": {"층": 2, "즉시": false, "타이머": false},
@@ -294,7 +295,7 @@ func _module_input_ownership() -> void:
 		},
 	}
 	var variables := {"호감": {"타입": "정수", "최소": 0, "최대": 10, "기본값": 0}}
-	var title := _new_title("module-input", scenes, {"표식": {}}, modules, variables)
+	var title := _new_title("module-input-%s" % use_enter, scenes, {"표식": {}}, modules, variables)
 	if title == null:
 		return
 	var view := _new_game(title)
@@ -317,20 +318,6 @@ func _module_input_ownership() -> void:
 		return not button.is_visible_in_tree() and not button.has_focus()
 	_check(_slot_buttons(view).all(hidden), "지도에 진입하면 버튼이 숨겨지고 이전 포커스를 놓는다")
 	var call := view._module_call
-	await _walk_slot_rows(view, false)
-	if not _check(view._module_call == call, "슬롯 창을 닫아도 같은 모듈 입력을 기다린다"):
-		_finish(title)
-		return
-	_check(
-		(
-			view._history.current == first
-			and view._history.previous.is_empty()
-			and FileAccess.get_file_as_bytes(auto_path) == auto
-			and not FileAccess.file_exists(quick_path)
-			and not FileAccess.file_exists(view.clues_path)
-		),
-		"슬롯 창에서 Tab·Enter로 닫으면 특수 슬롯·진행·단서를 바꾸지 않는다"
-	)
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
 	_check(
@@ -346,16 +333,38 @@ func _module_input_ownership() -> void:
 		),
 		"지도에 F9를 눌러 빠른 파일이 없으면 안내만 표시한다"
 	)
-	_parse_key(KEY_ENTER, true)
-	await process_frame
-	_parse_key(KEY_ENTER, false)
+	await _walk_slot_rows(view, false, use_enter)
+	if not _check(view._module_call == call, "슬롯 창을 닫아도 같은 모듈 입력을 기다린다"):
+		_finish(title)
+		return
+	_check(
+		(
+			stub.inputs == 0
+			and stub.releases == 0
+			and stub.accept.presses == 0
+			and stub.accept.releases == 0
+			and view._history.current == first
+			and view._history.previous.is_empty()
+			and FileAccess.get_file_as_bytes(auto_path) == auto
+			and not FileAccess.file_exists(quick_path)
+			and not FileAccess.file_exists(view.clues_path)
+			and not FileAccess.file_exists(view.slots_path.path_join("1.json"))
+		),
+		"메뉴 열기·저장 클릭·Tab·Enter는 모듈 입력과 진행·슬롯·단서를 바꾸지 않는다"
+	)
 	var map_center := root.get_visible_rect().get_center()
-	# Enter 해제 직후, 프레임 대기 없이 지도에서 별개의 클릭을 시작한다.
-	_push_click(map_center, true)
-	_check(stub.inputs == 1 and stub.releases == 0, "해제 직후 지도 누름을 버리지 않는다")
-	await process_frame
-	_push_click(map_center, false)
-	_check(stub.releases == 1, "별도 지도 클릭의 해제도 한 번만 받는다")
+	# 닫기 Enter를 놓자마자 다음 플레이 입력을 보낸다. 프레임을 기다리지 않는다.
+	if use_enter:
+		_parse_key(KEY_ENTER, true)
+		_check(stub.accept.presses == 1 and stub.accept.releases == 0, "첫 지도 Enter 누름을 받는다")
+		_parse_key(KEY_ENTER, false)
+		_check(stub.accept.releases == 1, "첫 지도 Enter 해제도 한 번만 받는다")
+	else:
+		_push_click(map_center, true)
+		_check(stub.inputs == 1 and stub.releases == 0, "첫 지도 클릭 누름을 받는다")
+		await process_frame
+		_push_click(map_center, false)
+		_check(stub.releases == 1, "첫 지도 클릭 해제도 한 번만 받는다")
 	await process_frame
 	_check(
 		(
@@ -366,7 +375,7 @@ func _module_input_ownership() -> void:
 			and view._clue_store.load_clues().get("clues") == {"표식": true}
 			and FileAccess.get_file_as_bytes(auto_path) != auto
 		),
-		"첫 지도 클릭만 결과·단서·자동 저장을 확정한다"
+		"첫 지도 입력만 결과·단서·자동 저장을 확정한다"
 	)
 	_check(_slot_buttons_visible(view), "모듈을 정상 종료하면 버튼을 다시 표시한다")
 	await process_frame
@@ -379,14 +388,29 @@ func _module_input_ownership() -> void:
 	_finish(title)
 
 
-func _walk_slot_rows(view: View, show_special: bool) -> void:
+func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> void:
 	var open_button: Button = view.get_node("HistoryControls/OpenSlots")
-	open_button.grab_focus()
-	_tap_window_key(root, KEY_ENTER)
+	if open_with_key:
+		open_button.grab_focus()
+		_tap_window_key(root, KEY_ENTER)
+	else:
+		var center := open_button.get_global_rect().get_center()
+		_push_click(center, true)
+		_push_click(center, false)
 	await process_frame
 	var window: Window = view.get_node("Slots")
-	if not _check(window.visible, "Enter로 게임 중 슬롯 창을 연다"):
+	if not _check(window.visible, "게임 중 슬롯 창을 연다"):
 		return
+	if not show_special:
+		# 헤드리스의 1×1 창을 마우스로 조작할 수 있는 크기로 바꾼다.
+		window.size = Vector2i(460, 350)
+		await process_frame
+		var save: Button = window.get_node("Margin/Layout/Slot1/Save")
+		var center := Vector2(window.position) + save.get_global_rect().get_center()
+		_push_click(center, true)
+		_push_click(center, false)
+		var message: Label = window.get_node("Margin/Layout/Message")
+		_check("플레이 모듈 진행 중" in message.text, "창 안 클릭은 일반 슬롯의 저장 거절 안내만 낸다")
 	var auto: Button = window.get_node("Margin/Layout/Auto/Load")
 	var quick: Button = window.get_node("Margin/Layout/Quick/Load")
 	_check(
@@ -397,13 +421,25 @@ func _walk_slot_rows(view: View, show_special: bool) -> void:
 	var close: Button = window.get_node("Margin/Layout/Close")
 	var expected := [auto, quick, close] if show_special else [close]
 	last_regular.grab_focus()
+	if not show_special:
+		# 창에서 누른 키를 닫은 뒤 놓아도 모듈의 확인 입력이 되지 않는다.
+		_parse_key(KEY_SPACE, true)
 	for button: Button in expected:
-		_tap_window_key(window, KEY_TAB)
+		_parse_key(KEY_TAB, true)
+		_parse_key(KEY_TAB, false)
 		_check(button.has_focus(), "Tab은 표시된 버튼에만 포커스를 준다: " + str(button.get_path()))
 	if close.has_focus():
-		_tap_window_key(window, KEY_ENTER)
+		if show_special:
+			_tap_window_key(window, KEY_ENTER)
+		else:
+			_parse_key(KEY_ENTER, true)
+			await process_frame
+			_parse_key(KEY_ENTER, false)
 		_check(not window.visible, "닫기에 포커스를 둔 Enter로 슬롯 창을 닫는다")
-	open_button.release_focus()
+	if not show_special:
+		_check(root.gui_get_focus_owner() == null, "모듈 위 슬롯 창을 닫으면 GUI 포커스가 없다")
+		_parse_key(KEY_SPACE, true, true)
+		_parse_key(KEY_SPACE, false)
 
 
 func _tap_window_key(window: Window, key: Key) -> void:
@@ -427,11 +463,12 @@ func _slot_buttons_visible(view: View) -> bool:
 	return _slot_buttons(view).all(func(button: Button) -> bool: return button.is_visible_in_tree())
 
 
-func _parse_key(key: Key, pressed: bool) -> void:
+func _parse_key(key: Key, pressed: bool, echo := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.physical_keycode = key
 	event.pressed = pressed
+	event.echo = echo
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
