@@ -392,11 +392,14 @@ func _read_slot(slot: int, show_error: Callable, ask: bool) -> void:
 	if result.has("error"):
 		show_error.call(result["error"])
 		return
-	var apply := Restore.commit_load.bind(result, slot, show_error, _apply_loaded_slot)
 	if ask:
+		result.erase("prepared")
+		var apply := Restore.commit_load.bind(
+			result["history"], _program, slot, show_error, _apply_loaded_slot
+		)
 		_ask_confirmation(Confirm.LOAD, apply)
 	else:
-		apply.call()
+		_apply_loaded_slot(result)
 
 
 func _apply_loaded_slot(result: Dictionary) -> void:

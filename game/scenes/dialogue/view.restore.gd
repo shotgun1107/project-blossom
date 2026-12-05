@@ -20,16 +20,19 @@ static func read_slot(
 	return result
 
 
-static func commit_load(result: Dictionary, slot: int, report: Callable, apply: Callable) -> void:
-	var history: History = result["history"]
+static func commit_load(
+	history: History, program: Dictionary, slot: int, report: Callable, apply: Callable
+) -> void:
+	var result := {"history": history}
 	if history.current.has("module"):
-		# 확인을 기다리는 동안 준비 씬이 사라지거나 장착할 수 없게 될 수 있다.
-		var prepared: Variant = result.get("prepared")
+		# 사전 검사 씬을 쓰지 않고 질문을 열 때 읽은 사본으로 승인 시점에 복원한다.
+		var checked := ModuleCheckpoint.prepare(program, history.current, "current")
+		var prepared: Variant = checked.get("prepared")
 		if not ModuleCheckpoint.is_prepared(prepared) or prepared.scene.get_parent() != null:
-			report.call(
-				"%s · current · %s" % [SlotStore.slot_label(slot), ModuleCheckpoint.PREPARE_ERROR]
-			)
+			var error: String = checked.get("error", ModuleCheckpoint.PREPARE_ERROR)
+			report.call("%s · current · %s" % [SlotStore.slot_label(slot), error])
 			return
+		result["prepared"] = prepared
 	apply.call(result)
 
 

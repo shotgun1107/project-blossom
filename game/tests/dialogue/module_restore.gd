@@ -364,9 +364,13 @@ func _confirmation_boundaries(title: Title) -> void:
 		for accepted: bool in [false, true]:
 			await _capture_before_overwrite(view, duel, quick, accepted)
 	for quick: bool in [true, false]:
+		await _fresh_restore(view, quick, false)
+		await _fresh_restore(view, quick, true)
+	duel = _duel(view)
+	for quick: bool in [true, false]:
 		if not is_instance_valid(duel) or _duel(view) != duel:
 			return
-		await _expired_restore(view, duel, quick)
+		await _failed_confirmed_restore(view, duel, quick)
 
 
 func _capture_before_overwrite(view: View, duel: Duel, quick: bool, accepted: bool) -> void:
@@ -415,32 +419,24 @@ func _capture_before_overwrite(view: View, duel: Duel, quick: bool, accepted: bo
 	view.get_node("Slots").hide()
 
 
-func _expired_restore(view: View, duel: Duel, quick: bool) -> void:
+func _failed_confirmed_restore(view: View, duel: Duel, quick: bool) -> void:
 	var path := _slot("quick" if quick else "1")
-	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not _check(saved is Dictionary, "만료 시험의 정상 슬롯을 읽는다"):
-		return
-	var expiring: Dictionary = saved.duplicate(true)
-	expiring["current"]["module"]["current"]["expire_detached"] = true
-	if not _write(path, expiring):
-		return
 	var bytes := FileAccess.get_file_as_bytes(path)
 	duel.set_phase("between", 9)
 	var history := view._history
 	var anchor := history.current.duplicate(true)
 	var previous := history.previous.duplicate(true)
-	var expirations := Duel.detached_expirations
 	var cancellations := duel.cancellations
 	_slot_input(view, quick, "Load")
 	_check(view._confirm.visible and _duel(view) == duel, "준비된 슬롯은 확인 전까지 9턴을 유지한다")
 	await process_frame
-	await process_frame
-	_check(Duel.detached_expirations == expirations + 1, "트리 밖 복원 씬만 확인 중 만료된다")
+	Duel.reject_restore = true
 	_confirm_yes(view)
+	Duel.reject_restore = false
 	var message: Label = view.get_node("SaveMessage" if quick else SLOT_UI + "Message")
 	_check(
 		(
-			"복원 씬을 준비" in message.text
+			"현재 사본을 복원할 수 없습니다" in message.text
 			and (quick or view.get_node("Slots").visible)
 			and _duel(view) == duel
 			and duel.progress["turn"] == 9
@@ -450,9 +446,63 @@ func _expired_restore(view: View, duel: Duel, quick: bool) -> void:
 			and history.previous == previous
 			and FileAccess.get_file_as_bytes(path) == bytes
 		),
-		"예 전에 준비가 만료되면 오류만 표시하고 진행·이력·슬롯과 번호 창을 보존한다"
+		"예에서 새 복원이 실패하면 오류만 표시하고 진행·이력·슬롯과 번호 창을 보존한다"
 	)
 	view.get_node("Slots").hide()
+
+
+func _fresh_restore(view: View, quick: bool, with_lines: bool) -> void:
+	var old := _duel(view)
+	if not _check(old != null, "복원 전 비무를 얻는다"):
+		return
+	old.set_phase("between", 9)
+	var path := _slot("quick" if quick else "1")
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not _check(saved is Dictionary, "7턴 시험의 정상 슬롯을 읽는다"):
+		return
+	var requested: Dictionary = saved.duplicate(true)
+	var current: Dictionary = requested["current"]["module"]["current"]
+	if with_lines:
+		current["pending_line"] = true
+	else:
+		current["remaining_ms"] = 500
+	if not _write(path, requested):
+		return
+	_slot_input(view, quick, "Load")
+	if not _check(view._confirm.visible, "슬롯을 먼저 검증하고 확인 창을 연다"):
+		return
+	await create_timer(0.05 if with_lines else 0.70).timeout
+	_check(_duel(view) == old and old.progress["turn"] == 9, "질문 중에는 기존 9턴을 유지한다")
+	if with_lines and not quick:
+		# 응답은 파일을 다시 읽지 않고 질문을 연 시점의 사본을 사용한다.
+		current["turn"] = 11
+		current.erase("pending_line")
+		_write(path, requested)
+	var bytes := FileAccess.get_file_as_bytes(path)
+	_confirm_yes(view)
+	var restored := _duel(view)
+	if _check(restored != null and restored != old, "예에서 새 비무를 장착한다"):
+		await physics_frame
+		await process_frame
+		_check(restored.progress["turn"] == 7 and restored.can_save(), "예에서 7턴 사이 상태로 연다")
+		if with_lines:
+			var keys: Array = view._module_call.backlog.map(
+				func(line: Dictionary) -> String: return line["text_key"]
+			)
+			var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
+			_check(
+				(
+					restored.restore_line_requests == 1
+					and restored.paused_lines == 1
+					and keys.count("새 조각") == 1
+					and body.is_visible_in_tree()
+					and body.text == "새 조각"
+				),
+				"새 복원의 지연된 첫 조각 요청을 받아 화면과 백로그에 한 번 표시한다"
+			)
+		else:
+			_check(restored.remaining_on_attach > 0, "확인 대기가 저장된 남은 시간을 줄이지 않는다")
+	_check(FileAccess.get_file_as_bytes(path) == bytes, "복원은 현재 파일을 다시 쓰지 않는다")
 	_write(path, saved)
 
 
@@ -546,7 +596,7 @@ func _program(across_scene: bool) -> Dictionary:
 			{
 				"씬": DUEL_SCENE,
 				"인자형": {"층": "정수"},
-				"대사조각": ["안내"],
+				"대사조각": ["안내", "새안내"],
 				"결과": [Duel.WIN, Duel.LOSE],
 				"저장판": 1,
 			}
@@ -568,7 +618,8 @@ func _program(across_scene: bool) -> Dictionary:
 				{"op": "대사", "인물": null, "글": "복귀"},
 				{"op": "엔딩", "값": "끝"},
 			],
-			"안내": [{"op": "대사", "인물": null, "글": "조각"}]
+			"안내": [{"op": "대사", "인물": null, "글": "조각"}],
+			"새안내": [{"op": "대사", "인물": null, "글": "새 조각"}]
 		},
 	}
 	if across_scene:
