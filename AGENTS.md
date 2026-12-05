@@ -25,6 +25,7 @@
 | 장별 게임성 모듈과 대본 연결 | `game/docs/design/chapter-module.md` |
 | 원고·대본 변환 | `game/docs/design/script-conversion.md` |
 | 회귀·세이브와 전역 단서 | `game/docs/design/global-clues.md` |
+| 강제 구간 회귀·저장 슬롯 3종 | `game/docs/design/regression-slots.md` |
 | 새 기능 설계 | `game/docs/design/_template.md` |
 | 게임 실행 검사 | `docs/workflow.md` "게임 실행 검사" |
 | 누구 승인이 필요한지 | `docs/workflow.md` "구역" |
