@@ -5,6 +5,7 @@ signal read_error(message: String)
 enum SkipMode { READ_ONLY, ALL_LINES }
 
 const Runner = preload("res://dialogue/runner.gd")
+const Condition = preload("res://dialogue/condition.gd")
 
 
 class Settings:
@@ -46,15 +47,20 @@ class Segment:
 		_current_checkpoint = current_checkpoint
 		_checkpoints = checkpoints
 
-	func take_step() -> Dictionary:
-		return _step() if _ahead.is_empty() else _ahead.pop_back()
+	func take_step(regress := Callable()) -> Dictionary:
+		if not _ahead.is_empty():
+			return _ahead.pop_back()
+		if regress.is_valid() and _at_regression():
+			return regress.call(_cursor, _state, _clues)
+		return _step()
 
 	func next_line_key() -> String:
 		if _planned:
 			return _line_key
 		_planned = true
 		# 전이 결과만 모으고, 저장과 화면 변경은 연결자가 명령 순서대로 반영한다.
-		while true:
+		# 회귀는 실제 진행 때만 사본을 읽고 검증한다.
+		while not _at_regression():
 			var result := _step()
 			_ahead.append(result)
 			if not result["ok"]:
@@ -65,11 +71,22 @@ class Segment:
 			if event["op"] == "대사":
 				_line_key = event["글"]
 				break
-			# 강제회귀도 경계다. 복원된 대기점은 연결자가 검증하고 그린다.
-			if event["op"] in ["선택", "플레이", "엔딩", "강제회귀"]:
+			if event["op"] in ["선택", "플레이", "엔딩"]:
 				break
 		_ahead.reverse()
 		return _line_key
+
+	func _at_regression() -> bool:
+		if not _cursor is Dictionary:
+			return false
+		var index: Variant = _cursor.get("index")
+		var commands: Array = _program["scenes"].get(_cursor.get("scene"), [])
+		return (
+			Condition.is_script_integer(index)
+			and index >= 0
+			and index < commands.size()
+			and commands[int(index)]["op"] == "강제회귀"
+		)
 
 	func _step() -> Dictionary:
 		if _cursor == null:
