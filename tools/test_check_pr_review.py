@@ -25,6 +25,8 @@ class ZoneTests(unittest.TestCase):
                     "game/scenes/dialogue/view.tscn",
                     "game/docs/design/chapter-module.md",
                     "game/scenes/title/title.tscn",
+                    "game/docs/design/modules/map.md",
+                    "game/scenes/title/menu/settings.tscn",
                     "game/tests/title.png",
                 ],
             ),
