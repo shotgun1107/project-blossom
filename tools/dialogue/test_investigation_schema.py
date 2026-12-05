@@ -206,6 +206,31 @@ class InvestigationSchemaTests(unittest.TestCase):
             "중복 없는 양의 정수",
         )
 
+    def test_rejects_calls_to_same_scene_without_its_own_definition(self):
+        self.write(
+            MODULE, REGISTRATION + REGISTRATION.replace("시험조사:", "둘째조사:")
+        )
+        play = PLAY.replace("모듈: 시험조사", "모듈: 둘째조사")
+        for number in (8, 7):
+            with self.subTest(number=number):
+                self.rejected(
+                    ENTRY,
+                    play.replace("현장: 7", f"현장: {number}"),
+                    (0, "플레이", "인자", "현장"),
+                    "둘째조사.*현장조사.yml",
+                )
+
+    def test_other_scene_can_use_same_argument_name_and_number(self):
+        (self.game / "other.tscn").write_bytes((self.game / "test.tscn").read_bytes())
+        other = REGISTRATION.replace("시험조사:", "일반모듈:").replace(
+            "test.tscn", "other.tscn"
+        )
+        self.write(MODULE, REGISTRATION + other)
+        self.write(ENTRY, PLAY.replace("모듈: 시험조사", "모듈: 일반모듈"))
+        compiled = json.loads(compile_dialogue(self.game))["scenes"]["시작"][0]["값"]
+        self.assertEqual(compiled["모듈"], "일반모듈")
+        self.assertEqual(compiled["인자"], {"현장": 7})
+
     def test_rejects_unregistered_module_and_wrong_arg_type(self):
         self.rejected(
             SITE,

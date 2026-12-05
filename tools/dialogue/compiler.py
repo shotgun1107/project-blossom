@@ -147,7 +147,7 @@ class _SceneCompiler:
         keys: TextKeys,
         *,
         modules: dict[str, Module],
-        investigation_numbers: dict[str, int],
+        investigation_numbers: dict[str, int | None],
         stage_defaults: StageDefaults | None,
         checkpoints: _Checkpoints,
         fragment: bool,
@@ -489,8 +489,15 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
     scene_files = _scene_files(script / "장면")
     modules = load_modules(game_dir, scene_files.keys())
     investigations = load_investigations(defs_dir, modules, definitions.assets)
-    investigation_numbers = {
+    defined_numbers = {
         definition["모듈"]: number for number, definition in investigations.items()
+    }
+    investigation_scenes = {modules[name]["씬"] for name in defined_numbers}
+    # 조사 씬을 공유하는 등록에서 정의가 빠져도 일반 모듈 호출로 넘기지 않는다.
+    investigation_numbers = {
+        name: defined_numbers.get(name)
+        for name, module in modules.items()
+        if module["씬"] in investigation_scenes
     }
     # 폴더가 아닌 등록된 장면 ID만 표시 전용 조각이 된다.
     fragments = {
