@@ -2,13 +2,22 @@ extends SceneTree
 
 const History = preload("res://dialogue/history.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
+const View = preload("res://scenes/dialogue/view.gd")
+const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const STAGE := {"background": "", "music": "", "expressions": {}, "order": [], "music_volume": 100}
 const PROGRAM := {
+	"entry": "현재",
 	"characters": {},
 	"variables": {},
 	"assets": {},
 	"scenes":
 	{
+		"현재":
+		[
+			{"op": "대사", "인물": null, "글": "현재_첫줄"},
+			{"op": "대사", "인물": null, "글": "현재_둘째줄"},
+			{"op": "엔딩", "값": "끝"},
+		],
 		"시작":
 		[
 			{"op": "복귀점", "값": "A"},
@@ -34,6 +43,10 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var store := SlotStore.new(_directory, PROGRAM, _hash)
 	var history := History.new()
 	_arrive(history, 1, "첫번째")
@@ -41,6 +54,7 @@ func _initialize() -> void:
 	_arrive(history, 3, "두번째")
 	_migrate_legacy(store, history)
 	_checkpoint_round_trip(store)
+	await process_frame
 	for directory: String in [_directory.path_join("checkpoints"), _directory]:
 		for file in DirAccess.get_files_at(directory):
 			DirAccess.remove_absolute(directory.path_join(file))
@@ -156,6 +170,7 @@ func _checkpoint_round_trip(store: SlotStore) -> void:
 	_check("커서" in store.save_checkpoint("A", history).get("error", ""), "다른 선언의 커서에는 저장하지 않는다")
 	_rejected_saves(store, history, hash_b)
 	_rejected_checkpoint_metadata(store, raw_a)
+	_checkpoint_byte_boundaries(store, raw_a)
 	if _write(file_a, bytes_a + " "):
 		_check(
 			"해시" in restarted.load_checkpoint("B", hash_b).get("error", ""),
@@ -214,37 +229,103 @@ func _rejected_checkpoint_metadata(store: SlotStore, raw_a: Dictionary) -> void:
 		for row: Array in [["kind", "종류"], ["script_hash", "해시"], ["checkpoint_id", "선언 ID"]]:
 			var damaged := raw_a.duplicate(true)
 			damaged[row[0]] = value
-			var digest := _bad_checkpoint(store, damaged, row[1])
+			var digest := _bad_checkpoint(store, JSON.stringify(damaged).to_utf8_buffer(), row[1])
 			if not digest.is_empty():
 				DirAccess.remove_absolute(_checkpoint_path(digest))
 
 		var damaged := raw_a.duplicate(true)
 		damaged["current"]["checkpoint_refs"]["A"] = value
-		var digest := _bad_checkpoint(store, damaged, "자기 참조")
+		var digest := _bad_checkpoint(store, JSON.stringify(damaged).to_utf8_buffer(), "자기 참조")
 		if not digest.is_empty():
-			_reject_resume_reference(store, digest)
+			_reject_resume_reference(store, digest, "자기 참조")
 			DirAccess.remove_absolute(_checkpoint_path(digest))
 
 
-func _bad_checkpoint(store: SlotStore, data: Dictionary, reason: String) -> String:
-	var contents := JSON.stringify(data)
-	var digest := contents.sha256_text()
-	var path := _checkpoint_path(digest)
-	if not _write(path, contents):
+func _checkpoint_byte_boundaries(store: SlotStore, raw_a: Dictionary) -> void:
+	var text := _with_replacement_character(raw_a.duplicate(true))
+	var valid_digest := _write_checkpoint((text + " \t\r\n").to_utf8_buffer())
+	var good := store.load_checkpoint("A", valid_digest)
+	_check(
+		good.has("history") and good["history"].current["event"]["substitutions"]["표시"] == "�",
+		"올바른 UTF-8 대체 문자와 끝 공백은 그대로 읽는다"
+	)
+	var view := ViewScene.instantiate() as View
+	view.autostart = false
+	view.autosave_enabled = false
+	view.slots_path = _directory
+	view.read_path = _directory.path_join("read.json")
+	view.settings_path = _directory.path_join("settings.json")
+	view.clues_path = _directory.path_join("clues.json")
+	root.add_child(view)
+	view.playback_settings.instant_text = true
+	view.play(PROGRAM, _hash)
+	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+	_check(view._history.previous.size() == 1, "다른 줄과 이력이 있는 상태에서 F9를 시험한다")
+
+	var resume: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(_directory.path_join("1.json"))
+	)
+	var resume_text := _with_replacement_character(resume)
+	var nul_tail := PackedByteArray([0, 120])
+	for row: Array in [
+		[text.to_utf8_buffer() + nul_tail, resume_text.to_utf8_buffer() + nul_tail, "NUL"],
+		[_invalid_utf8(text), _invalid_utf8(resume_text), "UTF-8"],
+		[(text + "x").to_utf8_buffer(), (resume_text + "x").to_utf8_buffer(), "JSON"],
+	]:
+		var digest := _bad_checkpoint(store, row[0], row[2])
+		if not digest.is_empty():
+			_reject_resume_reference(store, digest, row[2], view)
+			DirAccess.remove_absolute(_checkpoint_path(digest))
+		_bad_quick_load(view, row[1], row[2])
+	view.queue_free()
+
+
+func _with_replacement_character(data: Dictionary) -> String:
+	var point: Dictionary = data["current"]
+	point["event"]["substitutions"] = {"표시": "�"}
+	point["backlog"].back()["substitutions"] = {"표시": "�"}
+	return JSON.stringify(data)
+
+
+func _invalid_utf8(text: String) -> PackedByteArray:
+	var index := text.find("�")
+	return (
+		text.left(index).to_utf8_buffer()
+		+ PackedByteArray([255])
+		+ text.substr(index + 1).to_utf8_buffer()
+	)
+
+
+func _write_checkpoint(bytes: PackedByteArray) -> String:
+	var hash := HashingContext.new()
+	if not _check(
+		hash.start(HashingContext.HASH_SHA256) == OK and hash.update(bytes) == OK,
+		"시험용 사본의 바이트 해시를 계산한다"
+	):
+		return ""
+	var digest := hash.finish().hex_encode()
+	return digest if _write_bytes(_checkpoint_path(digest), bytes) else ""
+
+
+func _bad_checkpoint(store: SlotStore, contents: PackedByteArray, reason: String) -> String:
+	var digest := _write_checkpoint(contents)
+	if digest.is_empty():
 		return ""
 	var result := store.load_checkpoint("A", digest)
 	_check(
 		(
 			reason in result.get("error", "")
 			and not result.has("history")
-			and FileAccess.get_file_as_string(path) == contents
+			and FileAccess.get_file_as_bytes(_checkpoint_path(digest)) == contents
 		),
 		"파일 바이트 해시가 맞아도 손상된 복귀점을 거절하고 원본을 보존한다 (%s)" % reason
 	)
 	return digest
 
 
-func _reject_resume_reference(store: SlotStore, digest: String) -> void:
+func _reject_resume_reference(
+	store: SlotStore, digest: String, reason: String, view: View = null
+) -> void:
 	var path := _directory.path_join("1.json")
 	var original := FileAccess.get_file_as_string(path)
 	var loaded := store.load_slot(1)
@@ -256,29 +337,57 @@ func _reject_resume_reference(store: SlotStore, digest: String) -> void:
 	var files := DirAccess.get_files_at(directory)
 	_check(
 		(
-			"자기 참조" in store.save_checkpoint("B", history).get("error", "")
+			reason in store.save_checkpoint("B", history).get("error", "")
 			and DirAccess.get_files_at(directory) == files
 		),
 		"손상된 복귀점에 의존하는 새 복귀점을 발행하지 않는다"
 	)
 	_check(
-		"자기 참조" in store.save_slot(1, history) and FileAccess.get_file_as_string(path) == original,
+		reason in store.save_slot(1, history) and FileAccess.get_file_as_string(path) == original,
 		"손상된 복귀점 참조로 편의 슬롯을 덮어쓰지 않는다"
 	)
 	var damaged: Dictionary = JSON.parse_string(original)
 	damaged["current"]["checkpoint_refs"]["A"] = digest
 	var contents := JSON.stringify(damaged)
+	if view != null:
+		_bad_quick_load(view, contents.to_utf8_buffer(), reason)
+		return
 	var bad_path := _directory.path_join("2.json")
 	if _write(bad_path, contents):
 		var result := store.load_slot(2)
 		_check(
 			(
-				"자기 참조" in result.get("error", "")
+				reason in result.get("error", "")
 				and not result.has("history")
 				and FileAccess.get_file_as_string(bad_path) == contents
 			),
 			"손상된 복귀점에 의존하는 편의 슬롯을 거절하고 원본을 보존한다"
 		)
+
+
+func _bad_quick_load(view: View, contents: PackedByteArray, reason: String) -> void:
+	var path := _directory.path_join("quick.json")
+	if not _write_bytes(path, contents):
+		return
+	var history := view._history
+	var current := history.current.duplicate(true)
+	var previous := history.previous.duplicate(true)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F9
+	key.pressed = true
+	root.push_input(key)
+	var message: String = view.get_node("SaveMessage").text
+	_check(
+		(
+			"빠른" in message
+			and reason in message
+			and view._history == history
+			and history.current == current
+			and history.previous == previous
+			and FileAccess.get_file_as_bytes(path) == contents
+		),
+		"손상된 빠른 슬롯이나 참조를 F9로 읽어도 진행과 파일은 그대로다 (%s)" % reason
+	)
 
 
 func _arrive(history: History, index: int, key: String) -> void:
@@ -296,9 +405,13 @@ func _checkpoint_path(digest: String) -> String:
 
 
 func _write(path: String, contents: String) -> bool:
+	return _write_bytes(path, contents.to_utf8_buffer())
+
+
+func _write_bytes(path: String, bytes: PackedByteArray) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	return _check(file != null and file.store_string(contents), "시험 파일을 쓴다: " + path)
+	return _check(file != null and file.store_buffer(bytes), "시험 파일을 쓴다: " + path)
 
 
 func _check(condition: bool, message: String) -> bool:

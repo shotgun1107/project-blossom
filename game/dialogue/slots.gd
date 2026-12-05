@@ -199,9 +199,14 @@ func load_slot(slot: int) -> Dictionary:
 		):
 			message = "빠른 저장 파일이 없습니다."
 		return {"error": message}
-	var contents := file.get_as_text()
+	var size := file.get_length()
+	var bytes := file.get_buffer(size)
 	file.close()
-	var result := _read(contents, RESUME)
+	if bytes.size() != size:
+		return {"error": _error(slot, "슬롯 파일을 끝까지 읽을 수 없습니다.")}
+	var result := _decode_utf8(bytes)
+	if not result.has("error"):
+		result = _read(result["text"], RESUME)
 	if result.has("error"):
 		result["error"] = _error(slot, result["error"])
 	return result
@@ -374,7 +379,17 @@ func _checkpoint_text(path: String, digest: String) -> Dictionary:
 		or hash.finish().hex_encode() != digest
 	):
 		return {"error": "복귀점 파일 바이트의 해시가 참조와 다릅니다."}
-	return {"text": bytes.get_string_from_utf8()}
+	return _decode_utf8(bytes)
+
+
+func _decode_utf8(bytes: PackedByteArray) -> Dictionary:
+	# 텍스트 변환은 NUL 뒤를 잃거나 잘못된 UTF-8을 대체 문자로 바꿀 수 있다.
+	if bytes.has(0):
+		return {"error": "JSON 파일에 NUL 바이트가 있습니다."}
+	var contents := bytes.get_string_from_utf8()
+	if contents.to_utf8_buffer() != bytes:
+		return {"error": "JSON 파일의 UTF-8이 손상되었습니다."}
+	return {"text": contents}
 
 
 func _checkpoint_path(digest: String) -> String:
