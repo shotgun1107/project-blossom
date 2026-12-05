@@ -26,13 +26,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_settings = root.get_node("DialogueSystemSettings")
 	_check(_settings.load_from(""), "시험 설정은 메모리에서만 사용한다")
-	_view = ViewScene.instantiate()
-	_view.autostart = false
-	root.add_child(_view)
-	_stage = _view.get_node("Stage")
-	_filters = _stage.get_node("Filters")
-	_backdrop = _stage.get_node("Backdrop")
-	_line = _view.get_node("Dialogue/Line")
+	_new_view()
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL_COLOR
 	_line.add_theme_stylebox_override("panel", style)
@@ -42,9 +36,26 @@ func _run() -> void:
 	_line.hide()
 	_wait_and_parallel()
 	_view.free()
+	for altered: bool in [false, true]:
+		var normal := await _clue_write(altered, false)
+		var retried := await _clue_write(altered, true)
+		_check(not normal.is_empty() and retried == normal, "재시도 후에도 층 순서·합성색·단서 파일이 정상군과 같다")
 	if _failures == 0:
 		print("무대 필터 검사 통과")
 	quit(0 if _failures == 0 else 1)
+
+
+func _new_view(clues_path := "") -> void:
+	_view = ViewScene.instantiate()
+	_view.autostart = false
+	_view.clues_path = clues_path
+	root.add_child(_view)
+	_view.playback_settings.instant_text = true
+	_view.playback_settings.auto_advance = false
+	_stage = _view.get_node("Stage")
+	_filters = _stage.get_node("Filters")
+	_backdrop = _stage.get_node("Backdrop")
+	_line = _view.get_node("Dialogue/Line")
 
 
 func _layer_order() -> void:
@@ -112,8 +123,6 @@ func _layer_order() -> void:
 
 func _wait_and_parallel() -> void:
 	_completed.clear()
-	_view.playback_settings.instant_text = true
-	_view.playback_settings.auto_advance = false
 	var commands := [
 		_effect(_tint("A", "#FF0000", 1000)),
 		_effect(_clear("없는층", 1000), true),
@@ -175,6 +184,66 @@ func _wait_and_parallel() -> void:
 	_check(_completed == ["B", "A"], "두 층의 완료를 각각 한 번만 전달한다")
 	var expected := _backdrop.color.blend(Color(1, 0, 0, 0.5)).blend(Color(0, 0, 1, 0.5))
 	_check(_compose_at(STAGE_POINT).is_equal_approx(expected), "배경 교체 뒤에도 A→B 순서로 합성한다")
+
+
+func _clue_write(altered: bool, needs_retry: bool) -> Dictionary:
+	var directory := ProjectSettings.globalize_path(
+		"res://../build/tmp/tint-clue-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	)
+	var path := directory.path_join("clues.json")
+	if not needs_retry:
+		if not _check(DirAccess.make_dir_recursive_absolute(directory) == OK, "정상 저장 폴더를 만든다"):
+			return {}
+	_new_view(path)
+	var commands := [
+		{"op": "배경", "값": "낮"},
+		_effect(_tint("A", "#FF0000")),
+		_effect(_tint("B", "#0000FF")),
+		{"op": "대사", "인물": null, "글": "before"},
+	]
+	if altered:
+		commands.append_array([_effect(_tint("A", "#00FF00", 1000)), _effect(_clear("B", 1000))])
+	var after := [
+		{"op": "배경", "값": "저녁"},
+		{"op": "단서획득", "값": "표식"},
+		{"op": "배경", "값": "밤"},
+		{"op": "대사", "인물": null, "글": "after"},
+		{"op": "엔딩", "값": "끝"},
+	]
+	commands.append_array(after)
+	var program := {"entry": "시작", "variables": {}, "characters": CAST, "scenes": {"시작": commands}}
+	program["clues"] = {"표식": {"타입": "논리", "기본값": false}}
+	_view.play(program)
+	await process_frame
+	var advance: Button = _line.get_node("Margin/Text/Advance")
+	advance.pressed.emit()
+	if needs_retry:
+		var retry: Button = _view.get_node("RetryClue")
+		_check(
+			retry.visible and _stage._shown_background == "낮" and not FileAccess.file_exists(path),
+			"쓰기 실패로 이전 대기점의 배경을 임시로 그린다"
+		)
+		if _check(DirAccess.make_dir_recursive_absolute(directory) == OK, "재시도 경로를 복구한다"):
+			retry.pressed.emit()
+	var body: Label = _line.get_node("Margin/Text/Body")
+	_check(
+		body.is_visible_in_tree() and body.text == "after" and _stage._shown_background == "밤",
+		"단서 저장 뒤 다음 대사와 배경에 도달한다"
+	)
+	if altered:
+		for id: String in ["A", "B"]:
+			var tween := _active(id)
+			if tween != null:
+				tween.custom_step(1.01)
+	var colors := _layer_colors()
+	var expected := [Color(0, 1, 0, 0.5)] if altered else [Color(1, 0, 0, 0.5), Color(0, 0, 1, 0.5)]
+	_check(colors == expected, "지속 필터 및 교체·해제의 끝 색을 유지한다")
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var data := {"layers": colors, "pixel": _compose_at(STAGE_POINT), "file": bytes}
+	_check(not bytes.is_empty() and DirAccess.remove_absolute(path) == OK, "기록한 단서 파일을 읽고 정리한다")
+	_check(DirAccess.remove_absolute(directory) == OK, "단서 시험 폴더를 정리한다")
+	_view.free()
+	return data
 
 
 func _check_composite(expected: Color, message: String) -> void:

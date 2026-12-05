@@ -2,6 +2,7 @@ extends "res://scenes/dialogue/part.gd"
 
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const LEGACY_MUSIC_VOLUME := 100
+const FILTER_CHANNEL_PREFIX := "filter:"
 const CHANNELS := {
 	"전환": "background",
 	"대기": "wait",
@@ -98,7 +99,7 @@ func play_effect(
 ) -> void:
 	var kind: String = effect["종류"]
 	var is_filter := kind == "필터" or kind == "필터 해제"
-	var channel: String = "filter:" + effect["층"] if is_filter else CHANNELS[kind]
+	var channel: String = FILTER_CHANNEL_PREFIX + effect["층"] if is_filter else CHANNELS[kind]
 	_settle_effect(channel)
 	# 같은 층의 이전 해제를 끝내고 나서야 존재 여부와 그리기 순서가 정해진다.
 	var layer: ColorRect = _filters.get_node_or_null(NodePath(effect["층"])) if is_filter else null
@@ -198,7 +199,7 @@ func _apply_end(playback: EffectPlayback) -> void:
 func start_game(characters: Dictionary, defaults: Dictionary) -> void:
 	# 연출 기본값 파일 없이 컴파일한 v0 대본은 기존 음량을 유지한다.
 	_music_volume = int(defaults.get("music_volume", LEGACY_MUSIC_VOLUME))
-	redraw({}, characters)
+	_reset_stage({}, characters)
 
 
 func snapshot() -> Dictionary:
@@ -216,14 +217,25 @@ func snapshot() -> Dictionary:
 
 func restore(stage: Dictionary, characters: Dictionary) -> void:
 	_music_volume = int(stage.get("music_volume", LEGACY_MUSIC_VOLUME))
-	redraw(stage, characters)
+	_reset_stage(stage, characters)
 
 
-# 단서 쓰기 재시도처럼 무대만 임시로 되그릴 때는 현재 목표 음량을 유지한다.
+# 단서 쓰기 재시도로 임시로 되그려도 목표 음량과 필터 재생은 유지한다.
 func redraw(stage: Dictionary, characters: Dictionary) -> void:
+	for channel: String in _effects.keys():
+		if not channel.begins_with(FILTER_CHANNEL_PREFIX):
+			_settle_effect(channel)
+	_draw_stage(stage, characters)
+
+
+func _reset_stage(stage: Dictionary, characters: Dictionary) -> void:
 	cancel_effects()
 	for layer: ColorRect in _filters.get_children():
 		_remove_filter(layer)
+	_draw_stage(stage, characters)
+
+
+func _draw_stage(stage: Dictionary, characters: Dictionary) -> void:
 	for id in _order:
 		var actor: Label = _actors[id]["label"]
 		remove_child(actor)
