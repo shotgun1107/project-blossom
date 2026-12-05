@@ -888,7 +888,9 @@ func _update_history_controls() -> void:
 			and _module_call.save_allowed
 			and not (_module_call.lines_playing or _module_call.answered)
 		)
-	$Slots.set_save_enabled(can_save)
+	# 저장판이 없는 대역은 기존처럼 저장 요청을 받아 거절 이유를 표시한다.
+	var legacy_request := in_module and _module_call.input_ready and _module_call.entry.is_empty()
+	$Slots.set_save_enabled(can_save or (slots_enabled and legacy_request))
 	$Dialogue/QuickControls/Save.disabled = not can_save
 	# 모듈 입력 중에는 같은 클릭·확인 키를 받을 특수 슬롯 버튼을 포커스에서도 뺀다.
 	var module_owns_input := _module_owns_input()
