@@ -7,6 +7,17 @@ const Slots = preload("res://dialogue/slots.gd")
 const Duel = preload("res://tests/dialogue/fixtures/module_restore/duel.gd")
 const A_WAIT := {"scene": "시작", "index": 2}
 const B_WAIT := {"scene": "둘째", "index": 2}
+const DUEL_COMMAND := {
+	"op": "플레이",
+	"값": {"모듈": "비무", "인자": {"층": 2}, "받기": {"승패": {"설정": "승패"}}},
+}
+const FAILURE_REASONS := {
+	"corrupt": ["복귀점 A", "해시"],
+	"visit_missing": ["복귀점 B", "파일을 열 수 없습니다"],
+	"visit_corrupt": ["복귀점 B", "해시"],
+	"entry_rejected": ["history[1]", "비무의 진입 사본을 복원할 수 없습니다"],
+	"empty": ["보이는 선택지가 없습니다"],
+}
 const PROGRAM := {
 	"entry": "시작",
 	"characters": {},
@@ -56,15 +67,7 @@ const PROGRAM := {
 			{"op": "대사", "인물": null, "글": "둘째"},
 			{"op": "무대 연출", "값": {"종류": "음량", "목표": 40, "시간": 30000, "기다림": false}},
 			{"op": "설정", "값": {"부상": 9}},
-			{
-				"op": "플레이",
-				"값":
-				{
-					"모듈": "비무",
-					"인자": {"층": 2},
-					"받기": {"승패": {"설정": "승패"}},
-				},
-			},
+			DUEL_COMMAND,
 			{"op": "분기", "값": [{"조건": ["==", "승패", "패배"], "이동": "실패"}, {"이동": "끝"}]},
 		],
 		"실패":
@@ -91,8 +94,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _failure_path("success")
-	await _failure_path("corrupt")
-	await _failure_path("empty")
+	await _failure_path("entry_ok")
+	for case_name: String in FAILURE_REASONS:
+		await _failure_path(case_name)
 	await _capture_failure()
 	_remove_tree(_root)
 	if _failures == 0:
@@ -102,15 +106,25 @@ func _run() -> void:
 
 func _failure_path(case_name: String) -> void:
 	var program := PROGRAM.duplicate(true)
+	var expected_a := A_WAIT.duplicate()
 	if case_name == "empty":
 		program["scenes"]["시작"][2]["값"].pop_back()
+	elif case_name in ["entry_rejected", "entry_ok"]:
+		# 대역은 정수 인자 3으로 시작할 수 있지만 그 인자로 진입 사본을 복원할 수는 없다.
+		var prior_module := DUEL_COMMAND.duplicate(true)
+		if case_name == "entry_rejected":
+			prior_module["값"]["인자"]["층"] = 3
+		program["scenes"]["시작"].insert(1, prior_module)
+		expected_a["index"] += 1
 	if not _new_game(case_name, program):
 		return
 	await _advance()
+	if case_name in ["entry_rejected", "entry_ok"]:
+		await _finish_prior_module()
 	var a := _view._history.current.duplicate(true)
 	var a_history := _view._history.previous.duplicate(true)
 	if not _check(
-		a["cursor"] == A_WAIT and a["checkpoint_refs"].has("A") and a["backlog"].size() == 1,
+		a["cursor"] == expected_a and a["checkpoint_refs"].has("A") and a["backlog"].size() == 1,
 		"A의 선택 대기점과 이전 대사를 한 번만 기록한다"
 	):
 		_view.free()
@@ -137,8 +151,7 @@ func _failure_path(case_name: String) -> void:
 	):
 		_view.free()
 		return
-	var checkpoint_path := _checkpoint_directory().path_join(refs["A"] + ".json")
-	var checkpoint_files := DirAccess.get_files_at(_checkpoint_directory())
+	var checkpoints := _checkpoint_bytes()
 	await _advance()
 	var call := _view._module_call
 	if not _check(call != null and call.entry["state"]["부상"] == 9, "실패 모듈은 부상 9로 시작한다"):
@@ -155,13 +168,18 @@ func _failure_path(case_name: String) -> void:
 		(
 			_view._effect_wait == wait
 			and not FileAccess.file_exists(_directory.path_join("clues.json"))
-			and checkpoint_files == DirAccess.get_files_at(_checkpoint_directory())
+			and checkpoints == _checkpoint_bytes()
 		),
 		"읽음 스킵 선조회는 회귀에서 멈추고 복귀점과 단서를 쓰지 않는다"
 	)
+	var id := "B" if case_name.begins_with("visit_") else "A"
+	var checkpoint_path := _checkpoint_directory().path_join(refs[id] + ".json")
 	var damaged := "손상된 복귀점".to_utf8_buffer()
-	if case_name == "corrupt":
-		_check(_write(checkpoint_path, damaged), "선조회 이후 디스크의 A 사본을 손상시킨다")
+	if case_name.ends_with("corrupt"):
+		_check(_write(checkpoint_path, damaged), "선조회 이후 %s 사본을 손상시킨다" % id)
+	elif case_name == "visit_missing":
+		_check(DirAccess.remove_absolute(checkpoint_path) == OK, "선조회 이후 B 사본을 없앤다")
+	checkpoints = _checkpoint_bytes()
 	var delayed := _stage._effects["music"]
 	_view.playback_settings.auto_advance = true
 	_stage._effects["wait"].tween.custom_step(31.0)
@@ -169,24 +187,23 @@ func _failure_path(case_name: String) -> void:
 	_check(
 		(
 			FileAccess.get_file_as_bytes(auto_path) == auto_bytes
-			and checkpoint_files == DirAccess.get_files_at(_checkpoint_directory())
+			and checkpoints == _checkpoint_bytes()
 		),
-		"회귀 실행은 자동 슬롯과 복귀점 파일 목록을 고치지 않는다"
+		"회귀 실행은 자동 슬롯과 복귀점 파일 바이트를 고치지 않는다"
 	)
-	if case_name != "success":
-		var reason := "해시" if case_name == "corrupt" else "보이는 선택지가 없습니다"
+	if FAILURE_REASONS.has(case_name):
+		var message := _view.status.text
+		var reasons: Array = FAILURE_REASONS[case_name]
 		_check(
 			(
-				"실패:3 강제회귀" in _view.status.text
-				and reason in _view.status.text
+				"실패:3 강제회귀" in message
+				and reasons.all(func(reason: String) -> bool: return reason in message)
 				and _view._history.current == b
 				and _view._history.previous == b_history
 				and _stage.snapshot() == b["stage"]
 			),
 			"회귀 실패는 위치·원인을 표시하고 마지막 대기점과 무대를 보존한다: " + case_name
 		)
-		if case_name == "corrupt":
-			_check(FileAccess.get_file_as_bytes(checkpoint_path) == damaged, "손상된 원본은 보존한다")
 		_view.free()
 		return
 	a["checkpoint_refs"] = refs
@@ -194,7 +211,7 @@ func _failure_path(case_name: String) -> void:
 	_check(
 		(
 			_view._history.current == a
-			and _view._history.previous == a_history
+			and _same_saved_history(a_history)
 			and _stage.snapshot() == a["stage"]
 			and _stage._effects.is_empty()
 			and not _view.playback_settings.auto_advance
@@ -213,13 +230,40 @@ func _failure_path(case_name: String) -> void:
 	_check(
 		(
 			_view._history.current == b
-			and _view._history.previous == b_history
+			and _same_saved_history(b_history)
 			and _stage.snapshot() == b["stage"]
 		),
 		"A에서도 이미 방문한 B로 명시적으로 돌아간다"
 	)
+	if case_name == "entry_ok":
+		_check(
+			(
+				_view.rewind()
+				and _view.rewind()
+				and _view.rewind()
+				and _view._module_call != null
+				and _view._module_call.scene.starts == 0
+			),
+			"회귀로 복원한 이력에서도 모듈 진입을 재실행 없이 되감는다"
+		)
 	_view.free()
 	_restart(auto_bytes, b)
+
+
+func _same_saved_history(before: Array[Dictionary]) -> bool:
+	var expected := before.duplicate(true)
+	for point: Dictionary in expected:
+		if point.has("module"):
+			# 불투명한 모듈 사본의 숫자는 디스크에서 JSON 숫자로 읽힌다.
+			point["module"] = JSON.parse_string(JSON.stringify(point["module"]))
+	return _view._history.previous == expected
+
+
+func _finish_prior_module() -> void:
+	var prior := _view._module_call
+	if _check(prior != null, "A 이전에 저장판이 있는 모듈을 시작한다"):
+		prior.scene.finished.emit(Duel.WIN)
+		await process_frame
 
 
 func _restart(auto_bytes: PackedByteArray, b: Dictionary) -> void:
@@ -326,6 +370,14 @@ func _slot_directory() -> String:
 
 func _checkpoint_directory() -> String:
 	return _slot_directory().path_join("checkpoints")
+
+
+func _checkpoint_bytes() -> Dictionary:
+	var bytes := {}
+	var path := _checkpoint_directory()
+	for file in DirAccess.get_files_at(path):
+		bytes[file] = FileAccess.get_file_as_bytes(path.path_join(file))
+	return bytes
 
 
 func _write(path: String, data: PackedByteArray) -> bool:

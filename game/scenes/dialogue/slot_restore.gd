@@ -120,12 +120,28 @@ static func regress(
 	var step := Runner.step(program, cursor, state, null, clues, current, points)
 	if not step["ok"]:
 		return {"error": step["error"]}
-	var error := refresh_choice(program, history.current, clues)
+	var error := _validate_regression_history(program, store, history, refs)
+	if error.is_empty():
+		error = refresh_choice(program, history.current, clues)
 	if not error.is_empty():
 		return {"error": "%s (대상 %s): %s" % [location, step["current_checkpoint"], error]}
 	history.current["current_checkpoint"] = step["current_checkpoint"]
 	history.current["checkpoint_refs"] = refs.duplicate()
 	return {"history": history}
+
+
+static func _validate_regression_history(
+	program: Dictionary, store: SlotStore, history: History, refs: Dictionary
+) -> String:
+	# 대상 사본을 읽을 때 검증하지 않은 방문 참조도 합치기 전에 검사한다.
+	var verified: Dictionary = history.current["checkpoint_refs"]
+	for id: String in refs:
+		if verified.get(id) == refs[id]:
+			continue
+		var loaded := store.load_checkpoint(id, refs[id])
+		if loaded.has("error"):
+			return loaded["error"]
+	return ModuleCheckpoint.validate_history(program, history.previous)
 
 
 static func refresh_choice(program: Dictionary, snapshot: Dictionary, clues: Dictionary) -> String:
