@@ -1,0 +1,103 @@
+{
+  "source_commit": "3fd467b",
+  "sources": {
+    "phase1_synthesis": {
+      "git_object": "3fd467b:research/nature-god-anomaly/formal-logic/pi/phase1-synthesis.md",
+      "bytes": 42782,
+      "sha256": "3017b1bd2b7fe422bc4333d9bb2ca514930545f554813903932e011b0512d29a"
+    },
+    "world_setting": {
+      "git_object": "3fd467b:research/nature-god-anomaly/07-necropolis-review/story-rough-briefing.md",
+      "bytes": 38248,
+      "sha256": "98f496e9fb07984be3cf359092cb108ec98d9d45b0baf20f934d4f8224bef2cb"
+    }
+  },
+  "controls": {
+    "prompt_identical_A_B_C_D": true,
+    "phase1_identical_A_B": true,
+    "world_identical_A_C": true,
+    "phase2_tokens_absent": true
+  },
+  "conditions": {
+    "A": {
+      "description": "Phase 1 학술 종합 원문 + 기존 세계관 자료",
+      "files": [
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-A/prompt.md",
+          "bytes": 1388,
+          "sha256": "75a5c5efc24a5396fe43893046d852ea123ca877c7e54467ca9186e7f738e5c7"
+        },
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-A/phase1-synthesis.md",
+          "bytes": 42782,
+          "sha256": "3017b1bd2b7fe422bc4333d9bb2ca514930545f554813903932e011b0512d29a"
+        },
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-A/world-setting.md",
+          "bytes": 38248,
+          "sha256": "98f496e9fb07984be3cf359092cb108ec98d9d45b0baf20f934d4f8224bef2cb"
+        },
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-A/combined-A.md",
+          "bytes": 82564,
+          "sha256": "51b6bee9b0006e6dc0f0e177c6d3a7406954ab1005cc48621882d26286dba9c2"
+        }
+      ]
+    },
+    "B": {
+      "description": "Phase 1 학술 종합 원문",
+      "files": [
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-B/prompt.md",
+          "bytes": 1388,
+          "sha256": "75a5c5efc24a5396fe43893046d852ea123ca877c7e54467ca9186e7f738e5c7"
+        },
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-B/phase1-synthesis.md",
+          "bytes": 42782,
+          "sha256": "3017b1bd2b7fe422bc4333d9bb2ca514930545f554813903932e011b0512d29a"
+        },
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-B/combined-B.md",
+          "bytes": 44240,
+          "sha256": "0153ed0419285f335e2f55c52263f990674d8dda78b8dfd9f9e53faed2a05ea9"
+        }
+      ]
+    },
+    "C": {
+      "description": "기존 세계관 자료",
+      "files": [
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-C/prompt.md",
+          "bytes": 1388,
+          "sha256": "75a5c5efc24a5396fe43893046d852ea123ca877c7e54467ca9186e7f738e5c7"
+        },
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-C/world-setting.md",
+          "bytes": 38248,
+          "sha256": "98f496e9fb07984be3cf359092cb108ec98d9d45b0baf20f934d4f8224bef2cb"
+        },
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-C/combined-C.md",
+          "bytes": 39708,
+          "sha256": "bf3390dc93599d6f0927a52fa984c22ffee03d920acc30ac3eb6480f51aec0b2"
+        }
+      ]
+    },
+    "D": {
+      "description": "추가 자료 없음",
+      "files": [
+        {
+          "path": "build/tmp/independent-exploration-2x2/condition-D/prompt.md",
+          "bytes": 1388,
+          "sha256": "75a5c5efc24a5396fe43893046d852ea123ca877c7e54467ca9186e7f738e5c7"
+        }
+      ]
+    }
+  },
+  "common_prompt": {
+    "path": "build/tmp/independent-exploration-2x2/common-prompt.md",
+    "bytes": 1388,
+    "sha256": "75a5c5efc24a5396fe43893046d852ea123ca877c7e54467ca9186e7f738e5c7"
+  }
+}

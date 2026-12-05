@@ -1,0 +1,97 @@
+
+
+Phase 2 연구와 독립 검증(`전체 판정: 통과`), 레지스트리 승격(`96/110`), 연구책임자(PI) 학술 종합 및 로컬 보존 커밋(`19efadd`)을 마쳤으며, M3 최종 종합 진입 전 작가·짚짱 중간 검토를 기다립니다.
+
+참조 정본: [phase2-synthesis.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/pi/phase2-synthesis.md) · [phase2-reverification.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/audit/phase2-reverification.md) · [phase2-verification-report.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/audit/phase2-verification-report.md) · [phase2-blind-review.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/audit/phase2-blind-review.md) · [propositions.json](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/registry/propositions.json) · [dependency-graph.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/registry/dependency-graph.md) · [report-c.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/tracks/track-cd/report-c.md) · [report-d.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/tracks/track-cd/report-d.md) · [track-e/report.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/tracks/track-e/report.md) · [track-d-nature/report.md](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/research/nature-god-anomaly/formal-logic/tracks/track-d-nature/report.md) (브라우저 독립 탐구용 [manifest.json](file:///C:/MyProject/%EB%AF%B8%EC%97%B0%EC%8B%9C%20%EB%A7%8C%EB%93%A4%EA%B8%B0/build/wt/nature-god-anomaly/build/tmp/independent-exploration-2x2/manifest.json) 그대로 보존)
+
+```ui
+Card("Phase 2 중간 검토 보고서 (M3 진입 전 점검)", [
+  Row([
+    Metric("Phase 2 독립 통과", "42 / 43", note: "누적 96 / 110 (미심 DES 1건·Phase 1 13건)", tone: "good"),
+    Metric("Phase 2 커널 검증", "39건 + OPEN 3건", note: "기각 보편문 1건(HYP-E-suff@1) 포함", tone: "info"),
+    Metric("Phase 2 Lean 선언", "226개", note: "누적 688개 · 금지 공리 0건", tone: "good"),
+    Metric("독립 재검증 판정", "통과", note: "커밋 19efadd (로컬 보존)", tone: "good")
+  ]),
+  Tabs(["1. PI 종합", "2. 새 지식", "3. 반례·수정", "4. 조건·한계", "5. 독립 검증", "6. 미결·M3·참조"], [
+    Stack([
+      Text("**연구책임자(PI) Astra 종합 요지**: 세 연구(`track-cd` 공동 파일럿, `track-e` 독립 병행, `track-d-nature` §5.6 단계 진입)는 일부 정보만 보존한 비교에서 어떤 결론까지 전달되는지를 서로 다른 형식으로 검증했다. C·D의 정책, E의 책임, D의 물리 불변성은 하나의 술어로 무리하게 통합하지 않고 적용 조건별로 분리 보존했다."),
+      Table(["구분", "등록 판본", "독립 통과", "미심", "커널 검증", "Lean 공개 선언 (공리 분포)"], [
+        ["Phase 1 보존", "67", "54", "13", "52", "462"],
+        ["Phase 2 (track-cd / e / d-nature)", "43", "42", "1 (DES)", "39 (20 / 14 / 5)", "226 (무공리 198 · propext 12 · Quot 14 · Classical 2)"],
+        ["누적 합계", "110", "96", "14", "91", "688 (금지 공리·sorry·누락·여분 0건)"]
+      ]),
+      Callout("Phase 2 `Classical.choice`는 `Phase2CD.Compression.clock_policy`와 `Phase2CD.Compression.policy_iff` 2선언에만 전이되며, `track-e`(70)와 `track-d-nature`(25)는 전수 무공리다. 대표 선언(`Snapshot` 무공리 vs 부속 `Quot.sound`)의 공리 분리도 유지됐다.", tone: "neutral", title: "공리·종류 집계")
+    ]),
+    Stack([
+      List([
+        {title: "Track C·D 공동 파일럿 — 동적 경고·화행·기억·회귀·비용 결합계", detail: "전사(시간순 판독열)·물리 상태·정책 키를 분리했다. `THM-D-one-test@1`은 단일 비적응 허용 시험의 보장 판별이 지지집합 서로소와 동치임을 보였고, `Compression.policy_iff`는 6개 원시 보존 조건 아래 공개 시계·키 정책 존재의 동치를 입증했다. 깊이 2 모형 1,024표에서는 무료·격리만 식별·보호 동시 달성(16표)을 허용했고 무료·노출(도중 피해)과 유료·격리(말단 자원 고갈)는 각 목표만 달성(공동 0표)했다."},
+        {title: "Track E 독립 병행 — 지시·외부 의존·권능 3층·책임 분리", detail: "`N=G` 유일 동지시와 수적 별개 근거 `H` 의존의 양립을 구성하고, 보유·행사 지원 의존과 개별 결과 충분결정을 분리(`HYP-E-suff@1` 반박)했다. 또한 동일 결정·배경 고정 `AltFix` 아래에서도 선택 고정과 결과 고정이 서로 함축하지 않으며 규범·접근 범위에 따라 책임이 갈림을 보였다."},
+        {title: "Track D §5.6 — 4개 진입 조건 충족 및 국소 관습 불변 판별", detail: "일련번호 7 추적·비항등 가역 변환·(작동, 피해) 물리 출력과 피해 비트 판독 정렬·대조 4종을 한 모형에서 모두 충족(4/4)해 단계 진입을 달성했다. `tested_generators_compose`와 `cross_support_faithfulness_recovers_support`로 적격 경로 합성과 교차 분리 기반 물리 지지 복원을 형식화했다."}
+      ])
+    ]),
+    Stack([
+      Callout("보편 가설 `HYP-E-suff@1`(보유·행사 모두 외부 지원 의존이면 고정 결정·배경 `AltFix`에서 결과가 일정할 것)을 커널 증명으로 **기각(`refuted_universal_claim`)**했다. 이를 증언하는 최소 실행 수는 **4개**(실제 `r`, 분기 `s`, 부여 제거 `g`, 행사 지원 제거 `e`)임이 `THM-E-four-runs@1`로 증명됐다.", tone: "info", title: "핵심 보편문 기각과 4실행 하한"),
+      Table(["CE 군집 (총 18종)", "기각된 단순 추론", "검증된 반례 요지"], [
+        ["C·D 기억·비용·진단", "무료 회귀=정책 보존 / 개별 존재=공동 달성 / 원기록=결함 식별", "`CE-C-memory-merge`, `CE-CD-cost-order`, `CE-C-hidden-clock`, `CE-CD-shared-diagnosis`"],
+        ["D 화행·개입·편향", "수동 일치=시험 일치 / 지지 차이=1회 판별 / 귀환자·공적 장부=전수 귀속", "`CE-D-channel`, `CE-D-overlap`, `CE-D-attribution`, `CE-D-survivor-mask`, `CE-D-diagnostic-alias`"],
+        ["E 지시·권능·책임", "N=G→외부 근거 배제 / 두 의존→충분결정 / 단일 규범=타 규범·범위 전이", "`CE-E-ground`, `CE-E-outside-readings`, `CE-E-ref-overlap`, `CE-E-fork`, `CE-E-choice-outcome`, `CE-E-norms`, `CE-E-broader-account`"],
+        ["D §5.6 관습 불변", "공개 불변↔물리 불변 / 끝점 일치=중간 단계 보존", "`CE-D-nature-mask`, `CE-D-restoration`"]
+      ]),
+      List([
+        {title: "C1–C3 (Sol C 문장·타입 정합)", detail: "C1: `HistoryView` 사적 기억/과거 입력 출처를 구체 정책 전제로 분리 · C2: `Joint`를 단일 회차 경고·검사로 한정 · C3: `PathTransfer` 동일 수평선 `n` 명시 및 이질 수평선 과제 분리."},
+        {title: "E1 · N1 (Python 증인 판독 보정)", detail: "E1: `conflict`가 동적 유일 지시체 `whole↔supporter` 자기 의존과 고정 대상/전역 비반사성을 분리 검산 · N1: `gate_trial`이 `0→1→2`만 통과하고 빈·단축·역방향·단절 4변형을 거부."},
+        {title: "I1–I3 (공용 검증·아카이브 보강)", detail: "I1: `.tmp+fsync+os.link` 원자적 보관 · I2: 최상위 객체 및 내부 자료형·선언·공리 결합 검증(26종 음성 거부) · I3: 수기 공개 선언 양방향 차집합 0건 검증."}
+      ])
+    ]),
+    Stack([
+      List([
+        {title: "식별의 양화 순서와 숨은 매개 `L=M` 경계", detail: "`THM-D-one-test@1`은 공통 시험·판정기를 먼저 고른 뒤 모든 허용 판독에서의 맞힘을 요구한다(9 비공 쌍 중 보편 판별은 서로소 2쌍뿐). 또한 지정 `A`를 통제해 의미 효과가 남아도 관측 밖 `L=M` 숨은 매개 가설은 동일 기록으로 배제되지 않는다."},
+        {title: "유한 수평선 · 고전 선택 · 단일 회차 경계", detail: "정책표 검산은 고정 유한 영역의 전수 계산이며 성공 표 수는 확률이 아니다. `PathTransfer.wins`는 양쪽에 동일 자연수 `n`을 요구하고, `Joint`는 `before→after→terminal` 단일 회차다. `Classical.choice`는 `Compression.clock_policy`/`policy_iff`에만 쓰인다."},
+        {title: "동일 `AltFix` · 국소 자기의존 vs 전역 비반사성", detail: "책임 배제(`THM-E-account@1`)는 결정 고정 집합과 규범의 대안 집합이 같은 `AltFix`를 공유할 때만 성립한다. 또한 `N=G` 충돌에는 해당 공동 지시체의 국소 비반사성으로 충분하며 전역 비반사성은 엄밀히 강한 별도 조건이다."},
+        {title: "국소 관습 판별과 세계 계층 구분 (네크로폴리스 ≠ 개별 폴리스)", detail: "표본 안 적격 비교가 표본 밖 대상·관습으로 자동 외삽되지 않는다. **네크로폴리스**는 본세계 전체이고 **주드가 거주하는 개별 폴리스**는 그 안의 한 지역이며, 시험 모형을 특정 폴리스 사실이나 본세계 전체 법칙으로 일반화할 근거는 아직 없다."}
+      ])
+    ]),
+    Stack([
+      Acceptance([
+        {name: "1차 블라인드 격리 검토 (phase2-blind-review.md)", status: "passed"},
+        {name: "2차 감사 8건 수정 및 최종 재검증 (전체 판정: 통과)", status: "passed"},
+        {name: "재병합 없는 validate → verify_lean --clean → validate (0→0→0)", status: "passed"},
+        {name: "Python 증인 검사기 4종 직접 재실행 (0·0·0·0)", status: "passed"},
+        {name: "I1 원자 링크(8/8) · I2 음성 대조(26/26) · I3 양방향(226/226)", status: "passed"},
+        {name: "Phase 1 67판본(3fd467b)·아카이브 3건·원문 25/25 보존", status: "passed"},
+        {name: "공용 레지스트리 승격(96/110) 및 로컬 커밋 19efadd", status: "passed"}
+      ]),
+      Table(["핵심 산출물", "크기 / 수량", "SHA-256"], [
+        ["pi/phase2-synthesis.md", "51,552B · 266줄", "a1e9f5f3110d53d26d445a91e77f6c917a594644c8f706a4adc918ca321dba6e"],
+        ["audit/phase2-reverification.md (전체 판정: 통과)", "19,269B", "bd31186e7b93a192f2cbf096542ebcb1ae2ea3618be3b5a993e9b072a3df3e53"],
+        ["audit/phase2-verification-report.md", "42,095B", "e6d74fa184ea658df616445b8e6f31b574a66680ce3d209100e599b1707bae98"],
+        ["audit/phase2-blind-review.md", "37,657B", "853705ac8f6f2a5086b5b8827954858f514760495df8c4fc9bc2ec6a9fd2fb1f"],
+        ["registry/propositions.json (승격 후 110판본)", "551,926B", "fa5c8a1ffbae72801b9a2a7d44903b7a4a7eabdf09cc4cba783cf850fea0f777"],
+        ["registry/dependency-graph.md (승격 후)", "32,648B", "29c8534a15ff2ec6fa92142332eb8f91affc350e9edcdcf144a37edd3864110e"],
+        ["audit/phase2-sessions.json", "9,302B", "0942551331403cdf45c0f86ae53a7606d3c8ea35134dfd70bf98b192840a28db"]
+      ])
+    ]),
+    Stack([
+      List([
+        {title: "OPEN-CD-revision@1 · 일반 결함 식별 기준", detail: "특정 후보족에서 물리 판독·(뜻, 실제 피해) 쌍의 분리는 보였으나, 후보 추가·선택적 유실·비허용 시험을 포괄하는 일반 진단 절차는 미결이다."},
+        {title: "OPEN-E-access@1 · 규범적 접근 범위 기준", detail: "동일 `AltFix` 배제와 넓은 규범 양립은 분리했으나, 물리·규범적으로 어떤 대안을 실질적으로 열린 것으로 인정할지 정당화 기준이 필요하다."},
+        {title: "OPEN-D-nature-use@1 · 철학적 '자연' 사용 정당성", detail: "국소 관습 불변 판별은 성립했으나, 표본 밖 시점·타 폴리스·본세계 전체로의 확장과 철학적 '자연' 개념 정당화는 미결이다."},
+        {title: "미검증 구조 연결 2건 · 이질 수평선 & 다회차 회귀+경고 통합", detail: "단계 수송 길이가 다른 실행 간의 `PathTransfer`와, 단일 전이계 내 다회차 재시작 + 경고 처치를 합쳐 전 회차 경로를 평가하는 과제가 후속 연구로 남는다."}
+      ]),
+      Callout("PI 권고: Phase 2의 종료와 미결 보존은 양립하며, M3를 진행할 경우 새 공리나 미결 해소를 가정하지 않고 Phase 1·2를 [고정 조건·사영·보존 결론] 축으로 종합할 근거가 충분하다. 확장 명제까지 결론으로 삼으려면 별도 후속 트랙이 필요하다. 창작적·세계관적·상품적 해석은 본 보고서에서 완전히 배제했으며, **M3 진입 여부의 최종 결정은 작가와 짚짱에게 위임한다.**", tone: "info", title: "연구책임자(PI)의 M3 진입 권고 및 권한 경계"),
+      Stack([
+        File("research/nature-god-anomaly/formal-logic/pi/phase2-synthesis.md"),
+        File("research/nature-god-anomaly/formal-logic/audit/phase2-reverification.md"),
+        File("research/nature-god-anomaly/formal-logic/audit/phase2-verification-report.md"),
+        File("research/nature-god-anomaly/formal-logic/audit/phase2-blind-review.md"),
+        File("research/nature-god-anomaly/formal-logic/registry/propositions.json"),
+        File("research/nature-god-anomaly/formal-logic/registry/dependency-graph.md"),
+        File("research/nature-god-anomaly/formal-logic/tracks/track-cd/report-c.md"),
+        File("research/nature-god-anomaly/formal-logic/tracks/track-cd/report-d.md"),
+        File("research/nature-god-anomaly/formal-logic/tracks/track-e/report.md"),
+        File("research/nature-god-anomaly/formal-logic/tracks/track-d-nature/report.md")
+      ])
+    ])
+  ])
+])
+```

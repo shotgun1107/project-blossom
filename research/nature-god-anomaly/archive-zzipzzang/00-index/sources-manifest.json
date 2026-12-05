@@ -1,0 +1,211 @@
+[
+  {
+    "id": "S01",
+    "path": "01-sources/S01-chapter0-what1-review.txt",
+    "description": "0장 WHAT1 기존 검수 답변",
+    "source_file_id": "file_00000000b6388206814f2565a6cf96fd",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 21281,
+    "lines": 395,
+    "sha256": "e553207c15fb7769fd54d1f0393b3416d152c6104dc3c91219fb93fa0fb39973",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S02",
+    "path": "01-sources/S02-chapter0-what1.5-research.txt",
+    "description": "WHAT1.5 비교 조사 원문",
+    "source_file_id": "file_00000000061c8211834dfa0867205994",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 21779,
+    "lines": 142,
+    "sha256": "4688f663a66711408b1e61ac2fbb5462bb3775a7030fc40a75fc5fb8915ac057",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S03",
+    "path": "01-sources/S03-philosophy-stage5-neon-synthesis-paste.txt",
+    "description": "5차 현실 철학 종합 수정본 전달 텍스트",
+    "source_file_id": "file_000000001e8082069d149f6378454c2a",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 41853,
+    "lines": 183,
+    "sha256": "c43f0e58a489ccc6cfef13bc8212ca21e9dbf5d12cb55871d7a3efc48bd33ab4",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S04",
+    "path": "01-sources/S04-stage7-necropolis-independent-reviews.txt",
+    "description": "7차 세계관 독립 고찰 A/B/C/D 원문 모음",
+    "source_file_id": "file_00000000dc6082068dffb2f52df2520f",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 170568,
+    "lines": 1067,
+    "sha256": "a22ece762ebe84bf861c2a8edfb22b30dea5a311234b91df0e0b3042cce33d83",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S05",
+    "path": "01-sources/S05-formal-research-initial-design.txt",
+    "description": "형식 연구 초기 설계안(승인 전 판본)",
+    "source_file_id": "file_00000000f1e48209a8a0874a4e184cf0",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 19962,
+    "lines": 185,
+    "sha256": "db98b6cf43b765c65397244de8e9cd7e2ecab82fd20415176ccac7a0c42cdec7",
+    "status": "upload_bytes_preserved",
+    "duplicate_source_file_ids": [
+      "file_00000000ea908211a5611a7b01ec043d"
+    ]
+  },
+  {
+    "id": "S06",
+    "path": "01-sources/S06-market-research-2026-12-05.md",
+    "description": "괴이물 시장성·소비 경험 종합 조사",
+    "source_file_id": "file_000000002ae8821181b30eb94489451a",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 66241,
+    "lines": 576,
+    "sha256": "894b44cebe07c6501aef95d16fece883ed8c8b37ad50f789bfb1def21335f07c",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S07",
+    "path": "01-sources/S07-phase1-interim-report.txt",
+    "description": "Phase 1 중간 보고(GenUI 소스 포함, PI 전문과 구별)",
+    "source_file_id": "file_00000000981c82098bc0787911b407c6",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 25441,
+    "lines": 170,
+    "sha256": "e93a057063e364938cf6e3d516e20b2daac1a6f6c36d32f0f36dd35917db6f67",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S08",
+    "path": "01-sources/S08-phase2-interim-report.txt",
+    "description": "Phase 2 중간 보고(GenUI 소스 포함)",
+    "source_file_id": "file_00000000b8d882069551abd018df235c",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 14623,
+    "lines": 97,
+    "sha256": "c9b07f117ef83523cfb0ce0927e0082bf1bfd2856e8c2af16b8f3e585eced54b",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S09",
+    "path": "01-sources/S09-phase1-creative-A.txt",
+    "description": "Phase 1 기반 2×2 A 응답",
+    "source_file_id": "file_0000000003048211873e4f8a06358913",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 34914,
+    "lines": 186,
+    "sha256": "10032bea6f4d0d529e71194518a55a86527644b947a11c97e0dc400220385dcc",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S10",
+    "path": "01-sources/S10-phase1-creative-B.txt",
+    "description": "Phase 1 기반 2×2 B 응답",
+    "source_file_id": "file_000000000d3882069e7252963e20dc18",
+    "original_upload_filename": "붙여넣은 텍스트(2).txt",
+    "bytes": 32431,
+    "lines": 176,
+    "sha256": "e4aa9766ae37f4d4a83a436e4fc319db2ca1c9a465e925ec233c015080bf7bbd",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S11",
+    "path": "01-sources/S11-phase1-creative-C.txt",
+    "description": "Phase 1 기반 2×2 C 응답",
+    "source_file_id": "file_00000000a1b08211b1c2ab920bfc838b",
+    "original_upload_filename": "붙여넣은 텍스트(3).txt",
+    "bytes": 32273,
+    "lines": 249,
+    "sha256": "4ab29b20bb066fd65d63968f9c5f811eea1974fe53c541633640dd9b4dfe0552",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S12",
+    "path": "01-sources/S12-phase2-pi-synthesis-paste.md",
+    "description": "Phase 2 PI 학술 종합 붙여넣기 사본",
+    "source_file_id": "file_00000000929082068edb55f216c6dfa7",
+    "original_upload_filename": "붙여넣은 마크다운.md",
+    "bytes": 51624,
+    "lines": 266,
+    "sha256": "31471b9d1e86ef17ac97e8dd3061591b8b8eb7e63ce854eb11971d66d4daddf1",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S13",
+    "path": "01-sources/S13-phase2-creative-A-pair.txt",
+    "description": "Phase 2 창작 A′→A 응답 2개",
+    "source_file_id": "file_000000003c9882099f0b8f66c6746c9f",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 71065,
+    "lines": 465,
+    "sha256": "f39021efca40179fcf48f2a196351623f241e79e658f491baa593c0a9162a9bd",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S14",
+    "path": "01-sources/S14-phase2-creative-B-pair.txt",
+    "description": "Phase 2 창작 B′→B 응답 2개",
+    "source_file_id": "file_00000000b4b88209a43677d15c33f0f6",
+    "original_upload_filename": "붙여넣은 텍스트(2).txt",
+    "bytes": 66512,
+    "lines": 420,
+    "sha256": "01ede74879fe2045327fdc9ab222feb284ec7a5dc83610b182d03b400650a56c",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S15",
+    "path": "01-sources/S15-phase2-creative-C-triple.txt",
+    "description": "Phase 2 창작 C′→C 옵션 A→C 옵션 B 응답 3개",
+    "source_file_id": "file_00000000751882099025b24984cefeda",
+    "original_upload_filename": "붙여넣은 텍스트(3).txt",
+    "bytes": 117811,
+    "lines": 918,
+    "sha256": "9be416fa422d7276cc7cbd5486e6cec9f7b347a57d9d1ed11cc459ca34e3bcee",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S16",
+    "path": "01-sources/S16-phase2-creative-D-pair.txt",
+    "description": "Phase 2 창작 D′→D 응답 2개",
+    "source_file_id": "file_00000000f4a88209bbf0a8767c09160a",
+    "original_upload_filename": "붙여넣은 텍스트(4).txt",
+    "bytes": 66042,
+    "lines": 427,
+    "sha256": "2baef4bf84e8cbf5aae735fcc25cc0d5e78aa8d0bf9c83aac31f7965c8bb2b18",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S17",
+    "path": "01-sources/S17-m3-synthesis-and-closeout-paste.txt",
+    "description": "M3 학술 종합 및 종료 보고 전달 텍스트",
+    "source_file_id": "file_000000009b4c8206a40637b32ece788a",
+    "original_upload_filename": "붙여넣은 텍스트(1).txt",
+    "bytes": 47618,
+    "lines": 232,
+    "sha256": "191031796b2ae5f8695edd67238ce3a2b524deab1773431e73965ab28f919580",
+    "status": "upload_bytes_preserved"
+  },
+  {
+    "id": "S18",
+    "path": "01-sources/S18-phase1-creative-D-transcribed.md",
+    "description": "Phase 1 창작 2×2 D — 대화 본문 수동 이관",
+    "bytes": 21525,
+    "lines": 125,
+    "sha256": "813173bedaec873cd8c3953385aee471059dfa3525e6fe39770a732b5332a594",
+    "status": "conversation_transcription_not_byte_verified"
+  },
+  {
+    "id": "E01",
+    "path": "01-sources/E01-gemini-C-dual-response.webp",
+    "description": "C 기존 세션의 옵션 A/B 응답 비교 화면",
+    "source_file_id": "file_00000000c67c821189c6548501fa91dc",
+    "bytes": 204030,
+    "sha256": "05bbc478aa406ecdf2334e014772ddbe30a0d236a535cc01a5de91afb8fb6325",
+    "status": "upload_bytes_preserved",
+    "original_upload_filename": "image.webp"
+  }
+]

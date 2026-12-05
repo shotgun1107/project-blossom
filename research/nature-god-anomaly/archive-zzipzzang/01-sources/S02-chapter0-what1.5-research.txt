@@ -1,0 +1,142 @@
+하위 리서치 3개 트랙(① 직업 시뮬레이션·추리·루프, ② 미연시·비주얼 노벨·일상→공포 전환, ③ 튜토리얼=서사·반복 반전·초반 리텐션 이론)을 병렬 조사하고 교차 종합한 **〈네크로폴리스〉 WHAT 1.5 검토 최종 리포트**입니다.
+
+2인 개발이라는 제작 제약은 배제하고 오직 **플레이어 경험과 서사적 밀도** 기준으로만 판단했으며, **WHAT 1.5가 불필요하거나 역효과를 낼 수 있다는 반대 근거**도 동등하게 다뤘습니다.
+
+---
+
+## 1. 주요 레퍼런스와 도입부 설계 방식 (6개 카테고리 요약)
+
+### 핵심 레퍼런스 비교표 (확인된 사실 중심)
+
+| 카테고리 | 대표작 | 본격 사건·전복까지 분량 | 선행 정상 사건 수 | 플레이어 독립 개입 시점 | 핵심 설계 특징 및 비판 요인 |
+| --- | --- | --- | --- | --- | --- |
+| **직업 시뮬 + 서사** | **Papers, Please** | 1일차 즉시 업무, **8일차 EZIC 첫 접촉** (약 15~30분+) ([EZIC Wiki](https://papersplease.fandom.com/wiki/EZIC)) | 1~7일차 매일 다수 입국자(매일 규칙 1~2개 추가) ([Steam Guide](https://steamcommunity.com/sharedfiles/filedetails/?id=2539652296)) | **1일차 1번 입국자부터 즉시** ([SDA](https://speeddemosarchive.com/PapersPlease.html)) | 규칙서·일일 정산표로 관료주의 체득. 베타에선 초반 불친절·시간 압박 불만 ([TIGSource Devlog](https://dukope.com/devlogs/papers-please/tig-10/)) |
+| **직업 시뮬 + 서사** | **Strange Horticulture** | 1일차(~20분) 후 **2일차 5번째 손님**부터 살인·컬트 미스터리 ([IGN](https://www.ign.com/wikis/strange-horticulture/Day_2)) | 1일차 4건 + 2일차 전반 4건(총 8건) ([Steam Guide](https://steamcommunity.com/sharedfiles/filedetails/?l=greek&id=3082693283)) | **1일차 첫 손님부터 즉시** (2일차 도덕 선택) ([IGN](https://www.ign.com/wikis/strange-horticulture/Day_2)) | 아날로그 소품(도감·지도)으로 분위기 체득. 단, 경영 부재·반복 루프 비판 존재 ([Reddit](https://www.reddit.com/r/patientgamers/comments/130b7zh/not_sure_what_to_feel_about_strange_horticulture/)) |
+| **직업 시뮬 + 서사** | **Beholder** | **튜토리얼 1건(Manishek)** 직후 본격 감시·딜레마 ([Steam Guide](https://steamcommunity.com/sharedfiles/filedetails/?id=2877011233)) | 1건 (명백한 악당으로 죄책감 없이 학습) ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/Beholder)) | **오프닝 직후** (협박·신고 선택 가능) ([Wiki](https://beholder-archive.fandom.com/wiki/Jacob_Manishek)) | 1건으로 조작·규칙 학습 후 2건부터 도덕 딜레마 전환. 실패 시 반복 피로 비판 ([Metacritic](https://www.metacritic.com/game/beholder/user-reviews/)) |
+| **추리 · 루프** | **Golden Idol / Outer Wilds / Zero Escape** | Golden Idol: **Case 6**부터 초자연 ([GameLuster](https://gameluster.com/the-case-of-the-golden-idol-case-6-guide/)); Outer Wilds: **15~30분** 마을 탐험 후 22분 루프 ([GDC 2021](https://media.gdcvault.com/GDC+2021/beachum_gdc_2021(1).pdf)); 999: **15분** 첫 탈출 직후 즉사 각인 ([Wiki](https://zeroescape.fandom.com/wiki/Category:Featured_articles)) | Golden Idol 현실 살인 5건 / 999 첫 방 탈출 1건 | **모두 시작 직후 첫 퍼즐·탐험부터** 즉시 개입 | Outer Wilds는 초반 방향성 부재·튜토리얼 지루함 비판 ([Steam Discussion](https://steamcommunity.com/app/753640/discussions/0/598532699953793876/?l=koreana)), 999는 긴 텍스트 피로 비판 ([Reddit](https://www.reddit.com/r/ZeroEscape/comments/7qcozi/im_really_not_enjoying_999_how_long_should_i/)) |
+| **스토리 VN / 미연시** | **Steins;Gate / Muv-Luv / Higurashi** | S;G: **8~15h**(5장 말미) ([GDC 2023](https://media.gdcvault.com/gdc2023/GNR/RunyonConnor_DigiPenInstituteofTechnology_GNR2023.pdf)); Muv-Luv: **10~15h**(Extra 전체) ([Medium](https://medium.com/anitay-official/muv-luv-extra-unlimited-and-alternative-review-they-made-me-do-it-7603ab632560)); 쓰르라미: **5~6h**(Ch.1 전반) ([HLTB](https://howlongtobeat.com/game/26829)) | 다수의 일상·실험·부활동 에피소드 | S;G 폰 트리거 / Muv-Luv 1일차 선택지 / 쓰르라미 선택지 없음 ([Faust 인터뷰](https://0707toshokan.wordpress.com/2023/02/25/faust-ryukishi07-long-interview/)) | 긴 일상이 붕괴 충격을 극대화하지만, **S;G 1장 클리어 35.3%** ([SteamDB](https://steamdb.info/app/412830/stats/)), **Muv-Luv Extra 29.6%** ([SteamDB](https://steamdb.info/app/449830/stats/))로 초반 이탈 막대 |
+| **일상→공포 전환** | **DDLC / Slay the Princess / Signalis** | DDLC: **2~3시간**(Act 1) ([Steam](https://steamcommunity.com/id/therealsayori/recommended/698780)); StP: **0분**(첫 루프 5~15분) ([PC Gamer](https://www.pcgamer.com/slay-the-princess-is-2023s-most-fascinating-horror-game-a-visual-novel-that-twists-itself-around-every-choice-you-make/)); Signalis: **즉시 호러**(일상은 회상) ([Medium](https://medium.com/@benjamin.hollenbeck/signalis-brought-me-to-my-knees-and-i-wept-for-they-had-become-bees-f56a2271a2ab)) | DDLC 시 쓰기 3회 / StP 첫 루프 1회 / Signalis 역순 회상 | **세 작품 모두 시작 직후부터** 능동적 선택·조작 | DDLC는 2~3시간 고밀도 압축으로 성공했으나, 무료임에도 45분~1시간 평범한 일상 구간 하차 사례 보고 ([Reddit](https://www.reddit.com/r/patientgamers/comments/cynr8r/review_playing_doki_doki_literature_for_the_first/)) |
+| **튜토리얼=서사 & 반복 반전** | **Portal / Undertale / P.T. / 8번 출구 / Twelve Minutes** | Undertale: **1분** 만에 튜토리얼 배신 ([Brill](https://brill.com/display/book/edcoll/9789004366251/BP000021.pdf)); P.T.: **2번째 루프**; 8번 출구: **1번 출구**(0번 1회 정상) ([Game Makers](https://gamemakers.jp/article/2024_02_14_60602/)); Twelve Minutes: **5분** ([Game Developer](https://www.gamedeveloper.com/design/q-a-i-twelve-minutes-i-director-luis-antonio-on-making-good-time-loop-games)) | 정상 기준선 **단 1회** (P.T., 8번 출구, Twelve Minutes) | 시작 직후 즉시 조작·선택 | Portal은 2/3 지점 용광로 탈출이 메커니즘상 가장 쉽지만 '정상성 이탈' 맥락 덕분에 가장 극적인 클라이맥스로 체감됨 ([GDC 2008](https://gdcvault.com/play/197/A-PORTAL-Post-Mortem-Integrating)) |
+
+---
+
+## 2. 플레이어가 정상적인 세계를 체득하기 위한 공통 설계 원리
+
+1. **패턴 인식과 전복의 최소 단위 — ‘3의 법칙’과 ‘닌텐도 기승전결’**
+* **[확인된 사실]** 서사·게임 디자인에서 패턴을 각인하고 전복하는 최소 단위는 Setup(제시) → Reinforce(확인·고정) → Subvert(전복)의 3박자이며, 2박자만으로는 패턴이 뇌에 고정되지 않고 변주 없는 4박자는 지루함을 부른다 ([ScreenWeaver](https://www.screenweaver.ai/blog/rule-three-comedy-setup-reinforce-subvert), [Stand.app](https://stand.app/en/guides/joke-structure-101), [Game Developer](https://www.gamedeveloper.com/design/design-the-rule-of-three)). 닌텐도의 4단계 레벨 디자인(**起 안전 학습 → 承 반복 숙달 → 転 전복 → 結 증명**) 역시 동일한 구조다 ([Eurogamer](https://www.eurogamer.net/how-nintendos-best-mario-levels-were-structured-using-chinese-poetry)).
+* **[해석]** 플레이어가 *"잠깐, 이건 원래 이렇게 되는 게 아니잖아"*라고 스스로 느끼려면 ‘안전한 관찰 1회(起)’만으로는 부족하고, 스스로 적용해 정상 결과를 확인하는 ‘독립 확인 1회(承)’가 있어야 3번째 시점(転)의 위화감이 선명하게 터진다.
+
+
+2. **설명서 제거 — 물적 도구와 서사 관계 안에 규칙 위장**
+* **[확인된 사실]** *Papers, Please*의 규칙서·정산표([TIGSource Devlog](https://dukope.com/devlogs/papers-please/tig-10/)), *Portal*의 GLaDOS 실험실([GDC 2008](https://gdcvault.com/play/197/A-PORTAL-Post-Mortem-Integrating)), *Undertale*의 Toriel 과보호([ambient-melodic](https://meloshantani.wordpress.com/2013/05/25/toby-foxs-undertale-dev-2-dev-interview-1/))는 모두 게임 밖 설명서를 지우고 세계관의 억압·업무 도구 안에 튜토리얼을 숨겼다.
+
+
+3. **‘관찰/면죄부 1회’ → ‘독립 판단/딜레마’의 2단 전환**
+* **[확인된 사실]** *Beholder*는 첫 대상(Manishek)을 명백한 악당으로 두어 조작과 신고 절차를 망설임 없이 익히게 한 뒤, 두 번째 임무부터 선량한 이웃을 다루는 도덕적 딜레마로 전환한다 ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/Beholder), [Steam Guide](https://steamcommunity.com/sharedfiles/filedetails/?id=2877011233)).
+
+
+4. **현대 플레이어의 ‘장르 선인지(과잉 의심)’ 대응**
+* **[확인된 사실]** *8번 출구* 개발자 KOTAKE CREATE는 0번 구역을 이변 0%의 정상 암기 구역으로 만들었으나, 이미 ‘이변 게임’임을 알고 들어온 유저들이 정상 구역에서부터 억지로 이변을 찾으려 했다(아저씨의 맨발을 이변으로 오해)고 회고했다 ([Game Makers](https://gamemakers.jp/article/2024_02_14_60602/)). *DDLC* 개발자 댄 살바토 역시 *"평범한 미연시로 속이려 한 적이 없고, 경고문을 띄워 '언제 어떻게 터질지' 궁금하게 만든 이분법이 핵심"*이라 밝혔다 ([MCV/DEVELOP](https://mcvuk.com/business-news/insisting-that-ddlc-must-be-experienced-in-one-specific-way-would-be-a-very-elitist-and-pretentious-mindset-for-us-to-have-behind-the-scenes-of-doki-doki-literature-club-plus/)).
+* **[해석]** 〈네크로폴리스〉 역시 상점 페이지와 태그로 ‘괴이·추리·회귀’임이 노출되므로, 긴 순수 일상으로 플레이어를 속이려 들기보다 **“언제 어떤 규칙이 깨질지” 긴장감을 유지한 채 정상성을 체득**시켜야 한다.
+
+
+
+---
+
+## 3. 네크로폴리스에 적용할 수 있는 구조적 대안 4가지
+
+| 구조 대안 | 구성 방식 (개념) | 대표 레퍼런스 모델 | 핵심 작동 원리 |
+| --- | --- | --- | --- |
+| **대안 A. 별도 WHAT 1.5 독립형** | WHAT 1(관찰 1건) → **WHAT 1.5(독립 판단 의뢰 1~2건 + 도시 생활/경제/인간관계 선택)** → WHAT 2(상식 붕괴) | *Strange Horticulture*, *Papers, Please*, *DDLC* | 플레이어가 네크로폴리스 주민으로서 직접 틀리고 정산하며 일상을 ‘내 것’으로 만든 뒤 WHAT 2에서 붕괴. |
+| **대안 B. WHAT 2 초반 통합형 (압축 3박자)** | WHAT 1(起: 관찰 1건) → **WHAT 2 전반(承: 배차표 현장의 초반부에서 플레이어가 기존 상식대로 독립 감정·판단 1회 성공)** → **WHAT 2 후반(転: 같은 현장에서 방금 통했던 상식이 무너짐)** | *Beholder*, *닌텐도 기승전결*, *Rule of Three* | 별도 일상 챕터를 늘리지 않고, WHAT 2 사건 초반부 자체를 ‘독립 판단 체득(承)’으로 써서 리텐션과 전복을 동시에 잡음. |
+| **대안 C. 즉각 사건 진입 + 루프/회상 역순 체득형** | WHAT 1(12~13분) 직후 **즉시 WHAT 2 본격 괴이 사건 진입**. 도시의 일상·애착·경제적 압박은 **WHAT 3 회귀 루프와 1장 대비 속 회상·파편**으로 보강 | *Slay the Princess*, *Signalis*, *P.T.*, *Twelve Minutes* | 초반 이탈 리스크를 최소화하고 15~20분 내 핵심 게임성(괴이·추리·루프)을 전면 배치. |
+| **대안 D. 비업무 일상 1막 추가형 (하이브리드)** | 청산 의뢰 반복은 늘리지 않고, WHAT 1의 퇴근/다음 날 아침 사이에 짧은 ‘도시 생활·인간관계·경제 선택’ 1개 씬(5~10분)만 끼워 넣은 뒤 WHAT 2 진입 | *VA-11 Hall-A*(단축판), *Tsukihime* | 직업 시뮬레이션 반복 피로를 피하면서 “네크로폴리스에서 살아 본 감각”과 사소한 애착만 핀포인트 보강. |
+
+---
+
+## 4. WHAT 1.5 독립 구성 vs. WHAT 2 통합 구성 장단점 (★반대 근거 포함)
+
+### 정면 비교
+
+| 비교 축 | WHAT 1.5 독립 구성 (대안 A) | WHAT 2 초반 통합 구성 (대안 B) |
+| --- | --- | --- |
+| **장점** | • 플레이어가 실패·성공을 직접 겪으며 도시의 규칙(장부·채무·수칙)을 진짜 내면화함.<br>
+
+<br>• 1장(무협 진짜 이상향)으로 넘어갔을 때 *“내가 며칠이나 굴렀던 지옥”*과의 감정적 대비가 극대화됨.<br>
+
+<br>• 사택 이웃·전당포·배차 반장 등 조연과의 애착을 쌓을 여유 확보. | • **초반 15~30분 골든타임** 안에 핵심 셀링 포인트(괴이·추리)가 터져 이탈률·환불률을 방어함.<br>
+
+<br>• WHAT 1에서 배운 상식을 바로 다음 현장에서 스스로 적용했다가 깨지는 쾌감이 즉각적임.<br>
+
+<br>• 0장 전체가 늘어지지 않고 1장 무협 진입까지 서사 추진력이 살아남. |
+| **단점 / 리스크** | • **초반 이탈·환불 리스크 급상승**(아래 반대 근거 참조).<br>
+
+<br>• 청산 의뢰가 단순 반복으로 느껴지면 *VA-11 Hall-A*나 *Strange Horticulture*처럼 지루함 비판 발생.<br>
+
+<br>• 12/24 발표 빌드에서 0장이 너무 길어져 핵심 1장(무협·히로인) 도달이 늦어질 위험. | • 플레이어가 네크로폴리스의 ‘평범한 하루들’을 충분히 살았다는 누적감이 상대적으로 얕을 수 있음.<br>
+
+<br>• 독립 판단 연습과 사건 발단이 한 장소에 겹쳐, 플레이어가 초반부터 “어차피 여기서 사건 터지겠지” 하고 경계함. |
+
+### ★ WHAT 1.5가 불필요하거나 역효과일 수 있다는 반대 근거 (데이터·사례)
+
+1. **초반 15~30분 이탈·환불 집중 구간**:
+* **[확인된 사실]** 업계 온보딩 분석에서 약 **40%의 플레이어가 첫 15분 이내에 이탈**하며 ([EJAW 2026](https://ejaw.net/6-key-game-development-stages-how-to-turn-ideas-into-success/)), 크리스 주코프스키의 약 130개 Steam 데모 조사에서 **선형 스토리 게임 데모 중앙값 플레이타임은 14분**이다 ([Steam Page Analyzer 2026.09](https://www.steampageanalyzer.com/blog/how-long-should-a-steam-demo-be)). 또한 Steam 인디 게임 환불 요청의 **약 60%가 플레이 30분 이내**에 발생하고, 내러티브 게임의 평균 환불률은 **18~28%** 로 평균(10~15%)의 2배 수준이다 ([Steam Page Analyzer 2026.03](https://www.steampageanalyzer.com/blog/steam-refund-rates-data)).
+* **[해석]** 이미 마감된 WHAT 1(〈감정서 제402호〉)이 **12~13분**이다. 여기에 별도의 일상 체득 구간(WHAT 1.5)을 20~40분 추가하면, 플레이어가 본격적인 괴이·추리·회귀(WHAT 2~3)를 만나기도 전에 **30분 환불 집중 구간을 통째로 일상 업무로 소진**하게 된다.
+
+
+2. **긴 일상 빌드업의 실제 이탈 통계**:
+* **[확인된 사실]** *Steins;Gate*는 SteamDB 기준 프롤로그 클리어 **61.2% → 1장 35.3%** 로 25.9%p가 급락했고 ([SteamDB](https://steamdb.info/app/412830/stats/)), *Muv-Luv*는 시작 **66.9% → Extra 엔딩 29.6%** 로 절반 이상이 이탈했다 ([SteamDB](https://steamdb.info/app/449830/stats/)). *쓰르라미* 원작자 용기사07 본인도 *"스티븐 킹 같은 거장이 아니면 지루한 일상 도입부 때문에 도중에 잘릴 수 있다"*고 경고했다 ([Faust 인터뷰](https://0707toshokan.wordpress.com/2023/02/25/faust-ryukishi07-long-interview/)).
+
+
+3. **1회 기준선만으로도 정상성 붕괴는 성립한다**:
+* **[확인된 사실]** *P.T.*(1루프 정상 → 2루프 변칙) ([Medium](https://medium.com/@viktoreisenmann/p-t-silent-hills-teaser-game-analysis-832c287b4e79)), *8번 출구*(0번 통로 1회 → 1번부터 이변) ([Game Makers](https://gamemakers.jp/article/2024_02_14_60602/)), *Twelve Minutes*(첫 5분 일상 → 즉시 리셋) ([Game Developer](https://www.gamedeveloper.com/design/q-a-i-twelve-minutes-i-director-luis-antonio-on-making-good-time-loop-games))는 모두 **선명한 1회 기준선**만으로 강렬한 위화감을 끌어냈다.
+* **[해석]** WHAT 1(〈감정서 제402호〉) 자체가 이미 극도로 선명한 기준선(아홉 펜스, 15분 점검, “둘입니다.”, 폐기 도장, 빵 꽁다리, 유압 기록)을 각인시켰으므로, 여기에 일상 의뢰를 여러 건 덧붙이는 것보다 **WHAT 1에서 각인된 규칙이 곧바로 어긋나는 편이 충격이 더 날카로울 수 있다.**
+
+
+
+---
+
+## 5. 추가 사건의 적정 개수와 분량에 관한 근거 있는 의견
+
+제작비 제약 없이 ‘정상성 확립(3의 법칙·기승전결)’과 **‘초반 리텐션(14~30분 골든타임)’** 두 축만 놓고 계산하면 다음 범위가 가장 합리적입니다.
+
+* **적정 추가 사건 수**: **독립 판단 의뢰 1건 (또는 의뢰 1건 + 짧은 생활/관계 선택 1씬)**
+* **근거**: WHAT 1이 이미 1회차(起: 주드의 판단을 관찰·이해)를 끝냈으므로, 3의 법칙(*Setup → Reinforce → Subvert*)과 기승전결(*起 → 承 → 転*)을 완성하는 데 필요한 것은 플레이어가 주드의 손잡이 없이 스스로 판단해 정상 결과를 얻는 ‘딱 1회(承)’입니다 ([ScreenWeaver](https://www.screenweaver.ai/blog/rule-three-comedy-setup-reinforce-subvert), [Eurogamer](https://www.eurogamer.net/how-nintendos-best-mario-levels-were-structured-using-chinese-poetry)).
+* **2건 이상의 평범한 청산 의뢰 추가 비권장 이유**: *Strange Horticulture*가 1~2일차 8건의 일상 처방을 버틸 수 있었던 이유는 1건당 2분 내외의 빠르고 촉각적인 퍼즐이었기 때문이며, 텍스트 비중이 높은 미연시에서 사건 없는 청산 의뢰를 3~5건 반복하면 *VA-11 Hall-A*나 *Omori*가 겪은 ‘필러(filler) 피로’가 즉시 발생합니다 ([Reddit Omori](https://www.reddit.com/r/OMORI/comments/1bhcz97/whats_wrong_with_omoris_pacing/), [Review Thread](https://www.reddit.com/r/Games/comments/4p66wf/va11_halla_cyberpunk_bartender_action_review/)).
+
+
+* **적정 분량 (시간)**: **10~15분 이내 (WHAT 1 포함 누적 22~28분 시점에 본격 상식 붕괴 진입)**
+* **근거**: Steam 환불 요청의 60%가 몰리는 **30분 임계선 직전**에 첫 번째 명확한 괴이·추리 훅을 터뜨리면서도 ([Steam Page Analyzer 2026.03](https://www.steampageanalyzer.com/blog/steam-refund-rates-data)), WHAT 1(12~13분)에서 부족했던 ‘독립 판단 경험’을 채워 넣을 수 있는 유일한 골든타임입니다.
+* **주의**: *8번 출구* 사례에서 보았듯 정상성 붕괴의 첫 신호는 *"이걸 어떻게 아느냐"*는 미세한 트릭이 아니라, **플레이어가 방금 스스로 적용해 성공한 규칙이 명백히 어긋나는 형태**여야 합니다 ([Game Makers](https://gamemakers.jp/article/2024_02_14_60602/)).
+
+
+
+---
+
+## 6. 현재 WHAT 1(〈감정서 제402호〉)만으로 부족한 경험 최종 분석
+
+WHAT 1은 12~13분짜리 도입부로서 세계관·주인공 매력·계급 비극을 전달하는 데 **더 손댈 데가 없을 만큼 완성도가 높습니다.** 그럼에도 짚짱이 제기한 문제의식을 리서치 기준으로 분해해 보면, WHAT 1만으로 채워지지 않는 경험은 **딱 3가지**로 압축됩니다.
+
+1. **‘수동적 수행’과 ‘독립적 판단(틀릴 수 있는 선택)’의 간극**
+* WHAT 1의 조작([회수] 도장, 은숟가락 확인, [폐기] 도장)은 주드가 이미 정답을 알고 있는 행동에 플레이어가 손을 얹는 구조입니다.
+* 플레이어가 *“내가 직접 감정하고, 내가 직접 수칙을 적용해 정상 결과를 끌어냈다”*는 **자기 효능감과 책임감**이 아직 없기 때문에, WHAT 2에서 그 상식이 깨졌을 때 *"주드가 놀라는 걸 구경"*하는 데 그칠 위험이 있습니다.
+
+
+2. **‘규칙의 보편성’ 체감 부족 (1건 = 특수 사례로 오인 가능)**
+* 3의 법칙([Stand.app](https://stand.app/en/guides/joke-structure-101))에 따르면 1번만 본 현상은 플레이어 뇌에서 ‘이 방(14호)의 특수한 일’로 저장됩니다. 장부 정산·수칙 적용·공제·감정이 **다른 상황에서도 똑같이 작동하는 도시의 정상 질서**임을 1회 더 확인해야 “이건 원래 이렇게 되는 게 아니잖아”라는 즉각적 반응이 나옵니다.
+
+
+3. **‘살아 본 감각’ (경제·관계에서의 능동적 선택 부재)**
+* WHAT 1에서 주드는 전당포·노점·방을 정해진 동선으로 지나갈 뿐, 플레이어가 직접 *“이 돈을 어디에 쓸지 / 이 사람에게 어떻게 대할지”* 선택하며 네크로폴리스의 팍팍한 삶을 몸소 굴려 본 경험이 아직 없습니다.
+
+
+
+---
+
+### 의사결정을 위한 요약 (짚짱과 함께 고르실 갈림길)
+
+* **“독립 판단 1회 + 생활 선택”을 별도의 작은 막(WHAT 1.5, 10~15분)으로 둘 것인가** (대안 A/D)
+* **아니면 별도 막을 만들지 않고, 배차표로 넘어간 WHAT 2의 전반부(10~15분)를 ‘플레이어의 독립 판단 성공 구간(承)’으로 설계한 뒤 후반부에서 즉시 붕괴(転)시킬 것인가** (대안 B)
+* **혹은 WHAT 1만으로 기준선이 충분하다고 보고 바로 WHAT 2 핵심 괴이 사건으로 직행할 것인가** (대안 C)
+
+이 리포트를 짚짱과 함께 검토해 보시고, 어느 대안으로 갈지 결정해 주시면 바로 그 방향에 맞춰 다음 단계를 열겠습니다!

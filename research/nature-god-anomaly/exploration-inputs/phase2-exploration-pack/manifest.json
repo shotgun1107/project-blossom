@@ -1,0 +1,78 @@
+{
+  "sources": {
+    "common_prompt": {
+      "origin": "build/tmp/independent-exploration-2x2/common-prompt.md",
+      "bytes": 1388,
+      "sha256": "75a5c5efc24a5396fe43893046d852ea123ca877c7e54467ca9186e7f738e5c7"
+    },
+    "phase1_synthesis": {
+      "git_object": "3fd467b:research/nature-god-anomaly/formal-logic/pi/phase1-synthesis.md",
+      "bytes": 42782,
+      "sha256": "3017b1bd2b7fe422bc4333d9bb2ca514930545f554813903932e011b0512d29a"
+    },
+    "world_setting": {
+      "git_object": "3fd467b:research/nature-god-anomaly/07-necropolis-review/story-rough-briefing.md",
+      "bytes": 38248,
+      "sha256": "98f496e9fb07984be3cf359092cb108ec98d9d45b0baf20f934d4f8224bef2cb"
+    },
+    "phase2_synthesis": {
+      "git_object": "19efadd:research/nature-god-anomaly/formal-logic/pi/phase2-synthesis.md",
+      "bytes": 51552,
+      "sha256": "a1e9f5f3110d53d26d445a91e77f6c917a594644c8f706a4adc918ca321dba6e"
+    }
+  },
+  "controls": {
+    "prompt_prefix_identical_A_B_C_D": true,
+    "phase1_identical_A_B": true,
+    "world_identical_A_C": true,
+    "phase2_identical_A_B_C_D": true,
+    "neutral_upload_basename": "creative-exploration.md",
+    "no_m3_or_leakage_tokens": true
+  },
+  "deliverables": {
+    "A": {
+      "path": "build/tmp/phase2-exploration-pack/A/creative-exploration.md",
+      "bytes": 134131,
+      "sha256": "3cf5a790f94037dc6fb53a095190683bc24b9959b52ab883e985f2eb3768ec2a",
+      "includes": {
+        "prompt": true,
+        "phase1_synthesis": true,
+        "world_setting": true,
+        "phase2_synthesis": true
+      }
+    },
+    "B": {
+      "path": "build/tmp/phase2-exploration-pack/B/creative-exploration.md",
+      "bytes": 95828,
+      "sha256": "dbb28231b16fca8de261cb7d9099e75d2521591a4fab9bb3deccf2814f1aea9f",
+      "includes": {
+        "prompt": true,
+        "phase1_synthesis": true,
+        "world_setting": false,
+        "phase2_synthesis": true
+      }
+    },
+    "C": {
+      "path": "build/tmp/phase2-exploration-pack/C/creative-exploration.md",
+      "bytes": 91296,
+      "sha256": "81272c0f17163214828f5b776956274a6d49ce0dbe6503467d8d57237d5d799a",
+      "includes": {
+        "prompt": true,
+        "phase1_synthesis": false,
+        "world_setting": true,
+        "phase2_synthesis": true
+      }
+    },
+    "D": {
+      "path": "build/tmp/phase2-exploration-pack/D/creative-exploration.md",
+      "bytes": 52993,
+      "sha256": "5b0a3fe74552a4727ca0285afc81725feb00c901f9ec0e1364a02c0f501d6491",
+      "includes": {
+        "prompt": true,
+        "phase1_synthesis": false,
+        "world_setting": false,
+        "phase2_synthesis": true
+      }
+    }
+  }
+}

@@ -1,0 +1,185 @@
+기존 연구 워크트리·저장소 구조·Lean 실행 환경을 점검하고, 기존 원문을 수정하지 않는 독립 하위 트랙 기반의 형식 논리 연구 설계안 5개 항목을 정리해 승인 검토를 요청드립니다.
+
+```ui
+$dirOpt = "research/nature-god-anomaly/formal-logic/ (추천: 영속 트랙·순번 배제)"
+$leanOpt = "Windows 네이티브 elan + 순수 Lean 4 Core (경로 오류 시 subst 폴백)"
+$ax2Opt = "AX-002(법칙 양립성)를 HYP로 강등해 '법칙 위반 괴이' 모델도 허용 (추천)"
+$decision = "설계안 승인 — 환경 구축 및 1차 파일럿 착수"
+$notes = ""
+
+Card("자연·신·괴이 형식 논리 연구 — 하위 트랙 설계 보고서 (승인 대기)", [
+  Row([
+    Metric("기존 연구 원문", "무수정 보존", note: "01~05 · 07-necropolis-review 읽기 전용", tone: "good"),
+    Metric("Lean 4 환경", "구성 가능", note: "미설치 · elan v4.5.0 / lean4 v4.36.0 도달", tone: "info"),
+    Metric("에이전트 가용성", "Sol · Astra 준비", note: "codex/gpt-6.2-sol·astra (xhigh) 확인", tone: "good"),
+    Metric("현재 단계", "작가 승인 대기", note: "세계관 미확정 · 파일 변경 0건", tone: "warn")
+  ]),
+
+  Callout(
+    "워크트리 `research/nature-god-anomaly`는 현재 `research/` 전체가 로컬 untracked 상태이며 `.github/review-zones.json` 보호 구역과 충돌하지 않습니다. 단, `tools/check_pr_rules.py`는 `main` PR 브랜치 접두사를 `feat|fix|docs|test|refactor|chore|art|story`로 제한하므로 본 브랜치는 연구 전용으로 유지하고, 모든 빌드·로그 산출물은 `build/formal-logic/` 또는 `lean/.lake/`(Git 제외)에만 격리합니다. 네크로폴리스(세계관 편의 명칭)와 주드 거주 개별 폴리스는 구분하며, 1차 형식화에서는 세계관 고유명을 배제한 중립 모델을 사용합니다.",
+    tone: "info",
+    title: "저장소 점검 및 격리 원칙"
+  ),
+
+  Details("1. 연구 디렉터리 구조 (기존 원문 완전 격리)", [
+    Text("기존 `01-independent`~`05-synthesis`, `07-necropolis-review`, `prompts.md`는 수정하지 않고, 영속적 형식 논리 하위 트랙으로 `research/nature-god-anomaly/formal-logic/`을 신설하는 안을 권장합니다 (`AGENTS.md` 순번 배제 규칙과 부합; 원하시면 `08-formal-logic/`으로도 배치 가능)."),
+    Tree([
+      {label: "research/nature-god-anomaly/", note: "기존 01~05 · 07 · prompts.md 읽기 전용 유지", children: [
+        {label: "formal-logic/", note: "신규 형식 논리 하위 트랙 (ASCII 경로 유지)", children: [
+          {label: "README.md", note: "하위 트랙 헌장, 표기 체계(7종), 절대 원칙, 실행 절차"},
+          {label: "registry/", note: "명제 단일 원천(SSOT) 및 의존성 관리", children: [
+            {label: "schema.json", note: "JSON Schema (Python 3.14 설치済み jsonschema로 검증)"},
+            {label: "propositions.json", note: "DEF/AX/HYP/THM/CE/OPEN/DES 정본 레지스트리"},
+            {label: "dependency-graph.md", note: "스크립트 자동 생성 의존성 표 · Mermaid DAG (손편집 금지)"}
+          ]},
+          {label: "specs/", note: "자연어 · 준형식 명세 (짚짱 · 작가 검토용)", children: [
+            {label: "primitives-and-layers.md", note: "존재·현상·법칙·규칙 및 공통 기원/성질/분류 1차 명세"}
+          ]},
+          {label: "lean/", note: "Lean 4 Lake 프로젝트 (순수 Core 우선, Mathlib 비의존)", children: [
+            {label: ".gitignore", note: ".lake/ 및 컴파일 산출물 Git 제외"},
+            {label: "lean-toolchain", note: "버전 고정 (leanprover/lean4:v4.36.0)"},
+            {label: "lakefile.toml", note: "경량 Lake 패키지 설정"},
+            {label: "FormalOntology.lean", note: "루트 임포트"},
+            {label: "FormalOntology/", children: [
+              {label: "Core/Primitives.lean", note: "DEF: 존재·현상·법칙·규칙 최소 시그니처"},
+              {label: "Core/Taxonomies.lean", note: "DEF: 공통 기원 · 공통 성질 · 공통 분류 · 관측 불가구별성"},
+              {label: "Hypotheses/Bridging.lean", note: "HYP: 경쟁 가설 정의 (전역 axiom 미사용)"},
+              {label: "Theorems/OriginAndLaw.lean", note: "THM: 조건부 정리 · 병목 필연 정리 · 법칙-규칙 정리"},
+              {label: "Counterexamples/FiniteModels.lean", note: "CE: 유한 모델 반례 · 경험적 과소결정 모형"}
+            ]}
+          ]},
+          {label: "reviews/", note: "독립 검증 · 철학/세계관 검토 · 작가 결정", children: [
+            {label: "astra/", note: "GPT-6.2 Astra (xhigh) 독립 검증 · 반례 · 충실도 감사 리포트"},
+            {label: "philosophy-world/", note: "현재 짚짱의 철학적 의미 · 세계관 · 상품적 함의 검토 기록"},
+            {label: "author-decisions.md", note: "DES: 작가 공리 채택 및 창작 결정 정본"}
+          ]},
+          {label: "scripts/", note: "자동 검사기 (Python 3.14 표준 + jsonschema)", children: [
+            {label: "validate_registry.py", note: "스키마 · ID 불변성 · DAG 순환 · 가설 승격 금지 검사"},
+            {label: "verify_lean.py", note: "lake build 실행 + #print axioms 감사(sorryAx/무단 axiom 차단)"}
+          ]}
+        ]}
+      ]}
+    ])
+  ], open: true),
+
+  Details("2. 명제 관리 및 의존성 관리 방식", [
+    Text("`registry/propositions.json`을 단일 원천(SSOT)으로 두고, 현재 Python 3.14.6에 이미 설치된 `jsonschema`로 추가 패키지 없이 기계 검증합니다(`PyYAML`은 미설치). 핵심은 **형식 검증 상태(`formal_status`)**와 **인식·창작 지위(`epistemic_class`)**를 분리하여 'Lean 증명 통과 = 현실/세계관 참'이라는 오인을 구조적으로 차단하는 것입니다."),
+    Table(
+      ["관리 축", "규격 / 상태값", "기계적 강제 규칙"],
+      [
+        ["표기 체계 & 불변 ID", "DEF / AX / HYP / THM / CE / OPEN / DES (`PREFIX-NNN`)", "폐기된 명제도 삭제하지 않고 보존하며 ID 재사용 금지"],
+        ["의존성 분리 기록", "`depends_on`: `{defs, axioms, hypotheses, theorems}`", "`validate_registry.py`가 DAG(비순환) 강제 및 정의 순환 차단"],
+        ["가설 승격 차단", "Lean에서 전역 `axiom` 키워드 원칙적 금지", "모든 AX·HYP는 정리의 명시적 인자(`Prop`/`structure`)로 전달; 작가 `DES` 없이 HYP→AX 승격 불가"],
+        ["형식 검증 상태 (`formal_status`)", "`draft` → `formalized` → `lean_verified` → `astra_reviewed` (외 `refuted` / `open` / `stale`)", "`verify_lean.py`의 실제 `lake build`(exit 0) + `#print axioms` 무결성 로그·파일 SHA-256 일치 시에만 `lean_verified` 부여"],
+        ["인식·창작 지위 (`epistemic_class`)", "논리적 필연 / 전제 의존 / 미입증 가능 / 반례 폐기 / 작가 선택", "요청 §1의 5분류와 1:1 매핑; Lean 통과만으로는 창작 채택으로 승격 불가"],
+        ["반례 전파 & 이력", "`counterexamples: [CE-*]` + append-only `history[]`", "상위 AX/HYP 수정·반증 시 의존하는 모든 하위 THM을 자동 `stale` 플래그"]
+      ]
+    )
+  ], open: true),
+
+  Details("3. Lean 실행·검증 환경 구성 가능 여부", [
+    Status([
+      {name: "OS · 디스크 · 긴 경로", status: "done", note: "Windows 11 64-bit (26300), 여유 352.6 GiB, LongPathsEnabled=1, 사용자 홈 C:\\Users\\kimsiyeol (순수 ASCII)"},
+      {name: "네트워크 · 업스트림 도달성", status: "done", note: "elan-init.ps1 HTTP 200 · elan v4.5.0 · lean4 v4.36.0 확인"},
+      {name: "Lean 툴체인 (elan/lean/lake)", status: "at-risk", note: "현재 미설치 (~/.elan 없음) — 승인 후 elan 공식 스크립트로 설치 필요"},
+      {name: "보조 실행 경로 (subst / WSL2 / Docker)", status: "on-track", note: "subst.exe 즉시 사용 가능; WSL2(K12-P2Lab)·Docker는 설치됨(현재 정지 상태)"}
+    ]),
+    Callout(
+      "현재 워크트리 경로(`C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly`)에 한글과 공백이 포함되어 있어 Windows `lake`/하위 링커가 경로 파싱 오류를 낼 수 있습니다.\n1안(기본): Windows 네이티브 `elan` 설치 + **Mathlib 없는 순수 Lean 4 Core**로 경량 시작 후 워크트리에서 직접 `lake build` 스모크 테스트.\n2안(오류 시 즉시 폴백): Windows 내장 `subst L: \"<워크트리>\"` 가상 드라이브 매핑으로 순수 ASCII 경로(`L:\\research\\...\\lean`)에서 빌드 후 해제(`subst L: /D`) — 프로젝트 밖에 파일을 일절 만들지 않아 `AGENTS.md` 준수.\n3안(최후 대안): WSL2 또는 Docker 볼륨 마운트 검증.",
+      tone: "warn",
+      title: "핵심 기술 리스크 및 3단계 폴백 전략 (Windows 한글·공백 경로)"
+    )
+  ], open: true),
+
+  Details("4. 최소 정의(DEF) · 공리 후보(AX) · 검증 대상 가설(HYP)", [
+    Text("기존 5차 연구(§2.1·§2.3·§2.7·§3.1·§4.5)와 7차 A·B·C·D의 통찰을 반영하되 **단일 기원·다원 기원·결정론·수행적 커플링 등 어떠한 철학적 입장도 정의나 공리에 선취하지 않습니다.** 모든 초기 발현·기원·분류는 함수가 아닌 **관계(`Prop`)**로 모델링하여 비결정성·잠복·복합 기원을 열어 둡니다."),
+    Table(
+      ["ID", "이름 / 핵심 시그니처", "설계 의도 및 비선취 장치"],
+      [
+        ["DEF-001", "존재자 영역 (`Entity : Type`)", "세계 내 논의 대상의 추상 타입. 물질·개체·사건·관계를 미리 한정하지 않음"],
+        ["DEF-002", "현상과 발현 (`Phenomenon`, `Ctx`, `Manifests : Entity → Ctx → Phenomenon → Prop`)", "맥락에서 대상이 현상으로 드러나는 관계. 함수 대신 관계로 두어 비결정성·무발현·다중 발현 허용"],
+        ["DEF-003", "세계의 실제 법칙 (`WorldLaw`, `LawAdmits : WorldLaw → Ctx → Phenomenon → Prop`)", "세계 내부의 실제 허용·제약 조건(etic). 5차 §3.1(이력 초월 vs 이력 의존)을 선취하지 않음"],
+        ["DEF-004", "경험적 규칙 (`EmpiricalRule`, `RulePredicts : EmpiricalRule → Ctx → Phenomenon → Prop`)", "인식 주체·공동체가 유한 경험으로 채택한 예측·대응 지침(emic). `WorldLaw`와 타입 차원에서 분리"],
+        ["DEF-005", "기원 (`Origin`, `HasOrigin : Entity → Origin → Prop`)", "대상의 계보적·존재론적 근원 관계. 단일 기원·복수 기원·무기원(5차 §5.5)을 배제하지 않음"],
+        ["DEF-006", "성질과 관측 체계 (`Property`, `HasProp`, `ObsSystem`, `Observed : ObsSystem → Entity → Ctx → ObsOut → Prop`)", "내재 성질 전반과 특정 관측 체계 `O`가 접근 가능한 관측 출력을 분리"],
+        ["DEF-007", "분류 체계 (`Taxonomy`, `Label`, `ClassifiedAs : Taxonomy → Entity → Label → Prop`)", "특정 기준·제도 `T`에 상대적인 라벨 할당 관계(5차 §4.5 대비항 의존성 반영)"],
+        ["DEF-008", "3층 동치 분리 (`SameOrigin`, `ObsIndistinguishable`, `SameClass`)", "공통 기원(`∃g, HasOrigin x g ∧ HasOrigin y g`), 관측 불가구별성(`∀c o, Observed O x c o ↔ Observed O y c o`), 공통 분류(약형 `∃l` 및 강형 `∀l, ↔` 병행 정의)를 엄격 분리"],
+        ["DEF-009", "규칙-법칙 3층 관계 (`EmpiricallyAdequateOn`, `LawSound`, `LawComplete`)", "관측 영역 `D ⊆ Ctx`에서의 경험적 적합성과 전역 건전성·완전성을 분리"]
+      ]
+    ),
+    Table(
+      ["구분 / ID", "후보 진술", "지위 및 주의점"],
+      [
+        ["AX-001 (후보)", "논리 기반: Lean 4 직관주의(구성적) 논리 기본, 고전 논리(`Classical.em`) 사용 시 명시 표기", Badge("최소 형식 기반", tone: "info")],
+        ["AX-002 (보류 후보)", "실재 현상의 법칙 양립성: `Manifests x c p → LawAdmits L c p`", Badge("HYP 강등 권장: '법칙 위반 괴이' 허용 여부 분기", tone: "warn")],
+        ["AX-003 (후보)", "관측의 비전지성: `Observed O`가 기원/비관측 성질을 직접 열람한다고 가정하지 않음(비제약 원칙)", Badge("무편향 개방성", tone: "good")],
+        ["AX-004 (후보)", "분류의 기준 상대성: 모든 분류는 체계 `T`를 명시적으로 인자로 가짐(`DEF-007` 타입 강제)", Badge("타입 레벨 강제", tone: "good")],
+        ["HYP-001 (검증 대상)", "`SameClass T x y → SameOrigin x y` (공통 분류 → 공통 기원?)", Badge("공리 승격 금지 · 반례 시험 대상", tone: "neutral")],
+        ["HYP-002 (검증 대상)", "`ObsIndistinguishable O x y → SameOrigin x y` (동일 관측 → 동일 기원?)", Badge("공리 승격 금지 · 반례 시험 대상", tone: "neutral")],
+        ["HYP-003 (검증 대상)", "`∃ x y, ObsIndistinguishable O x y ∧ ¬SameOrigin x y` (관측 불가구별 · 이기원 공존)", Badge("만족 가능성 + 병목 필연성 시험", tone: "neutral")],
+        ["HYP-004 (검증 대상)", "`EmpiricallyAdequateOn R L D → LawSound R L ∧ LawComplete R L` (유한 적합 → 법칙 일치?)", Badge("공리 승격 금지 · 외삽 반례 시험", tone: "neutral")],
+        ["HYP-005 (검증 대상)", "동일 관측 영역 `D`에서 같은 현상을 허용하는 두 법칙 `L1, L2`는 동일하다", Badge("경험적 과소결정 반례 시험", tone: "neutral")]
+      ]
+    ),
+    Callout(
+      "'모든 대상은 유일한 기원을 가진다', '관측은 결정론적 함수다', '분류는 대상에 인과적 영향을 주지 않는다(수행적 피드백 부재)'는 모두 논쟁적 철학 전제이므로 공리(`AX`)에서 배제하고 필요 시 명시적 `HYP` 인자로만 취급합니다.",
+      tone: "good",
+      title: "은닉 전제 방지 체크"
+    )
+  ], open: true),
+
+  Details("5. 첫 번째 논증(Milestone 1) 검증 계획", [
+    Text("초기 4대 검증 질문에 대해 **정리(조건부·필연)와 유한 모델 반례(CE)를 짝지어** 1차 파일럿 묶음을 구성합니다. 수행적 피드백 루프(규칙 채택이 맥락 `Ctx` 자체를 변화시키는 동적 모델)는 2차 `OPEN-001`로 분리 보존합니다."),
+    Table(
+      ["예정 ID", "검증 목표 (초기 4대 질문 대응)", "예상 형식 결과 & 5분류 귀속"],
+      [
+        ["CE-001 / THM-001", "질문 1: 공통 분류가 공통 기원을 함축하는가?", "2원소 유한 모델로 `HYP-001` 반증(`CE-001`, 반례 폐기) + 기원-순수 분류(`OriginPure`) 하에서만 성립함을 조건부 증명(`THM-001`, 전제 의존)"],
+        ["CE-002 / THM-002", "질문 2·3: 동일 관측 → 동일 기원 여부 / 관측 불가구별·이기원 공존", "관측 불가구별·이기원 모델 구성(`CE-002`, `HYP-002` 폐기 · `HYP-003` 가능) + 유한 기원 수 `|Origin| > |ObsOut|`이면 비둘기집 원리로 이기원·관측동치 쌍이 **논리적 필연**임을 증명(`THM-002`)"],
+        ["THM-003 / CE-003", "질문 4-a: 실제 법칙과 경험적 규칙의 함축 방향", "전역 법칙 일치 → 국소 경험적 적합성(`THM-003`, 논리적 필연) vs 미관측 맥락에서의 괴리 모델로 역방향 반증(`CE-003`, 반례 폐기)"],
+        ["CE-004 / OPEN-001", "질문 4-b: 동일 관측 기록과 양립하는 복수 법칙 & 수행적 개입", "동일 영역 `D`에서 관측 동치이나 `D` 밖에서 갈리는 두 법칙 `L1 ≠ L2` 모델 구성(`CE-004`, 과소결정) + 규칙 실천이 `Ctx`를 변형하는 동적 모델은 `OPEN-001` 등록"]
+      ]
+    ),
+    Diagram(
+      "flowchart LR\n  S0[\"0. Neon: elan 설치 · 스모크 빌드\"] --> S1[\"1. Neon: DEF/AX/HYP 등록 · DAG 검사\"]\n  S1 --> S2[\"2. Sol xhigh: Lean 증명 · 유한 반례 작성\"]\n  S2 --> S3[\"3. Lean: lake build · #print axioms 감사\"]\n  S3 -->|실패·sorry 발견| S2\n  S3 -->|exit 0 · 무공리 확인| S4[\"4. Astra xhigh: 독립 검증 · 충실도 감사\"]\n  S4 -->|수정 요청| S2\n  S4 -->|통과| S5[\"5. 현재 짚짱: 철학 · 세계관 · 상품성 검토\"]\n  S5 --> S6[\"6. Neon→작가: 5분류 보고 · DES 결정\"]",
+      {
+        S2: "전역 axiom·sorry 절대 금지. 모든 가설은 명시적 인자로 전달.",
+        S3: "verify_lean.py가 실제 컴파일 exit 0, sorryAx 0건, 커스텀 axiom 0건, 파일 SHA-256을 로그에 봉인.",
+        S4: "Sol의 대화 이력을 차단한 독립 세션에서 ① 정의 순환성 ② 반례 비자명성 ③ 은닉 전제 ④ 자연어↔Lean 충실도 ⑤ 대안 형식화 민감도 5항목 감사.",
+        S5: "형식 논리 결과와 세계관·창작 해석을 엄격 분리하여 reviews/philosophy-world/에 기록."
+      }
+    ),
+    Steps([
+      {title: "Step 0 — 환경 부트스트랩 (Neon + Lean)", detail: "작가 승인 후 elan 설치, formal-logic/ 골격·검증 스크립트 생성, 워크트리(필요 시 subst)에서 스모크 lake build 통과 확인", status: "current"},
+      {title: "Step 1 — 최소 명세·레지스트리 등록 (Neon)", detail: "승인된 DEF-001~009, AX 후보, HYP-001~005를 propositions.json과 specs/에 등록 후 validate_registry.py 통과"},
+      {title: "Step 2 — 형식화 및 증명·반례 작성 (GPT-6.2 Sol / xhigh)", detail: "독립 Paseo 세션에서 Primitives, Taxonomies, Bridging, OriginAndLaw, FiniteModels Lean 코드 작성"},
+      {title: "Step 3 — 실제 컴파일 및 공리·sorry 자동 감사 (Lean)", detail: "lake build + #print axioms 전수 검사 통과 시에만 formal_status=lean_verified 부여 및 증거 로그 보관"},
+      {title: "Step 4 — 독립 논증·충실도·반례 감사 (GPT-6.2 Astra / xhigh)", detail: "Sol 맥락 차단 상태에서 정의 순환성·모델 비자명성·은닉 전제·자연어↔Lean 충실도 심사(수정 요청 시 Step 2 회귀)"},
+      {title: "Step 5 — 철학적 의미 · 세계관 · 상품적 함의 검토 (현재 짚짱)", detail: "Astra 통과 결과를 바탕으로 추리 보드·불완전 수칙·회귀 구조와의 함의를 형식 증명과 분리해 검토"},
+      {title: "Step 6 — 5분류 대조표 보고 및 작가 결정 (Neon → 작가)", detail: "필연 / 전제 의존 / 미입증 가능 / 반례 폐기 / 작가 선택 5범주로 정리해 DES 채택 여부 보고"}
+    ])
+  ], open: true),
+
+  Divider(),
+
+  Form([
+    Choice($dirOpt, [
+      "research/nature-god-anomaly/formal-logic/ (추천: 영속 트랙·순번 배제)",
+      "research/nature-god-anomaly/08-formal-logic/ (기존 단계 순번 연속)"
+    ], label: "1. 하위 트랙 경로 선택"),
+    Choice($leanOpt, [
+      "Windows 네이티브 elan + 순수 Lean 4 Core (경로 오류 시 subst 폴백)",
+      "WSL2 또는 Docker Linux 격리 환경 우선"
+    ], label: "2. Lean 실행 환경 전략"),
+    Choice($ax2Opt, [
+      "AX-002(법칙 양립성)를 HYP로 강등해 '법칙 위반 괴이' 모델도 허용 (추천)",
+      "AX-002를 최소 공리(AX)로 채택"
+    ], label: "3. AX-002(실재 현상의 법칙 양립성) 취급"),
+    Choice($decision, [
+      "설계안 승인 — 환경 구축 및 1차 파일럿 착수",
+      "부분 수정 요청 (아래 메모 반영 후 재확인)",
+      "추가 논의 필요 (착수 보류)"
+    ], label: "4. 진행 승인 여부"),
+    TextArea($notes, label: "추가 지시 · 수정할 정의/공리 · 짚짱 검토 반영 사항", placeholder: "예: DEF-005에 복합 기원 예시 추가, 1차 파일럿에 특정 질문 포함 등")
+  ], submit: "승인·결정 전달")
+])
+```
