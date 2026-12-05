@@ -5,6 +5,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const Stage = preload("res://scenes/dialogue/stage.gd")
 const LINE := "Dialogue/Line"
 const MAP := "ModuleHost/DemoMap"
+const SLOT_LAYOUT := "Margin/Layout/"
 const CLUE_CHOICE := "물결 표식이 가리키는 길을 살핀다."
 
 
@@ -30,7 +31,15 @@ func _run() -> void:
 	var view := title.get_node_or_null("DialogueView") as View
 	var passed := await _play_showcase(view)
 	title.free()
-	for name in ["saves/1.json", "saves/auto.json", "saves", "read.json", "clues.json", ""]:
+	for name in [
+		"saves/1.json",
+		"saves/auto.json",
+		"saves/quick.json",
+		"saves",
+		"read.json",
+		"clues.json",
+		""
+	]:
 		var path := directory.path_join(name)
 		if FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path):
 			passed = (
@@ -100,35 +109,54 @@ func _read_map(view: View) -> bool:
 	var map := view.get_node_or_null(MAP)
 	if not _check(map != null and not map.can_save(), "지도 모듈에서 안내를 기다린다"):
 		return false
-	map.get_node("Briefing").pressed.emit()
-	var body: Label = view.get_node(LINE + "/Margin/Text/Body")
-	if not _check(
-		(
-			body.is_visible_in_tree()
-			and body.text.begins_with("왼쪽은 나루")
-			and map.get_node("Trail").disabled
-			and "조각 재생 중" in view._write_slot(1)
-		),
-		"등록한 대사 조각이 나오는 동안 경로 선택과 저장을 막는다"
-	):
+	if not await _save_notice(view, map, "플레이 모듈 진행 중") or not await _open_briefing(view, map):
 		return false
-	await process_frame
+	if not await _save_notice(view, map, "대사 조각 재생 중"):
+		return false
 	_advance(view)
 	if not _check(await _until(map.can_save), "조각을 읽고 같은 지도의 길 선택으로 돌아온다"):
+		return false
+	return await _save_map(view, map)
+
+
+func _open_briefing(view: View, map: Node) -> bool:
+	var requests: Array[String] = []
+	map.request_lines.connect(func(id: String) -> void: requests.append(id))
+	if not await _close_slots_with_enter(view):
+		return false
+	if not _check(requests.is_empty(), "슬롯 창을 닫은 Enter로는 조각을 요청하지 않는다"):
+		return false
+	_tap_key(KEY_ENTER)
+	var body: Label = view.get_node(LINE + "/Margin/Text/Body")
+	return _check(
+		(
+			requests == ["시연지도안내"]
+			and body.is_visible_in_tree()
+			and body.text.begins_with("왼쪽은 나루")
+			and map.get_node("Trail").disabled
+		),
+		"닫은 뒤 첫 별도 Enter로 안내 조각만 한 번 열고 경로 선택은 막는다"
+	)
+
+
+func _save_map(view: View, map: Control) -> bool:
+	if not await _save_notice(view, map, "빠른 저장을 마쳤습니다."):
 		return false
 	var save_error := view._write_slot(1)
 	return _check(save_error.is_empty(), "길 선택을 슬롯에 저장한다: " + save_error)
 
 
 func _play_trail(view: View) -> bool:
-	for pressed: bool in [true, false]:
-		var key := InputEventKey.new()
-		key.keycode = KEY_2
-		key.pressed = pressed
-		root.push_input(key)
-	if not _check(
-		await _until(func() -> bool: return _line_is(view, "시연_오솔길도착")), "숫자 키 2가 오솔길 결과를 반환한다"
-	):
+	var map := view.get_node(MAP)
+	var results: Array[Dictionary] = []
+	map.finished.connect(func(bundle: Dictionary) -> void: results.append(bundle))
+	if not await _close_slots_with_enter(view):
+		return false
+	if not _check(results.is_empty() and map.can_save(), "슬롯을 닫은 Enter로는 경로를 고르지 않는다"):
+		return false
+	_click(map.get_node("Trail"))
+	var arrived := await _until(func() -> bool: return _line_is(view, "시연_오솔길도착"))
+	if not _check(arrived and results == [{"노드": "오솔길"}], "슬롯을 닫은 뒤 첫 지도 클릭만 결과를 한 번 반환한다"):
 		return false
 	_advance(view)
 	if not _check(_choices(view).size() == 1, "단서 없이 도착하면 표식 선택지가 없다"):
@@ -137,18 +165,7 @@ func _play_trail(view: View) -> bool:
 
 
 func _play_ferry(view: View) -> bool:
-	view._load_slot(1)
-	var body: Label = view.get_node(LINE + "/Margin/Text/Body")
-	var restored := view.get_node_or_null(MAP)
-	if not _check(
-		restored != null and restored.can_save() and not body.is_visible_in_tree(),
-		"저장한 지도를 복원하면 대사 조각을 다시 재생하지 않는다"
-	):
-		return false
-	restored.get_node("Ferry").pressed.emit()
-	if not _check(
-		await _until(func() -> bool: return _line_is(view, "시연_표식획득")), "나루 결과의 별도 장면에서 표식을 얻는다"
-	):
+	if not await _load_map_and_go_to_ferry(view):
 		return false
 	_advance(view)
 	if not _check(_choices(view).size() == 2, "표식을 얻은 뒤 갈림길에 선택지가 하나 늘어난다"):
@@ -160,6 +177,88 @@ func _play_ferry(view: View) -> bool:
 	await process_frame
 	_advance(view)
 	return _ending(view, "시연표식길")
+
+
+func _load_map_and_go_to_ferry(view: View) -> bool:
+	var window := await _open_slots(view)
+	if window == null:
+		return false
+	window.get_node(SLOT_LAYOUT + "Slot1/Load").grab_focus()
+	_tap_key(KEY_ENTER)
+	var restored := view.get_node_or_null(MAP)
+	if not _check(
+		(
+			not window.visible
+			and restored != null
+			and restored.can_save()
+			and not view.get_node(LINE).visible
+		),
+		"불러오기 Enter는 슬롯 창만 닫고 조각 없는 지도 선택을 복원한다"
+	):
+		return false
+	var results: Array[Dictionary] = []
+	restored.finished.connect(func(bundle: Dictionary) -> void: results.append(bundle))
+	_tap_key(KEY_ENTER)
+	var arrived := await _until(func() -> bool: return _line_is(view, "시연_표식획득"))
+	return _check(arrived and results == [{"노드": "나루"}], "불러온 뒤 첫 별도 Enter가 기본 경로를 한 번 고른다")
+
+
+func _save_notice(view: View, map: Control, text: String) -> bool:
+	_tap_key(KEY_F5)
+	await process_frame
+	var notice: Label = view.get_node("SaveMessage")
+	if not _check(text in notice.text, "F5 저장 알림을 표시한다: " + text):
+		return false
+	for item: String in ["Heading", "Briefing", "Ferry", "Trail", "Hint"]:
+		var control: Control = map.get_node(item)
+		if not _check(
+			not notice.get_global_rect().intersects(control.get_global_rect()),
+			"저장 알림을 지도 문구와 겹치지 않게 표시한다: " + item
+		):
+			return false
+	return true
+
+
+func _open_slots(view: View) -> Window:
+	_click(view.get_node("HistoryControls/OpenSlots"))
+	await process_frame
+	var window: Window = view.get_node("Slots")
+	return window if _check(window.visible, "클릭으로 슬롯 창을 연다") else null
+
+
+func _close_slots_with_enter(view: View) -> bool:
+	var window := await _open_slots(view)
+	if window == null:
+		return false
+	window.get_node(SLOT_LAYOUT + "Slot3/Load").grab_focus()
+	_tap_key(KEY_TAB)
+	if not _check(window.get_node(SLOT_LAYOUT + "Close").has_focus(), "Tab으로 닫기 버튼에 포커스를 준다"):
+		return false
+	_tap_key(KEY_ENTER)
+	return _check(
+		not window.visible and root.gui_get_focus_owner() == null, "Enter로 슬롯 창만 닫고 포커스를 놓는다"
+	)
+
+
+func _tap_key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = pressed
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+
+
+func _click(control: Control) -> void:
+	var point := control.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = point
+		click.global_position = point
+		click.pressed = pressed
+		root.push_input(click, true)
 
 
 func _advance(view: View) -> void:

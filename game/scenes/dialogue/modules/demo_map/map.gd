@@ -10,6 +10,7 @@ const ROUTES := "routes"
 const CLOSED := "closed"
 
 var _phase := BRIEFING
+var _mouse_pressed_on: Button
 
 @onready var _briefing: Button = $Briefing
 @onready var _ferry: Button = $Ferry
@@ -18,11 +19,7 @@ var _phase := BRIEFING
 
 
 func _ready() -> void:
-	_briefing.pressed.connect(_read_briefing)
-	_ferry.pressed.connect(_choose_route.bind("나루"))
-	_trail.pressed.connect(_choose_route.bind("오솔길"))
 	_sync_controls()
-	(_ferry if _phase == ROUTES else _briefing).grab_focus()
 
 
 func start(_args: Dictionary) -> void:
@@ -34,13 +31,32 @@ func cancel() -> void:
 
 
 func handle_play_input(event: InputEvent) -> void:
-	if _phase != ROUTES or not event is InputEventKey or not event.pressed or event.is_echo():
+	if _phase != BRIEFING and _phase != ROUTES:
 		return
-	match event.keycode:
-		KEY_1:
-			_choose_route("나루")
-		KEY_2:
-			_choose_route("오솔길")
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var target := _button_at(event.position)
+		if event.pressed:
+			_mouse_pressed_on = target
+		else:
+			var pressed := _mouse_pressed_on
+			_mouse_pressed_on = null
+			if target != null and target == pressed:
+				_activate(target)
+	elif event.is_action_released(&"ui_accept"):
+		_activate(_briefing if _phase == BRIEFING else _ferry)
+	elif _phase == ROUTES and event is InputEventKey and not event.pressed:
+		match event.keycode:
+			KEY_1:
+				_activate(_ferry)
+			KEY_2:
+				_activate(_trail)
+
+
+func _button_at(point: Vector2) -> Button:
+	for button: Button in [_briefing, _ferry, _trail]:
+		if not button.disabled and button.get_global_rect().has_point(point):
+			return button
+	return null
 
 
 func pause_for_lines() -> void:
@@ -49,7 +65,6 @@ func pause_for_lines() -> void:
 
 func resume_after_lines() -> void:
 	_set_phase(ROUTES)
-	_ferry.grab_focus()
 
 
 func can_save() -> bool:
@@ -71,19 +86,17 @@ func restore(args: Dictionary, point: Dictionary) -> bool:
 	return true
 
 
-func _read_briefing() -> void:
-	if _phase == BRIEFING:
+func _activate(button: Button) -> void:
+	if button == _briefing:
 		request_lines.emit("시연지도안내")
-
-
-func _choose_route(id: String) -> void:
-	if _phase == ROUTES:
+	else:
 		_set_phase(CLOSED)
-		finished.emit({"노드": id})
+		finished.emit({"노드": "나루" if button == _ferry else "오솔길"})
 
 
 func _set_phase(phase: String) -> void:
 	var was_allowed := can_save()
+	_mouse_pressed_on = null
 	_phase = phase
 	if is_inside_tree():
 		_sync_controls()
@@ -97,8 +110,8 @@ func _sync_controls() -> void:
 	_trail.disabled = _phase != ROUTES
 	match _phase:
 		BRIEFING:
-			_hint.text = "먼저 갈림길 안내를 읽으세요."
+			_hint.text = "안내 버튼 또는 Enter로 갈림길 안내를 읽으세요."
 		READING:
 			_hint.text = "안내를 읽는 중입니다."
 		ROUTES:
-			_hint.text = "갈 길을 고르세요. (1 / 2)"
+			_hint.text = "갈 길을 고르세요. (1 / 2 · Enter: 나루)"
