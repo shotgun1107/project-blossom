@@ -42,7 +42,9 @@ var _failures := 0
 func _initialize() -> void:
 	_test_regression()
 	_test_unavailable_checkpoints()
+	_test_invalid_current_checkpoint()
 	_test_lookahead()
+	_test_segment_current_checkpoint()
 	if _failures == 0:
 		print("강제회귀 전이 검사 통과")
 	quit(0 if _failures == 0 else 1)
@@ -98,6 +100,29 @@ func _test_unavailable_checkpoints() -> void:
 	_expect_error("명시형A", "A", "대기 위치가 아닙니다", {"A": only_b.get("B")})
 
 
+func _test_invalid_current_checkpoint() -> void:
+	var visits := {}
+	_capture("둘째구간", 3, visits)
+	var before := visits.duplicate(true)
+	var state := FAILED_STATE.duplicate()
+	var clues := LEARNED.duplicate()
+	var cursors := [{"scene": "현재로", "index": 1}, {"scene": "명시형B", "index": 0}]
+	for cursor: Dictionary in cursors:
+		for id: Variant in [17, true, ["B"], {"id": "B"}, RefCounted.new()]:
+			var result := Runner.step(PROGRAM, cursor, state, null, clues, id, visits)
+			var label := "%s/%s" % [cursor["scene"], type_string(typeof(id))]
+			var location := "%s:%d 강제회귀" % [cursor["scene"], int(cursor["index"]) + 1]
+			var error: String = result.get("error", "")
+			_expect(result.get("ok") == false, "잘못된 현재 구간 ID 거절: " + label)
+			_expect(error.begins_with(location) and "현재 구간 ID" in error, "위치와 오류 원인: " + label)
+			_expect(result.get("cursor") == cursor, "잘못된 ID로 커서를 바꾸지 않음: " + label)
+			_expect(result.get("state") == FAILED_STATE, "잘못된 ID로 상태를 바꾸지 않음: " + label)
+			_expect(not result.has("current_checkpoint"), "잘못된 ID로 구간을 교체하지 않음: " + label)
+	_expect(visits == before and state == FAILED_STATE and clues == LEARNED, "실패 후 입력 사본 유지")
+	var empty := Runner.step(PROGRAM, cursors[0], state, null, clues)
+	_expect(empty.get("ok") == false and "현재 구간으로만" in empty.get("error", ""), "null은 구간 없음")
+
+
 func _test_lookahead() -> void:
 	var visits := {}
 	var state := {"부상": 3}
@@ -117,6 +142,27 @@ func _test_lookahead() -> void:
 	var acquire := segment.take_step()
 	_expect(acquire.get("event") == null and acquire.get("clues") == LEARNED, "회귀 전 명령 먼저 전달")
 	_expect_landing(segment.take_step(), B_WAIT, 3, "B", false)
+
+
+func _test_segment_current_checkpoint() -> void:
+	var visits := {}
+	_capture("첫구간", 1, visits)
+	_capture("둘째구간", 3, visits)
+	var before := visits.duplicate(true)
+	var program := PROGRAM.duplicate(true)
+	program["scenes"]["첫구간"][1] = {"op": "대사", "인물": null, "글": "첫째_대사"}
+	program["scenes"]["첫구간"][2] = {"op": "이동", "값": "기본형A"}
+	for preflight: bool in [false, true]:
+		var segment := Playback.Segment.new(
+			program, {"scene": "명시형A", "index": 0}, FAILED_STATE, null, LEARNED, "B", visits
+		)
+		if preflight:
+			_expect(segment.next_line_key().is_empty(), "선조회는 첫 번째 회귀에서 멈춤")
+		_expect_landing(segment.take_step(), A_WAIT, 1, "A", true)
+		_expect(segment.take_step().get("event", {}).get("글") == "첫째_대사", "복귀 후 A의 대사")
+		_expect(segment.take_step().get("cursor") == {"scene": "기본형A", "index": 0}, "기본형 A로 이동")
+		_expect_landing(segment.take_step(), A_WAIT, 1, "A", false)
+	_expect(visits == before, "같은 재생 구간에서 회귀해도 방문 사본을 보존")
 
 
 func _attempt(scene: String, current: String, visits: Dictionary) -> Dictionary:

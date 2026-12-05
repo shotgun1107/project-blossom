@@ -82,6 +82,7 @@ class Segment:
 			_cursor = result["cursor"]
 			_state = result["state"]
 			_clues = result["clues"]
+			_current_checkpoint = result.get("current_checkpoint", _current_checkpoint)
 			_response = null
 		return result
 

@@ -186,8 +186,12 @@ static func _regress(
 	if not value is Dictionary or not value.get("구간") is String or not value.get("과거") is bool:
 		return _failure(cursor, state, location + "의 구간 또는 과거 값이 잘못되었습니다.")
 	var target: String = value["구간"]
+	if typeof(current_checkpoint) not in [TYPE_NIL, TYPE_STRING]:
+		return _failure(
+			cursor, state, "%s (대상 %s): 현재 구간 ID는 문자열 또는 null이어야 합니다." % [location, target]
+		)
 	var context := "%s (현재 %s, 대상 %s): " % [location, str(current_checkpoint), target]
-	if not value["과거"] and current_checkpoint != target:
+	if not value["과거"] and (not current_checkpoint is String or current_checkpoint != target):
 		return _failure(cursor, state, context + "기본형은 현재 구간으로만 돌아갈 수 있습니다.")
 	if not checkpoints.has(target):
 		return _failure(cursor, state, context + "이 경로에서 지난 복귀점 사본이 없습니다.")
