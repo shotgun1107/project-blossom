@@ -178,6 +178,8 @@ def compile_play(
     value: YamlValue,
     modules: dict[str, Module],
     variables: dict[str, Variable],
+    *,
+    investigation_numbers: dict[str, int],
 ) -> dict[str, object]:
     record = _record(doc, field, value, ("모듈", "인자", "받기"))
     module_field = (*field, "모듈")
@@ -237,11 +239,18 @@ def compile_play(
             for row in module["결과"]:
                 _check_assignment(doc, location, variable, row[key])
         bindings[key] = {op: state}
+    compiled_args = {
+        arg: _literal(doc, (*args_field, arg), args[arg], kind)
+        for arg, kind in module["인자형"].items()
+    }
+    number = investigation_numbers.get(name)
+    if number is not None and compiled_args["현장"] != number:
+        raise DialogueError(
+            doc.location((*args_field, "현장")),
+            f"{name!r} 모듈의 현장 번호는 {number}입니다.",
+        )
     return {
         "모듈": name,
-        "인자": {
-            arg: _literal(doc, (*args_field, arg), args[arg], kind)
-            for arg, kind in module["인자형"].items()
-        },
+        "인자": compiled_args,
         "받기": bindings,
     }

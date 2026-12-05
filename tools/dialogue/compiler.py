@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import cast
 
 from .condition import Condition, parse_condition
+from .investigation_schema import load_investigations
 from .keys import TextKeys, yaml_files
 from .loader import (
     DialogueError,
@@ -124,6 +125,7 @@ class _SceneCompiler:
         keys: TextKeys,
         *,
         modules: dict[str, Module],
+        investigation_numbers: dict[str, int],
         stage_defaults: StageDefaults | None,
         fragment: bool,
     ):
@@ -132,6 +134,7 @@ class _SceneCompiler:
         self.destinations = destinations
         self.keys = keys
         self.modules = modules
+        self.investigation_numbers = investigation_numbers
         self.stage_defaults = stage_defaults
         self.fragment = fragment
 
@@ -193,7 +196,12 @@ class _SceneCompiler:
             ]
         elif op == "플레이":
             compiled = compile_play(
-                self.doc, field, argument, self.modules, self.definitions.variables
+                self.doc,
+                field,
+                argument,
+                self.modules,
+                self.definitions.variables,
+                investigation_numbers=self.investigation_numbers,
             )
         elif op == "엔딩":
             compiled = _id(self.doc, field, _string(self.doc, field, argument))
@@ -409,6 +417,10 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
     stage_defaults = load_stage_defaults(defs_dir)
     scene_files = _scene_files(script / "장면")
     modules = load_modules(game_dir, scene_files.keys())
+    investigations = load_investigations(defs_dir, modules, definitions.assets)
+    investigation_numbers = {
+        definition["모듈"]: number for number, definition in investigations.items()
+    }
     # 폴더가 아닌 등록된 장면 ID만 표시 전용 조각이 된다.
     fragments = {
         fragment for module in modules.values() for fragment in module["대사조각"]
@@ -434,6 +446,7 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
             destinations,
             keys,
             modules=modules,
+            investigation_numbers=investigation_numbers,
             stage_defaults=stage_defaults,
             fragment=scene in fragments,
         ).compile()
@@ -452,6 +465,8 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
     # 확장 정의가 없는 기존 대본은 v0 JSON 바이트를 유지한다.
     if modules:
         bundle["modules"] = modules
+    if investigations:
+        bundle["investigations"] = investigations
     if definitions.clues:
         bundle["clues"] = definitions.clues
     if stage_defaults is not None:
