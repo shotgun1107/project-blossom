@@ -7,6 +7,7 @@ const SlotStore = preload("res://dialogue/slots.gd")
 const Stage = preload("res://scenes/dialogue/stage.gd")
 const Duel = preload("res://tests/dialogue/fixtures/module_restore/duel.gd")
 const DUEL_SCENE := "res://tests/dialogue/fixtures/module_restore/duel.tscn"
+const SLOT_UI := "Slots/Margin/Layout/"
 const INITIAL := {"호감": 0, "승패": "미정"}
 
 var _directory := "user://module-restore-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -148,6 +149,7 @@ func _exercise(title: Title) -> void:
 		return
 	await _finish_and_rewind(view, resumed)
 	await _title_round_trip(title)
+	await _confirmation_boundaries(title)
 
 
 func _check_integer_round_trip(view: View, duel: Duel) -> void:
@@ -351,6 +353,117 @@ func _title_round_trip(title: Title) -> void:
 		duel != null and duel.starts == 0 and duel.progress["turn"] == 7,
 		"타이틀의 자동 슬롯도 모듈을 같은 턴에서 연다"
 	)
+
+
+func _confirmation_boundaries(title: Title) -> void:
+	var view := title.get_node_or_null("DialogueView") as View
+	var duel := _duel(view) if view != null else null
+	if not _check(duel != null, "복원한 비무에서 확인 경계를 시험한다"):
+		return
+	for quick: bool in [true, false]:
+		for accepted: bool in [false, true]:
+			await _capture_before_overwrite(view, duel, quick, accepted)
+	for quick: bool in [true, false]:
+		if not is_instance_valid(duel) or _duel(view) != duel:
+			return
+		await _expired_restore(view, duel, quick)
+
+
+func _capture_before_overwrite(view: View, duel: Duel, quick: bool, accepted: bool) -> void:
+	var path := _slot("quick" if quick else "1")
+	var before := FileAccess.get_file_as_bytes(path)
+	duel.set_phase("between", 7)
+	var calls := duel.snapshot_calls
+	_slot_input(view, quick, "Save")
+	if not _check(
+		(
+			view._confirm.visible
+			and duel.snapshot_calls == calls + 1
+			and not before.is_empty()
+			and FileAccess.get_file_as_bytes(path) == before
+		),
+		"덮어쓰기 요청은 7턴 사본을 한 번 고정하되 파일은 바꾸지 않는다"
+	):
+		return
+	var timer := Timer.new()
+	timer.one_shot = true
+	duel.add_child(timer)
+	timer.timeout.connect(duel.set_phase.bind("between" if quick else "timing", 8))
+	timer.start(0.05)
+	await timer.timeout
+	timer.queue_free()
+	_check(
+		duel.progress["turn"] == 8 and FileAccess.get_file_as_bytes(path) == before,
+		"확인 중 턴이 바뀌어도 기존 슬롯은 그대로다"
+	)
+	if accepted:
+		_confirm_yes(view)
+		var written: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		_check(
+			(
+				written is Dictionary
+				and written["current"]["module"]["current"]["turn"] == 7
+				and written["current"]["module"]["current"]["phase"] == "between"
+				and duel.progress["turn"] == 8
+				and duel.snapshot_calls == calls + 1
+			),
+			"예에서 8턴이 아닌 요청 당시 7턴을 다시 캡처하지 않고 쓴다"
+		)
+	else:
+		_key(KEY_ENTER, view._confirm)
+		_check(FileAccess.get_file_as_bytes(path) == before, "아니요는 원래 슬롯 바이트를 보존한다")
+	view.get_node("Slots").hide()
+
+
+func _expired_restore(view: View, duel: Duel, quick: bool) -> void:
+	var path := _slot("quick" if quick else "1")
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not _check(saved is Dictionary, "만료 시험의 정상 슬롯을 읽는다"):
+		return
+	var expiring: Dictionary = saved.duplicate(true)
+	expiring["current"]["module"]["current"]["expire_detached"] = true
+	if not _write(path, expiring):
+		return
+	var bytes := FileAccess.get_file_as_bytes(path)
+	duel.set_phase("between", 9)
+	var history := view._history
+	var anchor := history.current.duplicate(true)
+	var previous := history.previous.duplicate(true)
+	var expirations := Duel.detached_expirations
+	var cancellations := duel.cancellations
+	_slot_input(view, quick, "Load")
+	_check(view._confirm.visible and _duel(view) == duel, "준비된 슬롯은 확인 전까지 9턴을 유지한다")
+	await process_frame
+	await process_frame
+	_check(Duel.detached_expirations == expirations + 1, "트리 밖 복원 씬만 확인 중 만료된다")
+	_confirm_yes(view)
+	var message: Label = view.get_node("SaveMessage" if quick else SLOT_UI + "Message")
+	_check(
+		(
+			"복원 씬을 준비" in message.text
+			and (quick or view.get_node("Slots").visible)
+			and _duel(view) == duel
+			and duel.progress["turn"] == 9
+			and duel.cancellations == cancellations
+			and view._history == history
+			and history.current == anchor
+			and history.previous == previous
+			and FileAccess.get_file_as_bytes(path) == bytes
+		),
+		"예 전에 준비가 만료되면 오류만 표시하고 진행·이력·슬롯과 번호 창을 보존한다"
+	)
+	view.get_node("Slots").hide()
+	_write(path, saved)
+
+
+func _slot_input(view: View, quick: bool, action: String) -> void:
+	if quick:
+		_key(KEY_F5 if action == "Save" else KEY_F9)
+	else:
+		view.get_node("HistoryControls/OpenSlots").pressed.emit()
+		var button: Button = view.get_node(SLOT_UI + "Slot1/" + action)
+		button.grab_focus()
+		_key(KEY_ENTER, view.get_node("Slots"))
 
 
 func _scene_autosave(title: Title) -> void:

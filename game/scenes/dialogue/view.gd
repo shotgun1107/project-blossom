@@ -87,7 +87,7 @@ func _ready() -> void:
 	$Settings.setting_changed.connect(_change_setting)
 	$HistoryControls/OpenSettings.pressed.connect(_open_settings)
 	$HistoryControls/OpenSlots.pressed.connect($Slots.open)
-	$Slots.save_requested.connect(_request_save_slot)
+	$Slots.save_requested.connect(_save_slot.bind(true))
 	$Slots.load_requested.connect(_load_slot.bind(true))
 	$Slots.visibility_changed.connect(_on_menu_visibility_changed.bind($Slots))
 	_confirm.visibility_changed.connect(_on_menu_visibility_changed.bind(_confirm))
@@ -324,15 +324,6 @@ func _ask_confirmation(question: StringName, accept: Callable) -> void:
 	_confirm.ask(question, accept, host)
 
 
-func _request_save_slot(slot: int) -> void:
-	if _confirm.visible:
-		return
-	if _save_block_reason().is_empty() and SlotStore.has_slot(slots_path, slot):
-		_ask_confirmation(Confirm.OVERWRITE, _save_slot.bind(slot))
-	else:
-		_save_slot(slot)
-
-
 func _save_block_reason() -> String:
 	if _effect_wait != null:
 		return EFFECT_SAVE_ERROR
@@ -366,11 +357,26 @@ func _write_slot(slot: int) -> String:
 	)
 
 
-func _save_slot(slot: int) -> void:
-	if not _can_use_slots():
+func _save_slot(slot: int, ask := false) -> void:
+	if _can_use_slots():
+		_request_write(slot, $Slots.show_message, ask)
+
+
+func _request_write(slot: int, report: Callable, ask: bool) -> void:
+	if _confirm.visible:
 		return
-	var error := _write_slot(slot)
-	$Slots.show_message("슬롯 %d에 저장했습니다." % slot if error.is_empty() else error)
+	if not ask or not SlotStore.has_slot(slots_path, slot):
+		Restore.report_save(slot, _write_slot(slot), report)
+		return
+	var reason := _save_block_reason()
+	var save := (
+		Restore.freeze_save(_history, _module_call) if reason.is_empty() else {"error": reason}
+	)
+	if save.has("error"):
+		report.call(save["error"])
+	else:
+		var write := Restore.write_frozen.bind(_slot_store, slot, save["history"], report)
+		_ask_confirmation(Confirm.OVERWRITE, write)
 
 
 func _load_slot(slot: int, ask := false) -> void:
@@ -385,10 +391,12 @@ func _read_slot(slot: int, show_error: Callable, ask: bool) -> void:
 	var result := Restore.read_slot(slot, _slot_store, _program, _clues)
 	if result.has("error"):
 		show_error.call(result["error"])
-	elif ask:
-		_ask_confirmation(Confirm.LOAD, _apply_loaded_slot.bind(result))
+		return
+	var apply := Restore.commit_load.bind(result, slot, show_error, _apply_loaded_slot)
+	if ask:
+		_ask_confirmation(Confirm.LOAD, apply)
 	else:
-		_apply_loaded_slot(result)
+		apply.call()
 
 
 func _apply_loaded_slot(result: Dictionary) -> void:
@@ -421,17 +429,8 @@ func _can_quick_access() -> bool:
 
 
 func _quick_save() -> void:
-	if not _can_quick_access():
-		return
-	if _save_block_reason().is_empty() and SlotStore.has_slot(slots_path, SlotStore.QUICK):
-		_ask_confirmation(Confirm.OVERWRITE, _save_quick_slot)
-	else:
-		_save_quick_slot()
-
-
-func _save_quick_slot() -> void:
-	var error := _write_slot(SlotStore.QUICK)
-	$SaveMessage.text = "빠른 저장을 마쳤습니다." if error.is_empty() else error
+	if _can_quick_access():
+		_request_write(SlotStore.QUICK, $SaveMessage.set_text, true)
 
 
 func _quick_load() -> void:
