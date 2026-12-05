@@ -18,6 +18,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _check_layout()
+	for tall: bool in [false, true]:
+		await _check_canvas_move(false, tall)
+		await _check_canvas_move(true, tall)
 	var default_route := _play_route(false)
 	var stub_route := _play_route(true)
 	_check(
@@ -65,6 +68,53 @@ func _check_layout() -> void:
 	host.free()
 
 
+func _check_canvas_move(use_layer: bool, tall: bool) -> void:
+	var host := _host(Vector2.ZERO)
+	var layer: CanvasLayer
+	if use_layer:
+		layer = CanvasLayer.new()
+		root.add_child(layer)
+		host.reparent(layer, false)
+	if tall:
+		host.size = Vector2(320, 560)
+	var scene := _module()
+	host.add_child(scene)
+	scene.start({"현장": 7})
+	var display := scene.get_node("InvestigationDisplay") as Display
+	var requests: Array[String] = []
+	scene.request_lines.connect(requests.append)
+	var bounds := Rect2(0, 120, 320, 320) if tall else Rect2(140, 0, 360, 360)
+	await process_frame
+	await process_frame
+	_check_geometry(display, bounds)
+	var held_point := bounds.end - Vector2(8, 50)
+	_mouse_button(scene, held_point, true)
+	var original := root.canvas_transform
+	var shift := Vector2(125, 28)
+	if layer != null:
+		layer.offset = shift
+	else:
+		root.canvas_transform = Transform2D(0.0, shift) * original
+	await process_frame
+
+	# Control을 그대로 두고 캔버스만 옮긴 뒤, 옛 배경 안의 새 여백과 그 반대를 누른다.
+	bounds.position += shift
+	_check_geometry(display, bounds)
+	var context := "%s · %s" % ["CanvasLayer" if use_layer else "Viewport", host.size]
+	_mouse_button(scene, held_point, false)
+	_check(requests.is_empty(), context + " 캔버스 이동 전 누름은 이동 뒤 해제와 짝짓지 않는다")
+	_click(scene, bounds.position + Vector2(-1, 20))
+	_check(requests.is_empty(), context + " 옮겨진 배경 바깥은 조각을 열지 않는다")
+	requests.clear()
+	_click(scene, bounds.end - Vector2(8, 20))
+	_check(requests == ["선택조각"], context + " 옮겨진 B 안은 B 조각을 한 번 연다")
+	host.free()
+	if layer != null:
+		layer.free()
+	else:
+		root.canvas_transform = original
+
+
 func _check_geometry(display: Display, bounds: Rect2) -> void:
 	var transform := display.get_global_transform_with_canvas()
 	var area_a := display.get_node("A") as Panel
@@ -79,10 +129,10 @@ func _check_geometry(display: Display, bounds: Rect2) -> void:
 	_check(
 		(
 			(transform * display._drawn_background).is_equal_approx(bounds)
-			and area_a.get_global_rect().is_equal_approx(
+			and _viewport_rect(area_a).is_equal_approx(
 				Rect2(bounds.position, Vector2(bounds.size.x * 0.2, bounds.size.y))
 			)
-			and area_b.get_global_rect().is_equal_approx(
+			and _viewport_rect(area_b).is_equal_approx(
 				Rect2(
 					bounds.position + Vector2(bounds.size.x * 0.2, 0),
 					Vector2(bounds.size.x * 0.8, bounds.size.y)
@@ -91,6 +141,10 @@ func _check_geometry(display: Display, bounds: Rect2) -> void:
 		),
 		"그리는 배경과 두 윤곽이 뷰포트 사각형 %s에 맞는다" % bounds
 	)
+
+
+func _viewport_rect(control: Control) -> Rect2:
+	return control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)
 
 
 func _play_route(use_stub: bool) -> Dictionary:
@@ -201,12 +255,16 @@ func _style(display: Control, id: String) -> StyleBoxFlat:
 
 
 func _click(scene: Investigation, point: Vector2) -> void:
-	for pressed: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.position = point
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = pressed
-		scene.handle_play_input(event)
+	_mouse_button(scene, point, true)
+	_mouse_button(scene, point, false)
+
+
+func _mouse_button(scene: Investigation, point: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	scene.handle_play_input(event)
 
 
 func _key(scene: Investigation, code: Key, pressed: bool) -> void:

@@ -32,13 +32,7 @@ func _ready() -> void:
 	_investigation.area_checked.connect(_update_marker)
 	resized.connect(_update_layout)
 	_texture.changed.connect(_update_layout)
-	set_notify_transform(true)
 	_update_layout()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSFORM_CHANGED and _texture != null:
-		_update_layout()
 
 
 func _draw() -> void:
@@ -51,11 +45,9 @@ func _update_layout() -> void:
 	var fit := minf(size.x / texture_size.x, size.y / texture_size.y)
 	var fitted_size := texture_size * fit
 	_drawn_background = Rect2((size - fitted_size) * 0.5, fitted_size)
-	var to_viewport := get_global_transform_with_canvas()
-	_investigation.set_background_rect(to_viewport * _drawn_background)
-	var to_local := to_viewport.affine_inverse()
+	_investigation.set_background_rect(_drawn_background, self)
 	for id in _markers:
-		var rect: Rect2 = to_local * _investigation.get_area_rect(id)
+		var rect := _investigation.get_area_rect(id, false)
 		_markers[id].position = rect.position
 		_markers[id].size = rect.size
 	queue_redraw()
