@@ -12,9 +12,11 @@ var _focus_id := ""
 func _ready() -> void:
 	_investigation = get_parent() as Investigation
 	var path := _investigation.get_background_path()
-	_texture = load(path) as Texture2D
+	if ResourceLoader.exists(path, "Texture2D"):
+		_texture = ResourceLoader.load(path, "Texture2D") as Texture2D
 	if _texture == null:
-		push_error("현장조사 배경을 Texture2D로 열 수 없습니다: " + path)
+		# 배경을 그릴 수 없으면 좌표를 추측하지 않고 모듈의 키보드 입력만 남긴다.
+		push_warning("현장조사 표시를 열 수 없습니다. 배경 Texture2D: " + path)
 		return
 
 	_focus_id = _investigation.get_focus_id()
