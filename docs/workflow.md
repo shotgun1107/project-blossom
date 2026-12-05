@@ -133,7 +133,7 @@ PR마다 같은 검사인 `게임 실행`이 돈다. `game/`만 복사해 가져
 
 | 구역 | 주인 |
 |---|---|
-| 코드, 스토리 파일(GDScript, 시험 `game/tests/`, 대사 화면 씬, `project.godot`, 대본, 대사 도구) | 김시열 |
+| 코드, 스토리 파일(GDScript, 시험 `game/tests/`, 대사 화면 씬, 타이틀 씬 `game/scenes/title/*.tscn`, `project.godot`, 대본, 대사 도구, 기능 설계 문서 `game/docs/design/*.md`) | 김시열 |
 | 그림 파일 | 이채운 |
 | 공용: 작업 방식 문서, AI 규칙 파일(`AGENTS.md`), 자동 검사 설정 | 없음. 누가 고치든 상대 승인 |
 
