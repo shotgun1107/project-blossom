@@ -23,6 +23,8 @@ class Segment:
 	var _state: Dictionary
 	var _response: Variant
 	var _clues: Dictionary
+	var _current_checkpoint: Variant
+	var _checkpoints: Dictionary
 	var _ahead: Array[Dictionary] = []
 	var _planned := false
 	var _line_key := ""
@@ -32,13 +34,17 @@ class Segment:
 		cursor: Variant,
 		state: Dictionary,
 		response: Variant,
-		clues: Dictionary
+		clues: Dictionary,
+		current_checkpoint: Variant = null,
+		checkpoints: Dictionary = {}
 	) -> void:
 		_program = program
 		_cursor = cursor
 		_state = state
 		_response = response
 		_clues = clues
+		_current_checkpoint = current_checkpoint
+		_checkpoints = checkpoints
 
 	func take_step() -> Dictionary:
 		return _step() if _ahead.is_empty() else _ahead.pop_back()
@@ -59,8 +65,8 @@ class Segment:
 			if event["op"] == "대사":
 				_line_key = event["글"]
 				break
-			# 선택과 플레이는 응답 전에는 같은 커서에서 대기한다.
-			if event["op"] in ["선택", "플레이", "엔딩"]:
+			# 강제회귀도 경계다. 복원된 대기점은 연결자가 검증하고 그린다.
+			if event["op"] in ["선택", "플레이", "엔딩", "강제회귀"]:
 				break
 		_ahead.reverse()
 		return _line_key
@@ -68,7 +74,9 @@ class Segment:
 	func _step() -> Dictionary:
 		if _cursor == null:
 			return {"ok": false, "error": "대본이 엔딩 없이 끝났습니다."}
-		var result := Runner.step(_program, _cursor, _state, _response, _clues)
+		var result := Runner.step(
+			_program, _cursor, _state, _response, _clues, _current_checkpoint, _checkpoints
+		)
 		if result["ok"]:
 			result["from"] = _cursor
 			_cursor = result["cursor"]

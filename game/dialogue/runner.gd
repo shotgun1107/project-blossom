@@ -9,12 +9,18 @@ const Condition = preload("res://dialogue/condition.gd")
 ## 선택·플레이 대기 때는 같은 커서를, 엔딩 때는 null을 돌려준다.
 ## 선택은 options의 글 키, 플레이는 값의 모듈·인자를 내고 각각 글 키·결과 묶음을 받는다.
 ## 분기 이벤트의 index는 간선 순번이다. 실패 시 현재 커서와 상태, 오류 원인을 반환한다.
+## 복귀점 이벤트는 다음 대기 커서와 선언 ID를 전달한다. 사본 확정은 호출자가 맡는다.
+## checkpoints는 경로별 ID → 대기점 사본(cursor, state)이다. 새 게임은 null과 빈 맵으로 시작한다.
+## 강제회귀는 대기 명령을 실행하지 않고 돌아갈 커서·상태·current_checkpoint를 반환한다.
+## 호출자는 회귀 직전의 checkpoints를 그대로 유지하고 선택지·표시·이력을 복원한다.
 static func step(
 	program: Dictionary,
 	cursor: Variant,
 	state: Dictionary,
 	response: Variant = null,
-	clues: Dictionary = {}
+	clues: Dictionary = {},
+	current_checkpoint: Variant = null,
+	checkpoints: Dictionary = {}
 ) -> Dictionary:
 	if not cursor is Dictionary:
 		return _failure(cursor, state, "잘못된 커서입니다.")
@@ -50,6 +56,16 @@ static func step(
 			if not value is String or not definitions.has(value):
 				return _failure(cursor, state, "선언되지 않은 전역 단서입니다: %s" % str(value))
 			acquired = value
+		"복귀점":
+			if (
+				not value is String
+				or value.is_empty()
+				or not _is_checkpoint_wait(commands, next_index)
+			):
+				return _failure(cursor, state, "복귀점에는 ID와 바로 뒤 대사 또는 선택이 필요합니다.")
+			event = command.duplicate(true)
+		"강제회귀":
+			return _regress(scenes, cursor, state, value, clues, current_checkpoint, checkpoints)
 		"이동":
 			destination = value
 		"분기":
@@ -155,6 +171,60 @@ static func step(
 	if not acquired.is_empty():
 		next_clues[acquired] = true
 	return _success({"scene": scene, "index": next_index}, next_state, event, next_clues)
+
+
+static func _regress(
+	scenes: Dictionary,
+	cursor: Dictionary,
+	state: Dictionary,
+	value: Variant,
+	clues: Dictionary,
+	current_checkpoint: Variant,
+	checkpoints: Dictionary
+) -> Dictionary:
+	var location := "%s:%d 강제회귀" % [cursor["scene"], int(cursor["index"]) + 1]
+	if not value is Dictionary or not value.get("구간") is String or not value.get("과거") is bool:
+		return _failure(cursor, state, location + "의 구간 또는 과거 값이 잘못되었습니다.")
+	var target: String = value["구간"]
+	var context := "%s (현재 %s, 대상 %s): " % [location, str(current_checkpoint), target]
+	if not value["과거"] and current_checkpoint != target:
+		return _failure(cursor, state, context + "기본형은 현재 구간으로만 돌아갈 수 있습니다.")
+	if not checkpoints.has(target):
+		return _failure(cursor, state, context + "이 경로에서 지난 복귀점 사본이 없습니다.")
+	var point: Variant = checkpoints[target]
+	if (
+		not point is Dictionary
+		or not point.get("cursor") is Dictionary
+		or not point.get("state") is Dictionary
+	):
+		return _failure(cursor, state, context + "복귀점 사본에 대기 커서 또는 일반 상태가 없습니다.")
+	var landing: Dictionary = point["cursor"]
+	if not _matches_checkpoint(scenes, landing, target):
+		return _failure(cursor, state, context + "사본의 커서가 대상 복귀점의 대기 위치가 아닙니다.")
+	var result := _success(
+		landing.duplicate(),
+		point["state"].duplicate(),
+		{"op": "강제회귀", "값": value.duplicate()},
+		clues.duplicate()
+	)
+	result["current_checkpoint"] = target
+	return result
+
+
+static func _matches_checkpoint(scenes: Dictionary, cursor: Dictionary, id: String) -> bool:
+	var scene: Variant = cursor.get("scene")
+	var index: Variant = cursor.get("index")
+	if not scene is String or not scenes.has(scene) or not Condition.is_script_integer(index):
+		return false
+	var commands: Array = scenes[scene]
+	if not _is_checkpoint_wait(commands, int(index)):
+		return false
+	var declaration: Dictionary = commands[int(index) - 1]
+	return declaration["op"] == "복귀점" and declaration.get("값") == id
+
+
+static func _is_checkpoint_wait(commands: Array, index: int) -> bool:
+	return index > 0 and index < commands.size() and commands[index]["op"] in ["대사", "선택"]
 
 
 static func _condition_state(
