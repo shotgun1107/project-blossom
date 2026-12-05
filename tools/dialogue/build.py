@@ -5,7 +5,8 @@ import csv
 import shutil
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory, mkdtemp
+from tempfile import mkdtemp
+from time import sleep
 
 from .compiler import compile_dialogue
 from .keys import yaml_files
@@ -39,17 +40,38 @@ def build_dialogue(game_dir: Path, output: Path) -> Path:
     return bundle
 
 
+def _rename_with_retry(source: Path, target: Path) -> None:
+    for _ in range(3):
+        try:
+            source.rename(target)
+        except PermissionError:
+            sleep(0.05)
+        else:
+            return
+    source.rename(target)
+
+
 def place_dialogue(bundle: Path, game_dir: Path) -> Path:
     destination = game_dir / GENERATED
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".dialogue-", dir=destination.parent) as work:
-        staged = Path(work) / "dialogue"
+    work = Path(mkdtemp(prefix=".dialogue-", dir=destination.parent))
+    staged = work / "dialogue"
+    previous = work / "previous"
+    needs_restore = False
+    try:
         staged.mkdir()
         for name in (PROGRAM, TEXTS):
             shutil.copyfile(bundle / name, staged / name)
         if destination.exists():
-            destination.rename(Path(work) / "previous")
-        staged.rename(destination)
+            _rename_with_retry(destination, previous)
+            needs_restore = True
+        _rename_with_retry(staged, destination)
+        needs_restore = False
+    finally:
+        if needs_restore:
+            # 복원까지 실패하면 정리하지 않고 이전 묶음을 남긴다.
+            _rename_with_retry(previous, destination)
+        shutil.rmtree(work)
     return destination
 
 

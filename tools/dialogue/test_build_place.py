@@ -1,0 +1,88 @@
+import unittest
+from collections import Counter
+from math import inf
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from tools.dialogue.build import GENERATED, PROGRAM, ROOT, TEXTS, place_dialogue
+
+
+class PlaceDialogueTests(unittest.TestCase):
+    def setUp(self):
+        tmp = ROOT / "build" / "tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        work = Path(self.enterContext(TemporaryDirectory(dir=tmp)))
+        self.game = work / "game"
+        self.bundle = work / "bundle"
+        self.destination = self.game / GENERATED
+        self.new = {PROGRAM: b"new program", TEXTS: b"new texts"}
+        self.old = {PROGRAM: b"old program", TEXTS: b"old texts", "old.import": b"old"}
+        for directory, files in ((self.bundle, self.new), (self.destination, self.old)):
+            directory.mkdir(parents=True)
+            for name, data in files.items():
+                (directory / name).write_bytes(data)
+
+    def lock_renames(self, **failures):
+        rename = Path.rename
+        calls = Counter()
+
+        def rename_with_locks(source, target):
+            if source == self.destination:
+                step = "backup"
+            elif source.name == "previous":
+                step = "restore"
+            else:
+                step = "publish"
+            calls[step] += 1
+            if calls[step] <= failures.get(step, 0):
+                raise PermissionError(f"{step}: locked")
+            return rename(source, target)
+
+        self.enterContext(
+            patch.object(Path, "rename", autospec=True, side_effect=rename_with_locks)
+        )
+        self.sleep = self.enterContext(patch("tools.dialogue.build.sleep"))
+        return calls
+
+    def assert_contents(self, directory, expected):
+        self.assertEqual(
+            {file.name: file.read_bytes() for file in directory.iterdir()}, expected
+        )
+
+    def assert_no_work_directory(self):
+        self.assertEqual(set(self.destination.parent.iterdir()), {self.destination})
+
+    def test_retries_both_renames_before_publishing(self):
+        calls = self.lock_renames(backup=2, publish=1)
+        self.assertEqual(place_dialogue(self.bundle, self.game), self.destination)
+        self.assertEqual(calls, {"backup": 3, "publish": 2})
+        self.assertEqual(self.sleep.call_count, 3)
+        self.assert_contents(self.destination, self.new)
+        self.assert_no_work_directory()
+
+    def test_restores_previous_bundle_when_publication_stays_locked(self):
+        calls = self.lock_renames(publish=inf, restore=1)
+        with self.assertRaisesRegex(PermissionError, "publish: locked"):
+            place_dialogue(self.bundle, self.game)
+        self.assertGreater(calls["publish"], 1)
+        self.assertEqual(calls["restore"], 2)
+        self.assert_contents(self.destination, self.old)
+        self.assert_no_work_directory()
+
+    def test_keeps_previous_bundle_when_backup_stays_locked(self):
+        calls = self.lock_renames(backup=inf)
+        with self.assertRaisesRegex(PermissionError, "backup: locked"):
+            place_dialogue(self.bundle, self.game)
+        self.assertGreater(calls["backup"], 1)
+        self.assertEqual(calls["publish"], 0)
+        self.assert_contents(self.destination, self.old)
+        self.assert_no_work_directory()
+
+    def test_keeps_backup_when_restoration_also_stays_locked(self):
+        calls = self.lock_renames(publish=inf, restore=inf)
+        with self.assertRaisesRegex(PermissionError, "restore: locked"):
+            place_dialogue(self.bundle, self.game)
+        self.assertGreater(calls["restore"], 1)
+        (backup,) = self.destination.parent.glob(".dialogue-*/previous")
+        self.assert_contents(backup, self.old)
