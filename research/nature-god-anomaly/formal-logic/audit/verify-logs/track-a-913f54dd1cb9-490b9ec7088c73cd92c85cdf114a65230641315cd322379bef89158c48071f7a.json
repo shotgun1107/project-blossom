@@ -1,0 +1,1044 @@
+{
+  "track": "track-a",
+  "lib": "TrackA",
+  "verified_at": "2026-12-05T21:57:38+09:00",
+  "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-a\\lean",
+  "used_subst": false,
+  "clean_build": true,
+  "toolchain": {
+    "lean_version": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "lake_version": "Lake version 5.0.0-src+611c117 (Lean version 4.36.0)"
+  },
+  "command_build": "lake build",
+  "command_audit": "lake env lean C:/MyProject/미연시 만들기/build/wt/nature-god-anomaly/build/formal-logic/audit_track-a.lean",
+  "exit_code": 0,
+  "build_exit_code": 0,
+  "build_stdout": "✔ [2/16] Built TrackA.Base (668ms)\n✔ [4/16] Built TrackA.Models (823ms)\n✔ [6/16] Built TrackA.Finite (790ms)\n✔ [8/16] Built TrackA.Capacity (838ms)\n✔ [10/16] Built TrackA.Color (912ms)\n✔ [12/16] Built TrackA.Separation (927ms)\n✔ [14/16] Built TrackA (731ms)\nBuild completed successfully (16 jobs).\n",
+  "build_stderr": "",
+  "audit_exit_code": 0,
+  "audit_stdout": "TrackA.FourLayerModel : Type → Type → Type → Type → Type → Type → Type → Type\nstructure TrackA.FourLayerModel (X O P I Y K B : Type) : Type\nnumber of parameters: 7\nfields:\n  TrackA.FourLayerModel.Orig : X → O → Prop\n  TrackA.FourLayerModel.Has : X → P → Prop\n  TrackA.FourLayerModel.Obs : I → X → Y → Prop\n  TrackA.FourLayerModel.Lab : K → X → B → Prop\nconstructor:\n  TrackA.FourLayerModel.mk {X O P I Y K B : Type} (Orig : X → O → Prop) (Has : X → P → Prop) (Obs : I → X → Y → Prop)\n    (Lab : K → X → B → Prop) : TrackA.FourLayerModel X O P I Y K B\n'TrackA.FourLayerModel' does not depend on any axioms\n@TrackA.Share : {X : Sort u_1} → {A : Sort u_2} → (X → A → Prop) → X → X → Prop\n@[reducible] def TrackA.Share.{u_1, u_2} : {X : Sort u_1} → {A : Sort u_2} → (X → A → Prop) → X → X → Prop :=\nfun {X} {A} rel x z => ∃ a, rel x a ∧ rel z a\n'TrackA.Share' does not depend on any axioms\n@TrackA.EqLayer : {X : Sort u_1} → {A : Sort u_2} → (X → A → Prop) → X → X → Prop\n@[reducible] def TrackA.EqLayer.{u_1, u_2} : {X : Sort u_1} → {A : Sort u_2} → (X → A → Prop) → X → X → Prop :=\nfun {X} {A} rel x z => ∀ (a : A), rel x a ↔ rel z a\n'TrackA.EqLayer' does not depend on any axioms\n@TrackA.Disj : {X : Sort u_1} → {A : Sort u_2} → (X → A → Prop) → X → X → Prop\n@[reducible] def TrackA.Disj.{u_1, u_2} : {X : Sort u_1} → {A : Sort u_2} → (X → A → Prop) → X → X → Prop :=\nfun {X} {A} rel x z => ∀ (a : A), rel x a → ¬rel z a\n'TrackA.Disj' does not depend on any axioms\n@TrackA.NonEmptyOrig : {X : Sort u_1} → {O : Sort u_2} → (X → O → Prop) → X → Prop\n@[reducible] def TrackA.NonEmptyOrig.{u_1, u_2} : {X : Sort u_1} → {O : Sort u_2} → (X → O → Prop) → X → Prop :=\nfun {X} {O} orig x => ∃ o, orig x o\n'TrackA.NonEmptyOrig' does not depend on any axioms\n@TrackA.EqOrig : {X : Sort u_1} → {O : Sort u_2} → (X → O → Prop) → X → X → Prop\n@[reducible] def TrackA.EqOrig.{u_1, u_2} : {X : Sort u_1} → {O : Sort u_2} → (X → O → Prop) → X → X → Prop :=\nfun {X} {O} orig => TrackA.EqLayer orig\n'TrackA.EqOrig' does not depend on any axioms\n@TrackA.EqProp : {X : Sort u_1} → {P : Sort u_2} → (X → P → Prop) → X → X → Prop\n@[reducible] def TrackA.EqProp.{u_1, u_2} : {X : Sort u_1} → {P : Sort u_2} → (X → P → Prop) → X → X → Prop :=\nfun {X} {P} has => TrackA.EqLayer has\n'TrackA.EqProp' does not depend on any axioms\n@TrackA.ShareProp : {X : Sort u_1} → {P : Sort u_2} → (X → P → Prop) → X → X → Prop\n@[reducible] def TrackA.ShareProp.{u_1, u_2} : {X : Sort u_1} → {P : Sort u_2} → (X → P → Prop) → X → X → Prop :=\nfun {X} {P} has => TrackA.Share has\n'TrackA.ShareProp' does not depend on any axioms\n@TrackA.DisjProp : {X : Sort u_1} → {P : Sort u_2} → (X → P → Prop) → X → X → Prop\n@[reducible] def TrackA.DisjProp.{u_1, u_2} : {X : Sort u_1} → {P : Sort u_2} → (X → P → Prop) → X → X → Prop :=\nfun {X} {P} has => TrackA.Disj has\n'TrackA.DisjProp' does not depend on any axioms\n@TrackA.EqLab : {K : Sort u_1} → {X : Sort u_2} → {B : Sort u_3} → (K → X → B → Prop) → K → X → X → Prop\n@[reducible] def TrackA.EqLab.{u_1, u_2, u_3} : {K : Sort u_1} →\n  {X : Sort u_2} → {B : Sort u_3} → (K → X → B → Prop) → K → X → X → Prop :=\nfun {K} {X} {B} lab k => TrackA.EqLayer (lab k)\n'TrackA.EqLab' does not depend on any axioms\n@TrackA.ShareLab : {K : Sort u_1} → {X : Sort u_2} → {B : Sort u_3} → (K → X → B → Prop) → K → X → X → Prop\n@[reducible] def TrackA.ShareLab.{u_1, u_2, u_3} : {K : Sort u_1} →\n  {X : Sort u_2} → {B : Sort u_3} → (K → X → B → Prop) → K → X → X → Prop :=\nfun {K} {X} {B} lab k => TrackA.Share (lab k)\n'TrackA.ShareLab' does not depend on any axioms\n@TrackA.DisjLab : {K : Sort u_1} → {X : Sort u_2} → {B : Sort u_3} → (K → X → B → Prop) → K → X → X → Prop\n@[reducible] def TrackA.DisjLab.{u_1, u_2, u_3} : {K : Sort u_1} →\n  {X : Sort u_2} → {B : Sort u_3} → (K → X → B → Prop) → K → X → X → Prop :=\nfun {K} {X} {B} lab k => TrackA.Disj (lab k)\n'TrackA.DisjLab' does not depend on any axioms\nTrackA.TestDomain : Type → Type\n@[reducible] def TrackA.TestDomain : Type → Type :=\nfun I => I → Prop\n'TrackA.TestDomain' does not depend on any axioms\nTrackA.ResponseProfile : Type → Type → Type\n@[reducible] def TrackA.ResponseProfile : Type → Type → Type :=\nfun I Y => I → Y → Prop\n'TrackA.ResponseProfile' does not depend on any axioms\n@TrackA.profile : {I : Type} → {X : Sort u_1} → {Y : Type} → (I → X → Y → Prop) → X → TrackA.ResponseProfile I Y\n@[reducible] def TrackA.profile.{u_1} : {I : Type} →\n  {X : Sort u_1} → {Y : Type} → (I → X → Y → Prop) → X → TrackA.ResponseProfile I Y :=\nfun {I} {X} {Y} obs x i y => obs i x y\n'TrackA.profile' does not depend on any axioms\n@TrackA.ProfileEqOn : {I Y : Type} →\n  TrackA.TestDomain I → TrackA.ResponseProfile I Y → TrackA.ResponseProfile I Y → Prop\n@[reducible] def TrackA.ProfileEqOn : {I Y : Type} →\n  TrackA.TestDomain I → TrackA.ResponseProfile I Y → TrackA.ResponseProfile I Y → Prop :=\nfun {I Y} D p q => ∀ (i : I), D i → ∀ (y : Y), p i y ↔ q i y\n'TrackA.ProfileEqOn' does not depend on any axioms\n@TrackA.ObsIndistOn : {I : Type} → {X : Sort u_1} → {Y : Type} → (I → X → Y → Prop) → TrackA.TestDomain I → X → X → Prop\n@[reducible] def TrackA.ObsIndistOn.{u_1} : {I : Type} →\n  {X : Sort u_1} → {Y : Type} → (I → X → Y → Prop) → TrackA.TestDomain I → X → X → Prop :=\nfun {I} {X} {Y} obs D x z => TrackA.ProfileEqOn D (TrackA.profile obs x) (TrackA.profile obs z)\n'TrackA.ObsIndistOn' does not depend on any axioms\n@TrackA.ObsIndistAll : {I : Type} → {X : Sort u_1} → {Y : Type} → (I → X → Y → Prop) → X → X → Prop\n@[reducible] def TrackA.ObsIndistAll.{u_1} : {I : Type} →\n  {X : Sort u_1} → {Y : Type} → (I → X → Y → Prop) → X → X → Prop :=\nfun {I} {X} {Y} obs x z => TrackA.ObsIndistOn obs (fun x => True) x z\n'TrackA.ObsIndistAll' does not depend on any axioms\nTrackA.Record : Type → Type\ninductive TrackA.Record : Type → Type\nnumber of parameters: 1\nconstructors:\nTrackA.Record.unread : {Y : Type} → TrackA.Record Y\nTrackA.Record.noResponse : {Y : Type} → TrackA.Record Y\nTrackA.Record.lost : {Y : Type} → TrackA.Record Y\nTrackA.Record.read : {Y : Type} → Y → TrackA.Record Y\n'TrackA.Record' does not depend on any axioms\n@TrackA.SamePossibleSample : {I : Sort u_1} → {X : Sort u_2} → {Y : Sort u_3} → (I → X → Y → Prop) → I → X → X → Prop\n@[reducible] def TrackA.SamePossibleSample.{u_1, u_2, u_3} : {I : Sort u_1} →\n  {X : Sort u_2} → {Y : Sort u_3} → (I → X → Y → Prop) → I → X → X → Prop :=\nfun {I} {X} {Y} obs i x z => ∃ y, obs i x y ∧ obs i z y\n'TrackA.SamePossibleSample' does not depend on any axioms\n@TrackA.share_symm : ∀ {X : Sort u_1} {A : Sort u_2} {r : X → A → Prop} {x z : X},\n  TrackA.Share r x z → TrackA.Share r z x\ntheorem TrackA.share_symm.{u_1, u_2} : ∀ {X : Sort u_1} {A : Sort u_2} {r : X → A → Prop} {x z : X},\n  TrackA.Share r x z → TrackA.Share r z x :=\nfun {X} {A} {r} {x z} x_1 =>\n  match x_1 with\n  | Exists.intro a ⟨hx, hz⟩ => Exists.intro a ⟨hz, hx⟩\n'TrackA.share_symm' does not depend on any axioms\n@TrackA.share_self_iff : ∀ {X : Sort u_1} {A : Sort u_2} {r : X → A → Prop} {x : X}, TrackA.Share r x x ↔ ∃ a, r x a\ntheorem TrackA.share_self_iff.{u_1, u_2} : ∀ {X : Sort u_1} {A : Sort u_2} {r : X → A → Prop} {x : X},\n  TrackA.Share r x x ↔ ∃ a, r x a :=\nfun {X} {A} {r} {x} =>\n  {\n    mp := fun x_1 =>\n      match x_1 with\n      | Exists.intro a ⟨h, right⟩ => Exists.intro a h,\n    mpr := fun x_1 =>\n      match x_1 with\n      | Exists.intro a h => Exists.intro a ⟨h, h⟩ }\n'TrackA.share_self_iff' does not depend on any axioms\n@TrackA.eqLayer_equivalence : ∀ {X : Sort u_1} {A : Sort u_2} (r : X → A → Prop), Equivalence (TrackA.EqLayer r)\ntheorem TrackA.eqLayer_equivalence.{u_1, u_2} : ∀ {X : Sort u_1} {A : Sort u_2} (r : X → A → Prop),\n  Equivalence (TrackA.EqLayer r) :=\nfun {X} {A} r =>\n  { refl := fun x x_1 => Iff.rfl, symm := fun {x y} h a => Iff.symm (h a),\n    trans := fun {x y z} h j a => Iff.trans (h a) (j a) }\n'TrackA.eqLayer_equivalence' does not depend on any axioms\n@TrackA.disj_iff_not_share : ∀ {X : Sort u_1} {A : Sort u_2} {r : X → A → Prop} {x z : X},\n  TrackA.Disj r x z ↔ ¬TrackA.Share r x z\ntheorem TrackA.disj_iff_not_share.{u_1, u_2} : ∀ {X : Sort u_1} {A : Sort u_2} {r : X → A → Prop} {x z : X},\n  TrackA.Disj r x z ↔ ¬TrackA.Share r x z :=\nfun {X} {A} {r} {x z} =>\n  {\n    mp := fun h x_1 =>\n      match x_1 with\n      | Exists.intro a ⟨hx, hz⟩ => h a hx hz,\n    mpr := fun h a hx hz => h (Exists.intro a ⟨hx, hz⟩) }\n'TrackA.disj_iff_not_share' does not depend on any axioms\n@TrackA.restrict : ∀ {I : Type} {X : Sort u_1} {Y : Type} {obs : I → X → Y → Prop} {D E : TrackA.TestDomain I}\n  {x z : X}, (∀ (i : I), D i → E i) → TrackA.ObsIndistOn obs E x z → TrackA.ObsIndistOn obs D x z\ntheorem TrackA.restrict.{u_1} : ∀ {I : Type} {X : Sort u_1} {Y : Type} {obs : I → X → Y → Prop}\n  {D E : TrackA.TestDomain I} {x z : X},\n  (∀ (i : I), D i → E i) → TrackA.ObsIndistOn obs E x z → TrackA.ObsIndistOn obs D x z :=\nfun {I} {X} {Y} {obs} {D E} {x z} sub h i hi => h i (sub i hi)\n'TrackA.restrict' does not depend on any axioms\n@TrackA.Faithful : {X : Sort u_1} →\n  {P : Sort u_2} →\n    {I : Type} →\n      {Y : Type u_3} → (X → P → Prop) → (I → X → Y → Prop) → TrackA.TestDomain I → (P → Prop) → (P → I × Y) → Prop\ndef TrackA.Faithful.{u_1, u_2, u_3} : {X : Sort u_1} →\n  {P : Sort u_2} →\n    {I : Type} →\n      {Y : Type u_3} → (X → P → Prop) → (I → X → Y → Prop) → TrackA.TestDomain I → (P → Prop) → (P → I × Y) → Prop :=\nfun {X} {P} {I} {Y} has obs D designated probe =>\n  ∀ (p : P), designated p → D (probe p).fst ∧ ∀ (x : X), has x p ↔ obs (probe p).fst x (probe p).snd\n'TrackA.Faithful' does not depend on any axioms\n@TrackA.faithful_recovers : ∀ {X : Sort u_1} {P : Sort u_2} {has : X → P → Prop} {I β : Type} {obs : I → X → β → Prop}\n  {D : TrackA.TestDomain I} {designated : P → Prop} {probe : P → I × β} {x z : X},\n  TrackA.Faithful has obs D designated probe →\n    TrackA.ObsIndistOn obs D x z → ∀ (p : P), designated p → (has x p ↔ has z p)\ntheorem TrackA.faithful_recovers.{u_1, u_2} : ∀ {X : Sort u_1} {P : Sort u_2} {has : X → P → Prop} {I β : Type}\n  {obs : I → X → β → Prop} {D : TrackA.TestDomain I} {designated : P → Prop} {probe : P → I × β} {x z : X},\n  TrackA.Faithful has obs D designated probe →\n    TrackA.ObsIndistOn obs D x z → ∀ (p : P), designated p → (has x p ↔ has z p) :=\nfun {X} {P} {has} {I β} {obs} {D} {designated} {probe} {x z} h e p hp =>\n  match h p hp with\n  | ⟨hd, cal⟩ => Iff.trans (cal x) (Iff.trans (e (probe p).fst hd (probe p).snd) (Iff.symm (cal z)))\n'TrackA.faithful_recovers' does not depend on any axioms\n@TrackA.MonoOriginOn : {X : Sort u_1} → {O : Sort u_2} → (X → O → Prop) → (X → Prop) → Prop\n@[reducible] def TrackA.MonoOriginOn.{u_1, u_2} : {X : Sort u_1} →\n  {O : Sort u_2} → (X → O → Prop) → (X → Prop) → Prop :=\nfun {X} {O} orig selected => (∃ x, selected x) ∧ ∃ o, ∀ (x : X), selected x → orig x o\n'TrackA.MonoOriginOn' does not depend on any axioms\n@TrackA.HeteroOriginOn : {X : Sort u_1} → {O : Sort u_2} → (X → O → Prop) → (X → Prop) → Prop\n@[reducible] def TrackA.HeteroOriginOn.{u_1, u_2} : {X : Sort u_1} →\n  {O : Sort u_2} → (X → O → Prop) → (X → Prop) → Prop :=\nfun {X} {O} orig selected =>\n  ∃ x z, selected x ∧ selected z ∧ TrackA.NonEmptyOrig orig x ∧ TrackA.NonEmptyOrig orig z ∧ TrackA.Disj orig x z\n'TrackA.HeteroOriginOn' does not depend on any axioms\n@TrackA.mono_excludes_hetero : ∀ {X : Sort u_1} {O : Sort u_2} {orig : X → O → Prop} {selected : X → Prop},\n  TrackA.MonoOriginOn orig selected → ¬TrackA.HeteroOriginOn orig selected\ntheorem TrackA.mono_excludes_hetero.{u_1, u_2} : ∀ {X : Sort u_1} {O : Sort u_2} {orig : X → O → Prop}\n  {selected : X → Prop}, TrackA.MonoOriginOn orig selected → ¬TrackA.HeteroOriginOn orig selected :=\nfun {X} {O} {orig} {selected} mono x =>\n  match x with\n  | Exists.intro x (Exists.intro z ⟨hx, ⟨hz, ⟨left, ⟨left_1, hd⟩⟩⟩⟩) =>\n    match mono with\n    | ⟨left, Exists.intro o root⟩ => hd o (root x hx) (root z hz)\n'TrackA.mono_excludes_hetero' does not depend on any axioms\n@TrackA.BoundedInterface : {I : Sort u_1} → {n : Nat} → {Y : Sort u_2} → (I → Fin n → Y → Prop) → Prop\ndef TrackA.BoundedInterface.{u_1, u_2} : {I : Sort u_1} → {n : Nat} → {Y : Sort u_2} → (I → Fin n → Y → Prop) → Prop :=\nfun {I} {n} {Y} obs => ∃ b, b < n ∧ ∃ f read, ∀ (i : I) (x : Fin n) (y : Y), obs i x y ↔ read i (f x) y\n'TrackA.BoundedInterface' does not depend on any axioms\n@TrackA.interface_fiber : ∀ {I : Type} {X : Sort u_1} {Y : Type} {Z : Sort u_2} {obs : I → X → Y → Prop} {f : X → Z}\n  {read : I → Z → Y → Prop},\n  (∀ (i : I) (x : X) (y : Y), obs i x y ↔ read i (f x) y) → ∀ {x z : X}, f x = f z → TrackA.ObsIndistAll obs x z\ntheorem TrackA.interface_fiber.{u_1, u_2} : ∀ {I : Type} {X : Sort u_1} {Y : Type} {Z : Sort u_2}\n  {obs : I → X → Y → Prop} {f : X → Z} {read : I → Z → Y → Prop},\n  (∀ (i : I) (x : X) (y : Y), obs i x y ↔ read i (f x) y) → ∀ {x z : X}, f x = f z → TrackA.ObsIndistAll obs x z :=\nfun {I} {X} {Y} {Z} {obs} {f} {read} factor {x z} h i a y =>\n  id\n    (Eq.mpr (id (congrArg (fun _a => _a ↔ obs i z y) (propext (factor i x y))))\n      (Eq.mpr (id (congrArg (fun _a => read i (f x) y ↔ _a) (propext (factor i z y))))\n        (Eq.mpr (id (congrArg (fun _a => read i _a y ↔ read i (f z) y) h)) Iff.rfl)))\n'TrackA.interface_fiber' depends on axioms: [propext]\n@TrackA.TwoSteps : {X : Sort u_1} → (X → X → Prop) → X → X → Prop\n@[reducible] def TrackA.TwoSteps.{u_1} : {X : Sort u_1} → (X → X → Prop) → X → X → Prop :=\nfun {X} edge x z => ∃ p, edge x p ∧ edge p z\n'TrackA.TwoSteps' does not depend on any axioms\n@TrackA.Coarsen : {O : Sort u_1} → {Q : Sort u_2} → {X : Sort u_3} → (O → Q) → (X → O → Prop) → X → Q → Prop\n@[reducible] def TrackA.Coarsen.{u_1, u_2, u_3} : {O : Sort u_1} →\n  {Q : Sort u_2} → {X : Sort u_3} → (O → Q) → (X → O → Prop) → X → Q → Prop :=\nfun {O} {Q} {X} f orig x q => ∃ o, orig x o ∧ f o = q\n'TrackA.Coarsen' does not depend on any axioms\n@TrackA.share_coarsens : ∀ {O : Sort u_1} {Q : Sort u_2} {X : Sort u_3} (f : O → Q) {orig : X → O → Prop} {x z : X},\n  TrackA.Share orig x z → TrackA.Share (TrackA.Coarsen f orig) x z\ntheorem TrackA.share_coarsens.{u_1, u_2, u_3} : ∀ {O : Sort u_1} {Q : Sort u_2} {X : Sort u_3} (f : O → Q)\n  {orig : X → O → Prop} {x z : X}, TrackA.Share orig x z → TrackA.Share (TrackA.Coarsen f orig) x z :=\nfun {O} {Q} {X} f {orig} {x z} h =>\n  match h with\n  | Exists.intro o ⟨hx, hz⟩ => Exists.intro (f o) ⟨Exists.intro o ⟨hx, rfl⟩, Exists.intro o ⟨hz, rfl⟩⟩\n'TrackA.share_coarsens' does not depend on any axioms\n@TrackA.disj_reflects_coarsening : ∀ {O : Sort u_1} {Q : Sort u_2} {X : Sort u_3} (f : O → Q) {orig : X → O → Prop}\n  {x z : X}, TrackA.Disj (TrackA.Coarsen f orig) x z → TrackA.Disj orig x z\ntheorem TrackA.disj_reflects_coarsening.{u_1, u_2, u_3} : ∀ {O : Sort u_1} {Q : Sort u_2} {X : Sort u_3} (f : O → Q)\n  {orig : X → O → Prop} {x z : X}, TrackA.Disj (TrackA.Coarsen f orig) x z → TrackA.Disj orig x z :=\nfun {O} {Q} {X} f {orig} {x z} h =>\n  TrackA.disj_iff_not_share.mpr fun shared => TrackA.disj_iff_not_share.mp h (TrackA.share_coarsens f shared)\n'TrackA.disj_reflects_coarsening' does not depend on any axioms\n@TrackA.ResponseEq : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i) → Prop) → R → R → Prop\n@[reducible] def TrackA.ResponseEq.{u_1} : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i) → Prop) → R → R → Prop :=\nfun {k} {m} {R} obs x z => ∀ (i : Fin k) (y : Fin (m i)), obs i x y ↔ obs i z y\n'TrackA.ResponseEq' does not depend on any axioms\n@TrackA.Collision : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i) → Prop) → (R → R → Prop) → Prop\n@[reducible] def TrackA.Collision.{u_1} : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i) → Prop) → (R → R → Prop) → Prop :=\nfun {k} {m} {R} obs claim => ∃ x z, x ≠ z ∧ TrackA.ResponseEq obs x z ∧ claim x z\n'TrackA.Collision' does not depend on any axioms\n@TrackA.representative_collision : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (radix : Fin k → Nat)\n  (obs : (i : Fin k) → Fin n → Fin (m i) → Prop) (claim : Fin n → Fin n → Prop)\n  (digits : (i : Fin k) → Fin n → Fin (radix i)),\n  (∀ (i : Fin k) (x z : Fin n), digits i x = digits i z → ∀ (y : Fin (m i)), obs i x y ↔ obs i z y) →\n    (∀ (x z : Fin n), x ≠ z → claim x z) → TrackA.capacity radix < n → TrackA.Collision obs claim\ntheorem TrackA.representative_collision : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (radix : Fin k → Nat)\n  (obs : (i : Fin k) → Fin n → Fin (m i) → Prop) (claim : Fin n → Fin n → Prop)\n  (digits : (i : Fin k) → Fin n → Fin (radix i)),\n  (∀ (i : Fin k) (x z : Fin n), digits i x = digits i z → ∀ (y : Fin (m i)), obs i x y ↔ obs i z y) →\n    (∀ (x z : Fin n), x ≠ z → claim x z) → TrackA.capacity radix < n → TrackA.Collision obs claim :=\nfun {k} {m} {n} radix obs claim digits sound distinct large =>\n  Exists.casesOn (TrackA.pigeonhole (fun x => TrackA.encode radix fun i => digits i x) large) fun x h =>\n    Exists.casesOn h fun z h =>\n      And.casesOn h fun ne eq =>\n        Exists.intro x\n          (Exists.intro z ⟨ne, ⟨fun i => sound i x z ((TrackA.code_eq_iff radix).mp eq i), distinct x z ne⟩⟩)\n'TrackA.representative_collision' depends on axioms: [propext, Quot.sound]\n@TrackA.GraphObs : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i)) → (i : Fin k) → R → Fin (m i) → Prop\n@[reducible] def TrackA.GraphObs.{u_1} : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i)) → (i : Fin k) → R → Fin (m i) → Prop :=\nfun {k} {m} {R} out i x y => out i x = y\n'TrackA.GraphObs' does not depend on any axioms\n@TrackA.cap_deterministic : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (out : (i : Fin k) → Fin n → Fin (m i))\n  (claim : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → claim x z) → TrackA.capacity m < n → TrackA.Collision (TrackA.GraphObs out) claim\ntheorem TrackA.cap_deterministic : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (out : (i : Fin k) → Fin n → Fin (m i))\n  (claim : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → claim x z) → TrackA.capacity m < n → TrackA.Collision (TrackA.GraphObs out) claim :=\nfun {k} {m} {n} out claim distinct large =>\n  TrackA.representative_collision m (TrackA.GraphObs out) claim out\n    (fun i x z e y => id (Eq.mpr (id (congrArg (fun _a => _a = y ↔ out i z = y) e)) Iff.rfl)) distinct large\n'TrackA.cap_deterministic' depends on axioms: [propext, Quot.sound]\n@TrackA.bitAt : {m : Nat} → Fin (2 ^ m) → Fin m → Fin 2\ndef TrackA.bitAt : {m : Nat} → Fin (2 ^ m) → Fin m → Fin 2 :=\nfun {m} rank i => TrackA.decode (fun x => 2) (Fin.cast ⋯ rank) i\n'TrackA.bitAt' depends on axioms: [propext]\n@TrackA.nonemptyMask : {m : Nat} → Fin (2 ^ m - 1) → Fin (2 ^ m)\ndef TrackA.nonemptyMask : {m : Nat} → Fin (2 ^ m - 1) → Fin (2 ^ m) :=\nfun {m} v => ⟨↑v + 1, ⋯⟩\n'TrackA.nonemptyMask' depends on axioms: [propext, Quot.sound]\n@TrackA.BitObs : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i) → Fin 2) → (i : Fin k) → R → Fin (m i) → Prop\n@[reducible] def TrackA.BitObs.{u_1} : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i) → Fin 2) → (i : Fin k) → R → Fin (m i) → Prop :=\nfun {k} {m} {R} bits i x y => bits i x y = 1\n'TrackA.BitObs' depends on axioms: [propext]\n@TrackA.relationBits : {k : Nat} →\n  {m : Fin k → Nat} →\n    {R : Sort u_1} →\n      (obs : (i : Fin k) → R → Fin (m i) → Prop) →\n        [(i : Fin k) → (x : R) → (y : Fin (m i)) → Decidable (obs i x y)] → (i : Fin k) → R → Fin (m i) → Fin 2\ndef TrackA.relationBits.{u_1} : {k : Nat} →\n  {m : Fin k → Nat} →\n    {R : Sort u_1} →\n      (obs : (i : Fin k) → R → Fin (m i) → Prop) →\n        [(i : Fin k) → (x : R) → (y : Fin (m i)) → Decidable (obs i x y)] → (i : Fin k) → R → Fin (m i) → Fin 2 :=\nfun {k} {m} {R} obs [(i : Fin k) → (x : R) → (y : Fin (m i)) → Decidable (obs i x y)] i x y =>\n  if obs i x y then 1 else 0\n'TrackA.relationBits' depends on axioms: [propext]\n@TrackA.relationBits_spec : ∀ {k : Nat} {m : Fin k → Nat} {R : Sort u_1} (obs : (i : Fin k) → R → Fin (m i) → Prop)\n  [inst : (i : Fin k) → (x : R) → (y : Fin (m i)) → Decidable (obs i x y)] (i : Fin k) (x : R) (y : Fin (m i)),\n  TrackA.BitObs (TrackA.relationBits obs) i x y ↔ obs i x y\ntheorem TrackA.relationBits_spec.{u_1} : ∀ {k : Nat} {m : Fin k → Nat} {R : Sort u_1}\n  (obs : (i : Fin k) → R → Fin (m i) → Prop) [inst : (i : Fin k) → (x : R) → (y : Fin (m i)) → Decidable (obs i x y)]\n  (i : Fin k) (x : R) (y : Fin (m i)), TrackA.BitObs (TrackA.relationBits obs) i x y ↔ obs i x y :=\nfun {k} {m} {R} obs [(i : Fin k) → (x : R) → (y : Fin (m i)) → Decidable (obs i x y)] i x y =>\n  if h : obs i x y then\n    of_eq_true\n      (Eq.trans\n        (congr\n          (congrArg Iff (Eq.trans (congrFun' (congrArg Eq (ite_eq_left_of_eq_true 1 0 (eq_true h))) 1) (eq_self 1)))\n          (eq_true h))\n        (iff_self True))\n  else\n    of_eq_true\n      (Eq.trans\n        (congr\n          (congrArg Iff\n            (Eq.trans\n              (Eq.trans (congrFun' (congrArg Eq (ite_eq_right_of_eq_false 1 0 (eq_false h))) 1)\n                Fin.zero_eq_one_iff._simp_1)\n              (Nat.succ_ne_self._simp_1 1)))\n          (eq_false h))\n        (iff_self False))\n'TrackA.relationBits_spec' depends on axioms: [propext]\n@TrackA.cap_relational : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (bits : (i : Fin k) → Fin n → Fin (m i) → Fin 2)\n  (claim : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → claim x z) →\n    (TrackA.capacity fun i => 2 ^ m i) < n → TrackA.Collision (TrackA.BitObs bits) claim\ntheorem TrackA.cap_relational : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (bits : (i : Fin k) → Fin n → Fin (m i) → Fin 2)\n  (claim : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → claim x z) →\n    (TrackA.capacity fun i => 2 ^ m i) < n → TrackA.Collision (TrackA.BitObs bits) claim :=\nfun {k} {m} {n} bits claim distinct large =>\n  TrackA.representative_collision (fun i => 2 ^ m i) (TrackA.BitObs bits) claim (fun i x => TrackA.bitRank✝ (bits i x))\n    (fun i x z e y =>\n      have h := congrArg (fun v => TrackA.bitAt v y) e;\n      id\n        (Eq.mpr\n          (id\n            (congrArg (fun _a => _a = 1 ↔ bits i z y = 1)\n              (Eq.mp (congrArg (fun _a => bits i x y = _a) (TrackA.bitAt_rank✝ (bits i z) y))\n                (Eq.mp\n                  (congrArg (fun _a => _a = TrackA.bitAt (TrackA.bitRank✝ (bits i z)) y)\n                    (TrackA.bitAt_rank✝ (bits i x) y))\n                  h))))\n          Iff.rfl))\n    distinct large\n'TrackA.cap_relational' depends on axioms: [propext, Quot.sound]\n@TrackA.cap_nonempty : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (bits : (i : Fin k) → Fin n → Fin (m i) → Fin 2),\n  (∀ (i : Fin k) (x : Fin n), ∃ y, TrackA.BitObs bits i x y) →\n    ∀ (claim : Fin n → Fin n → Prop),\n      (∀ (x z : Fin n), x ≠ z → claim x z) →\n        (TrackA.capacity fun i => 2 ^ m i - 1) < n → TrackA.Collision (TrackA.BitObs bits) claim\ntheorem TrackA.cap_nonempty : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (bits : (i : Fin k) → Fin n → Fin (m i) → Fin 2),\n  (∀ (i : Fin k) (x : Fin n), ∃ y, TrackA.BitObs bits i x y) →\n    ∀ (claim : Fin n → Fin n → Prop),\n      (∀ (x z : Fin n), x ≠ z → claim x z) →\n        (TrackA.capacity fun i => 2 ^ m i - 1) < n → TrackA.Collision (TrackA.BitObs bits) claim :=\nfun {k} {m} {n} bits serial claim distinct large =>\n  let digits := fun i x =>\n    TrackA.eraseZero✝ (TrackA.bitRank✝ (bits i x)) (TrackA.nonzero_rank✝ (bits i x) (serial i x));\n  TrackA.representative_collision (fun i => 2 ^ m i - 1) (TrackA.BitObs bits) claim digits\n    (fun i x z e y =>\n      have h := congrArg (fun v => TrackA.bitAt (TrackA.nonemptyMask v) y) e;\n      id\n        (fun h =>\n          id\n            (Eq.mpr\n              (id\n                (congrArg (fun _a => _a = 1 ↔ bits i z y = 1)\n                  (Eq.mp (congrArg (fun _a => bits i x y = _a) (TrackA.bitAt_rank✝ (bits i z) y))\n                    (Eq.mp\n                      (congrArg (fun _a => bits i x y = TrackA.bitAt _a y)\n                        (TrackA.restore_nonzero✝ (TrackA.bitRank✝ (bits i z))\n                          (TrackA.nonzero_rank✝ (bits i z) (serial i z))))\n                      (Eq.mp\n                        (congrArg\n                          (fun _a =>\n                            _a =\n                              TrackA.bitAt\n                                (TrackA.nonemptyMask\n                                  (TrackA.eraseZero✝ (TrackA.bitRank✝ (bits i z))\n                                    (TrackA.nonzero_rank✝ (bits i z) (serial i z))))\n                                y)\n                          (TrackA.bitAt_rank✝ (bits i x) y))\n                        (Eq.mp\n                          (congrArg\n                            (fun _a =>\n                              TrackA.bitAt _a y =\n                                TrackA.bitAt\n                                  (TrackA.nonemptyMask\n                                    (TrackA.eraseZero✝ (TrackA.bitRank✝ (bits i z))\n                                      (TrackA.nonzero_rank✝ (bits i z) (serial i z))))\n                                  y)\n                            (TrackA.restore_nonzero✝ (TrackA.bitRank✝ (bits i x))\n                              (TrackA.nonzero_rank✝ (bits i x) (serial i x))))\n                          h))))))\n              Iff.rfl))\n        h)\n    distinct large\n'TrackA.cap_nonempty' depends on axioms: [propext, Quot.sound]\n@TrackA.cap_distinct_origin : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} {O : Sort u_1} (radix : Fin k → Nat)\n  (obs : (i : Fin k) → Fin n → Fin (m i) → Prop) (orig : Fin n → O → Prop)\n  (digits : (i : Fin k) → Fin n → Fin (radix i)),\n  (∀ (i : Fin k) (x z : Fin n), digits i x = digits i z → ∀ (y : Fin (m i)), obs i x y ↔ obs i z y) →\n    (∀ (x z : Fin n), x ≠ z → ¬TrackA.EqOrig orig x z) →\n      TrackA.capacity radix < n → TrackA.Collision obs fun x z => ¬TrackA.EqOrig orig x z\ntheorem TrackA.cap_distinct_origin.{u_1} : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} {O : Sort u_1} (radix : Fin k → Nat)\n  (obs : (i : Fin k) → Fin n → Fin (m i) → Prop) (orig : Fin n → O → Prop)\n  (digits : (i : Fin k) → Fin n → Fin (radix i)),\n  (∀ (i : Fin k) (x z : Fin n), digits i x = digits i z → ∀ (y : Fin (m i)), obs i x y ↔ obs i z y) →\n    (∀ (x z : Fin n), x ≠ z → ¬TrackA.EqOrig orig x z) →\n      TrackA.capacity radix < n → TrackA.Collision obs fun x z => ¬TrackA.EqOrig orig x z :=\nfun {k} {m} {n} {O} radix obs orig digits sound origins large =>\n  TrackA.representative_collision radix obs (fun x z => ¬TrackA.EqOrig orig x z) digits sound origins large\n'TrackA.cap_distinct_origin' depends on axioms: [propext, Quot.sound]\n@TrackA.cap_disjoint_origin : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} {O : Sort u_1} (radix : Fin k → Nat)\n  (obs : (i : Fin k) → Fin n → Fin (m i) → Prop) (orig : Fin n → O → Prop)\n  (digits : (i : Fin k) → Fin n → Fin (radix i)),\n  (∀ (i : Fin k) (x z : Fin n), digits i x = digits i z → ∀ (y : Fin (m i)), obs i x y ↔ obs i z y) →\n    (∀ (x : Fin n), TrackA.NonEmptyOrig orig x) →\n      (∀ (x z : Fin n), x ≠ z → TrackA.Disj orig x z) →\n        TrackA.capacity radix < n →\n          TrackA.Collision obs fun x z => TrackA.NonEmptyOrig orig x ∧ TrackA.NonEmptyOrig orig z ∧ TrackA.Disj orig x z\ntheorem TrackA.cap_disjoint_origin.{u_1} : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} {O : Sort u_1} (radix : Fin k → Nat)\n  (obs : (i : Fin k) → Fin n → Fin (m i) → Prop) (orig : Fin n → O → Prop)\n  (digits : (i : Fin k) → Fin n → Fin (radix i)),\n  (∀ (i : Fin k) (x z : Fin n), digits i x = digits i z → ∀ (y : Fin (m i)), obs i x y ↔ obs i z y) →\n    (∀ (x : Fin n), TrackA.NonEmptyOrig orig x) →\n      (∀ (x z : Fin n), x ≠ z → TrackA.Disj orig x z) →\n        TrackA.capacity radix < n →\n          TrackA.Collision obs fun x z =>\n            TrackA.NonEmptyOrig orig x ∧ TrackA.NonEmptyOrig orig z ∧ TrackA.Disj orig x z :=\nfun {k} {m} {n} {O} radix obs orig digits sound live origins large =>\n  TrackA.representative_collision radix obs\n    (fun x z => TrackA.NonEmptyOrig orig x ∧ TrackA.NonEmptyOrig orig z ∧ TrackA.Disj orig x z) digits sound\n    (fun x z ne => ⟨live x, ⟨live z, origins x z ne⟩⟩) large\n'TrackA.cap_disjoint_origin' depends on axioms: [propext, Quot.sound]\n@TrackA.singleton_pair : ∀ {R : Sort u_1} {O : Sort u_2} {root : R → O},\n  (∀ (x z : R), root x = root z → x = z) →\n    (∀ (x : R), TrackA.NonEmptyOrig (fun r o => root r = o) x) ∧\n      ∀ (x z : R), x ≠ z → TrackA.Disj (fun r o => root r = o) x z\ntheorem TrackA.singleton_pair.{u_1, u_2} : ∀ {R : Sort u_1} {O : Sort u_2} {root : R → O},\n  (∀ (x z : R), root x = root z → x = z) →\n    (∀ (x : R), TrackA.NonEmptyOrig (fun r o => root r = o) x) ∧\n      ∀ (x z : R), x ≠ z → TrackA.Disj (fun r o => root r = o) x z :=\nfun {R} {O} {root} inj =>\n  ⟨fun x => Exists.intro (root x) rfl, fun x z ne x_1 hx hz => ne (inj x z (Eq.trans hx (Eq.symm hz)))⟩\n'TrackA.singleton_pair' does not depend on any axioms\n@TrackA.SharpDet : {k : Nat} → (m : Fin k → Nat) → (i : Fin k) → Fin (TrackA.capacity m) → Fin (m i)\n@[reducible] def TrackA.SharpDet : {k : Nat} → (m : Fin k → Nat) → (i : Fin k) → Fin (TrackA.capacity m) → Fin (m i) :=\nfun {k} m i v => TrackA.decode m v i\n'TrackA.SharpDet' depends on axioms: [propext]\n@TrackA.SharpRel : {k : Nat} →\n  (m : Fin k → Nat) → (i : Fin k) → Fin (TrackA.capacity fun j => 2 ^ m j) → Fin (m i) → Fin 2\n@[reducible] def TrackA.SharpRel : {k : Nat} →\n  (m : Fin k → Nat) → (i : Fin k) → Fin (TrackA.capacity fun j => 2 ^ m j) → Fin (m i) → Fin 2 :=\nfun {k} m i v y => TrackA.bitAt (TrackA.decode (fun j => 2 ^ m j) v i) y\n'TrackA.SharpRel' depends on axioms: [propext]\n@TrackA.SharpLive : {k : Nat} →\n  (m : Fin k → Nat) → (i : Fin k) → Fin (TrackA.capacity fun j => 2 ^ m j - 1) → Fin (m i) → Fin 2\n@[reducible] def TrackA.SharpLive : {k : Nat} →\n  (m : Fin k → Nat) → (i : Fin k) → Fin (TrackA.capacity fun j => 2 ^ m j - 1) → Fin (m i) → Fin 2 :=\nfun {k} m i v y => TrackA.bitAt (TrackA.nonemptyMask (TrackA.decode (fun j => 2 ^ m j - 1) v i)) y\n'TrackA.SharpLive' depends on axioms: [propext, Quot.sound]\n@TrackA.sharp_deterministic : ∀ {k : Nat} (m : Fin k → Nat) {x z : Fin (TrackA.capacity m)},\n  TrackA.ResponseEq (TrackA.GraphObs (TrackA.SharpDet m)) x z → x = z\ntheorem TrackA.sharp_deterministic : ∀ {k : Nat} (m : Fin k → Nat) {x z : Fin (TrackA.capacity m)},\n  TrackA.ResponseEq (TrackA.GraphObs (TrackA.SharpDet m)) x z → x = z :=\nfun {k} m {x z} h => TrackA.decoded_digits_injective m fun i => (h i (TrackA.decode m z i)).mpr rfl\n'TrackA.sharp_deterministic' depends on axioms: [propext, Quot.sound]\n@TrackA.sharp_relational : ∀ {k : Nat} (m : Fin k → Nat) {x z : Fin (TrackA.capacity fun i => 2 ^ m i)},\n  TrackA.ResponseEq (TrackA.BitObs (TrackA.SharpRel m)) x z → x = z\ntheorem TrackA.sharp_relational : ∀ {k : Nat} (m : Fin k → Nat) {x z : Fin (TrackA.capacity fun i => 2 ^ m i)},\n  TrackA.ResponseEq (TrackA.BitObs (TrackA.SharpRel m)) x z → x = z :=\nfun {k} m {x z} h =>\n  TrackA.decoded_digits_injective (fun i => 2 ^ m i) fun i =>\n    have e := TrackA.bitRank_congr✝ fun y => TrackA.bit_one_iff_eq✝ (h i y);\n    Eq.mp\n      (congrArg (fun _a => TrackA.decode (fun j => 2 ^ m j) x i = _a)\n        (TrackA.rank_bitAt✝ (TrackA.decode (fun j => 2 ^ m j) z i)))\n      (Eq.mp\n        (congrArg (fun _a => _a = TrackA.bitRank✝ (TrackA.SharpRel m i z))\n          (TrackA.rank_bitAt✝ (TrackA.decode (fun j => 2 ^ m j) x i)))\n        e)\n'TrackA.sharp_relational' depends on axioms: [propext, Quot.sound]\n@TrackA.sharp_nonempty : ∀ {k : Nat} (m : Fin k → Nat),\n  (∀ (i : Fin k) (x : Fin (TrackA.capacity fun j => 2 ^ m j - 1)), ∃ y, TrackA.BitObs (TrackA.SharpLive m) i x y) ∧\n    ∀ (x z : Fin (TrackA.capacity fun j => 2 ^ m j - 1)),\n      TrackA.ResponseEq (TrackA.BitObs (TrackA.SharpLive m)) x z → x = z\ntheorem TrackA.sharp_nonempty : ∀ {k : Nat} (m : Fin k → Nat),\n  (∀ (i : Fin k) (x : Fin (TrackA.capacity fun j => 2 ^ m j - 1)), ∃ y, TrackA.BitObs (TrackA.SharpLive m) i x y) ∧\n    ∀ (x z : Fin (TrackA.capacity fun j => 2 ^ m j - 1)),\n      TrackA.ResponseEq (TrackA.BitObs (TrackA.SharpLive m)) x z → x = z :=\nfun {k} m =>\n  ⟨fun i x => TrackA.mask_nonempty✝ (TrackA.decode (fun j => 2 ^ m j - 1) x i), fun x z h =>\n    TrackA.decoded_digits_injective (fun j => 2 ^ m j - 1) fun i =>\n      have e := TrackA.bitRank_congr✝ fun y => TrackA.bit_one_iff_eq✝ (h i y);\n      have he :=\n        congrArg Fin.val\n          (Eq.mp\n            (congrArg (fun _a => TrackA.nonemptyMask (TrackA.decode (fun j => 2 ^ m j - 1) x i) = _a)\n              (TrackA.rank_bitAt✝ (TrackA.nonemptyMask (TrackA.decode (fun j => 2 ^ m j - 1) z i))))\n            (Eq.mp\n              (congrArg (fun _a => _a = TrackA.bitRank✝ (TrackA.SharpLive m i z))\n                (TrackA.rank_bitAt✝ (TrackA.nonemptyMask (TrackA.decode (fun j => 2 ^ m j - 1) x i))))\n              e));\n      Fin.ext (id (fun he => Nat.add_right_cancel he) he)⟩\n'TrackA.sharp_nonempty' depends on axioms: [propext, Quot.sound]\n@TrackA.sharp_deterministic_exhaustive : ∀ {k : Nat} (m : Fin k → Nat) (requested : (i : Fin k) → Fin (m i)),\n  ∃ v, ∀ (i : Fin k), TrackA.SharpDet m i v = requested i\ntheorem TrackA.sharp_deterministic_exhaustive : ∀ {k : Nat} (m : Fin k → Nat) (requested : (i : Fin k) → Fin (m i)),\n  ∃ v, ∀ (i : Fin k), TrackA.SharpDet m i v = requested i :=\nfun {k} m requested => Exists.intro (TrackA.encode m requested) (TrackA.decode_encode m requested)\n'TrackA.sharp_deterministic_exhaustive' depends on axioms: [propext, Quot.sound]\n@TrackA.sharp_relational_exhaustive : ∀ {k : Nat} (m : Fin k → Nat) (requested : (i : Fin k) → Fin (m i) → Fin 2),\n  ∃ v, ∀ (i : Fin k) (y : Fin (m i)), TrackA.SharpRel m i v y = requested i y\ntheorem TrackA.sharp_relational_exhaustive : ∀ {k : Nat} (m : Fin k → Nat)\n  (requested : (i : Fin k) → Fin (m i) → Fin 2),\n  ∃ v, ∀ (i : Fin k) (y : Fin (m i)), TrackA.SharpRel m i v y = requested i y :=\nfun {k} m requested =>\n  let sizes := fun i => 2 ^ m i;\n  let digits := fun i => TrackA.bitRank✝ (requested i);\n  Exists.intro (TrackA.encode sizes digits) fun i y =>\n    id\n      (Eq.mpr (id (congrArg (fun _a => TrackA.bitAt _a y = requested i y) (TrackA.decode_encode sizes digits i)))\n        (TrackA.bitAt_rank✝ (requested i) y))\n'TrackA.sharp_relational_exhaustive' depends on axioms: [propext, Quot.sound]\n@TrackA.sharp_nonempty_exhaustive : ∀ {k : Nat} (m : Fin k → Nat) (requested : (i : Fin k) → Fin (m i) → Fin 2),\n  (∀ (i : Fin k), ∃ y, requested i y = 1) → ∃ v, ∀ (i : Fin k) (y : Fin (m i)), TrackA.SharpLive m i v y = requested i y\ntheorem TrackA.sharp_nonempty_exhaustive : ∀ {k : Nat} (m : Fin k → Nat) (requested : (i : Fin k) → Fin (m i) → Fin 2),\n  (∀ (i : Fin k), ∃ y, requested i y = 1) →\n    ∃ v, ∀ (i : Fin k) (y : Fin (m i)), TrackA.SharpLive m i v y = requested i y :=\nfun {k} m requested serial =>\n  let sizes := fun i => 2 ^ m i - 1;\n  let digits := fun i =>\n    TrackA.eraseZero✝ (TrackA.bitRank✝ (requested i)) (TrackA.nonzero_rank✝ (requested i) (serial i));\n  Exists.intro (TrackA.encode sizes digits) fun i y =>\n    id\n      (Eq.mpr\n        (id\n          (congrArg (fun _a => TrackA.bitAt (TrackA.nonemptyMask _a) y = requested i y)\n            (TrackA.decode_encode sizes digits i)))\n        (id\n          (Eq.mpr\n            (id\n              (congrArg (fun _a => TrackA.bitAt _a y = requested i y)\n                (TrackA.restore_nonzero✝ (TrackA.bitRank✝ (requested i))\n                  (TrackA.nonzero_rank✝ (requested i) (serial i)))))\n            (Eq.mpr (id (congrArg (fun _a => _a = requested i y) (TrackA.bitAt_rank✝ (requested i) y)))\n              (Eq.refl (requested i y))))))\n'TrackA.sharp_nonempty_exhaustive' depends on axioms: [propext, Quot.sound]\n@TrackA.cap_deterministic_uniform : ∀ {k n m : Nat} (out : Fin k → Fin n → Fin m) (c : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → c x z) → m ^ k < n → TrackA.Collision (TrackA.GraphObs out) c\ntheorem TrackA.cap_deterministic_uniform : ∀ {k n m : Nat} (out : Fin k → Fin n → Fin m) (c : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → c x z) → m ^ k < n → TrackA.Collision (TrackA.GraphObs out) c :=\nfun {k n m} out c distinct large =>\n  TrackA.cap_deterministic out c distinct (Eq.symm (TrackA.capacity_uniform k m) ▸ large)\n'TrackA.cap_deterministic_uniform' depends on axioms: [propext, Quot.sound]\n@TrackA.cap_relational_uniform : ∀ {k n m : Nat} (bits : Fin k → Fin n → Fin m → Fin 2) (c : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → c x z) → 2 ^ (m * k) < n → TrackA.Collision (TrackA.BitObs bits) c\ntheorem TrackA.cap_relational_uniform : ∀ {k n m : Nat} (bits : Fin k → Fin n → Fin m → Fin 2)\n  (c : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → c x z) → 2 ^ (m * k) < n → TrackA.Collision (TrackA.BitObs bits) c :=\nfun {k n m} bits c distinct large =>\n  TrackA.cap_relational bits c distinct (Eq.symm (TrackA.capacity_uniform_powers k m) ▸ large)\n'TrackA.cap_relational_uniform' depends on axioms: [propext, Quot.sound]\n@TrackA.cap_nonempty_uniform : ∀ {k n m : Nat} (bits : Fin k → Fin n → Fin m → Fin 2),\n  (∀ (i : Fin k) (x : Fin n), ∃ y, TrackA.BitObs bits i x y) →\n    ∀ (c : Fin n → Fin n → Prop),\n      (∀ (x z : Fin n), x ≠ z → c x z) → (2 ^ m - 1) ^ k < n → TrackA.Collision (TrackA.BitObs bits) c\ntheorem TrackA.cap_nonempty_uniform : ∀ {k n m : Nat} (bits : Fin k → Fin n → Fin m → Fin 2),\n  (∀ (i : Fin k) (x : Fin n), ∃ y, TrackA.BitObs bits i x y) →\n    ∀ (c : Fin n → Fin n → Prop),\n      (∀ (x z : Fin n), x ≠ z → c x z) → (2 ^ m - 1) ^ k < n → TrackA.Collision (TrackA.BitObs bits) c :=\nfun {k n m} bits serial c distinct large =>\n  TrackA.cap_nonempty bits serial c distinct (Eq.symm (TrackA.capacity_uniform k (2 ^ m - 1)) ▸ large)\n'TrackA.cap_nonempty_uniform' depends on axioms: [propext, Quot.sound]\n@TrackA.empty_output_boundary : ∀ {k : Nat} (m : Fin k → Nat) (i : Fin k),\n  m i = 0 → TrackA.capacity m = 0 ∧ (TrackA.capacity fun j => 2 ^ m j - 1) = 0 ∧ 2 ^ m i = 1\ntheorem TrackA.empty_output_boundary : ∀ {k : Nat} (m : Fin k → Nat) (i : Fin k),\n  m i = 0 → TrackA.capacity m = 0 ∧ (TrackA.capacity fun j => 2 ^ m j - 1) = 0 ∧ 2 ^ m i = 1 :=\nfun {k} m i h =>\n  ⟨TrackA.capacity_zero_digit m i h,\n    ⟨TrackA.capacity_zero_digit (fun j => 2 ^ m j - 1) i\n        (of_eq_true\n          (Eq.trans\n            (congrFun'\n              (congrArg Eq (Eq.trans (congrFun' (congrArg HSub.hSub (congrArg (HPow.hPow 2) h)) 1) (Nat.sub_self 1))) 0)\n            (eq_self 0))),\n      of_eq_true (Eq.trans (congrFun' (congrArg Eq (congrArg (HPow.hPow 2) h)) 1) (eq_self 1))⟩⟩\n'TrackA.empty_output_boundary' depends on axioms: [propext]\n@TrackA.empty_coordinate_no_serial : ∀ {k : Nat} {m : Fin k → Nat} {R : Sort u_1}\n  (obs : (i : Fin k) → R → Fin (m i) → Prop) (i : Fin k),\n  m i = 0 → (∀ (i : Fin k) (x : R), ∃ y, obs i x y) → ∀ (a : R), False\ntheorem TrackA.empty_coordinate_no_serial.{u_1} : ∀ {k : Nat} {m : Fin k → Nat} {R : Sort u_1}\n  (obs : (i : Fin k) → R → Fin (m i) → Prop) (i : Fin k),\n  m i = 0 → (∀ (i : Fin k) (x : R), ∃ y, obs i x y) → ∀ (a : R), False :=\nfun {k} {m} {R} obs i zero serial x => Exists.casesOn (serial i x) fun y h => Fin.elim0 (Fin.cast zero y)\n'TrackA.empty_coordinate_no_serial' does not depend on any axioms\nTrackA.singleton_sharp_origins : ∀ (n : Nat) (x z : Fin n), x ≠ z → ¬TrackA.EqOrig (fun r o => r = o) x z\ntheorem TrackA.singleton_sharp_origins : ∀ (n : Nat) (x z : Fin n), x ≠ z → ¬TrackA.EqOrig (fun r o => r = o) x z :=\nfun n x x_1 ne h => ne (Eq.symm ((h x).mp rfl))\n'TrackA.singleton_sharp_origins' does not depend on any axioms\nTrackA.distinct_root_choices_same_set : ∃ orig pick,\n  (∀ (x : Fin 2), orig x (pick x)) ∧ pick 0 ≠ pick 1 ∧ TrackA.EqOrig orig 0 1\ntheorem TrackA.distinct_root_choices_same_set : ∃ orig pick,\n  (∀ (x : Fin 2), orig x (pick x)) ∧ pick 0 ≠ pick 1 ∧ TrackA.EqOrig orig 0 1 :=\nExists.intro (fun x x_1 => True)\n  (Exists.intro id ⟨fun x => trivial, ⟨of_decide_eq_true (id (Eq.refl true)), fun x => Iff.rfl⟩⟩)\n'TrackA.distinct_root_choices_same_set' depends on axioms: [propext]\n@TrackA.cap_decidable_relation : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (obs : (i : Fin k) → Fin n → Fin (m i) → Prop)\n  [(i : Fin k) → (x : Fin n) → (y : Fin (m i)) → Decidable (obs i x y)] (claim : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → claim x z) → (TrackA.capacity fun i => 2 ^ m i) < n → TrackA.Collision obs claim\ntheorem TrackA.cap_decidable_relation : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat}\n  (obs : (i : Fin k) → Fin n → Fin (m i) → Prop) [(i : Fin k) → (x : Fin n) → (y : Fin (m i)) → Decidable (obs i x y)]\n  (claim : Fin n → Fin n → Prop),\n  (∀ (x z : Fin n), x ≠ z → claim x z) → (TrackA.capacity fun i => 2 ^ m i) < n → TrackA.Collision obs claim :=\nfun {k} {m} {n} obs [(i : Fin k) → (x : Fin n) → (y : Fin (m i)) → Decidable (obs i x y)] claim distinct large =>\n  Exists.casesOn (TrackA.cap_relational (TrackA.relationBits obs) claim distinct large) fun x h =>\n    Exists.casesOn h fun z h =>\n      And.casesOn h fun ne right =>\n        And.casesOn right fun eq result =>\n          Exists.intro x\n            (Exists.intro z\n              ⟨ne,\n                ⟨fun i y =>\n                  Iff.trans (Iff.symm (TrackA.relationBits_spec obs i x y))\n                    (Iff.trans (eq i y) (TrackA.relationBits_spec obs i z y)),\n                  result⟩⟩)\n'TrackA.cap_decidable_relation' depends on axioms: [propext, Quot.sound]\n@TrackA.cap_decidable_nonempty : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} (obs : (i : Fin k) → Fin n → Fin (m i) → Prop)\n  [(i : Fin k) → (x : Fin n) → (y : Fin (m i)) → Decidable (obs i x y)],\n  (∀ (i : Fin k) (x : Fin n), ∃ y, obs i x y) →\n    ∀ (claim : Fin n → Fin n → Prop),\n      (∀ (x z : Fin n), x ≠ z → claim x z) → (TrackA.capacity fun i => 2 ^ m i - 1) < n → TrackA.Collision obs claim\ntheorem TrackA.cap_decidable_nonempty : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat}\n  (obs : (i : Fin k) → Fin n → Fin (m i) → Prop) [(i : Fin k) → (x : Fin n) → (y : Fin (m i)) → Decidable (obs i x y)],\n  (∀ (i : Fin k) (x : Fin n), ∃ y, obs i x y) →\n    ∀ (claim : Fin n → Fin n → Prop),\n      (∀ (x z : Fin n), x ≠ z → claim x z) → (TrackA.capacity fun i => 2 ^ m i - 1) < n → TrackA.Collision obs claim :=\nfun {k} {m} {n} obs [(i : Fin k) → (x : Fin n) → (y : Fin (m i)) → Decidable (obs i x y)] serial claim distinct large =>\n  have live := fun i x =>\n    match serial i x with\n    | Exists.intro y hy => Exists.intro y ((TrackA.relationBits_spec obs i x y).mpr hy);\n  Exists.casesOn (TrackA.cap_nonempty (TrackA.relationBits obs) live claim distinct large) fun x h =>\n    Exists.casesOn h fun z h =>\n      And.casesOn h fun ne right =>\n        And.casesOn right fun eq result =>\n          Exists.intro x\n            (Exists.intro z\n              ⟨ne,\n                ⟨fun i y =>\n                  Iff.trans (Iff.symm (TrackA.relationBits_spec obs i x y))\n                    (Iff.trans (eq i y) (TrackA.relationBits_spec obs i z y)),\n                  result⟩⟩)\n'TrackA.cap_decidable_nonempty' depends on axioms: [propext, Quot.sound]\n@TrackA.taggedObs : {k : Nat} →\n  {m : Fin k → Nat} → {R : Sort u_1} → ((i : Fin k) → R → Fin (m i) → Prop) → Fin k → R → (j : Fin k) × Fin (m j) → Prop\ndef TrackA.taggedObs.{u_1} : {k : Nat} →\n  {m : Fin k → Nat} →\n    {R : Sort u_1} → ((i : Fin k) → R → Fin (m i) → Prop) → Fin k → R → (j : Fin k) × Fin (m j) → Prop :=\nfun {k} {m} {R} obs i x tag => ∃ y, ⟨i, y⟩ = tag ∧ obs i x y\n'TrackA.taggedObs' does not depend on any axioms\n@TrackA.tagged_profile_iff : ∀ {k : Nat} {m : Fin k → Nat} {R : Sort u_1} (obs : (i : Fin k) → R → Fin (m i) → Prop)\n  (x z : R), TrackA.ObsIndistAll (TrackA.taggedObs obs) x z ↔ TrackA.ResponseEq obs x z\ntheorem TrackA.tagged_profile_iff.{u_1} : ∀ {k : Nat} {m : Fin k → Nat} {R : Sort u_1}\n  (obs : (i : Fin k) → R → Fin (m i) → Prop) (x z : R),\n  TrackA.ObsIndistAll (TrackA.taggedObs obs) x z ↔ TrackA.ResponseEq obs x z :=\nfun {k} {m} {R} obs x z =>\n  {\n    mp := fun h i y =>\n      have spec := fun r =>\n        {\n          mp := fun x =>\n            match x with\n            | Exists.intro v ⟨e, hv⟩ =>\n              have same := Sigma.mk.inj e;\n              eq_of_heq same.right ▸ hv,\n          mpr := fun hy => Exists.intro y ⟨rfl, hy⟩ };\n      Iff.trans (Iff.symm (spec x)) (Iff.trans (h i trivial ⟨i, y⟩) (spec z)),\n    mpr := fun h i a tag =>\n      {\n        mp := fun x_1 =>\n          match x_1 with\n          | Exists.intro y ⟨e, hy⟩ => Exists.intro y ⟨e, (h i y).mp hy⟩,\n        mpr := fun x_1 =>\n          match x_1 with\n          | Exists.intro y ⟨e, hy⟩ => Exists.intro y ⟨e, (h i y).mpr hy⟩ } }\n'TrackA.tagged_profile_iff' does not depend on any axioms\n@TrackA.testMask : {k : Nat} → (S : Fin k → Prop) → [DecidablePred S] → Fin (2 ^ k)\ndef TrackA.testMask : {k : Nat} → (S : Fin k → Prop) → [DecidablePred S] → Fin (2 ^ k) :=\nfun {k} S [DecidablePred S] => TrackA.bitRank✝ fun i => if S i then 1 else 0\n'TrackA.testMask' depends on axioms: [propext, Quot.sound]\n@TrackA.testMask_spec : ∀ {k : Nat} (S : Fin k → Prop) [inst : DecidablePred S] (i : Fin k),\n  TrackA.bitAt (TrackA.testMask S) i = 1 ↔ S i\ntheorem TrackA.testMask_spec : ∀ {k : Nat} (S : Fin k → Prop) [inst : DecidablePred S] (i : Fin k),\n  TrackA.bitAt (TrackA.testMask S) i = 1 ↔ S i :=\nfun {k} S [DecidablePred S] i =>\n  id\n    (Eq.mpr (id (congrArg (fun _a => _a = 1 ↔ S i) (TrackA.bitAt_rank✝ (fun i => if S i then 1 else 0) i)))\n      (if h : S i then\n        of_eq_true\n          (Eq.trans\n            (congr\n              (congrArg Iff (Eq.trans (congrFun' (congrArg Eq (ite_eq_left_of_eq_true 1 0 (eq_true h))) 1) (eq_self 1)))\n              (eq_true h))\n            (iff_self True))\n      else\n        of_eq_true\n          (Eq.trans\n            (congr\n              (congrArg Iff\n                (Eq.trans\n                  (Eq.trans (congrFun' (congrArg Eq (ite_eq_right_of_eq_false 1 0 (eq_false h))) 1)\n                    Fin.zero_eq_one_iff._simp_1)\n                  (Nat.succ_ne_self._simp_1 1)))\n              (eq_false h))\n            (iff_self False))))\n'TrackA.testMask_spec' depends on axioms: [propext, Quot.sound]\n@TrackA.Edge : {X : Sort u_1} → {O : Sort u_2} → (X → O → Prop) → X → X → Prop\n@[reducible] def TrackA.Edge.{u_1, u_2} : {X : Sort u_1} → {O : Sort u_2} → (X → O → Prop) → X → X → Prop :=\nfun {X} {O} orig x z => x ≠ z ∧ TrackA.NonEmptyOrig orig x ∧ TrackA.NonEmptyOrig orig z ∧ TrackA.Disj orig x z\n'TrackA.Edge' does not depend on any axioms\n@TrackA.Proper : {X : Sort u_1} → {b : Nat} → (X → X → Prop) → (X → Fin b) → Prop\n@[reducible] def TrackA.Proper.{u_1} : {X : Sort u_1} → {b : Nat} → (X → X → Prop) → (X → Fin b) → Prop :=\nfun {X} {b} edge color => ∀ (x z : X), edge x z → color x ≠ color z\n'TrackA.Proper' does not depend on any axioms\n@TrackA.Colorable : {X : Sort u_1} → (X → X → Prop) → Nat → Prop\n@[reducible] def TrackA.Colorable.{u_1} : {X : Sort u_1} → (X → X → Prop) → Nat → Prop :=\nfun {X} edge b => ∃ color, TrackA.Proper edge color\n'TrackA.Colorable' does not depend on any axioms\n@TrackA.color_forces_collision : ∀ {n b : Nat} {edge : Fin n → Fin n → Prop} [DecidableRel edge],\n  ¬TrackA.Colorable edge b → ∀ (color : Fin n → Fin b), ∃ x z, edge x z ∧ color x = color z\ntheorem TrackA.color_forces_collision : ∀ {n b : Nat} {edge : Fin n → Fin n → Prop} [DecidableRel edge],\n  ¬TrackA.Colorable edge b → ∀ (color : Fin n → Fin b), ∃ x z, edge x z ∧ color x = color z :=\nfun {n b} {edge} [DecidableRel edge] hc color =>\n  if collision : ∃ x z, edge x z ∧ color x = color z then collision\n  else False.elim (hc (Exists.intro color fun x z e same => collision (Exists.intro x (Exists.intro z ⟨e, same⟩))))\n'TrackA.color_forces_collision' depends on axioms: [propext]\n@TrackA.root_color_forces_collision : ∀ {n : Nat} {O : Sort u_1} {b : Nat} {orig : Fin n → O → Prop}\n  [DecidableRel (TrackA.Edge orig)],\n  ¬TrackA.Colorable (TrackA.Edge orig) b → ∀ (color : Fin n → Fin b), ∃ x z, TrackA.Edge orig x z ∧ color x = color z\ntheorem TrackA.root_color_forces_collision.{u_1} : ∀ {n : Nat} {O : Sort u_1} {b : Nat} {orig : Fin n → O → Prop}\n  [DecidableRel (TrackA.Edge orig)],\n  ¬TrackA.Colorable (TrackA.Edge orig) b → ∀ (color : Fin n → Fin b), ∃ x z, TrackA.Edge orig x z ∧ color x = color z :=\nfun {n} {O} {b} {orig} [DecidableRel (TrackA.Edge orig)] hc color => TrackA.color_forces_collision hc color\n'TrackA.root_color_forces_collision' depends on axioms: [propext]\nTrackA.different_origins_without_disjoint_edges : (∃ x z,\n    x ≠ z ∧ TrackA.ObsIndistAll TrackA.oneValueObs x z ∧ ¬TrackA.EqOrig TrackA.overlappingOrig x z) ∧\n  ∀ (x z : Fin 2), ¬TrackA.Edge TrackA.overlappingOrig x z\ntheorem TrackA.different_origins_without_disjoint_edges : (∃ x z,\n    x ≠ z ∧ TrackA.ObsIndistAll TrackA.oneValueObs x z ∧ ¬TrackA.EqOrig TrackA.overlappingOrig x z) ∧\n  ∀ (x z : Fin 2), ¬TrackA.Edge TrackA.overlappingOrig x z :=\nAnd.casesOn TrackA.different_origins_do_not_force_disjoint fun left right =>\n  And.casesOn right fun left right =>\n    And.casesOn right fun different right =>\n      And.casesOn right fun same noDisjoint =>\n        ⟨Exists.intro 0\n            (Exists.intro 1\n              ⟨of_decide_eq_true (id (Eq.refl true)), ⟨same, different 0 1 (of_decide_eq_true (id (Eq.refl true)))⟩⟩),\n          fun x z edge =>\n          noDisjoint (Exists.intro x (Exists.intro z ⟨fun x_1 x_2 x_3 => Iff.rfl, edge.right.right.right⟩))⟩\n'TrackA.different_origins_without_disjoint_edges' depends on axioms: [propext, Quot.sound]\n@TrackA.paletteObs : {X : Sort u_1} → {b : Nat} → (X → Fin b) → Unit → X → Fin b → Prop\n@[reducible] def TrackA.paletteObs.{u_1} : {X : Sort u_1} → {b : Nat} → (X → Fin b) → Unit → X → Fin b → Prop :=\nfun {X} {b} color x x_1 y => color x_1 = y\n'TrackA.paletteObs' does not depend on any axioms\n@TrackA.free_coloring_iff : ∀ {X : Sort u_1} {b : Nat} {edge : X → X → Prop},\n  TrackA.Colorable edge b ↔\n    ∃ obs,\n      (∀ (x : X), ∃ y, obs () x y) ∧\n        (∀ (x z : X), edge x z → ¬TrackA.ObsIndistAll obs x z) ∧\n          ∃ color, ∀ (x : X) (y : Fin b), obs () x y ↔ color x = y\ntheorem TrackA.free_coloring_iff.{u_1} : ∀ {X : Sort u_1} {b : Nat} {edge : X → X → Prop},\n  TrackA.Colorable edge b ↔\n    ∃ obs,\n      (∀ (x : X), ∃ y, obs () x y) ∧\n        (∀ (x z : X), edge x z → ¬TrackA.ObsIndistAll obs x z) ∧\n          ∃ color, ∀ (x : X) (y : Fin b), obs () x y ↔ color x = y :=\nfun {X} {b} {edge} =>\n  {\n    mp := fun a =>\n      Exists.casesOn a fun color proper =>\n        Exists.intro (TrackA.paletteObs color)\n          ⟨fun x => Exists.intro (color x) rfl,\n            ⟨fun x z e h => proper x z e (Eq.symm ((h () trivial (color x)).mp rfl)),\n              Exists.intro color fun x x_1 => Iff.rfl⟩⟩,\n    mpr := fun a =>\n      Exists.casesOn a fun obs h =>\n        And.casesOn h fun left right =>\n          And.casesOn right fun noCollision right =>\n            Exists.casesOn right fun color eq =>\n              Exists.intro color fun x z e same =>\n                noCollision x z e fun i a y =>\n                  PUnit.casesOn (motive := fun t => i = t → (TrackA.profile obs x i y ↔ TrackA.profile obs z i y)) i\n                    (fun h =>\n                      Eq.symm h ▸\n                        id\n                          (Eq.mpr (id (congrArg (fun _a => _a ↔ obs () z y) (propext (eq x y))))\n                            (Eq.mpr (id (congrArg (fun _a => color x = y ↔ _a) (propext (eq z y))))\n                              (Eq.mpr (id (congrArg (fun _a => _a = y ↔ color z = y) same)) Iff.rfl))))\n                    (Eq.refl i) }\n'TrackA.free_coloring_iff' depends on axioms: [propext]\n@TrackA.profile_color_forces_collision : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} {edge : Fin n → Fin n → Prop}\n  [DecidableRel edge] (radix : Fin k → Nat) (obs : (i : Fin k) → Fin n → Fin (m i) → Prop)\n  (digits : (i : Fin k) → Fin n → Fin (radix i)),\n  (∀ (i : Fin k) (x z : Fin n), digits i x = digits i z → ∀ (y : Fin (m i)), obs i x y ↔ obs i z y) →\n    ¬TrackA.Colorable edge (TrackA.capacity radix) → ∃ x z, edge x z ∧ TrackA.ResponseEq obs x z\ntheorem TrackA.profile_color_forces_collision : ∀ {k : Nat} {m : Fin k → Nat} {n : Nat} {edge : Fin n → Fin n → Prop}\n  [DecidableRel edge] (radix : Fin k → Nat) (obs : (i : Fin k) → Fin n → Fin (m i) → Prop)\n  (digits : (i : Fin k) → Fin n → Fin (radix i)),\n  (∀ (i : Fin k) (x z : Fin n), digits i x = digits i z → ∀ (y : Fin (m i)), obs i x y ↔ obs i z y) →\n    ¬TrackA.Colorable edge (TrackA.capacity radix) → ∃ x z, edge x z ∧ TrackA.ResponseEq obs x z :=\nfun {k} {m} {n} {edge} [DecidableRel edge] radix obs digits sound hc =>\n  Exists.casesOn (TrackA.color_forces_collision hc fun x => TrackA.encode radix fun i => digits i x) fun x h =>\n    Exists.casesOn h fun z h =>\n      And.casesOn h fun e eq =>\n        Exists.intro x (Exists.intro z ⟨e, fun i => sound i x z ((TrackA.code_eq_iff radix).mp eq i)⟩)\n'TrackA.profile_color_forces_collision' depends on axioms: [propext, Quot.sound]\nTrackA.cycleOrig : Fin 5 → Fin 5 → Prop\n@[reducible] def TrackA.cycleOrig : Fin 5 → Fin 5 → Prop :=\nfun x o => o = x ∨ ↑o = (↑x + 1) % 5\n'TrackA.cycleOrig' does not depend on any axioms\nTrackA.cycleEdge : Fin 5 → Fin 5 → Prop\n@[reducible] def TrackA.cycleEdge : Fin 5 → Fin 5 → Prop :=\nTrackA.Edge TrackA.cycleOrig\n'TrackA.cycleEdge' does not depend on any axioms\nTrackA.flipColor : Fin 2 → Fin 2\n@[reducible] def TrackA.flipColor : Fin 2 → Fin 2 :=\nfun a => if a = 0 then 1 else 0\n'TrackA.flipColor' depends on axioms: [propext]\nTrackA.cycle_nonempty : ∀ (x : Fin 5), TrackA.NonEmptyOrig TrackA.cycleOrig x\ntheorem TrackA.cycle_nonempty : ∀ (x : Fin 5), TrackA.NonEmptyOrig TrackA.cycleOrig x :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.cycle_nonempty' depends on axioms: [propext, Quot.sound]\nTrackA.cycle_clique_max_two : TrackA.cycleEdge 0 2 ∧\n  ¬∃ x y z, TrackA.cycleEdge x y ∧ TrackA.cycleEdge y z ∧ TrackA.cycleEdge x z\ntheorem TrackA.cycle_clique_max_two : TrackA.cycleEdge 0 2 ∧\n  ¬∃ x y z, TrackA.cycleEdge x y ∧ TrackA.cycleEdge y z ∧ TrackA.cycleEdge x z :=\nhave noTriangle := of_decide_eq_true (id (Eq.refl true));\n⟨of_decide_eq_true (id (Eq.refl true)), fun x =>\n  match x with\n  | Exists.intro x (Exists.intro y (Exists.intro z ⟨xy, ⟨yz, xz⟩⟩)) => noTriangle x y z xy yz xz⟩\n'TrackA.cycle_clique_max_two' depends on axioms: [propext, Quot.sound]\nTrackA.cycle_no_two_colors : ¬TrackA.Colorable TrackA.cycleEdge 2\ntheorem TrackA.cycle_no_two_colors : ¬TrackA.Colorable TrackA.cycleEdge 2 :=\nfun a =>\n  Exists.casesOn a fun c h =>\n    have alternate := of_decide_eq_true (id (Eq.refl true));\n    have twice := of_decide_eq_true (id (Eq.refl true));\n    have e02 := alternate (c 0) (c 2) (h 0 2 (of_decide_eq_true (id (Eq.refl true))));\n    have e24 := alternate (c 2) (c 4) (h 2 4 (of_decide_eq_true (id (Eq.refl true))));\n    have e41 := alternate (c 4) (c 1) (h 4 1 (of_decide_eq_true (id (Eq.refl true))));\n    have e13 := alternate (c 1) (c 3) (h 1 3 (of_decide_eq_true (id (Eq.refl true))));\n    have e30 := h 3 0 (of_decide_eq_true (id (Eq.refl true)));\n    e30\n      (Eq.mp (congrArg (fun _a => c 3 = _a) (twice (c 0)))\n        (Eq.mp\n          (congrArg (fun _a => c 3 = TrackA.flipColor _a)\n            (Eq.mp\n              (congrArg (fun _a => c 1 = TrackA.flipColor _a)\n                (Eq.mp (congrArg (fun _a => c 4 = _a) (twice (c 0)))\n                  (Eq.mp (congrArg (fun _a => c 4 = TrackA.flipColor _a) e02) e24)))\n              e41))\n          e13))\n'TrackA.cycle_no_two_colors' depends on axioms: [propext, Quot.sound]\nTrackA.cycleThree : Fin 5 → Fin 3\n@[reducible] def TrackA.cycleThree : Fin 5 → Fin 3 :=\nfun x => if x = 0 ∨ x = 4 then 0 else if x = 2 ∨ x = 1 then 1 else 2\n'TrackA.cycleThree' depends on axioms: [propext]\nTrackA.cycle_three_colors : TrackA.Proper TrackA.cycleEdge TrackA.cycleThree\ntheorem TrackA.cycle_three_colors : TrackA.Proper TrackA.cycleEdge TrackA.cycleThree :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.cycle_three_colors' depends on axioms: [propext, Quot.sound]\nTrackA.cycle_two_profile_collision : ∀ (color : Fin 5 → Fin 2), ∃ x z, TrackA.cycleEdge x z ∧ color x = color z\ntheorem TrackA.cycle_two_profile_collision : ∀ (color : Fin 5 → Fin 2),\n  ∃ x z, TrackA.cycleEdge x z ∧ color x = color z :=\nfun color => TrackA.root_color_forces_collision TrackA.cycle_no_two_colors color\n'TrackA.cycle_two_profile_collision' depends on axioms: [propext, Quot.sound]\nTrackA.constrained_palette_counterexample : TrackA.Colorable TrackA.cycleEdge 3 ∧\n  ∃ x z, TrackA.cycleEdge x z ∧ TrackA.ObsIndistAll (TrackA.paletteObs fun x => 0) x z\ntheorem TrackA.constrained_palette_counterexample : TrackA.Colorable TrackA.cycleEdge 3 ∧\n  ∃ x z, TrackA.cycleEdge x z ∧ TrackA.ObsIndistAll (TrackA.paletteObs fun x => 0) x z :=\n⟨Exists.intro TrackA.cycleThree TrackA.cycle_three_colors,\n  Exists.intro 0 (Exists.intro 2 ⟨TrackA.cycle_clique_max_two.left, fun x x_1 x_2 => Iff.rfl⟩)⟩\n'TrackA.constrained_palette_counterexample' depends on axioms: [propext, Quot.sound]\n@TrackA.decExistsFin : {n : Nat} → (p : Fin n → Prop) → ((i : Fin n) → Decidable (p i)) → Decidable (∃ i, p i)\ndef TrackA.decExistsFin : {n : Nat} → (p : Fin n → Prop) → ((i : Fin n) → Decidable (p i)) → Decidable (∃ i, p i) :=\nfun x x_1 x_2 =>\n  Nat.brecOn (motive := fun x => (x_3 : Fin x → Prop) → ((i : Fin x) → Decidable (x_3 i)) → Decidable (∃ i, x_3 i)) x\n    TrackA.decExistsFin._f x_1 x_2\n'TrackA.decExistsFin' depends on axioms: [propext]\n@TrackA.pigeonhole : ∀ {n b : Nat} (f : Fin n → Fin b), b < n → ∃ x z, x ≠ z ∧ f x = f z\ntheorem TrackA.pigeonhole : ∀ {n b : Nat} (f : Fin n → Fin b), b < n → ∃ x z, x ≠ z ∧ f x = f z :=\nfun {n b} f h =>\n  if hit : ∃ x z, x ≠ z ∧ f x = f z then hit\n  else\n    have inj := fun x z e =>\n      if same : x = z then same else False.elim (hit (Exists.intro x (Exists.intro z ⟨same, e⟩)));\n    False.elim (Nat.not_le_of_gt h (TrackA.fin_injective_le✝ f inj))\n'TrackA.pigeonhole' depends on axioms: [propext, Quot.sound]\n@TrackA.capacity : {k : Nat} → (Fin k → Nat) → Nat\ndef TrackA.capacity : {k : Nat} → (Fin k → Nat) → Nat :=\nfun x x_1 => Nat.brecOn (motive := fun x => (Fin x → Nat) → Nat) x TrackA.capacity._f x_1\n'TrackA.capacity' depends on axioms: [propext]\n@TrackA.encode : {k : Nat} → (sizes : Fin k → Nat) → ((i : Fin k) → Fin (sizes i)) → Fin (TrackA.capacity sizes)\ndef TrackA.encode : {k : Nat} → (sizes : Fin k → Nat) → ((i : Fin k) → Fin (sizes i)) → Fin (TrackA.capacity sizes) :=\nfun x x_1 x_2 =>\n  Nat.brecOn (motive := fun x => (x_3 : Fin x → Nat) → ((i : Fin x) → Fin (x_3 i)) → Fin (TrackA.capacity x_3)) x\n    TrackA.encode._f x_1 x_2\n'TrackA.encode' depends on axioms: [propext, Quot.sound]\n@TrackA.decode : {k : Nat} → (sizes : Fin k → Nat) → Fin (TrackA.capacity sizes) → (i : Fin k) → Fin (sizes i)\ndef TrackA.decode : {k : Nat} → (sizes : Fin k → Nat) → Fin (TrackA.capacity sizes) → (i : Fin k) → Fin (sizes i) :=\nfun x x_1 x_2 =>\n  Nat.brecOn (motive := fun x => (x_3 : Fin x → Nat) → Fin (TrackA.capacity x_3) → (i : Fin x) → Fin (x_3 i)) x\n    TrackA.decode._f x_1 x_2\n'TrackA.decode' depends on axioms: [propext]\n@TrackA.encode_congr : ∀ {k : Nat} (sizes : Fin k → Nat) {a b : (i : Fin k) → Fin (sizes i)},\n  (∀ (i : Fin k), a i = b i) → TrackA.encode sizes a = TrackA.encode sizes b\ntheorem TrackA.encode_congr : ∀ {k : Nat} (sizes : Fin k → Nat) {a b : (i : Fin k) → Fin (sizes i)},\n  (∀ (i : Fin k), a i = b i) → TrackA.encode sizes a = TrackA.encode sizes b :=\nfun {k} sizes {a b} h =>\n  Nat.recAux (motive := fun {k} =>\n    ∀ (sizes : Fin k → Nat) {a b : (i : Fin k) → Fin (sizes i)},\n      (∀ (i : Fin k), a i = b i) → TrackA.encode sizes a = TrackA.encode sizes b)\n    (fun sizes {a b} h => Eq.refl (TrackA.encode sizes a))\n    (fun k ih sizes {a b} h =>\n      id\n        (Eq.mpr\n          (id\n            (congrArg\n              (fun _a =>\n                TrackA.pack✝ _a (TrackA.encode (fun i => sizes i.succ) fun i => a i.succ) =\n                  TrackA.pack✝ (b 0) (TrackA.encode (fun i => sizes i.succ) fun i => b i.succ))\n              (h 0)))\n          (Eq.mpr\n            (id\n              (congrArg\n                (fun _a =>\n                  TrackA.pack✝ (b 0) _a = TrackA.pack✝ (b 0) (TrackA.encode (fun i => sizes i.succ) fun i => b i.succ))\n                (ih (fun i => sizes i.succ) fun i => h i.succ)))\n            (Eq.refl (TrackA.pack✝ (b 0) (TrackA.encode (fun i => sizes i.succ) fun i => b i.succ))))))\n    k sizes h\n'TrackA.encode_congr' depends on axioms: [propext, Quot.sound]\n@TrackA.decode_encode : ∀ {k : Nat} (sizes : Fin k → Nat) (digits : (i : Fin k) → Fin (sizes i)) (i : Fin k),\n  TrackA.decode sizes (TrackA.encode sizes digits) i = digits i\ntheorem TrackA.decode_encode : ∀ {k : Nat} (sizes : Fin k → Nat) (digits : (i : Fin k) → Fin (sizes i)) (i : Fin k),\n  TrackA.decode sizes (TrackA.encode sizes digits) i = digits i :=\nfun {k} sizes digits i =>\n  Nat.recAux (motive := fun {k} =>\n    ∀ (sizes : Fin k → Nat) (digits : (i : Fin k) → Fin (sizes i)) (i : Fin k),\n      TrackA.decode sizes (TrackA.encode sizes digits) i = digits i)\n    (fun sizes digits i => Fin.elim0 i)\n    (fun k ih sizes digits i =>\n      Fin.cases (TrackA.head_pack✝ (digits 0) (TrackA.encode (fun i => sizes i.succ) fun i => digits i.succ))\n        (fun j =>\n          id\n            (Eq.mpr\n              (id\n                (congrArg (fun _a => TrackA.decode (fun i => sizes i.succ) _a j = digits j.succ)\n                  (TrackA.tail_pack✝ (digits 0) (TrackA.encode (fun i => sizes i.succ) fun i => digits i.succ))))\n              (ih (fun i => sizes i.succ) (fun i => digits i.succ) j)))\n        i)\n    k sizes digits i\n'TrackA.decode_encode' depends on axioms: [propext, Quot.sound]\n@TrackA.encode_decode : ∀ {k : Nat} (sizes : Fin k → Nat) (v : Fin (TrackA.capacity sizes)),\n  TrackA.encode sizes (TrackA.decode sizes v) = v\ntheorem TrackA.encode_decode : ∀ {k : Nat} (sizes : Fin k → Nat) (v : Fin (TrackA.capacity sizes)),\n  TrackA.encode sizes (TrackA.decode sizes v) = v :=\nfun {k} sizes v =>\n  Nat.recAux (motive := fun {k} =>\n    ∀ (sizes : Fin k → Nat) (v : Fin (TrackA.capacity sizes)), TrackA.encode sizes (TrackA.decode sizes v) = v)\n    (fun sizes v =>\n      Fin.ext\n        (have h := v.isLt;\n        id (fun h => id (Decidable.byContradiction fun a => TrackA.encode_decode._proof_1_1 sizes v h a)) h))\n    (fun k ih sizes v =>\n      id\n        (Eq.mpr\n          (id\n            (congrArg (fun _a => TrackA.pack✝ (TrackA.headDigit✝ v) _a = v)\n              (ih (fun i => sizes i.succ) (TrackA.tailCode✝ v))))\n          (TrackA.pack_head_tail✝ v)))\n    k sizes v\n'TrackA.encode_decode' depends on axioms: [propext, Quot.sound]\n@TrackA.code_eq_iff : ∀ {k : Nat} (sizes : Fin k → Nat) {a b : (i : Fin k) → Fin (sizes i)},\n  TrackA.encode sizes a = TrackA.encode sizes b ↔ ∀ (i : Fin k), a i = b i\ntheorem TrackA.code_eq_iff : ∀ {k : Nat} (sizes : Fin k → Nat) {a b : (i : Fin k) → Fin (sizes i)},\n  TrackA.encode sizes a = TrackA.encode sizes b ↔ ∀ (i : Fin k), a i = b i :=\nfun {k} sizes {a b} =>\n  {\n    mp := fun h i =>\n      have e := congrArg (fun v => TrackA.decode sizes v i) h;\n      Eq.mp (congrArg (fun _a => a i = _a) (TrackA.decode_encode sizes b i))\n        (Eq.mp\n          (congrArg (fun _a => _a = TrackA.decode sizes (TrackA.encode sizes b) i) (TrackA.decode_encode sizes a i)) e),\n    mpr := TrackA.encode_congr sizes }\n'TrackA.code_eq_iff' depends on axioms: [propext, Quot.sound]\n@TrackA.decoded_digits_injective : ∀ {k : Nat} (sizes : Fin k → Nat) {a b : Fin (TrackA.capacity sizes)},\n  (∀ (i : Fin k), TrackA.decode sizes a i = TrackA.decode sizes b i) → a = b\ntheorem TrackA.decoded_digits_injective : ∀ {k : Nat} (sizes : Fin k → Nat) {a b : Fin (TrackA.capacity sizes)},\n  (∀ (i : Fin k), TrackA.decode sizes a i = TrackA.decode sizes b i) → a = b :=\nfun {k} sizes {a b} h =>\n  have e := TrackA.encode_congr sizes h;\n  Eq.mp (congrArg (fun _a => a = _a) (TrackA.encode_decode sizes b))\n    (Eq.mp (congrArg (fun _a => _a = TrackA.encode sizes (TrackA.decode sizes b)) (TrackA.encode_decode sizes a)) e)\n'TrackA.decoded_digits_injective' depends on axioms: [propext, Quot.sound]\nTrackA.capacity_uniform : ∀ (k m : Nat), (TrackA.capacity fun x => m) = m ^ k\ntheorem TrackA.capacity_uniform : ∀ (k m : Nat), (TrackA.capacity fun x => m) = m ^ k :=\nfun k m =>\n  Nat.recAux (Eq.refl (TrackA.capacity fun x => m))\n    (fun k ih =>\n      id\n        (Eq.mpr (id (congrArg (fun _a => m * _a = m ^ (k + 1)) ih))\n          (Eq.mpr (id (congrArg (fun _a => m * m ^ k = _a) (Nat.pow_succ m k)))\n            (Eq.mpr (id (congrArg (fun _a => _a = m ^ k * m) (Nat.mul_comm m (m ^ k)))) (Eq.refl (m ^ k * m))))))\n    k\n'TrackA.capacity_uniform' depends on axioms: [propext]\nTrackA.capacity_uniform_powers : ∀ (k m : Nat), (TrackA.capacity fun x => 2 ^ m) = 2 ^ (m * k)\ntheorem TrackA.capacity_uniform_powers : ∀ (k m : Nat), (TrackA.capacity fun x => 2 ^ m) = 2 ^ (m * k) :=\nfun k m =>\n  Eq.mpr (id (congrArg (fun _a => _a = 2 ^ (m * k)) (TrackA.capacity_uniform k (2 ^ m))))\n    (Eq.mpr (id (congrArg (fun _a => (2 ^ m) ^ k = _a) (Nat.pow_mul 2 m k))) (Eq.refl ((2 ^ m) ^ k)))\n'TrackA.capacity_uniform_powers' depends on axioms: [propext]\nTrackA.capacity_no_tests : ∀ (sizes : Fin 0 → Nat), TrackA.capacity sizes = 1\n@[defeq] theorem TrackA.capacity_no_tests : ∀ (sizes : Fin 0 → Nat), TrackA.capacity sizes = 1 :=\nfun sizes => rfl\n'TrackA.capacity_no_tests' depends on axioms: [propext]\n@TrackA.capacity_zero_digit : ∀ {k : Nat} (sizes : Fin k → Nat) (i : Fin k), sizes i = 0 → TrackA.capacity sizes = 0\ntheorem TrackA.capacity_zero_digit : ∀ {k : Nat} (sizes : Fin k → Nat) (i : Fin k),\n  sizes i = 0 → TrackA.capacity sizes = 0 :=\nfun {k} sizes i h =>\n  if e : TrackA.capacity sizes = 0 then e\n  else\n    have impossible := (TrackA.decode sizes ⟨0, Nat.pos_of_ne_zero e⟩ i).isLt;\n    False.elim\n      (Eq.mp\n        (Eq.trans (congrArg (LT.lt ↑(TrackA.decode sizes ⟨0, Nat.pos_of_ne_zero e⟩ i)) h)\n          (Nat.not_lt_zero._simp_1 ↑(TrackA.decode sizes ⟨0, Nat.pos_of_ne_zero e⟩ i)))\n        impossible)\n'TrackA.capacity_zero_digit' depends on axioms: [propext]\nTrackA.chain : Fin 3 → Fin 2 → Prop\n@[reducible] def TrackA.chain : Fin 3 → Fin 2 → Prop :=\nfun x o => ↑x = 1 ∨ ↑x = 2 * ↑o\n'TrackA.chain' does not depend on any axioms\nTrackA.triangle : Fin 3 → Fin 3 → Prop\n@[reducible] def TrackA.triangle : Fin 3 → Fin 3 → Prop :=\nfun x o => o ≠ x\n'TrackA.triangle' does not depend on any axioms\nTrackA.chainLab : Unit → Fin 3 → Fin 2 → Prop\n@[reducible] def TrackA.chainLab : Unit → Fin 3 → Fin 2 → Prop :=\nfun x x_1 b => TrackA.chain x_1 b\n'TrackA.chainLab' does not depend on any axioms\nTrackA.emptyOrig : Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.emptyOrig : Fin 2 → Fin 2 → Prop :=\nfun x x_1 => False\n'TrackA.emptyOrig' does not depend on any axioms\nTrackA.chain_counterexample : TrackA.Share TrackA.chain 0 1 ∧\n  TrackA.Share TrackA.chain 1 2 ∧\n    ¬TrackA.Share TrackA.chain 0 2 ∧ ¬TrackA.EqOrig TrackA.chain 0 1 ∧ ¬TrackA.Disj TrackA.chain 0 1\ntheorem TrackA.chain_counterexample : TrackA.Share TrackA.chain 0 1 ∧\n  TrackA.Share TrackA.chain 1 2 ∧\n    ¬TrackA.Share TrackA.chain 0 2 ∧ ¬TrackA.EqOrig TrackA.chain 0 1 ∧ ¬TrackA.Disj TrackA.chain 0 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.chain_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.label_chain_counterexample : TrackA.ShareLab TrackA.chainLab () 0 1 ∧\n  TrackA.ShareLab TrackA.chainLab () 1 2 ∧ ¬TrackA.ShareLab TrackA.chainLab () 0 2\ntheorem TrackA.label_chain_counterexample : TrackA.ShareLab TrackA.chainLab () 0 1 ∧\n  TrackA.ShareLab TrackA.chainLab () 1 2 ∧ ¬TrackA.ShareLab TrackA.chainLab () 0 2 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.label_chain_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.triangle_counterexample : (∀ (x z : Fin 3), TrackA.Share TrackA.triangle x z) ∧\n  ¬∃ o, ∀ (x : Fin 3), TrackA.triangle x o\ntheorem TrackA.triangle_counterexample : (∀ (x z : Fin 3), TrackA.Share TrackA.triangle x z) ∧\n  ¬∃ o, ∀ (x : Fin 3), TrackA.triangle x o :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.triangle_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.empty_origin_counterexample : TrackA.EqOrig TrackA.emptyOrig 0 1 ∧\n  TrackA.Disj TrackA.emptyOrig 0 1 ∧ ¬TrackA.Share TrackA.emptyOrig 0 1\ntheorem TrackA.empty_origin_counterexample : TrackA.EqOrig TrackA.emptyOrig 0 1 ∧\n  TrackA.Disj TrackA.emptyOrig 0 1 ∧ ¬TrackA.Share TrackA.emptyOrig 0 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.empty_origin_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.Layer : Type\ninductive TrackA.Layer : Type\nnumber of parameters: 0\nconstructors:\nTrackA.Layer.origin : TrackA.Layer\nTrackA.Layer.property : TrackA.Layer\nTrackA.Layer.observation : TrackA.Layer\nTrackA.Layer.classification : TrackA.Layer\n'TrackA.Layer' does not depend on any axioms\nTrackA.layerOrig : Option TrackA.Layer → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.layerOrig : Option TrackA.Layer → Fin 2 → Fin 2 → Prop :=\nfun diff x o => o = if diff = some TrackA.Layer.origin then x else 0\n'TrackA.layerOrig' depends on axioms: [propext]\nTrackA.layerHas : Option TrackA.Layer → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.layerHas : Option TrackA.Layer → Fin 2 → Fin 2 → Prop :=\nfun diff x p => p = 0 ∨ diff = some TrackA.Layer.property ∧ x = 1 ∧ p = 1\n'TrackA.layerHas' depends on axioms: [propext]\nTrackA.layerObs : Option TrackA.Layer → Fin 2 → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.layerObs : Option TrackA.Layer → Fin 2 → Fin 2 → Fin 2 → Prop :=\nfun diff i x y => y = if diff = some TrackA.Layer.observation ∧ i = 1 then x else 0\n'TrackA.layerObs' depends on axioms: [propext]\nTrackA.layerLab : Option TrackA.Layer → Unit → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.layerLab : Option TrackA.Layer → Unit → Fin 2 → Fin 2 → Prop :=\nfun diff x x_1 b => b = if diff = some TrackA.Layer.classification then x_1 else 0\n'TrackA.layerLab' depends on axioms: [propext]\nTrackA.layerModel : Option TrackA.Layer → TrackA.FourLayerModel (Fin 2) (Fin 2) (Fin 2) (Fin 2) (Fin 2) Unit (Fin 2)\ndef TrackA.layerModel : Option TrackA.Layer →\n  TrackA.FourLayerModel (Fin 2) (Fin 2) (Fin 2) (Fin 2) (Fin 2) Unit (Fin 2) :=\nfun diff =>\n  { Orig := TrackA.layerOrig diff, Has := TrackA.layerHas diff, Obs := TrackA.layerObs diff,\n    Lab := TrackA.layerLab diff }\n'TrackA.layerModel' depends on axioms: [propext]\nTrackA.layerEq : Option TrackA.Layer → TrackA.Layer → Prop\n@[reducible] def TrackA.layerEq : Option TrackA.Layer → TrackA.Layer → Prop :=\nfun diff layer =>\n  match layer with\n  | TrackA.Layer.origin => TrackA.EqOrig (TrackA.layerOrig diff) 0 1\n  | TrackA.Layer.property => TrackA.EqProp (TrackA.layerHas diff) 0 1\n  | TrackA.Layer.observation => TrackA.ObsIndistAll (TrackA.layerObs diff) 0 1\n  | TrackA.Layer.classification => TrackA.EqLab (TrackA.layerLab diff) () 0 1\n'TrackA.layerEq' depends on axioms: [propext]\nTrackA.layer_matrix : ∀ (m layer : TrackA.Layer), TrackA.layerEq (some m) layer ↔ layer ≠ m\ntheorem TrackA.layer_matrix : ∀ (m layer : TrackA.Layer), TrackA.layerEq (some m) layer ↔ layer ≠ m :=\nfun m layer =>\n  TrackA.Layer.casesOn (motive := fun t => m = t → (TrackA.layerEq (some m) layer ↔ layer ≠ m)) m\n    (fun h =>\n      Eq.symm h ▸\n        TrackA.Layer.casesOn (motive := fun t =>\n          layer = t → (TrackA.layerEq (some TrackA.Layer.origin) layer ↔ layer ≠ TrackA.Layer.origin)) layer\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl layer))\n    (fun h =>\n      Eq.symm h ▸\n        TrackA.Layer.casesOn (motive := fun t =>\n          layer = t → (TrackA.layerEq (some TrackA.Layer.property) layer ↔ layer ≠ TrackA.Layer.property)) layer\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl layer))\n    (fun h =>\n      Eq.symm h ▸\n        TrackA.Layer.casesOn (motive := fun t =>\n          layer = t → (TrackA.layerEq (some TrackA.Layer.observation) layer ↔ layer ≠ TrackA.Layer.observation)) layer\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl layer))\n    (fun h =>\n      Eq.symm h ▸\n        TrackA.Layer.casesOn (motive := fun t =>\n          layer = t → (TrackA.layerEq (some TrackA.Layer.classification) layer ↔ layer ≠ TrackA.Layer.classification))\n          layer (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl layer))\n    (Eq.refl m)\n'TrackA.layer_matrix' depends on axioms: [propext]\nTrackA.layers_nonimplications : ∀ (a b : TrackA.Layer), a ≠ b → ∃ m, TrackA.layerEq m a ∧ ¬TrackA.layerEq m b\ntheorem TrackA.layers_nonimplications : ∀ (a b : TrackA.Layer), a ≠ b → ∃ m, TrackA.layerEq m a ∧ ¬TrackA.layerEq m b :=\nfun a b h => Exists.intro (some b) ⟨(TrackA.layer_matrix b a).mpr h, fun hb => (TrackA.layer_matrix b b).mp hb rfl⟩\n'TrackA.layers_nonimplications' depends on axioms: [propext]\nTrackA.layer_control : ∀ (a : TrackA.Layer), TrackA.layerEq none a\ntheorem TrackA.layer_control : ∀ (a : TrackA.Layer), TrackA.layerEq none a :=\nfun a =>\n  TrackA.Layer.casesOn (motive := fun t => a = t → TrackA.layerEq none a) a\n    (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n    (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n    (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n    (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl a)\n'TrackA.layer_control' depends on axioms: [propext]\nTrackA.faithfulHas : Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.faithfulHas : Fin 2 → Fin 2 → Prop :=\nfun x p => p = x\n'TrackA.faithfulHas' does not depend on any axioms\nTrackA.faithfulObs : Fin 2 → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.faithfulObs : Fin 2 → Fin 2 → Fin 2 → Prop :=\nfun i x y => i = x ∧ y = 1 ∨ i ≠ x ∧ y = 0\n'TrackA.faithfulObs' depends on axioms: [propext]\nTrackA.faithfulProbe : Fin 2 → Fin 2 × Fin 2\n@[reducible] def TrackA.faithfulProbe : Fin 2 → Fin 2 × Fin 2 :=\nfun p => (p, 1)\n'TrackA.faithfulProbe' depends on axioms: [propext]\nTrackA.faithful_contrast : TrackA.Faithful TrackA.faithfulHas TrackA.faithfulObs (fun x => True) (fun x => True)\n    TrackA.faithfulProbe ∧\n  ¬TrackA.EqProp TrackA.faithfulHas 0 1 ∧ ¬TrackA.ObsIndistAll TrackA.faithfulObs 0 1\ntheorem TrackA.faithful_contrast : TrackA.Faithful TrackA.faithfulHas TrackA.faithfulObs (fun x => True) (fun x => True)\n    TrackA.faithfulProbe ∧\n  ¬TrackA.EqProp TrackA.faithfulHas 0 1 ∧ ¬TrackA.ObsIndistAll TrackA.faithfulObs 0 1 :=\nid (of_decide_eq_true (id (Eq.refl true)))\n'TrackA.faithful_contrast' depends on axioms: [propext]\nTrackA.faithful_agreement_contrast : (TrackA.Faithful (TrackA.layerHas none) (TrackA.layerObs none) (fun x => True)\n    (fun p => p = 0) fun x => (0, 0)) ∧\n  TrackA.ObsIndistAll (TrackA.layerObs none) 0 1 ∧ TrackA.EqProp (TrackA.layerHas none) 0 1\ntheorem TrackA.faithful_agreement_contrast : (TrackA.Faithful (TrackA.layerHas none) (TrackA.layerObs none)\n    (fun x => True) (fun p => p = 0) fun x => (0, 0)) ∧\n  TrackA.ObsIndistAll (TrackA.layerObs none) 0 1 ∧ TrackA.EqProp (TrackA.layerHas none) 0 1 :=\nid (of_decide_eq_true (id (Eq.refl true)))\n'TrackA.faithful_agreement_contrast' depends on axioms: [propext]\nTrackA.calibratedHas : TrackA.Layer → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.calibratedHas : TrackA.Layer → Fin 2 → Fin 2 → Prop :=\nfun diff x p => if diff = TrackA.Layer.property then TrackA.faithfulHas x p else TrackA.layerHas (some diff) x p\n'TrackA.calibratedHas' depends on axioms: [propext]\nTrackA.calibratedObs : TrackA.Layer → Fin 2 → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.calibratedObs : TrackA.Layer → Fin 2 → Fin 2 → Fin 2 → Prop :=\nfun diff i x y => if diff = TrackA.Layer.property then TrackA.faithfulObs i x y else TrackA.layerObs (some diff) i x y\n'TrackA.calibratedObs' depends on axioms: [propext]\nTrackA.calibratedProbe : TrackA.Layer → Fin 2 → Fin 2 × Fin 2\n@[reducible] def TrackA.calibratedProbe : TrackA.Layer → Fin 2 → Fin 2 × Fin 2 :=\nfun diff p => if diff = TrackA.Layer.property then TrackA.faithfulProbe p else (0, if p = 0 then 0 else 1)\n'TrackA.calibratedProbe' depends on axioms: [propext]\nTrackA.calibratedEq : TrackA.Layer → TrackA.Layer → Prop\n@[reducible] def TrackA.calibratedEq : TrackA.Layer → TrackA.Layer → Prop :=\nfun diff layer =>\n  match layer with\n  | TrackA.Layer.property => TrackA.EqProp (TrackA.calibratedHas diff) 0 1\n  | TrackA.Layer.observation => TrackA.ObsIndistAll (TrackA.calibratedObs diff) 0 1\n  | x => TrackA.layerEq (some diff) layer\n'TrackA.calibratedEq' depends on axioms: [propext]\nTrackA.calibrated_models_faithful : ∀ (diff : TrackA.Layer),\n  TrackA.Faithful (TrackA.calibratedHas diff) (TrackA.calibratedObs diff) (fun x => True) (fun x => True)\n    (TrackA.calibratedProbe diff)\ntheorem TrackA.calibrated_models_faithful : ∀ (diff : TrackA.Layer),\n  TrackA.Faithful (TrackA.calibratedHas diff) (TrackA.calibratedObs diff) (fun x => True) (fun x => True)\n    (TrackA.calibratedProbe diff) :=\nfun diff =>\n  TrackA.Layer.casesOn (motive := fun t =>\n    diff = t →\n      TrackA.Faithful (TrackA.calibratedHas diff) (TrackA.calibratedObs diff) (fun x => True) (fun x => True)\n        (TrackA.calibratedProbe diff))\n    diff (fun h => Eq.symm h ▸ id (of_decide_eq_true (id (Eq.refl true))))\n    (fun h => Eq.symm h ▸ id (of_decide_eq_true (id (Eq.refl true))))\n    (fun h => Eq.symm h ▸ id (of_decide_eq_true (id (Eq.refl true))))\n    (fun h => Eq.symm h ▸ id (of_decide_eq_true (id (Eq.refl true)))) (Eq.refl diff)\n'TrackA.calibrated_models_faithful' depends on axioms: [propext]\nTrackA.calibrated_layer_matrix : ∀ (diff layer : TrackA.Layer),\n  TrackA.calibratedEq diff layer ↔ layer ≠ diff ∧ ¬(diff = TrackA.Layer.property ∧ layer = TrackA.Layer.observation)\ntheorem TrackA.calibrated_layer_matrix : ∀ (diff layer : TrackA.Layer),\n  TrackA.calibratedEq diff layer ↔ layer ≠ diff ∧ ¬(diff = TrackA.Layer.property ∧ layer = TrackA.Layer.observation) :=\nfun diff layer =>\n  TrackA.Layer.casesOn (motive := fun t =>\n    diff = t →\n      (TrackA.calibratedEq diff layer ↔\n        layer ≠ diff ∧ ¬(diff = TrackA.Layer.property ∧ layer = TrackA.Layer.observation)))\n    diff\n    (fun h =>\n      Eq.symm h ▸\n        TrackA.Layer.casesOn (motive := fun t =>\n          layer = t →\n            (TrackA.calibratedEq TrackA.Layer.origin layer ↔\n              layer ≠ TrackA.Layer.origin ∧\n                ¬(TrackA.Layer.origin = TrackA.Layer.property ∧ layer = TrackA.Layer.observation)))\n          layer (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl layer))\n    (fun h =>\n      Eq.symm h ▸\n        TrackA.Layer.casesOn (motive := fun t =>\n          layer = t →\n            (TrackA.calibratedEq TrackA.Layer.property layer ↔\n              layer ≠ TrackA.Layer.property ∧\n                ¬(TrackA.Layer.property = TrackA.Layer.property ∧ layer = TrackA.Layer.observation)))\n          layer (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl layer))\n    (fun h =>\n      Eq.symm h ▸\n        TrackA.Layer.casesOn (motive := fun t =>\n          layer = t →\n            (TrackA.calibratedEq TrackA.Layer.observation layer ↔\n              layer ≠ TrackA.Layer.observation ∧\n                ¬(TrackA.Layer.observation = TrackA.Layer.property ∧ layer = TrackA.Layer.observation)))\n          layer (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl layer))\n    (fun h =>\n      Eq.symm h ▸\n        TrackA.Layer.casesOn (motive := fun t =>\n          layer = t →\n            (TrackA.calibratedEq TrackA.Layer.classification layer ↔\n              layer ≠ TrackA.Layer.classification ∧\n                ¬(TrackA.Layer.classification = TrackA.Layer.property ∧ layer = TrackA.Layer.observation)))\n          layer (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true)))\n          (fun h => Eq.symm h ▸ of_decide_eq_true (id (Eq.refl true))) (Eq.refl layer))\n    (Eq.refl diff)\n'TrackA.calibrated_layer_matrix' depends on axioms: [propext]\nTrackA.firstOnly : Fin 2 → Prop\n@[reducible] def TrackA.firstOnly : Fin 2 → Prop :=\nfun i => i = 0\n'TrackA.firstOnly' depends on axioms: [propext]\nTrackA.sampleObs : Unit → Fin 2 → Fin 3 → Prop\n@[reducible] def TrackA.sampleObs : Unit → Fin 2 → Fin 3 → Prop :=\nfun x x_1 y => ↑y = 1 ∨ ↑y = 2 * ↑x_1\n'TrackA.sampleObs' does not depend on any axioms\nTrackA.restrict_converse_counterexample : TrackA.ObsIndistOn (TrackA.layerObs (some TrackA.Layer.observation))\n    TrackA.firstOnly 0 1 ∧\n  ¬TrackA.ObsIndistAll (TrackA.layerObs (some TrackA.Layer.observation)) 0 1\ntheorem TrackA.restrict_converse_counterexample : TrackA.ObsIndistOn (TrackA.layerObs (some TrackA.Layer.observation))\n    TrackA.firstOnly 0 1 ∧\n  ¬TrackA.ObsIndistAll (TrackA.layerObs (some TrackA.Layer.observation)) 0 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.restrict_converse_counterexample' depends on axioms: [propext]\nTrackA.sample_counterexample : TrackA.sampleObs () 0 1 ∧\n  TrackA.sampleObs () 1 1 ∧\n    TrackA.sampleObs () 0 0 ∧\n      ¬TrackA.sampleObs () 1 0 ∧\n        TrackA.sampleObs () 1 2 ∧ ¬TrackA.sampleObs () 0 2 ∧ ¬TrackA.ObsIndistAll TrackA.sampleObs 0 1\ntheorem TrackA.sample_counterexample : TrackA.sampleObs () 0 1 ∧\n  TrackA.sampleObs () 1 1 ∧\n    TrackA.sampleObs () 0 0 ∧\n      ¬TrackA.sampleObs () 1 0 ∧\n        TrackA.sampleObs () 1 2 ∧ ¬TrackA.sampleObs () 0 2 ∧ ¬TrackA.ObsIndistAll TrackA.sampleObs 0 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.sample_counterexample' depends on axioms: [propext]\n@TrackA.singletonOrig : {n : Nat} → Fin n → Fin n → Prop\n@[reducible] def TrackA.singletonOrig : {n : Nat} → Fin n → Fin n → Prop :=\nfun {n} x o => x = o\n'TrackA.singletonOrig' does not depend on any axioms\nTrackA.binaryContexts : Fin 2 → Fin 3 → Fin 2 → Prop\n@[reducible] def TrackA.binaryContexts : Fin 2 → Fin 3 → Fin 2 → Prop :=\nfun i x y => ↑y = if i = 0 then ↑x / 2 else ↑x % 2\n'TrackA.binaryContexts' depends on axioms: [propext]\nTrackA.relationalOutputs : Unit → Fin 3 → Fin 2 → Prop\n@[reducible] def TrackA.relationalOutputs : Unit → Fin 3 → Fin 2 → Prop :=\nfun x x_1 y => ↑x_1 = 2 ∨ ↑x_1 = ↑y\n'TrackA.relationalOutputs' does not depend on any axioms\nTrackA.unusedOrig : Fin 1 → Fin 3 → Prop\n@[reducible] def TrackA.unusedOrig : Fin 1 → Fin 3 → Prop :=\nfun x o => o = 0\n'TrackA.unusedOrig' depends on axioms: [propext]\nTrackA.concentratedOrig : Fin 1 → Fin 3 → Prop\n@[reducible] def TrackA.concentratedOrig : Fin 1 → Fin 3 → Prop :=\nfun x x_1 => True\n'TrackA.concentratedOrig' does not depend on any axioms\n@TrackA.oneObs : {X : Sort u_1} → Unit → X → Fin 2 → Prop\n@[reducible] def TrackA.oneObs.{u_1} : {X : Sort u_1} → Unit → X → Fin 2 → Prop :=\nfun {X} x x_1 y => y = 0\n'TrackA.oneObs' depends on axioms: [propext]\n@TrackA.NaiveCapAt : {X : Sort u_1} → {I : Type} → (o y : Nat) → (X → Fin o → Prop) → (I → X → Fin y → Prop) → Prop\n@[reducible] def TrackA.NaiveCapAt.{u_1} : {X : Sort u_1} →\n  {I : Type} → (o y : Nat) → (X → Fin o → Prop) → (I → X → Fin y → Prop) → Prop :=\nfun {X} {I} o y orig obs => y < o → ∃ x z, TrackA.ObsIndistAll obs x z ∧ ¬TrackA.EqOrig orig x z\n'TrackA.NaiveCapAt' does not depend on any axioms\nTrackA.count_context_counterexample : ¬TrackA.NaiveCapAt 3 2 TrackA.singletonOrig TrackA.binaryContexts ∧\n  ∀ (x z : Fin 3), TrackA.ObsIndistAll TrackA.binaryContexts x z → x = z\ntheorem TrackA.count_context_counterexample : ¬TrackA.NaiveCapAt 3 2 TrackA.singletonOrig TrackA.binaryContexts ∧\n  ∀ (x z : Fin 3), TrackA.ObsIndistAll TrackA.binaryContexts x z → x = z :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.count_context_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.count_relation_counterexample : ¬TrackA.NaiveCapAt 3 2 TrackA.singletonOrig TrackA.relationalOutputs ∧\n  ∀ (x z : Fin 3), TrackA.ObsIndistAll TrackA.relationalOutputs x z → x = z\ntheorem TrackA.count_relation_counterexample : ¬TrackA.NaiveCapAt 3 2 TrackA.singletonOrig TrackA.relationalOutputs ∧\n  ∀ (x z : Fin 3), TrackA.ObsIndistAll TrackA.relationalOutputs x z → x = z :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.count_relation_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.count_unrealized_counterexample : ¬TrackA.NaiveCapAt 3 2 TrackA.unusedOrig TrackA.oneObs ∧\n  ¬∃ x, TrackA.unusedOrig x 1\ntheorem TrackA.count_unrealized_counterexample : ¬TrackA.NaiveCapAt 3 2 TrackA.unusedOrig TrackA.oneObs ∧\n  ¬∃ x, TrackA.unusedOrig x 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.count_unrealized_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.count_concentrated_counterexample : ¬TrackA.NaiveCapAt 3 2 TrackA.concentratedOrig TrackA.oneObs ∧\n  ∀ (o : Fin 3), TrackA.concentratedOrig 0 o\ntheorem TrackA.count_concentrated_counterexample : ¬TrackA.NaiveCapAt 3 2 TrackA.concentratedOrig TrackA.oneObs ∧\n  ∀ (o : Fin 3), TrackA.concentratedOrig 0 o :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.count_concentrated_counterexample' depends on axioms: [propext, Quot.sound]\n@TrackA.TraceIndist : {X : Sort u_1} → {T : Sort u_2} → (X → T → Prop) → X → X → Prop\n@[reducible] def TrackA.TraceIndist.{u_1, u_2} : {X : Sort u_1} → {T : Sort u_2} → (X → T → Prop) → X → X → Prop :=\nfun {X} {T} trace x z => TrackA.EqLayer trace x z\n'TrackA.TraceIndist' does not depend on any axioms\n@TrackA.marginal : {X : Sort u_1} →\n  {T : Sort u_2} → {I : Sort u_3} → {Y : Sort u_4} → (X → T → Prop) → (I → T → Y) → I → X → Y → Prop\n@[reducible] def TrackA.marginal.{u_1, u_2, u_3, u_4} : {X : Sort u_1} →\n  {T : Sort u_2} → {I : Sort u_3} → {Y : Sort u_4} → (X → T → Prop) → (I → T → Y) → I → X → Y → Prop :=\nfun {X} {T} {I} {Y} trace project i x y => ∃ t, trace x t ∧ project i t = y\n'TrackA.marginal' does not depend on any axioms\nTrackA.traceBit : Fin 2 → Fin 4 → Fin 2\n@[reducible] def TrackA.traceBit : Fin 2 → Fin 4 → Fin 2 :=\nfun i t => if i = 0 then ⟨↑t / 2, ⋯⟩ else ⟨↑t % 2, ⋯⟩\n'TrackA.traceBit' depends on axioms: [propext, Quot.sound]\nTrackA.pairedTraces : Fin 2 → Fin 4 → Prop\n@[reducible] def TrackA.pairedTraces : Fin 2 → Fin 4 → Prop :=\nfun x t => ↑x = (↑t / 2 + ↑t % 2) % 2\n'TrackA.pairedTraces' does not depend on any axioms\nTrackA.joint_counterexample : TrackA.ObsIndistAll (TrackA.marginal TrackA.pairedTraces TrackA.traceBit) 0 1 ∧\n  ¬TrackA.TraceIndist TrackA.pairedTraces 0 1 ∧\n    (∀ (t : Fin 4), TrackA.pairedTraces 0 t ∨ TrackA.pairedTraces 1 t) ∧ TrackA.Disj TrackA.pairedTraces 0 1\ntheorem TrackA.joint_counterexample : TrackA.ObsIndistAll (TrackA.marginal TrackA.pairedTraces TrackA.traceBit) 0 1 ∧\n  ¬TrackA.TraceIndist TrackA.pairedTraces 0 1 ∧\n    (∀ (t : Fin 4), TrackA.pairedTraces 0 t ∨ TrackA.pairedTraces 1 t) ∧ TrackA.Disj TrackA.pairedTraces 0 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.joint_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.secondStep : Fin 2 → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.secondStep : Fin 2 → Fin 2 → Fin 2 → Prop :=\nfun x first second => x = 0 ∧ first = second ∨ x = 1 ∧ first ≠ second\n'TrackA.secondStep' depends on axioms: [propext]\nTrackA.joint_sequential_realization : ∀ (x : Fin 2) (t : Fin 4),\n  TrackA.pairedTraces x t ↔ TrackA.secondStep x (TrackA.traceBit 0 t) (TrackA.traceBit 1 t)\ntheorem TrackA.joint_sequential_realization : ∀ (x : Fin 2) (t : Fin 4),\n  TrackA.pairedTraces x t ↔ TrackA.secondStep x (TrackA.traceBit 0 t) (TrackA.traceBit 1 t) :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.joint_sequential_realization' depends on axioms: [propext, Quot.sound]\n@TrackA.allCases : {n : Nat} → Fin n → Prop\n@[reducible] def TrackA.allCases : {n : Nat} → Fin n → Prop :=\nfun {n} x => True\n'TrackA.allCases' does not depend on any axioms\nTrackA.commonOrig : Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.commonOrig : Fin 2 → Fin 2 → Prop :=\nfun x o => o = 0\n'TrackA.commonOrig' depends on axioms: [propext]\nTrackA.mono_model : TrackA.MonoOriginOn TrackA.commonOrig TrackA.allCases ∧\n  ¬TrackA.HeteroOriginOn TrackA.commonOrig TrackA.allCases\ntheorem TrackA.mono_model : TrackA.MonoOriginOn TrackA.commonOrig TrackA.allCases ∧\n  ¬TrackA.HeteroOriginOn TrackA.commonOrig TrackA.allCases :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.mono_model' depends on axioms: [propext, Quot.sound]\nTrackA.hetero_model : TrackA.HeteroOriginOn TrackA.singletonOrig TrackA.allCases ∧\n  ¬TrackA.MonoOriginOn TrackA.singletonOrig TrackA.allCases\ntheorem TrackA.hetero_model : TrackA.HeteroOriginOn TrackA.singletonOrig TrackA.allCases ∧\n  ¬TrackA.MonoOriginOn TrackA.singletonOrig TrackA.allCases :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.hetero_model' depends on axioms: [propext, Quot.sound]\nTrackA.neither_model : (∃ x, TrackA.allCases x) ∧\n  (∀ (x : Fin 3), TrackA.NonEmptyOrig TrackA.triangle x) ∧\n    ¬TrackA.MonoOriginOn TrackA.triangle TrackA.allCases ∧ ¬TrackA.HeteroOriginOn TrackA.triangle TrackA.allCases\ntheorem TrackA.neither_model : (∃ x, TrackA.allCases x) ∧\n  (∀ (x : Fin 3), TrackA.NonEmptyOrig TrackA.triangle x) ∧\n    ¬TrackA.MonoOriginOn TrackA.triangle TrackA.allCases ∧ ¬TrackA.HeteroOriginOn TrackA.triangle TrackA.allCases :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.neither_model' depends on axioms: [propext, Quot.sound]\nTrackA.interface_model : TrackA.BoundedInterface TrackA.oneObs\ntheorem TrackA.interface_model : TrackA.BoundedInterface TrackA.oneObs :=\nExists.intro 1\n  ⟨of_decide_eq_true (id (Eq.refl true)),\n    Exists.intro (fun x => 0) (Exists.intro TrackA.oneObs fun x x_1 x_2 => Iff.rfl)⟩\n'TrackA.interface_model' depends on axioms: [propext]\nTrackA.mono_with_interface : TrackA.MonoOriginOn TrackA.commonOrig TrackA.allCases ∧\n  TrackA.BoundedInterface TrackA.oneObs\ntheorem TrackA.mono_with_interface : TrackA.MonoOriginOn TrackA.commonOrig TrackA.allCases ∧\n  TrackA.BoundedInterface TrackA.oneObs :=\n⟨TrackA.mono_model.left, TrackA.interface_model⟩\n'TrackA.mono_with_interface' depends on axioms: [propext, Quot.sound]\nTrackA.hetero_with_interface : TrackA.HeteroOriginOn TrackA.singletonOrig TrackA.allCases ∧\n  TrackA.BoundedInterface TrackA.oneObs\ntheorem TrackA.hetero_with_interface : TrackA.HeteroOriginOn TrackA.singletonOrig TrackA.allCases ∧\n  TrackA.BoundedInterface TrackA.oneObs :=\n⟨TrackA.hetero_model.left, TrackA.interface_model⟩\n'TrackA.hetero_with_interface' depends on axioms: [propext, Quot.sound]\nTrackA.pedigree : Fin 5 → Fin 5 → Prop\n@[reducible] def TrackA.pedigree : Fin 5 → Fin 5 → Prop :=\nfun x y => x = 0 ∧ y = 2 ∨ x = 1 ∧ y = 3 ∨ (x = 2 ∨ x = 3) ∧ y = 4\n'TrackA.pedigree' depends on axioms: [propext]\nTrackA.origin_resolution_counterexample : TrackA.Disj TrackA.pedigree 0 1 ∧\n  TrackA.Share (TrackA.TwoSteps TrackA.pedigree) 0 1 ∧ TrackA.Share (TrackA.Coarsen (fun x => ()) TrackA.pedigree) 0 1\ntheorem TrackA.origin_resolution_counterexample : TrackA.Disj TrackA.pedigree 0 1 ∧\n  TrackA.Share (TrackA.TwoSteps TrackA.pedigree) 0 1 ∧\n    TrackA.Share (TrackA.Coarsen (fun x => ()) TrackA.pedigree) 0 1 :=\n⟨of_decide_eq_true (id (Eq.refl true)),\n  ⟨of_decide_eq_true (id (Eq.refl true)),\n    Exists.intro ()\n      ⟨Exists.intro 2 ⟨of_decide_eq_true (id (Eq.refl true)), rfl⟩,\n        Exists.intro 3 ⟨of_decide_eq_true (id (Eq.refl true)), rfl⟩⟩⟩⟩\n'TrackA.origin_resolution_counterexample' depends on axioms: [propext, Quot.sound]\n@TrackA.classLab : {n : Nat} → Unit → Fin n → Unit → Prop\n@[reducible] def TrackA.classLab : {n : Nat} → Unit → Fin n → Unit → Prop :=\nfun {n} x x_1 x_2 => True\n'TrackA.classLab' does not depend on any axioms\nTrackA.competing_one_label : (TrackA.MonoOriginOn TrackA.commonOrig fun x => TrackA.classLab () x ()) ∧\n  (TrackA.HeteroOriginOn TrackA.singletonOrig fun x => TrackA.classLab () x ()) ∧\n    (¬TrackA.MonoOriginOn TrackA.triangle fun x => TrackA.classLab () x ()) ∧\n      ¬TrackA.HeteroOriginOn TrackA.triangle fun x => TrackA.classLab () x ()\ntheorem TrackA.competing_one_label : (TrackA.MonoOriginOn TrackA.commonOrig fun x => TrackA.classLab () x ()) ∧\n  (TrackA.HeteroOriginOn TrackA.singletonOrig fun x => TrackA.classLab () x ()) ∧\n    (¬TrackA.MonoOriginOn TrackA.triangle fun x => TrackA.classLab () x ()) ∧\n      ¬TrackA.HeteroOriginOn TrackA.triangle fun x => TrackA.classLab () x () :=\n⟨TrackA.mono_model.left,\n  ⟨TrackA.hetero_model.left, ⟨TrackA.neither_model.right.right.left, TrackA.neither_model.right.right.right⟩⟩⟩\n'TrackA.competing_one_label' depends on axioms: [propext, Quot.sound]\nTrackA.shared_origin_collision_counterexample : TrackA.ObsIndistAll TrackA.oneObs 0 1 ∧\n  ¬TrackA.EqOrig TrackA.chain 0 1 ∧ ¬TrackA.Disj TrackA.chain 0 1\ntheorem TrackA.shared_origin_collision_counterexample : TrackA.ObsIndistAll TrackA.oneObs 0 1 ∧\n  ¬TrackA.EqOrig TrackA.chain 0 1 ∧ ¬TrackA.Disj TrackA.chain 0 1 :=\n⟨fun x x_1 x_2 => Iff.rfl,\n  ⟨TrackA.chain_counterexample.right.right.right.left, TrackA.chain_counterexample.right.right.right.right⟩⟩\n'TrackA.shared_origin_collision_counterexample' depends on axioms: [propext, Quot.sound]\nTrackA.interfaceState : Fin 3 → Fin 2\n@[reducible] def TrackA.interfaceState : Fin 3 → Fin 2 :=\nfun x => if x = 2 then 1 else 0\n'TrackA.interfaceState' depends on axioms: [propext]\nTrackA.viaInterface : Unit → Fin 3 → Fin 2 → Prop\n@[reducible] def TrackA.viaInterface : Unit → Fin 3 → Fin 2 → Prop :=\nfun x x_1 y => TrackA.interfaceState x_1 = y\n'TrackA.viaInterface' depends on axioms: [propext]\nTrackA.interface_nonconstant : TrackA.BoundedInterface TrackA.viaInterface ∧\n  ¬TrackA.ObsIndistAll TrackA.viaInterface 0 2\ntheorem TrackA.interface_nonconstant : TrackA.BoundedInterface TrackA.viaInterface ∧\n  ¬TrackA.ObsIndistAll TrackA.viaInterface 0 2 :=\n⟨Exists.intro 2\n    ⟨of_decide_eq_true (id (Eq.refl true)),\n      Exists.intro TrackA.interfaceState (Exists.intro (fun x z y => z = y) fun x x_1 x_2 => Iff.rfl)⟩,\n  of_decide_eq_true (id (Eq.refl true))⟩\n'TrackA.interface_nonconstant' depends on axioms: [propext]\nTrackA.over_capacity_control : 1 < 2 ∧\n  TrackA.NonEmptyOrig TrackA.singletonOrig 0 ∧\n    TrackA.NonEmptyOrig TrackA.singletonOrig 1 ∧\n      TrackA.Disj TrackA.singletonOrig 0 1 ∧ TrackA.ObsIndistAll TrackA.oneObs 0 1\ntheorem TrackA.over_capacity_control : 1 < 2 ∧\n  TrackA.NonEmptyOrig TrackA.singletonOrig 0 ∧\n    TrackA.NonEmptyOrig TrackA.singletonOrig 1 ∧\n      TrackA.Disj TrackA.singletonOrig 0 1 ∧ TrackA.ObsIndistAll TrackA.oneObs 0 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.over_capacity_control' depends on axioms: [propext, Quot.sound]\nTrackA.dropping_distinct_origins : 1 < 2 ∧\n  (∀ (x z : Fin 2), TrackA.EqOrig TrackA.commonOrig x z) ∧\n    ¬∃ x z, TrackA.ObsIndistAll TrackA.oneObs x z ∧ ¬TrackA.EqOrig TrackA.commonOrig x z\ntheorem TrackA.dropping_distinct_origins : 1 < 2 ∧\n  (∀ (x z : Fin 2), TrackA.EqOrig TrackA.commonOrig x z) ∧\n    ¬∃ x z, TrackA.ObsIndistAll TrackA.oneObs x z ∧ ¬TrackA.EqOrig TrackA.commonOrig x z :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.dropping_distinct_origins' depends on axioms: [propext, Quot.sound]\nTrackA.overlappingOrig : Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.overlappingOrig : Fin 2 → Fin 2 → Prop :=\nfun x o => o = 0 ∨ x = 1\n'TrackA.overlappingOrig' depends on axioms: [propext]\nTrackA.oneValueObs : Unit → Fin 2 → Fin 1 → Prop\n@[reducible] def TrackA.oneValueObs : Unit → Fin 2 → Fin 1 → Prop :=\nfun x x_1 x_2 => True\n'TrackA.oneValueObs' does not depend on any axioms\nTrackA.different_origins_do_not_force_disjoint : 1 < 2 ∧\n  (∀ (x : Fin 2), TrackA.NonEmptyOrig TrackA.overlappingOrig x) ∧\n    (∀ (x z : Fin 2), x ≠ z → ¬TrackA.EqOrig TrackA.overlappingOrig x z) ∧\n      TrackA.ObsIndistAll TrackA.oneValueObs 0 1 ∧\n        ¬∃ x z, TrackA.ObsIndistAll TrackA.oneValueObs x z ∧ TrackA.Disj TrackA.overlappingOrig x z\ntheorem TrackA.different_origins_do_not_force_disjoint : 1 < 2 ∧\n  (∀ (x : Fin 2), TrackA.NonEmptyOrig TrackA.overlappingOrig x) ∧\n    (∀ (x z : Fin 2), x ≠ z → ¬TrackA.EqOrig TrackA.overlappingOrig x z) ∧\n      TrackA.ObsIndistAll TrackA.oneValueObs 0 1 ∧\n        ¬∃ x z, TrackA.ObsIndistAll TrackA.oneValueObs x z ∧ TrackA.Disj TrackA.overlappingOrig x z :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.different_origins_do_not_force_disjoint' depends on axioms: [propext, Quot.sound]\nTrackA.emptyAllowedObs : Unit → Fin 2 → Fin 1 → Prop\n@[reducible] def TrackA.emptyAllowedObs : Unit → Fin 2 → Fin 1 → Prop :=\nfun x x_1 x_2 => x_1 = 1\n'TrackA.emptyAllowedObs' depends on axioms: [propext]\nTrackA.dropping_seriality : 2 ^ 1 - 1 < 2 ∧\n  (∀ (x z : Fin 2), x ≠ z → ¬TrackA.EqOrig TrackA.singletonOrig x z) ∧\n    (¬∃ y, TrackA.emptyAllowedObs () 0 y) ∧\n      ¬∃ x z, TrackA.ObsIndistAll TrackA.emptyAllowedObs x z ∧ ¬TrackA.EqOrig TrackA.singletonOrig x z\ntheorem TrackA.dropping_seriality : 2 ^ 1 - 1 < 2 ∧\n  (∀ (x z : Fin 2), x ≠ z → ¬TrackA.EqOrig TrackA.singletonOrig x z) ∧\n    (¬∃ y, TrackA.emptyAllowedObs () 0 y) ∧\n      ¬∃ x z, TrackA.ObsIndistAll TrackA.emptyAllowedObs x z ∧ ¬TrackA.EqOrig TrackA.singletonOrig x z :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.dropping_seriality' depends on axioms: [propext, Quot.sound]\nTrackA.injectiveObs : Unit → Fin 2 → Fin 2 → Prop\n@[reducible] def TrackA.injectiveObs : Unit → Fin 2 → Fin 2 → Prop :=\nfun x x_1 y => x_1 = y\n'TrackA.injectiveObs' does not depend on any axioms\nTrackA.no_strict_interface : ¬TrackA.BoundedInterface TrackA.injectiveObs\ntheorem TrackA.no_strict_interface : ¬TrackA.BoundedInterface TrackA.injectiveObs :=\nfun h =>\n  Exists.casesOn h fun b h =>\n    And.casesOn h fun lt right =>\n      Exists.casesOn right fun f h =>\n        Exists.casesOn h fun read factor =>\n          have h0 := (f 0).isLt;\n          have h1 := (f 1).isLt;\n          have same :=\n            Fin.ext (Decidable.byContradiction fun a => TrackA.no_strict_interface._proof_1_1 b lt f h0 h1 a);\n          have indist := TrackA.interface_fiber factor same;\n          of_decide_eq_true (id (Eq.refl true)) ((indist () trivial 0).mp rfl)\n'TrackA.no_strict_interface' depends on axioms: [propext, Quot.sound]\n@TrackA.SameReadings : {I : Sort u_1} → {R : Sort u_2} → {Y : Sort u_3} → (I → R → Y) → (I → Prop) → R → R → Prop\n@[reducible] def TrackA.SameReadings.{u_1, u_2, u_3} : {I : Sort u_1} →\n  {R : Sort u_2} → {Y : Sort u_3} → (I → R → Y) → (I → Prop) → R → R → Prop :=\nfun {I} {R} {Y} read S x z => ∀ (i : I), S i → read i x = read i z\n'TrackA.SameReadings' does not depend on any axioms\n@TrackA.Hits : {R : Sort u_1} →\n  {O : Sort u_2} → {I : Sort u_3} → {Y : Sort u_4} → (R → O → Prop) → (I → R → Y) → (I → Prop) → Prop\n@[reducible] def TrackA.Hits.{u_1, u_2, u_3, u_4} : {R : Sort u_1} →\n  {O : Sort u_2} → {I : Sort u_3} → {Y : Sort u_4} → (R → O → Prop) → (I → R → Y) → (I → Prop) → Prop :=\nfun {R} {O} {I} {Y} orig read S => ∀ (x z : R), ¬TrackA.EqOrig orig x z → ∃ i, S i ∧ read i x ≠ read i z\n'TrackA.Hits' does not depend on any axioms\n@TrackA.Recovers : {R : Sort u_1} →\n  {O : Sort u_2} → {I : Sort u_3} → {Y : Sort u_4} → (R → O → Prop) → (I → R → Y) → (I → Prop) → Prop\n@[reducible] def TrackA.Recovers.{u_1, u_2, u_3, u_4} : {R : Sort u_1} →\n  {O : Sort u_2} → {I : Sort u_3} → {Y : Sort u_4} → (R → O → Prop) → (I → R → Y) → (I → Prop) → Prop :=\nfun {R} {O} {I} {Y} orig read S => ∀ (x z : R), TrackA.SameReadings read S x z → TrackA.EqOrig orig x z\n'TrackA.Recovers' does not depend on any axioms\n@TrackA.deterministic_readings : ∀ {I : Type} {R : Sort u_1} {Y : Type} (read : I → R → Y) (S : TrackA.TestDomain I)\n  (x z : R), TrackA.SameReadings read S x z ↔ TrackA.ObsIndistOn (fun i r y => read i r = y) S x z\ntheorem TrackA.deterministic_readings.{u_1} : ∀ {I : Type} {R : Sort u_1} {Y : Type} (read : I → R → Y)\n  (S : TrackA.TestDomain I) (x z : R),\n  TrackA.SameReadings read S x z ↔ TrackA.ObsIndistOn (fun i r y => read i r = y) S x z :=\nfun {I} {R} {Y} read S x z =>\n  { mp := fun h i hi y => id (Eq.mpr (id (congrArg (fun _a => _a = y ↔ read i z = y) (h i hi))) Iff.rfl),\n    mpr := fun h i hi => Eq.symm ((h i hi (read i x)).mp rfl) }\n'TrackA.deterministic_readings' does not depend on any axioms\n@TrackA.hitting_iff_recovers : ∀ {R : Sort u_1} {O : Sort u_2} {k : Nat} {Y : Sort u_3} (orig : R → O → Prop)\n  (read : Fin k → R → Y) [DecidableEq Y] [(x z : R) → Decidable (TrackA.EqOrig orig x z)] (S : Fin k → Prop)\n  [DecidablePred S], TrackA.Hits orig read S ↔ TrackA.Recovers orig read S\ntheorem TrackA.hitting_iff_recovers.{u_1, u_2, u_3} : ∀ {R : Sort u_1} {O : Sort u_2} {k : Nat} {Y : Sort u_3}\n  (orig : R → O → Prop) (read : Fin k → R → Y) [DecidableEq Y] [(x z : R) → Decidable (TrackA.EqOrig orig x z)]\n  (S : Fin k → Prop) [DecidablePred S], TrackA.Hits orig read S ↔ TrackA.Recovers orig read S :=\nfun {R} {O} {k} {Y} orig read [DecidableEq Y] [(x z : R) → Decidable (TrackA.EqOrig orig x z)] S [DecidablePred S] =>\n  {\n    mp := fun hit x z same =>\n      if o : TrackA.EqOrig orig x z then o\n      else Exists.casesOn (hit x z o) fun i h => And.casesOn h fun hi ne => False.elim (ne (same i hi)),\n    mpr := fun rec x z ne =>\n      if sep : ∃ i, S i ∧ read i x ≠ read i z then sep\n      else\n        False.elim\n          (ne (rec x z fun i hi => if e : read i x = read i z then e else False.elim (sep (Exists.intro i ⟨hi, e⟩)))) }\n'TrackA.hitting_iff_recovers' depends on axioms: [propext]\n@TrackA.empty_separator_impossible : ∀ {R : Sort u_1} {O : Sort u_2} {I : Sort u_3} {Y : Sort u_4} {x z : R}\n  {orig : R → O → Prop} {read : I → R → Y},\n  ¬TrackA.EqOrig orig x z → (∀ (i : I), read i x = read i z) → ∀ (S : I → Prop), ¬TrackA.Recovers orig read S\ntheorem TrackA.empty_separator_impossible.{u_1, u_2, u_3, u_4} : ∀ {R : Sort u_1} {O : Sort u_2} {I : Sort u_3}\n  {Y : Sort u_4} {x z : R} {orig : R → O → Prop} {read : I → R → Y},\n  ¬TrackA.EqOrig orig x z → (∀ (i : I), read i x = read i z) → ∀ (S : I → Prop), ¬TrackA.Recovers orig read S :=\nfun {R} {O} {I} {Y} {x z} {orig} {read} ne blind S recover => ne (recover x z fun i x => blind i)\n'TrackA.empty_separator_impossible' does not depend on any axioms\n@TrackA.CompatibleOrigin : {R : Sort u_1} →\n  {O : Sort u_2} →\n    {I : Sort u_3} → {Y : Sort u_4} → (R → O → Prop) → (I → R → Y) → (I → Prop) → (I → Y) → (O → Prop) → Prop\n@[reducible] def TrackA.CompatibleOrigin.{u_1, u_2, u_3, u_4} : {R : Sort u_1} →\n  {O : Sort u_2} →\n    {I : Sort u_3} → {Y : Sort u_4} → (R → O → Prop) → (I → R → Y) → (I → Prop) → (I → Y) → (O → Prop) → Prop :=\nfun {R} {O} {I} {Y} orig read S record value =>\n  ∃ x, (∀ (i : I), S i → read i x = record i) ∧ ∀ (o : O), value o ↔ orig x o\n'TrackA.CompatibleOrigin' does not depend on any axioms\n@TrackA.reached_lookup_unique : ∀ {R : Sort u_1} {O : Sort u_2} {I : Sort u_3} {Y : Sort u_4} (orig : R → O → Prop)\n  (read : I → R → Y) (S : I → Prop),\n  TrackA.Recovers orig read S →\n    ∀ (record : I → Y),\n      (∃ x, ∀ (i : I), S i → read i x = record i) →\n        (∃ value, TrackA.CompatibleOrigin orig read S record value) ∧\n          ∀ (a b : O → Prop),\n            TrackA.CompatibleOrigin orig read S record a →\n              TrackA.CompatibleOrigin orig read S record b → ∀ (o : O), a o ↔ b o\ntheorem TrackA.reached_lookup_unique.{u_1, u_2, u_3, u_4} : ∀ {R : Sort u_1} {O : Sort u_2} {I : Sort u_3}\n  {Y : Sort u_4} (orig : R → O → Prop) (read : I → R → Y) (S : I → Prop),\n  TrackA.Recovers orig read S →\n    ∀ (record : I → Y),\n      (∃ x, ∀ (i : I), S i → read i x = record i) →\n        (∃ value, TrackA.CompatibleOrigin orig read S record value) ∧\n          ∀ (a b : O → Prop),\n            TrackA.CompatibleOrigin orig read S record a →\n              TrackA.CompatibleOrigin orig read S record b → ∀ (o : O), a o ↔ b o :=\nfun {R} {O} {I} {Y} orig read S recover record reached =>\n  Exists.casesOn reached fun x hx =>\n    ⟨Exists.intro (orig x) (Exists.intro x ⟨hx, fun x_1 => Iff.rfl⟩), fun a b a_1 =>\n      Exists.casesOn (motive := fun x => TrackA.CompatibleOrigin orig read S record b → ∀ (o : O), a o ↔ b o) a_1\n        fun u h =>\n        And.casesOn (motive := fun x => TrackA.CompatibleOrigin orig read S record b → ∀ (o : O), a o ↔ b o) h\n          fun hu au a_2 =>\n          Exists.casesOn (motive := fun x => ∀ (o : O), a o ↔ b o) a_2 fun v h =>\n            And.casesOn (motive := fun x => ∀ (o : O), a o ↔ b o) h fun hv bv o =>\n              Iff.trans (au o)\n                (Iff.trans (recover u v (fun i hi => Eq.trans (hu i hi) (Eq.symm (hv i hi))) o) (Iff.symm (bv o)))⟩\n'TrackA.reached_lookup_unique' does not depend on any axioms\nTrackA.sepRead : Fin 3 → Fin 3 → Fin 2\n@[reducible] def TrackA.sepRead : Fin 3 → Fin 3 → Fin 2 :=\nfun i x => if i = 0 ∧ x = 2 ∨ i = 1 ∧ x = 1 then 1 else 0\n'TrackA.sepRead' depends on axioms: [propext]\nTrackA.sepSample : Fin 3 → Fin 3 → Prop\n@[reducible] def TrackA.sepSample : Fin 3 → Fin 3 → Prop :=\nTrackA.singletonOrig\n'TrackA.sepSample' does not depend on any axioms\nTrackA.selectedTests : Fin 3 → Prop\n@[reducible] def TrackA.selectedTests : Fin 3 → Prop :=\nfun i => i = 0 ∨ i = 1\n'TrackA.selectedTests' depends on axioms: [propext]\nTrackA.sample_minimum_tests : ∀ (S : Fin 3 → Prop), TrackA.Hits TrackA.sepSample TrackA.sepRead S ↔ S 0 ∧ S 1\ntheorem TrackA.sample_minimum_tests : ∀ (S : Fin 3 → Prop), TrackA.Hits TrackA.sepSample TrackA.sepRead S ↔ S 0 ∧ S 1 :=\nfun S =>\n  have needsZero := of_decide_eq_true (id (Eq.refl true));\n  have needsOne := of_decide_eq_true (id (Eq.refl true));\n  {\n    mp := fun hit =>\n      Exists.casesOn (hit 0 2 (of_decide_eq_true (id (Eq.refl true)))) fun a h =>\n        And.casesOn h fun ha da =>\n          Exists.casesOn (hit 0 1 (of_decide_eq_true (id (Eq.refl true)))) fun b h =>\n            And.casesOn h fun hb db => ⟨needsZero a da ▸ ha, needsOne b db ▸ hb⟩,\n    mpr := fun h =>\n      match h with\n      | ⟨h0, h1⟩ => fun x z ne =>\n        have covered := of_decide_eq_true (id (Eq.refl true));\n        Exists.casesOn (covered x z ne) fun i h =>\n          And.casesOn h fun hi diff =>\n            Exists.intro i ⟨Or.elim hi (fun e => Eq.symm e ▸ h0) fun e => Eq.symm e ▸ h1, diff⟩ }\n'TrackA.sample_minimum_tests' depends on axioms: [propext, Quot.sound]\nTrackA.sample_removal_witnesses : TrackA.Recovers TrackA.sepSample TrackA.sepRead TrackA.selectedTests ∧\n  (TrackA.SameReadings TrackA.sepRead (fun i => TrackA.selectedTests i ∧ i ≠ 0) 0 2 ∧\n      ¬TrackA.EqOrig TrackA.sepSample 0 2) ∧\n    TrackA.SameReadings TrackA.sepRead (fun i => TrackA.selectedTests i ∧ i ≠ 1) 0 1 ∧\n      ¬TrackA.EqOrig TrackA.sepSample 0 1\ntheorem TrackA.sample_removal_witnesses : TrackA.Recovers TrackA.sepSample TrackA.sepRead TrackA.selectedTests ∧\n  (TrackA.SameReadings TrackA.sepRead (fun i => TrackA.selectedTests i ∧ i ≠ 0) 0 2 ∧\n      ¬TrackA.EqOrig TrackA.sepSample 0 2) ∧\n    TrackA.SameReadings TrackA.sepRead (fun i => TrackA.selectedTests i ∧ i ≠ 1) 0 1 ∧\n      ¬TrackA.EqOrig TrackA.sepSample 0 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.sample_removal_witnesses' depends on axioms: [propext]\nTrackA.wordBit : Fin 8 → Fin 3 → Fin 2\n@[reducible] def TrackA.wordBit : Fin 8 → Fin 3 → Fin 2 :=\nfun word i => ⟨↑word / 2 ^ ↑i % 2, ⋯⟩\n'TrackA.wordBit' does not depend on any axioms\nTrackA.correctWord : Fin 2 → Fin 8\n@[reducible] def TrackA.correctWord : Fin 2 → Fin 8 :=\nfun root => if root = 0 then 0 else 7\n'TrackA.correctWord' depends on axioms: [propext]\nTrackA.errors : Fin 2 → Fin 8 → Nat\n@[reducible] def TrackA.errors : Fin 2 → Fin 8 → Nat :=\nfun root word =>\n  ((if TrackA.wordBit word 0 = TrackA.wordBit (TrackA.correctWord root) 0 then 0 else 1) +\n      if TrackA.wordBit word 1 = TrackA.wordBit (TrackA.correctWord root) 1 then 0 else 1) +\n    if TrackA.wordBit word 2 = TrackA.wordBit (TrackA.correctWord root) 2 then 0 else 1\n'TrackA.errors' depends on axioms: [propext]\nTrackA.majority : Fin 8 → Fin 2\n@[reducible] def TrackA.majority : Fin 8 → Fin 2 :=\nfun word => if 2 ≤ TrackA.errors 0 word then 1 else 0\n'TrackA.majority' depends on axioms: [propext]\nTrackA.majority_recovers : ∀ (root : Fin 2) (word : Fin 8), TrackA.errors root word ≤ 1 → TrackA.majority word = root\ntheorem TrackA.majority_recovers : ∀ (root : Fin 2) (word : Fin 8),\n  TrackA.errors root word ≤ 1 → TrackA.majority word = root :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.majority_recovers' depends on axioms: [propext]\n@TrackA.majority_label_origin : ∀ {x : Fin 2} {a : Fin 8} {z : Fin 2} {b : Fin 8},\n  TrackA.errors x a ≤ 1 → TrackA.errors z b ≤ 1 → TrackA.majority a = TrackA.majority b → x = z\ntheorem TrackA.majority_label_origin : ∀ {x : Fin 2} {a : Fin 8} {z : Fin 2} {b : Fin 8},\n  TrackA.errors x a ≤ 1 → TrackA.errors z b ≤ 1 → TrackA.majority a = TrackA.majority b → x = z :=\nfun {x} {a} {z} {b} hx hz label =>\n  Eq.trans (Eq.symm (TrackA.majority_recovers x a hx)) (Eq.trans label (TrackA.majority_recovers z b hz))\n'TrackA.majority_label_origin' depends on axioms: [propext]\nTrackA.majority_two_errors : TrackA.errors 0 6 = 2 ∧\n  TrackA.errors 1 7 = 0 ∧ TrackA.majority 6 = TrackA.majority 7 ∧ 0 ≠ 1\ntheorem TrackA.majority_two_errors : TrackA.errors 0 6 = 2 ∧\n  TrackA.errors 1 7 = 0 ∧ TrackA.majority 6 = TrackA.majority 7 ∧ 0 ≠ 1 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.majority_two_errors' depends on axioms: [propext]\nTrackA.majority_radius_two_impossible : ¬∃ decodeWord,\n    ∀ (root : Fin 2) (word : Fin 8), TrackA.errors root word ≤ 2 → decodeWord word = root\ntheorem TrackA.majority_radius_two_impossible : ¬∃ decodeWord,\n    ∀ (root : Fin 2) (word : Fin 8), TrackA.errors root word ≤ 2 → decodeWord word = root :=\nfun a =>\n  Exists.casesOn a fun decodeWord good =>\n    of_decide_eq_true (id (Eq.refl true))\n      (Eq.trans (Eq.symm (good 0 6 (of_decide_eq_true (id (Eq.refl true)))))\n        (good 1 6 (of_decide_eq_true (id (Eq.refl true)))))\n'TrackA.majority_radius_two_impossible' depends on axioms: [propext]\n@TrackA.MaskTests : {k : Nat} → Fin (2 ^ k) → Fin k → Prop\n@[reducible] def TrackA.MaskTests : {k : Nat} → Fin (2 ^ k) → Fin k → Prop :=\nfun {k} mask i => TrackA.bitAt mask i = 1\n'TrackA.MaskTests' depends on axioms: [propext]\n@TrackA.countTests : {k : Nat} → (S : Fin k → Prop) → [DecidablePred S] → Nat\ndef TrackA.countTests : {k : Nat} → (S : Fin k → Prop) → [DecidablePred S] → Nat :=\nfun {k} S [DecidablePred S] => (List.filter (fun i => decide (S i)) (List.finRange k)).length\n'TrackA.countTests' does not depend on any axioms\n@TrackA.count_tests_congr : ∀ {k : Nat} (S T : Fin k → Prop) [inst : DecidablePred S] [inst_1 : DecidablePred T],\n  (∀ (i : Fin k), S i ↔ T i) → TrackA.countTests S = TrackA.countTests T\ntheorem TrackA.count_tests_congr : ∀ {k : Nat} (S T : Fin k → Prop) [inst : DecidablePred S] [inst_1 : DecidablePred T],\n  (∀ (i : Fin k), S i ↔ T i) → TrackA.countTests S = TrackA.countTests T :=\nfun {k} S T [DecidablePred S] [DecidablePred T] same =>\n  id\n    ((fun {α} a a_1 e_a => e_a ▸ Eq.refl a.length) (List.filter (fun i => decide (S i)) (List.finRange k))\n      (List.filter (fun i => decide (T i)) (List.finRange k))\n      (List.filter_congr fun i a =>\n        if h : S i then\n          of_eq_true\n            (Eq.trans\n              (congr\n                (congrArg Eq\n                  (Eq.trans (Decidable.decide.congr_simp (S i) True (eq_true h)) (decide_true instDecidableTrue)))\n                (Eq.trans (Decidable.decide.congr_simp (T i) True (eq_true ((same i).mp h)))\n                  (decide_true instDecidableTrue)))\n              (eq_self true))\n        else\n          have ht := fun t => h ((same i).mpr t);\n          of_eq_true\n            (Eq.trans\n              (congr\n                (congrArg Eq\n                  (Eq.trans (Decidable.decide.congr_simp (S i) False (eq_false h)) (decide_false instDecidableFalse)))\n                (Eq.trans (Decidable.decide.congr_simp (T i) False (eq_false ht)) (decide_false instDecidableFalse)))\n              (eq_self false))))\n'TrackA.count_tests_congr' depends on axioms: [propext]\n@TrackA.minimumTests : {n : Nat} →\n  {O : Sort u_1} →\n    {k : Nat} →\n      {Y : Sort u_2} →\n        (orig : Fin n → O → Prop) →\n          (Fin k → Fin n → Y) →\n            [DecidableEq Y] → [(x z : Fin n) → Decidable (TrackA.EqOrig orig x z)] → Option (Fin (2 ^ k))\ndef TrackA.minimumTests.{u_1, u_2} : {n : Nat} →\n  {O : Sort u_1} →\n    {k : Nat} →\n      {Y : Sort u_2} →\n        (orig : Fin n → O → Prop) →\n          (Fin k → Fin n → Y) →\n            [DecidableEq Y] → [(x z : Fin n) → Decidable (TrackA.EqOrig orig x z)] → Option (Fin (2 ^ k)) :=\nfun {n} {O} {k} {Y} orig read [DecidableEq Y] [(x z : Fin n) → Decidable (TrackA.EqOrig orig x z)] =>\n  List.minOn? (fun mask => TrackA.countTests (TrackA.MaskTests mask)) (TrackA.hittingMasks✝ orig read)\n'TrackA.minimumTests' depends on axioms: [propext, Quot.sound]\n@TrackA.minimum_tests_optimal : ∀ {n : Nat} {O : Sort u_1} {k : Nat} {Y : Sort u_2} (orig : Fin n → O → Prop)\n  (read : Fin k → Fin n → Y) [inst : DecidableEq Y] [inst_1 : (x z : Fin n) → Decidable (TrackA.EqOrig orig x z)]\n  (mask : Fin (2 ^ k)),\n  TrackA.minimumTests orig read = some mask →\n    TrackA.Hits orig read (TrackA.MaskTests mask) ∧\n      ∀ (S : Fin k → Prop) [inst : DecidablePred S],\n        TrackA.Hits orig read S → TrackA.countTests (TrackA.MaskTests mask) ≤ TrackA.countTests S\ntheorem TrackA.minimum_tests_optimal.{u_1, u_2} : ∀ {n : Nat} {O : Sort u_1} {k : Nat} {Y : Sort u_2}\n  (orig : Fin n → O → Prop) (read : Fin k → Fin n → Y) [inst : DecidableEq Y]\n  [inst_1 : (x z : Fin n) → Decidable (TrackA.EqOrig orig x z)] (mask : Fin (2 ^ k)),\n  TrackA.minimumTests orig read = some mask →\n    TrackA.Hits orig read (TrackA.MaskTests mask) ∧\n      ∀ (S : Fin k → Prop) [inst : DecidablePred S],\n        TrackA.Hits orig read S → TrackA.countTests (TrackA.MaskTests mask) ≤ TrackA.countTests S :=\nfun {n} {O} {k} {Y} orig read [DecidableEq Y] [(x z : Fin n) → Decidable (TrackA.EqOrig orig x z)] mask out =>\n  have member := List.minOn?_mem out;\n  ⟨of_decide_eq_true (List.mem_filter.mp member).right, fun S [DecidablePred S] h =>\n    have hmask := fun x z ne =>\n      Exists.casesOn (h x z ne) fun i h =>\n        And.casesOn h fun hi hz => Exists.intro i ⟨(TrackA.testMask_spec S i).mpr hi, hz⟩;\n    have mem := List.mem_filter.mpr ⟨List.mem_finRange (TrackA.testMask S), decide_eq_true hmask⟩;\n    have optimal := List.apply_get_minOn?_le_of_mem mem;\n    have same := TrackA.count_tests_congr (TrackA.MaskTests (TrackA.testMask S)) S (TrackA.testMask_spec S);\n    Eq.mpr (id ge_iff_le._simp_1)\n      (Eq.mp\n        (congr\n          (congrArg LE.le\n            (TrackA.countTests.congr_simp\n              (TrackA.MaskTests\n                ((List.minOn? (fun v => TrackA.countTests (TrackA.MaskTests v)) (TrackA.hittingMasks✝ orig read)).get\n                  (List.isSome_minOn?_of_mem mem)))\n              (TrackA.MaskTests mask)\n              (congrArg TrackA.MaskTests\n                (Option.get.congr_simp\n                  (List.minOn? (fun v => TrackA.countTests (TrackA.MaskTests v)) (TrackA.hittingMasks✝ orig read))\n                  (some mask) out (List.isSome_minOn?_of_mem mem)))))\n          same)\n        optimal)⟩\n'TrackA.minimum_tests_optimal' depends on axioms: [propext, Quot.sound]\n@TrackA.minimum_tests_none : ∀ {n : Nat} {O : Sort u_1} {k : Nat} {Y : Sort u_2} (orig : Fin n → O → Prop)\n  (read : Fin k → Fin n → Y) [inst : DecidableEq Y] [inst_1 : (x z : Fin n) → Decidable (TrackA.EqOrig orig x z)],\n  TrackA.minimumTests orig read = none ↔ ¬TrackA.Hits orig read fun x => True\ntheorem TrackA.minimum_tests_none.{u_1, u_2} : ∀ {n : Nat} {O : Sort u_1} {k : Nat} {Y : Sort u_2}\n  (orig : Fin n → O → Prop) (read : Fin k → Fin n → Y) [inst : DecidableEq Y]\n  [inst_1 : (x z : Fin n) → Decidable (TrackA.EqOrig orig x z)],\n  TrackA.minimumTests orig read = none ↔ ¬TrackA.Hits orig read fun x => True :=\nfun {n} {O} {k} {Y} orig read [DecidableEq Y] [(x z : Fin n) → Decidable (TrackA.EqOrig orig x z)] =>\n  {\n    mp := fun out all =>\n      have hit := fun x z ne =>\n        Exists.casesOn (all x z ne) fun i h =>\n          And.casesOn h fun left h => Exists.intro i ⟨(TrackA.testMask_spec (fun x => True) i).mpr trivial, h⟩;\n      have mem := List.mem_filter.mpr ⟨List.mem_finRange (TrackA.testMask fun x => True), decide_eq_true hit⟩;\n      have someResult := List.isSome_minOn?_of_mem mem;\n      id\n        (fun someResult =>\n          False.elim (noConfusion_of_Nat Bool.ctorIdx (Eq.mp (congrArg (fun _a => _a.isSome = true) out) someResult)))\n        someResult,\n    mpr := fun blind =>\n      Option.casesOn (motive := fun t => TrackA.minimumTests orig read = t → TrackA.minimumTests orig read = none)\n        (TrackA.minimumTests orig read)\n        (fun h =>\n          Eq.ndrec (motive := fun x => TrackA.minimumTests orig read = x → x = none) (fun e => Eq.refl none) (Eq.symm h)\n            (Eq.refl (TrackA.minimumTests orig read)))\n        (fun mask h =>\n          Eq.ndrec (motive := fun x => TrackA.minimumTests orig read = x → x = none)\n            (fun e =>\n              False.elim\n                (blind fun x z ne =>\n                  match (TrackA.minimum_tests_optimal orig read mask e).left x z ne with\n                  | Exists.intro i ⟨left, hi⟩ => Exists.intro i ⟨trivial, hi⟩))\n            (Eq.symm h) (Eq.refl (TrackA.minimumTests orig read)))\n        (Eq.refl (TrackA.minimumTests orig read)) }\n'TrackA.minimum_tests_none' depends on axioms: [propext, Quot.sound]\nTrackA.sample_search_result : TrackA.minimumTests TrackA.sepSample TrackA.sepRead = some 3\ntheorem TrackA.sample_search_result : TrackA.minimumTests TrackA.sepSample TrackA.sepRead = some 3 :=\nof_decide_eq_true (id (Eq.refl true))\n'TrackA.sample_search_result' depends on axioms: [propext, Quot.sound]\n",
+  "audit_stderr": "",
+  "static_errors": [],
+  "target_declarations": [
+    "TrackA.FourLayerModel",
+    "TrackA.Share",
+    "TrackA.EqLayer",
+    "TrackA.Disj",
+    "TrackA.NonEmptyOrig",
+    "TrackA.EqOrig",
+    "TrackA.EqProp",
+    "TrackA.ShareProp",
+    "TrackA.DisjProp",
+    "TrackA.EqLab",
+    "TrackA.ShareLab",
+    "TrackA.DisjLab",
+    "TrackA.TestDomain",
+    "TrackA.ResponseProfile",
+    "TrackA.profile",
+    "TrackA.ProfileEqOn",
+    "TrackA.ObsIndistOn",
+    "TrackA.ObsIndistAll",
+    "TrackA.Record",
+    "TrackA.SamePossibleSample",
+    "TrackA.share_symm",
+    "TrackA.share_self_iff",
+    "TrackA.eqLayer_equivalence",
+    "TrackA.disj_iff_not_share",
+    "TrackA.restrict",
+    "TrackA.Faithful",
+    "TrackA.faithful_recovers",
+    "TrackA.MonoOriginOn",
+    "TrackA.HeteroOriginOn",
+    "TrackA.mono_excludes_hetero",
+    "TrackA.BoundedInterface",
+    "TrackA.interface_fiber",
+    "TrackA.TwoSteps",
+    "TrackA.Coarsen",
+    "TrackA.share_coarsens",
+    "TrackA.disj_reflects_coarsening",
+    "TrackA.ResponseEq",
+    "TrackA.Collision",
+    "TrackA.representative_collision",
+    "TrackA.GraphObs",
+    "TrackA.cap_deterministic",
+    "TrackA.bitAt",
+    "TrackA.nonemptyMask",
+    "TrackA.BitObs",
+    "TrackA.relationBits",
+    "TrackA.relationBits_spec",
+    "TrackA.cap_relational",
+    "TrackA.cap_nonempty",
+    "TrackA.cap_distinct_origin",
+    "TrackA.cap_disjoint_origin",
+    "TrackA.singleton_pair",
+    "TrackA.SharpDet",
+    "TrackA.SharpRel",
+    "TrackA.SharpLive",
+    "TrackA.sharp_deterministic",
+    "TrackA.sharp_relational",
+    "TrackA.sharp_nonempty",
+    "TrackA.sharp_deterministic_exhaustive",
+    "TrackA.sharp_relational_exhaustive",
+    "TrackA.sharp_nonempty_exhaustive",
+    "TrackA.cap_deterministic_uniform",
+    "TrackA.cap_relational_uniform",
+    "TrackA.cap_nonempty_uniform",
+    "TrackA.empty_output_boundary",
+    "TrackA.empty_coordinate_no_serial",
+    "TrackA.singleton_sharp_origins",
+    "TrackA.distinct_root_choices_same_set",
+    "TrackA.cap_decidable_relation",
+    "TrackA.cap_decidable_nonempty",
+    "TrackA.taggedObs",
+    "TrackA.tagged_profile_iff",
+    "TrackA.testMask",
+    "TrackA.testMask_spec",
+    "TrackA.Edge",
+    "TrackA.Proper",
+    "TrackA.Colorable",
+    "TrackA.color_forces_collision",
+    "TrackA.root_color_forces_collision",
+    "TrackA.different_origins_without_disjoint_edges",
+    "TrackA.paletteObs",
+    "TrackA.free_coloring_iff",
+    "TrackA.profile_color_forces_collision",
+    "TrackA.cycleOrig",
+    "TrackA.cycleEdge",
+    "TrackA.flipColor",
+    "TrackA.cycle_nonempty",
+    "TrackA.cycle_clique_max_two",
+    "TrackA.cycle_no_two_colors",
+    "TrackA.cycleThree",
+    "TrackA.cycle_three_colors",
+    "TrackA.cycle_two_profile_collision",
+    "TrackA.constrained_palette_counterexample",
+    "TrackA.decExistsFin",
+    "TrackA.pigeonhole",
+    "TrackA.capacity",
+    "TrackA.encode",
+    "TrackA.decode",
+    "TrackA.encode_congr",
+    "TrackA.decode_encode",
+    "TrackA.encode_decode",
+    "TrackA.code_eq_iff",
+    "TrackA.decoded_digits_injective",
+    "TrackA.capacity_uniform",
+    "TrackA.capacity_uniform_powers",
+    "TrackA.capacity_no_tests",
+    "TrackA.capacity_zero_digit",
+    "TrackA.chain",
+    "TrackA.triangle",
+    "TrackA.chainLab",
+    "TrackA.emptyOrig",
+    "TrackA.chain_counterexample",
+    "TrackA.label_chain_counterexample",
+    "TrackA.triangle_counterexample",
+    "TrackA.empty_origin_counterexample",
+    "TrackA.Layer",
+    "TrackA.layerOrig",
+    "TrackA.layerHas",
+    "TrackA.layerObs",
+    "TrackA.layerLab",
+    "TrackA.layerModel",
+    "TrackA.layerEq",
+    "TrackA.layer_matrix",
+    "TrackA.layers_nonimplications",
+    "TrackA.layer_control",
+    "TrackA.faithfulHas",
+    "TrackA.faithfulObs",
+    "TrackA.faithfulProbe",
+    "TrackA.faithful_contrast",
+    "TrackA.faithful_agreement_contrast",
+    "TrackA.calibratedHas",
+    "TrackA.calibratedObs",
+    "TrackA.calibratedProbe",
+    "TrackA.calibratedEq",
+    "TrackA.calibrated_models_faithful",
+    "TrackA.calibrated_layer_matrix",
+    "TrackA.firstOnly",
+    "TrackA.sampleObs",
+    "TrackA.restrict_converse_counterexample",
+    "TrackA.sample_counterexample",
+    "TrackA.singletonOrig",
+    "TrackA.binaryContexts",
+    "TrackA.relationalOutputs",
+    "TrackA.unusedOrig",
+    "TrackA.concentratedOrig",
+    "TrackA.oneObs",
+    "TrackA.NaiveCapAt",
+    "TrackA.count_context_counterexample",
+    "TrackA.count_relation_counterexample",
+    "TrackA.count_unrealized_counterexample",
+    "TrackA.count_concentrated_counterexample",
+    "TrackA.TraceIndist",
+    "TrackA.marginal",
+    "TrackA.traceBit",
+    "TrackA.pairedTraces",
+    "TrackA.joint_counterexample",
+    "TrackA.secondStep",
+    "TrackA.joint_sequential_realization",
+    "TrackA.allCases",
+    "TrackA.commonOrig",
+    "TrackA.mono_model",
+    "TrackA.hetero_model",
+    "TrackA.neither_model",
+    "TrackA.interface_model",
+    "TrackA.mono_with_interface",
+    "TrackA.hetero_with_interface",
+    "TrackA.pedigree",
+    "TrackA.origin_resolution_counterexample",
+    "TrackA.classLab",
+    "TrackA.competing_one_label",
+    "TrackA.shared_origin_collision_counterexample",
+    "TrackA.interfaceState",
+    "TrackA.viaInterface",
+    "TrackA.interface_nonconstant",
+    "TrackA.over_capacity_control",
+    "TrackA.dropping_distinct_origins",
+    "TrackA.overlappingOrig",
+    "TrackA.oneValueObs",
+    "TrackA.different_origins_do_not_force_disjoint",
+    "TrackA.emptyAllowedObs",
+    "TrackA.dropping_seriality",
+    "TrackA.injectiveObs",
+    "TrackA.no_strict_interface",
+    "TrackA.SameReadings",
+    "TrackA.Hits",
+    "TrackA.Recovers",
+    "TrackA.deterministic_readings",
+    "TrackA.hitting_iff_recovers",
+    "TrackA.empty_separator_impossible",
+    "TrackA.CompatibleOrigin",
+    "TrackA.reached_lookup_unique",
+    "TrackA.sepRead",
+    "TrackA.sepSample",
+    "TrackA.selectedTests",
+    "TrackA.sample_minimum_tests",
+    "TrackA.sample_removal_witnesses",
+    "TrackA.wordBit",
+    "TrackA.correctWord",
+    "TrackA.errors",
+    "TrackA.majority",
+    "TrackA.majority_recovers",
+    "TrackA.majority_label_origin",
+    "TrackA.majority_two_errors",
+    "TrackA.majority_radius_two_impossible",
+    "TrackA.MaskTests",
+    "TrackA.countTests",
+    "TrackA.count_tests_congr",
+    "TrackA.minimumTests",
+    "TrackA.minimum_tests_optimal",
+    "TrackA.minimum_tests_none",
+    "TrackA.sample_search_result"
+  ],
+  "axioms_by_declaration": {
+    "TrackA.FourLayerModel": [],
+    "TrackA.Share": [],
+    "TrackA.EqLayer": [],
+    "TrackA.Disj": [],
+    "TrackA.NonEmptyOrig": [],
+    "TrackA.EqOrig": [],
+    "TrackA.EqProp": [],
+    "TrackA.ShareProp": [],
+    "TrackA.DisjProp": [],
+    "TrackA.EqLab": [],
+    "TrackA.ShareLab": [],
+    "TrackA.DisjLab": [],
+    "TrackA.TestDomain": [],
+    "TrackA.ResponseProfile": [],
+    "TrackA.profile": [],
+    "TrackA.ProfileEqOn": [],
+    "TrackA.ObsIndistOn": [],
+    "TrackA.ObsIndistAll": [],
+    "TrackA.Record": [],
+    "TrackA.SamePossibleSample": [],
+    "TrackA.share_symm": [],
+    "TrackA.share_self_iff": [],
+    "TrackA.eqLayer_equivalence": [],
+    "TrackA.disj_iff_not_share": [],
+    "TrackA.restrict": [],
+    "TrackA.Faithful": [],
+    "TrackA.faithful_recovers": [],
+    "TrackA.MonoOriginOn": [],
+    "TrackA.HeteroOriginOn": [],
+    "TrackA.mono_excludes_hetero": [],
+    "TrackA.BoundedInterface": [],
+    "TrackA.interface_fiber": [
+      "propext"
+    ],
+    "TrackA.TwoSteps": [],
+    "TrackA.Coarsen": [],
+    "TrackA.share_coarsens": [],
+    "TrackA.disj_reflects_coarsening": [],
+    "TrackA.ResponseEq": [],
+    "TrackA.Collision": [],
+    "TrackA.representative_collision": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.GraphObs": [],
+    "TrackA.cap_deterministic": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.bitAt": [
+      "propext"
+    ],
+    "TrackA.nonemptyMask": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.BitObs": [
+      "propext"
+    ],
+    "TrackA.relationBits": [
+      "propext"
+    ],
+    "TrackA.relationBits_spec": [
+      "propext"
+    ],
+    "TrackA.cap_relational": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cap_nonempty": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cap_distinct_origin": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cap_disjoint_origin": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.singleton_pair": [],
+    "TrackA.SharpDet": [
+      "propext"
+    ],
+    "TrackA.SharpRel": [
+      "propext"
+    ],
+    "TrackA.SharpLive": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.sharp_deterministic": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.sharp_relational": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.sharp_nonempty": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.sharp_deterministic_exhaustive": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.sharp_relational_exhaustive": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.sharp_nonempty_exhaustive": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cap_deterministic_uniform": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cap_relational_uniform": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cap_nonempty_uniform": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.empty_output_boundary": [
+      "propext"
+    ],
+    "TrackA.empty_coordinate_no_serial": [],
+    "TrackA.singleton_sharp_origins": [],
+    "TrackA.distinct_root_choices_same_set": [
+      "propext"
+    ],
+    "TrackA.cap_decidable_relation": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cap_decidable_nonempty": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.taggedObs": [],
+    "TrackA.tagged_profile_iff": [],
+    "TrackA.testMask": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.testMask_spec": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.Edge": [],
+    "TrackA.Proper": [],
+    "TrackA.Colorable": [],
+    "TrackA.color_forces_collision": [
+      "propext"
+    ],
+    "TrackA.root_color_forces_collision": [
+      "propext"
+    ],
+    "TrackA.different_origins_without_disjoint_edges": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.paletteObs": [],
+    "TrackA.free_coloring_iff": [
+      "propext"
+    ],
+    "TrackA.profile_color_forces_collision": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cycleOrig": [],
+    "TrackA.cycleEdge": [],
+    "TrackA.flipColor": [
+      "propext"
+    ],
+    "TrackA.cycle_nonempty": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cycle_clique_max_two": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cycle_no_two_colors": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cycleThree": [
+      "propext"
+    ],
+    "TrackA.cycle_three_colors": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.cycle_two_profile_collision": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.constrained_palette_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.decExistsFin": [
+      "propext"
+    ],
+    "TrackA.pigeonhole": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.capacity": [
+      "propext"
+    ],
+    "TrackA.encode": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.decode": [
+      "propext"
+    ],
+    "TrackA.encode_congr": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.decode_encode": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.encode_decode": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.code_eq_iff": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.decoded_digits_injective": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.capacity_uniform": [
+      "propext"
+    ],
+    "TrackA.capacity_uniform_powers": [
+      "propext"
+    ],
+    "TrackA.capacity_no_tests": [
+      "propext"
+    ],
+    "TrackA.capacity_zero_digit": [
+      "propext"
+    ],
+    "TrackA.chain": [],
+    "TrackA.triangle": [],
+    "TrackA.chainLab": [],
+    "TrackA.emptyOrig": [],
+    "TrackA.chain_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.label_chain_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.triangle_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.empty_origin_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.Layer": [],
+    "TrackA.layerOrig": [
+      "propext"
+    ],
+    "TrackA.layerHas": [
+      "propext"
+    ],
+    "TrackA.layerObs": [
+      "propext"
+    ],
+    "TrackA.layerLab": [
+      "propext"
+    ],
+    "TrackA.layerModel": [
+      "propext"
+    ],
+    "TrackA.layerEq": [
+      "propext"
+    ],
+    "TrackA.layer_matrix": [
+      "propext"
+    ],
+    "TrackA.layers_nonimplications": [
+      "propext"
+    ],
+    "TrackA.layer_control": [
+      "propext"
+    ],
+    "TrackA.faithfulHas": [],
+    "TrackA.faithfulObs": [
+      "propext"
+    ],
+    "TrackA.faithfulProbe": [
+      "propext"
+    ],
+    "TrackA.faithful_contrast": [
+      "propext"
+    ],
+    "TrackA.faithful_agreement_contrast": [
+      "propext"
+    ],
+    "TrackA.calibratedHas": [
+      "propext"
+    ],
+    "TrackA.calibratedObs": [
+      "propext"
+    ],
+    "TrackA.calibratedProbe": [
+      "propext"
+    ],
+    "TrackA.calibratedEq": [
+      "propext"
+    ],
+    "TrackA.calibrated_models_faithful": [
+      "propext"
+    ],
+    "TrackA.calibrated_layer_matrix": [
+      "propext"
+    ],
+    "TrackA.firstOnly": [
+      "propext"
+    ],
+    "TrackA.sampleObs": [],
+    "TrackA.restrict_converse_counterexample": [
+      "propext"
+    ],
+    "TrackA.sample_counterexample": [
+      "propext"
+    ],
+    "TrackA.singletonOrig": [],
+    "TrackA.binaryContexts": [
+      "propext"
+    ],
+    "TrackA.relationalOutputs": [],
+    "TrackA.unusedOrig": [
+      "propext"
+    ],
+    "TrackA.concentratedOrig": [],
+    "TrackA.oneObs": [
+      "propext"
+    ],
+    "TrackA.NaiveCapAt": [],
+    "TrackA.count_context_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.count_relation_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.count_unrealized_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.count_concentrated_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.TraceIndist": [],
+    "TrackA.marginal": [],
+    "TrackA.traceBit": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.pairedTraces": [],
+    "TrackA.joint_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.secondStep": [
+      "propext"
+    ],
+    "TrackA.joint_sequential_realization": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.allCases": [],
+    "TrackA.commonOrig": [
+      "propext"
+    ],
+    "TrackA.mono_model": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.hetero_model": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.neither_model": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.interface_model": [
+      "propext"
+    ],
+    "TrackA.mono_with_interface": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.hetero_with_interface": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.pedigree": [
+      "propext"
+    ],
+    "TrackA.origin_resolution_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.classLab": [],
+    "TrackA.competing_one_label": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.shared_origin_collision_counterexample": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.interfaceState": [
+      "propext"
+    ],
+    "TrackA.viaInterface": [
+      "propext"
+    ],
+    "TrackA.interface_nonconstant": [
+      "propext"
+    ],
+    "TrackA.over_capacity_control": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.dropping_distinct_origins": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.overlappingOrig": [
+      "propext"
+    ],
+    "TrackA.oneValueObs": [],
+    "TrackA.different_origins_do_not_force_disjoint": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.emptyAllowedObs": [
+      "propext"
+    ],
+    "TrackA.dropping_seriality": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.injectiveObs": [],
+    "TrackA.no_strict_interface": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.SameReadings": [],
+    "TrackA.Hits": [],
+    "TrackA.Recovers": [],
+    "TrackA.deterministic_readings": [],
+    "TrackA.hitting_iff_recovers": [
+      "propext"
+    ],
+    "TrackA.empty_separator_impossible": [],
+    "TrackA.CompatibleOrigin": [],
+    "TrackA.reached_lookup_unique": [],
+    "TrackA.sepRead": [
+      "propext"
+    ],
+    "TrackA.sepSample": [],
+    "TrackA.selectedTests": [
+      "propext"
+    ],
+    "TrackA.sample_minimum_tests": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.sample_removal_witnesses": [
+      "propext"
+    ],
+    "TrackA.wordBit": [],
+    "TrackA.correctWord": [
+      "propext"
+    ],
+    "TrackA.errors": [
+      "propext"
+    ],
+    "TrackA.majority": [
+      "propext"
+    ],
+    "TrackA.majority_recovers": [
+      "propext"
+    ],
+    "TrackA.majority_label_origin": [
+      "propext"
+    ],
+    "TrackA.majority_two_errors": [
+      "propext"
+    ],
+    "TrackA.majority_radius_two_impossible": [
+      "propext"
+    ],
+    "TrackA.MaskTests": [
+      "propext"
+    ],
+    "TrackA.countTests": [],
+    "TrackA.count_tests_congr": [
+      "propext"
+    ],
+    "TrackA.minimumTests": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.minimum_tests_optimal": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.minimum_tests_none": [
+      "propext",
+      "Quot.sound"
+    ],
+    "TrackA.sample_search_result": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "uses_classical_by_declaration": {
+    "TrackA.FourLayerModel": false,
+    "TrackA.Share": false,
+    "TrackA.EqLayer": false,
+    "TrackA.Disj": false,
+    "TrackA.NonEmptyOrig": false,
+    "TrackA.EqOrig": false,
+    "TrackA.EqProp": false,
+    "TrackA.ShareProp": false,
+    "TrackA.DisjProp": false,
+    "TrackA.EqLab": false,
+    "TrackA.ShareLab": false,
+    "TrackA.DisjLab": false,
+    "TrackA.TestDomain": false,
+    "TrackA.ResponseProfile": false,
+    "TrackA.profile": false,
+    "TrackA.ProfileEqOn": false,
+    "TrackA.ObsIndistOn": false,
+    "TrackA.ObsIndistAll": false,
+    "TrackA.Record": false,
+    "TrackA.SamePossibleSample": false,
+    "TrackA.share_symm": false,
+    "TrackA.share_self_iff": false,
+    "TrackA.eqLayer_equivalence": false,
+    "TrackA.disj_iff_not_share": false,
+    "TrackA.restrict": false,
+    "TrackA.Faithful": false,
+    "TrackA.faithful_recovers": false,
+    "TrackA.MonoOriginOn": false,
+    "TrackA.HeteroOriginOn": false,
+    "TrackA.mono_excludes_hetero": false,
+    "TrackA.BoundedInterface": false,
+    "TrackA.interface_fiber": false,
+    "TrackA.TwoSteps": false,
+    "TrackA.Coarsen": false,
+    "TrackA.share_coarsens": false,
+    "TrackA.disj_reflects_coarsening": false,
+    "TrackA.ResponseEq": false,
+    "TrackA.Collision": false,
+    "TrackA.representative_collision": false,
+    "TrackA.GraphObs": false,
+    "TrackA.cap_deterministic": false,
+    "TrackA.bitAt": false,
+    "TrackA.nonemptyMask": false,
+    "TrackA.BitObs": false,
+    "TrackA.relationBits": false,
+    "TrackA.relationBits_spec": false,
+    "TrackA.cap_relational": false,
+    "TrackA.cap_nonempty": false,
+    "TrackA.cap_distinct_origin": false,
+    "TrackA.cap_disjoint_origin": false,
+    "TrackA.singleton_pair": false,
+    "TrackA.SharpDet": false,
+    "TrackA.SharpRel": false,
+    "TrackA.SharpLive": false,
+    "TrackA.sharp_deterministic": false,
+    "TrackA.sharp_relational": false,
+    "TrackA.sharp_nonempty": false,
+    "TrackA.sharp_deterministic_exhaustive": false,
+    "TrackA.sharp_relational_exhaustive": false,
+    "TrackA.sharp_nonempty_exhaustive": false,
+    "TrackA.cap_deterministic_uniform": false,
+    "TrackA.cap_relational_uniform": false,
+    "TrackA.cap_nonempty_uniform": false,
+    "TrackA.empty_output_boundary": false,
+    "TrackA.empty_coordinate_no_serial": false,
+    "TrackA.singleton_sharp_origins": false,
+    "TrackA.distinct_root_choices_same_set": false,
+    "TrackA.cap_decidable_relation": false,
+    "TrackA.cap_decidable_nonempty": false,
+    "TrackA.taggedObs": false,
+    "TrackA.tagged_profile_iff": false,
+    "TrackA.testMask": false,
+    "TrackA.testMask_spec": false,
+    "TrackA.Edge": false,
+    "TrackA.Proper": false,
+    "TrackA.Colorable": false,
+    "TrackA.color_forces_collision": false,
+    "TrackA.root_color_forces_collision": false,
+    "TrackA.different_origins_without_disjoint_edges": false,
+    "TrackA.paletteObs": false,
+    "TrackA.free_coloring_iff": false,
+    "TrackA.profile_color_forces_collision": false,
+    "TrackA.cycleOrig": false,
+    "TrackA.cycleEdge": false,
+    "TrackA.flipColor": false,
+    "TrackA.cycle_nonempty": false,
+    "TrackA.cycle_clique_max_two": false,
+    "TrackA.cycle_no_two_colors": false,
+    "TrackA.cycleThree": false,
+    "TrackA.cycle_three_colors": false,
+    "TrackA.cycle_two_profile_collision": false,
+    "TrackA.constrained_palette_counterexample": false,
+    "TrackA.decExistsFin": false,
+    "TrackA.pigeonhole": false,
+    "TrackA.capacity": false,
+    "TrackA.encode": false,
+    "TrackA.decode": false,
+    "TrackA.encode_congr": false,
+    "TrackA.decode_encode": false,
+    "TrackA.encode_decode": false,
+    "TrackA.code_eq_iff": false,
+    "TrackA.decoded_digits_injective": false,
+    "TrackA.capacity_uniform": false,
+    "TrackA.capacity_uniform_powers": false,
+    "TrackA.capacity_no_tests": false,
+    "TrackA.capacity_zero_digit": false,
+    "TrackA.chain": false,
+    "TrackA.triangle": false,
+    "TrackA.chainLab": false,
+    "TrackA.emptyOrig": false,
+    "TrackA.chain_counterexample": false,
+    "TrackA.label_chain_counterexample": false,
+    "TrackA.triangle_counterexample": false,
+    "TrackA.empty_origin_counterexample": false,
+    "TrackA.Layer": false,
+    "TrackA.layerOrig": false,
+    "TrackA.layerHas": false,
+    "TrackA.layerObs": false,
+    "TrackA.layerLab": false,
+    "TrackA.layerModel": false,
+    "TrackA.layerEq": false,
+    "TrackA.layer_matrix": false,
+    "TrackA.layers_nonimplications": false,
+    "TrackA.layer_control": false,
+    "TrackA.faithfulHas": false,
+    "TrackA.faithfulObs": false,
+    "TrackA.faithfulProbe": false,
+    "TrackA.faithful_contrast": false,
+    "TrackA.faithful_agreement_contrast": false,
+    "TrackA.calibratedHas": false,
+    "TrackA.calibratedObs": false,
+    "TrackA.calibratedProbe": false,
+    "TrackA.calibratedEq": false,
+    "TrackA.calibrated_models_faithful": false,
+    "TrackA.calibrated_layer_matrix": false,
+    "TrackA.firstOnly": false,
+    "TrackA.sampleObs": false,
+    "TrackA.restrict_converse_counterexample": false,
+    "TrackA.sample_counterexample": false,
+    "TrackA.singletonOrig": false,
+    "TrackA.binaryContexts": false,
+    "TrackA.relationalOutputs": false,
+    "TrackA.unusedOrig": false,
+    "TrackA.concentratedOrig": false,
+    "TrackA.oneObs": false,
+    "TrackA.NaiveCapAt": false,
+    "TrackA.count_context_counterexample": false,
+    "TrackA.count_relation_counterexample": false,
+    "TrackA.count_unrealized_counterexample": false,
+    "TrackA.count_concentrated_counterexample": false,
+    "TrackA.TraceIndist": false,
+    "TrackA.marginal": false,
+    "TrackA.traceBit": false,
+    "TrackA.pairedTraces": false,
+    "TrackA.joint_counterexample": false,
+    "TrackA.secondStep": false,
+    "TrackA.joint_sequential_realization": false,
+    "TrackA.allCases": false,
+    "TrackA.commonOrig": false,
+    "TrackA.mono_model": false,
+    "TrackA.hetero_model": false,
+    "TrackA.neither_model": false,
+    "TrackA.interface_model": false,
+    "TrackA.mono_with_interface": false,
+    "TrackA.hetero_with_interface": false,
+    "TrackA.pedigree": false,
+    "TrackA.origin_resolution_counterexample": false,
+    "TrackA.classLab": false,
+    "TrackA.competing_one_label": false,
+    "TrackA.shared_origin_collision_counterexample": false,
+    "TrackA.interfaceState": false,
+    "TrackA.viaInterface": false,
+    "TrackA.interface_nonconstant": false,
+    "TrackA.over_capacity_control": false,
+    "TrackA.dropping_distinct_origins": false,
+    "TrackA.overlappingOrig": false,
+    "TrackA.oneValueObs": false,
+    "TrackA.different_origins_do_not_force_disjoint": false,
+    "TrackA.emptyAllowedObs": false,
+    "TrackA.dropping_seriality": false,
+    "TrackA.injectiveObs": false,
+    "TrackA.no_strict_interface": false,
+    "TrackA.SameReadings": false,
+    "TrackA.Hits": false,
+    "TrackA.Recovers": false,
+    "TrackA.deterministic_readings": false,
+    "TrackA.hitting_iff_recovers": false,
+    "TrackA.empty_separator_impossible": false,
+    "TrackA.CompatibleOrigin": false,
+    "TrackA.reached_lookup_unique": false,
+    "TrackA.sepRead": false,
+    "TrackA.sepSample": false,
+    "TrackA.selectedTests": false,
+    "TrackA.sample_minimum_tests": false,
+    "TrackA.sample_removal_witnesses": false,
+    "TrackA.wordBit": false,
+    "TrackA.correctWord": false,
+    "TrackA.errors": false,
+    "TrackA.majority": false,
+    "TrackA.majority_recovers": false,
+    "TrackA.majority_label_origin": false,
+    "TrackA.majority_two_errors": false,
+    "TrackA.majority_radius_two_impossible": false,
+    "TrackA.MaskTests": false,
+    "TrackA.countTests": false,
+    "TrackA.count_tests_congr": false,
+    "TrackA.minimumTests": false,
+    "TrackA.minimum_tests_optimal": false,
+    "TrackA.minimum_tests_none": false,
+    "TrackA.sample_search_result": false
+  },
+  "missing_declarations": [],
+  "forbidden_axioms_by_declaration": {},
+  "source_fingerprint": "913f54dd1cb980748c2ccc67a091cde37277468af14e1cc18ae98d310b9ebf2c",
+  "source_files": [
+    {
+      "path": "TrackA.lean",
+      "bytes": 129,
+      "sha256": "469a6e0609e68a348c9d9909f4fe0d42946bb8b0789b6a56acd7cee9b375fd49"
+    },
+    {
+      "path": "TrackA/Base.lean",
+      "bytes": 4910,
+      "sha256": "1be6c17f2e36a793aea94527ccc7f7f8bdc363d8301ca5d7e319381894c252f7"
+    },
+    {
+      "path": "TrackA/Capacity.lean",
+      "bytes": 15132,
+      "sha256": "3f88f06969d0124d2ed00b594e3808e4de61b9f2c0b5819bdb082b2304a4a7d6"
+    },
+    {
+      "path": "TrackA/Color.lean",
+      "bytes": 5153,
+      "sha256": "1fad3189aab4d15b18b5c4df48e9910b639bd18053c0d7023d5bd660ddd2f5f8"
+    },
+    {
+      "path": "TrackA/Finite.lean",
+      "bytes": 7474,
+      "sha256": "5afab05fd420a378fc589d064326412c518d9a81437584197e70330e6ca56531"
+    },
+    {
+      "path": "TrackA/Models.lean",
+      "bytes": 10912,
+      "sha256": "400bf132c650ab1b2a3b6d9073609f6a87c9ac3e3094c5e1bfa3543a0a0af221"
+    },
+    {
+      "path": "TrackA/Separation.lean",
+      "bytes": 8585,
+      "sha256": "464f70afac961185e3f3bb0963b3ca47bee0f7f6961342244da6422ac5dbf2cb"
+    },
+    {
+      "path": "lake-manifest.json",
+      "bytes": 139,
+      "sha256": "9a3d6f02b7e7bc9206fee82ab09fceb6f65b193af44e9dce7b27adb44594d92d"
+    },
+    {
+      "path": "lakefile.toml",
+      "bytes": 115,
+      "sha256": "fa2febb8f26a36eef6bae9c7de875739d116cfeb68fd88ed397a1cfba64e256c"
+    },
+    {
+      "path": "lean-toolchain",
+      "bytes": 25,
+      "sha256": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Blossom Formal Logic Proposition Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "updated_at", "propositions"],
+  "properties": {
+    "schema_version": { "type": "string", "minLength": 1 },
+    "updated_at": { "type": "string", "minLength": 1 },
+    "propositions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/proposition" }
+    }
+  },
+  "$defs": {
+    "refId": {
+      "type": "string",
+      "pattern": "^(DEF|AX|HYP|THM|CE|OPEN|DES)-[A-Za-z0-9-]+@[1-9][0-9]*$"
+    },
+    "relationLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "note"],
+      "properties": {
+        "target": { "$ref": "#/$defs/refId" },
+        "note": { "type": "string" }
+      }
+    },
+    "historyEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date", "actor", "reason", "prev_status", "new_status", "affected_ids"],
+      "properties": {
+        "date": { "type": "string", "minLength": 1 },
+        "actor": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "prev_status": { "type": ["string", "null"] },
+        "new_status": { "type": "string", "minLength": 1 },
+        "affected_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/refId" }
+        }
+      }
+    },
+    "verificationRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "argument_summary",
+        "witness_files",
+        "track",
+        "lean_decl",
+        "local_hypotheses",
+        "transitive_axioms",
+        "uses_classical",
+        "source_fingerprint",
+        "toolchain",
+        "command",
+        "cwd",
+        "exit_code",
+        "log_path",
+        "log_sha256",
+        "verified_by",
+        "verdict_reason"
+      ],
+      "properties": {
+        "argument_summary": { "type": "string", "minLength": 1 },
+        "witness_files": { "type": "array", "items": { "type": "string" } },
+        "track": { "type": "string", "minLength": 1 },
+        "lean_decl": { "type": ["string", "null"] },
+        "local_hypotheses": { "type": "array", "items": { "type": "string" } },
+        "transitive_axioms": { "type": "array", "items": { "type": "string" } },
+        "uses_classical": { "type": ["boolean", "null"] },
+        "source_fingerprint": { "type": "string", "minLength": 1 },
+        "toolchain": { "type": "string", "minLength": 1 },
+        "command": { "type": "string", "minLength": 1 },
+        "cwd": { "type": "string", "minLength": 1 },
+        "exit_code": { "type": "integer" },
+        "log_path": { "type": "string", "minLength": 1 },
+        "log_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "verified_by": { "type": "string", "minLength": 1 },
+        "verdict_reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "proposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "kind",
+        "title",
+        "source_anchor",
+        "attribution",
+        "domain",
+        "owner",
+        "statement_ko",
+        "pi_restatement",
+        "formal_statement",
+        "quantifier_and_sorts",
+        "model_class",
+        "explicit_premises",
+        "hidden_struct_fields",
+        "realization_witness",
+        "alternative_semantics",
+        "uses",
+        "relations",
+        "history",
+        "verification",
+        "formal_status",
+        "review_status",
+        "epistemic_class",
+        "non_triviality_tag"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(DEF|AX|HYP|THM|CE|OPEN|DES)-[A-Za-z0-9-]+$"
+        },
+        "revision": { "type": "integer", "minimum": 1 },
+        "kind": {
+          "type": "string",
+          "enum": ["DEF", "AX", "HYP", "THM", "CE", "OPEN", "DES"]
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "source_anchor": { "type": "string", "minLength": 1 },
+        "attribution": { "type": "string", "minLength": 1 },
+        "domain": {
+          "type": "string",
+          "enum": [
+            "reality_discussion",
+            "virtual_setting_hypothesis",
+            "abstract_model",
+            "author_decision"
+          ]
+        },
+        "owner": { "type": "string", "minLength": 1 },
+        "statement_ko": { "type": "string", "minLength": 1 },
+        "pi_restatement": { "type": "string", "minLength": 1 },
+        "formal_statement": { "type": "string", "minLength": 1 },
+        "quantifier_and_sorts": { "type": "string", "minLength": 1 },
+        "model_class": { "type": "string", "minLength": 1 },
+        "explicit_premises": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "hidden_struct_fields": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "realization_witness": { "type": ["string", "null"] },
+        "alternative_semantics": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "uses": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/refId" }
+        },
+        "relations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "refutes",
+            "competes_with",
+            "motivates",
+            "supersedes",
+            "interprets"
+          ],
+          "properties": {
+            "refutes": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/relationLink" }
+            },
+            "competes_with": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/relationLink" }
+            },
+            "motivates": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/relationLink" }
+            },
+            "supersedes": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/relationLink" }
+            },
+            "interprets": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/relationLink" }
+            }
+          }
+        },
+        "history": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/historyEntry" }
+        },
+        "verification": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/verificationRecord" }
+          ]
+        },
+        "formal_status": {
+          "type": "string",
+          "enum": [
+            "planned",
+            "manual_draft",
+            "finite_search",
+            "witness_rechecked",
+            "kernel_verified",
+            "failed",
+            "unverified"
+          ]
+        },
+        "review_status": {
+          "type": "string",
+          "enum": [
+            "unreviewed",
+            "changes_requested",
+            "independent_pass",
+            "re_review"
+          ]
+        },
+        "epistemic_class": {
+          "type": "string",
+          "enum": [
+            "base_theory_necessary",
+            "conditional_on_extra_premises",
+            "relatively_possible_model",
+            "refuted_universal_claim",
+            "author_choice",
+            "open_question"
+          ]
+        },
+        "non_triviality_tag": {
+          "type": ["string", "null"],
+          "enum": [
+            "definition_check",
+            "auxiliary_lemma",
+            "substantive_result",
+            "counterexample_witness",
+            "open_item",
+            null
+          ]
+        }
+      }
+    }
+  }
+}

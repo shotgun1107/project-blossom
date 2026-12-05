@@ -1,0 +1,1515 @@
+{
+  "counts": {
+    "axiom_free": 77,
+    "propext": 68,
+    "Quot.sound+propext": 65
+  },
+  "declarations": {
+    "TrackA.FourLayerModel": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Share": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.EqLayer": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Disj": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.NonEmptyOrig": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.EqOrig": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.EqProp": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.ShareProp": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.DisjProp": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.EqLab": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.ShareLab": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.DisjLab": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.TestDomain": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.ResponseProfile": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.profile": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.ProfileEqOn": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.ObsIndistOn": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.ObsIndistAll": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Record": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.SamePossibleSample": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.share_symm": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.share_self_iff": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.eqLayer_equivalence": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.disj_iff_not_share": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.restrict": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Faithful": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.faithful_recovers": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.MonoOriginOn": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.HeteroOriginOn": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.mono_excludes_hetero": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.BoundedInterface": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.interface_fiber": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.TwoSteps": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Coarsen": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.share_coarsens": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.disj_reflects_coarsening": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.ResponseEq": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Collision": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.representative_collision": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.GraphObs": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.cap_deterministic": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.bitAt": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.nonemptyMask": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.BitObs": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.relationBits": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.relationBits_spec": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_relational": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_nonempty": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_distinct_origin": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_disjoint_origin": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.singleton_pair": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.SharpDet": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.SharpRel": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.SharpLive": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sharp_deterministic": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sharp_relational": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sharp_nonempty": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sharp_deterministic_exhaustive": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sharp_relational_exhaustive": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sharp_nonempty_exhaustive": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_deterministic_uniform": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_relational_uniform": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_nonempty_uniform": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.empty_output_boundary": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.empty_coordinate_no_serial": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.singleton_sharp_origins": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.distinct_root_choices_same_set": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_decidable_relation": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cap_decidable_nonempty": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.taggedObs": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.tagged_profile_iff": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.testMask": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.testMask_spec": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.Edge": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Proper": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Colorable": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.color_forces_collision": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.root_color_forces_collision": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.paletteObs": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.free_coloring_iff": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.profile_color_forces_collision": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cycleOrig": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.cycleEdge": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.flipColor": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cycle_nonempty": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cycle_clique_max_two": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cycle_no_two_colors": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cycleThree": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cycle_three_colors": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.cycle_two_profile_collision": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.constrained_palette_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.decExistsFin": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.pigeonhole": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.capacity": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.encode": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.decode": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.encode_congr": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.decode_encode": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.encode_decode": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.code_eq_iff": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.decoded_digits_injective": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.capacity_uniform": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.capacity_uniform_powers": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.capacity_no_tests": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.capacity_zero_digit": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.chain": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.triangle": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.chainLab": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.emptyOrig": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.chain_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.label_chain_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.triangle_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.empty_origin_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.Layer": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.layerOrig": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.layerHas": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.layerObs": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.layerLab": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.layerModel": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.layerEq": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.layer_matrix": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.layers_nonimplications": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.layer_control": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.faithfulHas": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.faithfulObs": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.faithfulProbe": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.faithful_contrast": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.faithful_agreement_contrast": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.calibratedHas": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.calibratedObs": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.calibratedProbe": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.calibratedEq": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.calibrated_models_faithful": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.calibrated_layer_matrix": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.firstOnly": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sampleObs": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.restrict_converse_counterexample": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sample_counterexample": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.singletonOrig": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.binaryContexts": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.relationalOutputs": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.unusedOrig": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.concentratedOrig": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.oneObs": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.NaiveCapAt": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.count_context_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.count_relation_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.count_unrealized_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.count_concentrated_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.TraceIndist": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.marginal": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.traceBit": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.pairedTraces": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.joint_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.secondStep": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.joint_sequential_realization": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.allCases": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.commonOrig": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.mono_model": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.hetero_model": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.neither_model": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.interface_model": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.mono_with_interface": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.hetero_with_interface": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.pedigree": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.origin_resolution_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.classLab": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.competing_one_label": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.shared_origin_collision_counterexample": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.interfaceState": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.viaInterface": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.interface_nonconstant": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.over_capacity_control": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.dropping_distinct_origins": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.overlappingOrig": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.oneValueObs": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.different_origins_do_not_force_disjoint": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.emptyAllowedObs": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.dropping_seriality": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.injectiveObs": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.no_strict_interface": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.SameReadings": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Hits": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.Recovers": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.deterministic_readings": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.hitting_iff_recovers": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.empty_separator_impossible": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.CompatibleOrigin": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.reached_lookup_unique": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.sepRead": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sepSample": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.selectedTests": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sample_minimum_tests": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sample_removal_witnesses": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.wordBit": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.correctWord": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.errors": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.majority": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.majority_recovers": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.majority_label_origin": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.majority_two_errors": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.majority_radius_two_impossible": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.MaskTests": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.countTests": {
+      "axioms": [],
+      "reasons_by_axiom": {}
+    },
+    "TrackA.count_tests_congr": {
+      "axioms": [
+        "propext"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.minimumTests": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.minimum_tests_optimal": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.minimum_tests_none": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.sample_search_result": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive Core use in finite case splits, Nat normalizations, propositional rewrites and list lemmas. See CoreDependencies.lean.",
+        "Quot.sound": "Transitive Core use in kernel-checked omega arithmetic, finite-existential decisions, function extensionality or list minimum lemmas. See CoreDependencies.lean."
+      }
+    },
+    "TrackA.different_origins_without_disjoint_edges": {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reasons_by_axiom": {
+        "propext": "Transitive dependence through TrackA.different_origins_do_not_force_disjoint, the audited finite-model witness used here.",
+        "Quot.sound": "Transitive dependence through TrackA.different_origins_do_not_force_disjoint, the audited finite-model witness used here."
+      }
+    }
+  },
+  "forbidden_axioms": 0,
+  "classical_choice": 0,
+  "basis": "CoreDependencies.lean",
+  "basis_result": "core-dependencies.log"
+}

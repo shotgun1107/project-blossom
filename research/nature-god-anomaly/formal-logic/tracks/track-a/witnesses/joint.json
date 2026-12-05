@@ -1,0 +1,151 @@
+{
+  "study": "joint",
+  "enumeration": "Each sort of size n uses indices 0 through n-1. Unit uses index 0. The tables list all true tuples in argument order.",
+  "models": {
+    "joint": {
+      "sorts": {
+        "X": 2,
+        "O": 0,
+        "P": 0,
+        "I": 2,
+        "Y": 2,
+        "K": 0,
+        "B": 0,
+        "T": 4
+      },
+      "units": [],
+      "relations": {
+        "Trace": {
+          "lean_predicate": "pairedTraces",
+          "axes": [
+            "X",
+            "T"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "(marginal pairedTraces traceBit)",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              1
+            ],
+            [
+              1,
+              1,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ]
+          ]
+        },
+        "Step2": {
+          "axes": [
+            "X",
+            "Y",
+            "Y"
+          ],
+          "lean_predicate": "secondStep",
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              0,
+              1
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        }
+      },
+      "words": [
+        "00",
+        "01",
+        "10",
+        "11"
+      ]
+    }
+  },
+  "declarations": [
+    "joint_counterexample",
+    "joint_sequential_realization"
+  ],
+  "expected": {
+    "marginals_equal": true,
+    "marginals_match_projection": true,
+    "trace_sets_disjoint": true,
+    "trace_sets_exhaustive": true,
+    "sequential_realization_matches_traces": true
+  },
+  "verification": {
+    "python": "expected matches exhaustive recomputation of these finite tables",
+    "lean": "kernel checked the positive and negative entries by decide",
+    "lean_exit_code": 0,
+    "checked_rows_and_bounds": 24,
+    "crosscheck_sha256": "e6e7294f476b2a041e5aae6b4223f678628bcecc1bb2f881c31fdc6e0c3e6236",
+    "evidence": "../evidence/witness-check.json"
+  }
+}

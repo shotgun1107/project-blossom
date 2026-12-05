@@ -1,0 +1,15 @@
+{
+  "submitted": 19,
+  "merged_in_memory": 64,
+  "exit_code": 0,
+  "decls": 143,
+  "formal_statement_references": 64,
+  "nonempty_axioms": {
+    "TrackB.ext_implies_class_eq": [
+      "Quot.sound"
+    ],
+    "TrackB.passive_quotient_not_mechanism": [
+      "Quot.sound"
+    ]
+  }
+}

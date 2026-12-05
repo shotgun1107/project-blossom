@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "propositions": [
+    "THM-B-ext",
+    "CE-B-int"
+  ],
+  "sorts": {
+    "syntax": [
+      false,
+      true
+    ],
+    "regime": [
+      "passive",
+      "doX=0",
+      "doX=1"
+    ],
+    "latent_U": [
+      0,
+      1
+    ],
+    "observed_X": [
+      0,
+      1
+    ],
+    "observed_Y": [
+      0,
+      1
+    ]
+  },
+  "syntax_allow": {
+    "false": [
+      false
+    ],
+    "true": [
+      false
+    ]
+  },
+  "X": {
+    "passive": "U",
+    "doX=0": 0,
+    "doX=1": 1
+  },
+  "Y": {
+    "copiesX": "X",
+    "readsU": "U"
+  },
+  "quotient_domain": [
+    "passive"
+  ],
+  "acquired_regimes": [
+    "passive"
+  ],
+  "expected_support": {
+    "copiesX": {
+      "passive": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "doX=0": [
+        [
+          0,
+          0
+        ]
+      ],
+      "doX=1": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    "readsU": {
+      "passive": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "doX=0": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "doX=1": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    }
+  },
+  "distinguishing_cell": [
+    "doX=1",
+    [
+      1,
+      0
+    ]
+  ]
+}

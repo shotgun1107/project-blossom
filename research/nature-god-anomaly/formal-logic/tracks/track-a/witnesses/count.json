@@ -1,0 +1,304 @@
+{
+  "study": "count",
+  "enumeration": "Each sort of size n uses indices 0 through n-1. Unit uses index 0. The tables list all true tuples in argument order.",
+  "models": {
+    "contexts": {
+      "sorts": {
+        "X": 3,
+        "O": 3,
+        "P": 0,
+        "I": 2,
+        "Y": 2,
+        "K": 0,
+        "B": 0
+      },
+      "units": [],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "singletonOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "binaryContexts",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              1,
+              2,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "relations": {
+      "sorts": {
+        "X": 3,
+        "O": 3,
+        "P": 0,
+        "I": 1,
+        "Y": 2,
+        "K": 0,
+        "B": 0
+      },
+      "units": [
+        "I"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "singletonOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "relationalOutputs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "unused": {
+      "sorts": {
+        "X": 1,
+        "O": 3,
+        "P": 0,
+        "I": 1,
+        "Y": 2,
+        "K": 0,
+        "B": 0
+      },
+      "units": [
+        "I"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "unusedOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "oneObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "concentrated": {
+      "sorts": {
+        "X": 1,
+        "O": 3,
+        "P": 0,
+        "I": 1,
+        "Y": 2,
+        "K": 0,
+        "B": 0
+      },
+      "units": [
+        "I"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "concentratedOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "oneObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "declarations": [
+    "count_context_counterexample",
+    "count_relation_counterexample",
+    "count_unrealized_counterexample",
+    "count_concentrated_counterexample"
+  ],
+  "expected": {
+    "contexts": [
+      true,
+      3,
+      [
+        0,
+        1,
+        2
+      ],
+      0
+    ],
+    "relations": [
+      true,
+      3,
+      [
+        0,
+        1,
+        2
+      ],
+      0
+    ],
+    "unused": [
+      true,
+      1,
+      [
+        0
+      ],
+      0
+    ],
+    "concentrated": [
+      true,
+      1,
+      [
+        0,
+        1,
+        2
+      ],
+      0
+    ]
+  },
+  "expected_row_fields": [
+    "card_O_gt_card_Y",
+    "realized_profile_count",
+    "realized_origin_indices",
+    "collisions_with_different_origin_sets"
+  ],
+  "verification": {
+    "python": "expected matches exhaustive recomputation of these finite tables",
+    "lean": "kernel checked the positive and negative entries by decide",
+    "lean_exit_code": 0,
+    "checked_rows_and_bounds": 46,
+    "crosscheck_sha256": "e6e7294f476b2a041e5aae6b4223f678628bcecc1bb2f881c31fdc6e0c3e6236",
+    "evidence": "../evidence/witness-check.json"
+  }
+}

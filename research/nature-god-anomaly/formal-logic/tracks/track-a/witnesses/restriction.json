@@ -1,0 +1,186 @@
+{
+  "study": "restriction",
+  "enumeration": "Each sort of size n uses indices 0 through n-1. Unit uses index 0. The tables list all true tuples in argument order.",
+  "models": {
+    "restricted": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .observation)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "layerHas (some .observation)",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "layerObs (some .observation)",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .observation)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "sample": {
+      "sorts": {
+        "X": 2,
+        "O": 0,
+        "P": 0,
+        "I": 1,
+        "Y": 3,
+        "K": 0,
+        "B": 0
+      },
+      "units": [
+        "I"
+      ],
+      "relations": {
+        "Obs": {
+          "lean_predicate": "sampleObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              2
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "declarations": [
+    "restrict_converse_counterexample",
+    "sample_counterexample"
+  ],
+  "expected": {
+    "restricted_equal": true,
+    "global_equal": false,
+    "shared_samples": [
+      1
+    ],
+    "only_first": [
+      0
+    ],
+    "only_second": [
+      2
+    ]
+  },
+  "test_domains": {
+    "restricted": [
+      0
+    ],
+    "global": [
+      0,
+      1
+    ]
+  },
+  "verification": {
+    "python": "expected matches exhaustive recomputation of these finite tables",
+    "lean": "kernel checked the positive and negative entries by decide",
+    "lean_exit_code": 0,
+    "checked_rows_and_bounds": 26,
+    "crosscheck_sha256": "e6e7294f476b2a041e5aae6b4223f678628bcecc1bb2f881c31fdc6e0c3e6236",
+    "evidence": "../evidence/witness-check.json"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "python",
+    "research/nature-god-anomaly/formal-logic/scripts/verify_lean.py",
+    "--track",
+    "track-a",
+    "--clean"
+  ],
+  "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-a\\evidence\\run-ecm0jder",
+  "source_package": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-a\\lean",
+  "verifier_sha256": "8ee6d3d4eac1e5f8b473c4b4a0955492c8ee5d2f77672be805cf8816a9a57188",
+  "source_files_rechecked": true,
+  "verification_json_sha256": "50341ea561017cd25f8febae3daa161df9f0088d4f674be3560481b633377817",
+  "exit_code": 0
+}

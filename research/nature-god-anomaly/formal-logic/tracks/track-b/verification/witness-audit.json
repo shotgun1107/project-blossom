@@ -1,0 +1,47 @@
+{
+  "python": "3.14.6",
+  "exit_code": 0,
+  "witnesses": {
+    "foundation-fit.json": {
+      "all_subset_triples_by_domain_size": {
+        "0": 1,
+        "1": 8,
+        "2": 64,
+        "3": 512
+      },
+      "record_fit_with_two_errors_by_domain_size": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 6
+      }
+    },
+    "scope.json": {
+      "partial_laws": 3,
+      "law_families": 2
+    },
+    "extension.json": {
+      "evaluated_structural_responses": 12
+    },
+    "history.json": {
+      "models": 6,
+      "time": "exact constant functions over Nat",
+      "contrasts": 2
+    },
+    "revision.json": {
+      "meter_worlds_enumerated": 8,
+      "compatible_worlds": 2,
+      "separating_tests": [
+        "trusted"
+      ]
+    },
+    "transfer.json": {
+      "training_rows": 2,
+      "holdout_rows": 1
+    },
+    "path.json": {
+      "two_state_relations_enumerated": 16,
+      "recovered_by_marginals": 10
+    }
+  }
+}

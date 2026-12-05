@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "propositions": [
+    "CE-B-retrofit",
+    "THM-B-repair"
+  ],
+  "sorts": {
+    "case": [
+      "ordinary",
+      "incident",
+      "replication"
+    ],
+    "reading": [
+      0,
+      1
+    ]
+  },
+  "training": [
+    "ordinary",
+    "incident"
+  ],
+  "holdout": [
+    "replication"
+  ],
+  "feature_wet": {
+    "ordinary": 0,
+    "incident": 1,
+    "replication": 1
+  },
+  "predictions": {
+    "old": [
+      0,
+      0,
+      0
+    ],
+    "case_exception": [
+      0,
+      1,
+      0
+    ],
+    "wet_condition": [
+      0,
+      1,
+      1
+    ]
+  },
+  "candidate_truths": {
+    "no_transfer": [
+      0,
+      1,
+      0
+    ],
+    "transfer": [
+      0,
+      1,
+      1
+    ]
+  },
+  "expected_separating_case": "replication"
+}

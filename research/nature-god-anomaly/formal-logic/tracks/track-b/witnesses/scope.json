@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "propositions": [
+    "CE-B-scope"
+  ],
+  "sorts": {
+    "context": [
+      "normal",
+      "exception"
+    ],
+    "phenomenon": [
+      0,
+      1
+    ]
+  },
+  "actual": [
+    [
+      "normal",
+      0
+    ],
+    [
+      "exception",
+      1
+    ]
+  ],
+  "total_allow": [
+    [
+      "normal",
+      0
+    ],
+    [
+      "exception",
+      1
+    ]
+  ],
+  "partial": {
+    "normal": {
+      "applies": [
+        "normal"
+      ],
+      "permits": [
+        [
+          "normal",
+          0
+        ],
+        [
+          "exception",
+          0
+        ]
+      ]
+    },
+    "extrapolated": {
+      "applies": [
+        "normal",
+        "exception"
+      ],
+      "permits": [
+        [
+          "normal",
+          0
+        ],
+        [
+          "exception",
+          0
+        ]
+      ]
+    },
+    "always_one": {
+      "applies": [
+        "normal",
+        "exception"
+      ],
+      "permits": [
+        [
+          "normal",
+          1
+        ],
+        [
+          "exception",
+          1
+        ]
+      ]
+    }
+  },
+  "expected_violations": {
+    "normal": [],
+    "extrapolated": [
+      [
+        "exception",
+        1
+      ]
+    ],
+    "always_one": [
+      [
+        "normal",
+        0
+      ]
+    ]
+  },
+  "expected_total_entailment": {
+    "normal": true,
+    "extrapolated": false,
+    "always_one": false
+  },
+  "quantified_law_families": [
+    {
+      "laws": [
+        "normal",
+        "extrapolated"
+      ],
+      "some": true,
+      "every": false,
+      "one_event_all": false
+    },
+    {
+      "laws": [
+        "extrapolated",
+        "always_one"
+      ],
+      "some": true,
+      "every": true,
+      "one_event_all": false
+    }
+  ]
+}

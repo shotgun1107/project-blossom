@@ -1,0 +1,108 @@
+{
+  "study": "resolution",
+  "enumeration": "Each sort of size n uses indices 0 through n-1. Unit uses index 0. The tables list all true tuples in argument order.",
+  "models": {
+    "pedigree": {
+      "sorts": {
+        "X": 5,
+        "O": 5,
+        "Q": 1
+      },
+      "units": [
+        "Q"
+      ],
+      "relations": {
+        "Parent": {
+          "lean_predicate": "pedigree",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        "Ancestor2": {
+          "lean_predicate": "(TwoSteps pedigree)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              4
+            ]
+          ]
+        },
+        "Coarse": {
+          "lean_predicate": "(Coarsen (fun _ : Fin 5 => ()) pedigree)",
+          "axes": [
+            "X",
+            "Q"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "declarations": [
+    "origin_resolution_counterexample",
+    "share_coarsens",
+    "disj_reflects_coarsening"
+  ],
+  "expected": {
+    "parents_disjoint": true,
+    "two_step_common": [
+      4
+    ],
+    "coarsened_common": [
+      0
+    ],
+    "ancestor_table_matches_composition": true
+  },
+  "verification": {
+    "python": "expected matches exhaustive recomputation of these finite tables",
+    "lean": "kernel checked the positive and negative entries by decide",
+    "lean_exit_code": 0,
+    "checked_rows_and_bounds": 55,
+    "crosscheck_sha256": "e6e7294f476b2a041e5aae6b4223f678628bcecc1bb2f881c31fdc6e0c3e6236",
+    "evidence": "../evidence/witness-check.json"
+  }
+}

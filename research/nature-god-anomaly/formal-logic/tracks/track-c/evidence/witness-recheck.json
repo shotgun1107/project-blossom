@@ -1,0 +1,340 @@
+{
+  "decisions": {
+    "split": {
+      "safe": {
+        "origin-left": [
+          "left"
+        ],
+        "origin-right": [
+          "right"
+        ]
+      },
+      "common": {
+        "same-warning": []
+      },
+      "realized": true,
+      "weak_common": {
+        "same-warning": []
+      }
+    },
+    "shared-wait": {
+      "safe": {
+        "origin-left": [
+          "left",
+          "wait"
+        ],
+        "origin-right": [
+          "right",
+          "wait"
+        ]
+      },
+      "common": {
+        "same-warning": [
+          "wait"
+        ]
+      },
+      "realized": true,
+      "weak_common": {
+        "same-warning": [
+          "wait"
+        ]
+      }
+    },
+    "triple": {
+      "safe": {
+        "first": [
+          "a",
+          "b"
+        ],
+        "second": [
+          "b",
+          "c"
+        ],
+        "third": [
+          "a",
+          "c"
+        ]
+      },
+      "common": {
+        "same-warning": []
+      },
+      "realized": true,
+      "weak_common": {
+        "same-warning": []
+      }
+    },
+    "empty-information": {
+      "safe": {
+        "w": []
+      },
+      "common": {
+        "d": [
+          "a"
+        ]
+      },
+      "realized": false,
+      "weak_common": {
+        "d": [
+          "a"
+        ]
+      }
+    },
+    "empty-outcomes": {
+      "safe": {
+        "w": []
+      },
+      "common": {
+        "d": []
+      },
+      "realized": true,
+      "weak_common": {
+        "d": [
+          "a"
+        ]
+      }
+    },
+    "one-good-outcome": {
+      "safe": {
+        "w": []
+      },
+      "common": {
+        "d": []
+      },
+      "realized": true,
+      "weak_common": {
+        "d": []
+      }
+    },
+    "scene-goals": {
+      "coarse": {
+        "safety": true,
+        "dispel": false,
+        "win": false
+      },
+      "identified": {
+        "safety": true,
+        "dispel": true,
+        "win": false
+      }
+    }
+  },
+  "inspections": {
+    "baseline": {
+      "warning": [
+        "left-full",
+        "right-full"
+      ]
+    },
+    "optional-free": {
+      "warning": [
+        "left-full",
+        "right-full"
+      ],
+      "read-left": [
+        "left-full"
+      ],
+      "read-right": [
+        "right-full"
+      ]
+    },
+    "mandatory-paid": {
+      "read-left": [
+        "left-empty"
+      ],
+      "read-right": [
+        "right-empty"
+      ]
+    },
+    "free_receipt_transport": {
+      "read-left": [
+        "seal"
+      ],
+      "read-right": [
+        "seal"
+      ]
+    }
+  },
+  "trees": {
+    "pairwise-budget-gap": {
+      "enumerated": [
+        3,
+        21,
+        885
+      ],
+      "identifying": [
+        0,
+        0,
+        14
+      ],
+      "min_adaptive": 2,
+      "action_depth": 0
+    },
+    "adaptive-vs-fixed": {
+      "enumerated": [
+        4,
+        52,
+        8116
+      ],
+      "identifying": [
+        0,
+        0,
+        1
+      ],
+      "min_adaptive": 2,
+      "min_fixed": 3
+    }
+  },
+  "profile": {
+    "columns": {
+      "same": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "different": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    "compatible": {
+      "true": [
+        "same"
+      ],
+      "false": [
+        "different"
+      ]
+    },
+    "flipped_readings": {
+      "true": [
+        0,
+        1
+      ],
+      "false": [
+        0,
+        0
+      ]
+    },
+    "flipped_compatible": {
+      "true": [
+        "different"
+      ],
+      "false": [
+        "same"
+      ]
+    },
+    "missing": {
+      "value-0": false,
+      "silent": false,
+      "not-run": true,
+      "lost": true
+    }
+  },
+  "bounded_search": {
+    "safe_set_matrices": [
+      {
+        "worlds": 1,
+        "actions": 1,
+        "models": 2,
+        "pairwise_global_gaps": 0
+      },
+      {
+        "worlds": 1,
+        "actions": 2,
+        "models": 4,
+        "pairwise_global_gaps": 0
+      },
+      {
+        "worlds": 1,
+        "actions": 3,
+        "models": 8,
+        "pairwise_global_gaps": 0
+      },
+      {
+        "worlds": 2,
+        "actions": 1,
+        "models": 4,
+        "pairwise_global_gaps": 0
+      },
+      {
+        "worlds": 2,
+        "actions": 2,
+        "models": 16,
+        "pairwise_global_gaps": 0
+      },
+      {
+        "worlds": 2,
+        "actions": 3,
+        "models": 64,
+        "pairwise_global_gaps": 0
+      },
+      {
+        "worlds": 3,
+        "actions": 1,
+        "models": 8,
+        "pairwise_global_gaps": 0
+      },
+      {
+        "worlds": 3,
+        "actions": 2,
+        "models": 64,
+        "pairwise_global_gaps": 0
+      },
+      {
+        "worlds": 3,
+        "actions": 3,
+        "models": 512,
+        "pairwise_global_gaps": 6
+      }
+    ],
+    "boolean_observation_matrices": [
+      {
+        "worlds": 1,
+        "tests": 1,
+        "models": 2,
+        "pairwise_depth_one_gaps": 0
+      },
+      {
+        "worlds": 1,
+        "tests": 2,
+        "models": 4,
+        "pairwise_depth_one_gaps": 0
+      },
+      {
+        "worlds": 2,
+        "tests": 1,
+        "models": 4,
+        "pairwise_depth_one_gaps": 0
+      },
+      {
+        "worlds": 2,
+        "tests": 2,
+        "models": 16,
+        "pairwise_depth_one_gaps": 0
+      },
+      {
+        "worlds": 3,
+        "tests": 1,
+        "models": 8,
+        "pairwise_depth_one_gaps": 0
+      },
+      {
+        "worlds": 3,
+        "tests": 2,
+        "models": 64,
+        "pairwise_depth_one_gaps": 24
+      }
+    ]
+  },
+  "python": "3.14.6"
+}

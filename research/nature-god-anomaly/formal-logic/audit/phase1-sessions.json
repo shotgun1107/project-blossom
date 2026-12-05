@@ -1,0 +1,119 @@
+{
+  "phase": "Phase 1",
+  "launched_at": "2026-12-05T21:05:00+09:00",
+  "workspace_id": "wks_277c21b4b3aa521d",
+  "server_id": "srv_S81EEx0xKM6b",
+  "agents": [
+    {
+      "role": "Sol A",
+      "track": "track-a",
+      "agent_id": "4af50414-9522-4e4d-b4d2-517677d6e9ff",
+      "provider_model": "codex/gpt-6.2-sol",
+      "thinking_option_id": "xhigh",
+      "write_boundary": "research/nature-god-anomaly/formal-logic/tracks/track-a/",
+      "status": "independent_pass",
+      "shared_verification": {
+        "decls": 209,
+        "exit_code": 0,
+        "source_fingerprint": "93780723b65b7520bf3777ba18807ad16f59be84209a92d0c87e0748c949a51a",
+        "log_sha256": "ffd818a95afd5e6a5b628305a76aeebdeac102004aa8b9baf76c8c58ba1a1145"
+      },
+      "shared_verification_post_fix": {
+        "decls": 210,
+        "exit_code": 0,
+        "source_fingerprint": "913f54dd1cb980748c2ccc67a091cde37277468af14e1cc18ae98d310b9ebf2c",
+        "archive_log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-a-913f54dd1cb9-490b9ec7088c73cd92c85cdf114a65230641315cd322379bef89158c48071f7a.json",
+        "archive_log_sha256": "490b9ec7088c73cd92c85cdf114a65230641315cd322379bef89158c48071f7a"
+      }
+    },
+    {
+      "role": "Sol B",
+      "track": "track-b",
+      "agent_id": "b6de3042-ec42-404d-bdd3-8f51f19e8921",
+      "provider_model": "codex/gpt-6.2-sol",
+      "thinking_option_id": "xhigh",
+      "write_boundary": "research/nature-god-anomaly/formal-logic/tracks/track-b/",
+      "status": "independent_pass",
+      "shared_verification": {
+        "decls": 143,
+        "exit_code": 0,
+        "source_fingerprint": "5d996afb2a255ac575728e6d8b42629d41a6ad2141eeebfad714e7aa7d512943",
+        "log_sha256": "1b927327b4326a2eb7e7c59a6f089b08f81a010ad4c14719819fc954780c1566"
+      },
+      "shared_verification_post_fix": {
+        "decls": 143,
+        "exit_code": 0,
+        "source_fingerprint": "5d996afb2a255ac575728e6d8b42629d41a6ad2141eeebfad714e7aa7d512943",
+        "archive_log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-b-5d996afb2a25-4f43e0e2ddb332481b65de613058622bef95b4a9e6f33a90c40189a766e6e963.json",
+        "archive_log_sha256": "4f43e0e2ddb332481b65de613058622bef95b4a9e6f33a90c40189a766e6e963"
+      }
+    },
+    {
+      "role": "Sol C",
+      "track": "track-c",
+      "agent_id": "0e89dc13-8f5e-40f8-9d10-25b4e6579556",
+      "provider_model": "codex/gpt-6.2-sol",
+      "thinking_option_id": "xhigh",
+      "write_boundary": "research/nature-god-anomaly/formal-logic/tracks/track-c/",
+      "status": "independent_pass",
+      "shared_verification": {
+        "decls": 68,
+        "exit_code": 0,
+        "source_fingerprint": "3954772b9fda542b5939f9d04d031147d289ffdecc6d7b680537397f941b61da",
+        "log_sha256": "39df68063699595178ae429a867468e0a828028b8a8c65d01663ea066e16bdbd"
+      },
+      "shared_verification_post_fix": {
+        "decls": 109,
+        "exit_code": 0,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "archive_log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-c-5b85259b6e0a-863fe01e457c3575a781545040b6ff2f24c1c465c2e92a514d0092e2e5047cf4.json",
+        "archive_log_sha256": "863fe01e457c3575a781545040b6ff2f24c1c465c2e92a514d0092e2e5047cf4"
+      }
+    },
+    {
+      "role": "Independent Verifier Astra (1st Blind Review)",
+      "track": "audit-blind",
+      "agent_id": "03276526-ab25-431b-a249-a26eb06a7ae4",
+      "provider_model": "codex/gpt-6.2-astra",
+      "thinking_option_id": "xhigh",
+      "write_boundary": "research/nature-god-anomaly/formal-logic/audit/phase1-blind-review.md",
+      "status": "2nd_pass_passed",
+      "final_report": "research/nature-god-anomaly/formal-logic/audit/phase1-reverification-2.md",
+      "final_report_sha256": "bd05b70d31765d32b9e57d8c182e16a3b8bfe6fd850c501e15bb911da931a4c2"
+    }
+  ],
+  "phase1_2nd_audit_started_at": "2026-12-05T21:35:00+09:00",
+  "phase1_fix_round": {
+    "started_at": "2026-12-05T21:48:00+09:00",
+    "astra_report": "research/nature-god-anomaly/formal-logic/audit/phase1-verification-report.md",
+    "issues": [
+      "E",
+      "A-1",
+      "A-2",
+      "B-1",
+      "B-2",
+      "B-3",
+      "C-1",
+      "C-2",
+      "C-3"
+    ],
+    "common_infra_updated": [
+      "validate_registry.py",
+      "merge_submissions.py"
+    ]
+  },
+  "phase1_reverification_started_at": "2026-12-05T21:58:00+09:00",
+  "phase1_reverification_2_started_at": "2026-12-05T22:06:00+09:00",
+  "phase1_independent_passed_at": "2026-12-05T22:09:52+09:00",
+  "phase1_pi_synthesis": {
+    "agent_id": "e3b3caa3-190b-4654-b830-e806305a1e79",
+    "provider_model": "codex/gpt-6.2-astra",
+    "thinking_option_id": "xhigh",
+    "report_path": "research/nature-god-anomaly/formal-logic/pi/phase1-synthesis.md",
+    "report_bytes": 42782,
+    "report_sha256": "3017b1bd2b7fe422bc4333d9bb2ca514930545f554813903932e011b0512d29a",
+    "recommendation": "close_phase1_and_enter_phase2_after_midpoint_review",
+    "completed_at": "2026-12-05T22:19:00+09:00"
+  },
+  "phase1_status": "awaiting_author_jipzzang_midpoint_review"
+}

@@ -1,0 +1,86 @@
+{
+  "interpretation": "Lists fix the domains and action order. Each cell has [available, possible outcome labels]. Reach lists all reachable records. K maps records to compatible worlds. Omitted table cells are invalid input.",
+  "models": [
+    {
+      "id": "split",
+      "lean": "TrackC.ceWorldwiseSplit",
+      "W": ["origin-left", "origin-right"], "A": ["left", "right", "wait"], "Z": ["bad", "good"],
+      "D": ["same-warning"], "Reach": ["same-warning"],
+      "K": {"same-warning": ["origin-left", "origin-right"]}, "G": ["good"],
+      "action_rows": {
+        "origin-left": [[true, ["good"]], [true, ["bad"]], [true, ["bad"]]],
+        "origin-right": [[true, ["bad"]], [true, ["good"]], [true, ["bad"]]]
+      },
+      "expected_common": {"same-warning": []}
+    },
+    {
+      "id": "shared-wait",
+      "lean": "TrackC.ceSharedWait",
+      "W": ["origin-left", "origin-right"], "A": ["left", "right", "wait"], "Z": ["bad", "good"],
+      "D": ["same-warning"], "Reach": ["same-warning"],
+      "K": {"same-warning": ["origin-left", "origin-right"]}, "G": ["good"],
+      "action_rows": {
+        "origin-left": [[true, ["good"]], [true, ["bad"]], [true, ["good"]]],
+        "origin-right": [[true, ["bad"]], [true, ["good"]], [true, ["good"]]]
+      },
+      "expected_common": {"same-warning": ["wait"]}
+    },
+    {
+      "id": "triple",
+      "lean": "TrackC.ceTriple",
+      "W": ["first", "second", "third"], "A": ["a", "b", "c"], "Z": ["bad", "good"],
+      "D": ["same-warning"], "Reach": ["same-warning"],
+      "K": {"same-warning": ["first", "second", "third"]}, "G": ["good"],
+      "action_rows": {
+        "first": [[true, ["good"]], [true, ["good"]], [true, ["bad"]]],
+        "second": [[true, ["bad"]], [true, ["good"]], [true, ["good"]]],
+        "third": [[true, ["good"]], [true, ["bad"]], [true, ["good"]]]
+      },
+      "expected_common": {"same-warning": []}
+    },
+    {
+      "id": "empty-information",
+      "lean": "TrackC.ceVacuousInfo",
+      "W": ["w"], "A": ["a"], "Z": ["z"], "D": ["d"], "Reach": ["d"],
+      "K": {"d": []}, "G": [], "action_rows": {"w": [[true, []]]},
+      "expected_common": {"d": ["a"]}
+    },
+    {
+      "id": "empty-outcomes",
+      "lean": "TrackC.ceVacuousOut",
+      "W": ["w"], "A": ["a"], "Z": ["z"], "D": ["d"], "Reach": ["d"],
+      "K": {"d": ["w"]}, "G": [], "action_rows": {"w": [[true, []]]},
+      "expected_common": {"d": []}
+    },
+    {
+      "id": "one-good-outcome",
+      "lean": "TrackC.ceOneGoodOutcomeInsufficient",
+      "W": ["w"], "A": ["a"], "Z": ["bad", "good"], "D": ["d"], "Reach": ["d"],
+      "K": {"d": ["w"]}, "G": ["good"], "action_rows": {"w": [[true, ["bad", "good"]]]},
+      "expected_common": {"d": []}
+    },
+    {
+      "id": "scene-goals",
+      "lean": "TrackC.ceGoalChange",
+      "W": ["origin-left", "origin-right"], "A": ["left", "right", "wait"],
+      "Z": ["harmed", "sheltered", "dispelled", "victory"],
+      "action_rows": {
+        "origin-left": [[true, ["dispelled"]], [true, ["harmed"]], [true, ["sheltered"]]],
+        "origin-right": [[true, ["harmed"]], [true, ["dispelled"]], [true, ["sheltered"]]]
+      },
+      "records": {
+        "coarse": {"same-warning": ["origin-left", "origin-right"]},
+        "identified": {"origin-left": ["origin-left"], "origin-right": ["origin-right"]}
+      },
+      "objectives": {
+        "safety": ["sheltered", "dispelled", "victory"],
+        "dispel": ["dispelled", "victory"],
+        "win": ["victory"]
+      },
+      "expected_policies": {
+        "coarse": {"safety": true, "dispel": false, "win": false},
+        "identified": {"safety": true, "dispel": true, "win": false}
+      }
+    }
+  ]
+}

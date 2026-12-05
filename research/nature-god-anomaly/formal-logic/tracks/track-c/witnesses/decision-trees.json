@@ -1,0 +1,26 @@
+{
+  "interpretation": "Rows are deterministic Boolean outputs in test order. Each world has its own origin label. A tree is a string leaf or [test, subtree for 0, subtree for 1]. Each question costs one; a leaf costs zero. States and test laws do not change; both results and their order are retained along the path.",
+  "models": [
+    {
+      "id": "pairwise-budget-gap",
+      "lean": ["TrackC.loopPairwise", "TrackC.ceBudgetOne", "TrackC.loopBudgetTwo", "TrackC.loopCommonActionZero"],
+      "worlds": ["left", "right", "wait"], "tests": ["is-left", "is-right"],
+      "observations": {"left": [1, 0], "right": [0, 1], "wait": [0, 0]},
+      "identification_tree": ["is-left", ["is-right", "wait", "right"], "left"],
+      "expected_depth": 2,
+      "action_goal_at_leaves": {
+        "safe_actions": {"left": ["left", "wait"], "right": ["left", "wait"], "wait": ["left", "wait"]},
+        "tree": "wait"
+      }
+    },
+    {
+      "id": "adaptive-vs-fixed",
+      "lean": ["TrackC.ceAdaptiveBeatsTwoFixed"],
+      "worlds": ["west", "northwest", "east", "northeast"], "tests": ["east-bank", "northwest-only", "northeast-only"],
+      "observations": {"west": [0, 0, 0], "northwest": [0, 1, 0], "east": [1, 0, 0], "northeast": [1, 0, 1]},
+      "identification_tree": ["east-bank", ["northwest-only", "west", "northwest"], ["northeast-only", "east", "northeast"]],
+      "expected_depth": 2,
+      "expected_fixed_depth": 3
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+name = "track_c"
+defaultTargets = ["TrackC"]
+
+[[lean_lib]]
+name = "TrackC"
+leanOptions = { warningAsError = true }

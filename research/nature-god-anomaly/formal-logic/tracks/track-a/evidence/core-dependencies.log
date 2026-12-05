@@ -1,0 +1,19 @@
+'propext' depends on axioms: [propext]
+'funext' depends on axioms: [Quot.sound]
+'Nat.decidableForallFin' does not depend on any axioms
+'Nat.decidableExistsFin' depends on axioms: [propext, Quot.sound]
+'Fin.cases' depends on axioms: [propext]
+'Fin.instOfNat' does not depend on any axioms
+'Nat.mod_add_div' depends on axioms: [propext]
+'List.filter_congr' depends on axioms: [propext]
+'List.apply_get_minOn?_le_of_mem' depends on axioms: [propext, Quot.sound]
+'TrackA.interface_fiber' depends on axioms: [propext]
+'TrackA.pigeonhole' depends on axioms: [propext, Quot.sound]
+'TrackA.cycle_no_two_colors' depends on axioms: [propext, Quot.sound]
+'TrackA.minimum_tests_optimal' depends on axioms: [propext, Quot.sound]
+'TrackA.majority_recovers' depends on axioms: [propext]
+'TrackADependencyProbe.natural_subtraction' depends on axioms: [propext, Quot.sound]
+'TrackA.decExistsFin' depends on axioms: [propext]
+'Fin.succ_inj' does not depend on any axioms
+'Fin.ext' does not depend on any axioms
+'Decidable.byCases' does not depend on any axioms

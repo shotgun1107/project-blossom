@@ -1,0 +1,1145 @@
+{
+  "study": "capacity",
+  "enumeration": "Each sort of size n uses indices 0 through n-1. Unit uses index 0. The tables list all true tuples in argument order.",
+  "models": {
+    "over_capacity": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 0,
+        "I": 1,
+        "Y": 2,
+        "K": 1,
+        "B": 1,
+        "Z": 1
+      },
+      "units": [
+        "I",
+        "K",
+        "B"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "singletonOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "classLab",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "oneObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "ObsZ": {
+          "lean_predicate": "(oneObs (X := Fin 1))",
+          "axes": [
+            "I",
+            "Z",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "states": [
+        0,
+        0
+      ]
+    },
+    "no_distinct": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 0,
+        "I": 1,
+        "Y": 2,
+        "K": 1,
+        "B": 1,
+        "Z": 1
+      },
+      "units": [
+        "I",
+        "K",
+        "B"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "commonOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "classLab",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "oneObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        "ObsZ": {
+          "lean_predicate": "(oneObs (X := Fin 1))",
+          "axes": [
+            "I",
+            "Z",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "states": [
+        0,
+        0
+      ]
+    },
+    "overlap": {
+      "sorts": {
+        "X": 3,
+        "O": 2,
+        "P": 0,
+        "I": 1,
+        "Y": 2,
+        "K": 0,
+        "B": 0
+      },
+      "units": [
+        "I"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "chain",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "oneObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              2,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "distinct_choices": {
+      "sorts": {
+        "X": 2,
+        "O": 2
+      },
+      "units": [],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "(fun (_ _ : Fin 2) => True)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      "picked": [
+        0,
+        1
+      ]
+    },
+    "overlap_strict": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "I": 1,
+        "Y": 1,
+        "P": 0,
+        "K": 0,
+        "B": 0
+      },
+      "units": [
+        "I"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "overlappingOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "oneValueObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "without_serial": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "I": 1,
+        "Y": 1,
+        "P": 0,
+        "K": 0,
+        "B": 0
+      },
+      "units": [
+        "I"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "singletonOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "emptyAllowedObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "declarations": [
+    "sharp_deterministic",
+    "sharp_relational",
+    "sharp_nonempty",
+    "singleton_sharp_origins",
+    "capacity_no_tests",
+    "empty_output_boundary",
+    "empty_coordinate_no_serial",
+    "over_capacity_control",
+    "dropping_distinct_origins",
+    "shared_origin_collision_counterexample",
+    "distinct_root_choices_same_set",
+    "sharp_deterministic_exhaustive",
+    "sharp_relational_exhaustive",
+    "sharp_nonempty_exhaustive",
+    "different_origins_do_not_force_disjoint",
+    "dropping_seriality",
+    "different_origins_without_disjoint_edges"
+  ],
+  "expected": {
+    "bound_vectors": [
+      [
+        2,
+        8,
+        3
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        4,
+        0
+      ],
+      [
+        4,
+        16,
+        9
+      ]
+    ],
+    "all_free_profiles_realized": true,
+    "strict_collision_with_disjoint_origins": true,
+    "distinct_set_premise_necessary_in_control": true,
+    "overlapping_sets_can_collide": true,
+    "different_chosen_roots_same_set": true,
+    "strict_distinct_without_disjoint_collision": true,
+    "drop_serial_exceeds_bound_without_collision": true
+  },
+  "sharp_models": [
+    {
+      "sizes": [
+        1,
+        2
+      ],
+      "modes": {
+        "deterministic": {
+          "bound": 2,
+          "origins": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "profiles": [
+            [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ]
+          ],
+          "lean_predicate": "(GraphObs (SharpDet (fun i : Fin 2 => if i = 0 then 1 else 2)))",
+          "lean_radices": "(fun i : Fin 2 => if i = 0 then 1 else 2)"
+        },
+        "relational": {
+          "bound": 8,
+          "origins": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              7
+            ]
+          ],
+          "profiles": [
+            [
+              [],
+              []
+            ],
+            [
+              [
+                0
+              ],
+              []
+            ],
+            [
+              [],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [],
+              [
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          ],
+          "lean_predicate": "(BitObs (SharpRel (fun i : Fin 2 => if i = 0 then 1 else 2)))",
+          "lean_radices": "(fun i : Fin 2 => 2 ^ ((fun i : Fin 2 => if i = 0 then 1 else 2)) i)"
+        },
+        "nonempty": {
+          "bound": 3,
+          "origins": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ],
+          "profiles": [
+            [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          ],
+          "lean_predicate": "(BitObs (SharpLive (fun i : Fin 2 => if i = 0 then 1 else 2)))",
+          "lean_radices": "(fun i : Fin 2 => 2 ^ ((fun i : Fin 2 => if i = 0 then 1 else 2)) i - 1)"
+        }
+      }
+    },
+    {
+      "sizes": [],
+      "modes": {
+        "deterministic": {
+          "bound": 1,
+          "origins": [
+            [
+              0,
+              0
+            ]
+          ],
+          "profiles": [
+            []
+          ],
+          "lean_predicate": "(GraphObs (SharpDet (fun _ : Fin 0 => 0)))",
+          "lean_radices": "(fun _ : Fin 0 => 0)"
+        },
+        "relational": {
+          "bound": 1,
+          "origins": [
+            [
+              0,
+              0
+            ]
+          ],
+          "profiles": [
+            []
+          ],
+          "lean_predicate": "(BitObs (SharpRel (fun _ : Fin 0 => 0)))",
+          "lean_radices": "(fun i : Fin 0 => 2 ^ ((fun _ : Fin 0 => 0)) i)"
+        },
+        "nonempty": {
+          "bound": 1,
+          "origins": [
+            [
+              0,
+              0
+            ]
+          ],
+          "profiles": [
+            []
+          ],
+          "lean_predicate": "(BitObs (SharpLive (fun _ : Fin 0 => 0)))",
+          "lean_radices": "(fun i : Fin 0 => 2 ^ ((fun _ : Fin 0 => 0)) i - 1)"
+        }
+      }
+    },
+    {
+      "sizes": [
+        0,
+        2
+      ],
+      "modes": {
+        "deterministic": {
+          "bound": 0,
+          "origins": [],
+          "profiles": [],
+          "lean_predicate": "(GraphObs (SharpDet (fun i : Fin 2 => if i = 0 then 0 else 2)))",
+          "lean_radices": "(fun i : Fin 2 => if i = 0 then 0 else 2)"
+        },
+        "relational": {
+          "bound": 4,
+          "origins": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "profiles": [
+            [
+              [],
+              []
+            ],
+            [
+              [],
+              [
+                0
+              ]
+            ],
+            [
+              [],
+              [
+                1
+              ]
+            ],
+            [
+              [],
+              [
+                0,
+                1
+              ]
+            ]
+          ],
+          "lean_predicate": "(BitObs (SharpRel (fun i : Fin 2 => if i = 0 then 0 else 2)))",
+          "lean_radices": "(fun i : Fin 2 => 2 ^ ((fun i : Fin 2 => if i = 0 then 0 else 2)) i)"
+        },
+        "nonempty": {
+          "bound": 0,
+          "origins": [],
+          "profiles": [],
+          "lean_predicate": "(BitObs (SharpLive (fun i : Fin 2 => if i = 0 then 0 else 2)))",
+          "lean_radices": "(fun i : Fin 2 => 2 ^ ((fun i : Fin 2 => if i = 0 then 0 else 2)) i - 1)"
+        }
+      }
+    },
+    {
+      "sizes": [
+        2,
+        2
+      ],
+      "modes": {
+        "deterministic": {
+          "bound": 4,
+          "origins": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "profiles": [
+            [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                1
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                1
+              ],
+              [
+                1
+              ]
+            ]
+          ],
+          "lean_predicate": "(GraphObs (SharpDet (fun _ : Fin 2 => 2)))",
+          "lean_radices": "(fun _ : Fin 2 => 2)"
+        },
+        "relational": {
+          "bound": 16,
+          "origins": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              10,
+              10
+            ],
+            [
+              11,
+              11
+            ],
+            [
+              12,
+              12
+            ],
+            [
+              13,
+              13
+            ],
+            [
+              14,
+              14
+            ],
+            [
+              15,
+              15
+            ]
+          ],
+          "profiles": [
+            [
+              [],
+              []
+            ],
+            [
+              [
+                0
+              ],
+              []
+            ],
+            [
+              [
+                1
+              ],
+              []
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              []
+            ],
+            [
+              [],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                1
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                1
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [],
+              [
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                1
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          ],
+          "lean_predicate": "(BitObs (SharpRel (fun _ : Fin 2 => 2)))",
+          "lean_radices": "(fun i : Fin 2 => 2 ^ ((fun _ : Fin 2 => 2)) i)"
+        },
+        "nonempty": {
+          "bound": 9,
+          "origins": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "profiles": [
+            [
+              [
+                0
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                1
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              [
+                0
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                1
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              [
+                1
+              ]
+            ],
+            [
+              [
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                1
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              [
+                0,
+                1
+              ]
+            ]
+          ],
+          "lean_predicate": "(BitObs (SharpLive (fun _ : Fin 2 => 2)))",
+          "lean_radices": "(fun i : Fin 2 => 2 ^ ((fun _ : Fin 2 => 2)) i - 1)"
+        }
+      }
+    }
+  ],
+  "verification": {
+    "python": "expected matches exhaustive recomputation of these finite tables",
+    "lean": "kernel checked the positive and negative entries by decide",
+    "lean_exit_code": 0,
+    "checked_rows_and_bounds": 676,
+    "crosscheck_sha256": "e6e7294f476b2a041e5aae6b4223f678628bcecc1bb2f881c31fdc6e0c3e6236",
+    "evidence": "../evidence/witness-check.json"
+  }
+}

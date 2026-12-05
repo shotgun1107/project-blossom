@@ -1,0 +1,1115 @@
+{
+  "study": "layers",
+  "enumeration": "Each sort of size n uses indices 0 through n-1. Unit uses index 0. The tables list all true tuples in argument order.",
+  "models": {
+    "none": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig none",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "layerHas none",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "layerObs none",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab none",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      },
+      "probe": {
+        "0": [
+          0,
+          0
+        ]
+      }
+    },
+    "origin": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .origin)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "layerHas (some .origin)",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "layerObs (some .origin)",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .origin)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "property": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .property)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "layerHas (some .property)",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "layerObs (some .property)",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .property)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "observation": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .observation)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "layerHas (some .observation)",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "layerObs (some .observation)",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .observation)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "classification": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .classification)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "layerHas (some .classification)",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "layerObs (some .classification)",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .classification)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "faithful": {
+      "sorts": {
+        "X": 2,
+        "O": 0,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 0,
+        "B": 0
+      },
+      "units": [],
+      "relations": {
+        "Has": {
+          "lean_predicate": "faithfulHas",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "faithfulObs",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      "probe": {
+        "0": [
+          0,
+          1
+        ],
+        "1": [
+          1,
+          1
+        ]
+      }
+    },
+    "calibrated_origin": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .origin)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "calibratedHas .origin",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "calibratedObs .origin",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .origin)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      },
+      "probe": {
+        "0": [
+          0,
+          0
+        ],
+        "1": [
+          0,
+          1
+        ]
+      }
+    },
+    "calibrated_property": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .property)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "calibratedHas .property",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "calibratedObs .property",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .property)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      },
+      "probe": {
+        "0": [
+          0,
+          1
+        ],
+        "1": [
+          1,
+          1
+        ]
+      }
+    },
+    "calibrated_observation": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .observation)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "calibratedHas .observation",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "calibratedObs .observation",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              1
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .observation)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      },
+      "probe": {
+        "0": [
+          0,
+          0
+        ],
+        "1": [
+          0,
+          1
+        ]
+      }
+    },
+    "calibrated_classification": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 2,
+        "I": 2,
+        "Y": 2,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "layerOrig (some .classification)",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Has": {
+          "lean_predicate": "calibratedHas .classification",
+          "axes": [
+            "X",
+            "P"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        "Obs": {
+          "lean_predicate": "calibratedObs .classification",
+          "axes": [
+            "I",
+            "X",
+            "Y"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "layerLab (some .classification)",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      "probe": {
+        "0": [
+          0,
+          0
+        ],
+        "1": [
+          0,
+          1
+        ]
+      }
+    }
+  },
+  "declarations": [
+    "layer_matrix",
+    "layers_nonimplications",
+    "layer_control",
+    "faithful_contrast",
+    "faithful_agreement_contrast",
+    "calibrated_models_faithful",
+    "calibrated_layer_matrix"
+  ],
+  "expected": {
+    "layer_order": [
+      "origin",
+      "property",
+      "observation",
+      "classification"
+    ],
+    "truth_vectors": {
+      "none": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "origin": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "property": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "observation": [
+        true,
+        true,
+        false,
+        true
+      ],
+      "classification": [
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    "directed_nonimplications": 12,
+    "faithful_distinguishes": true,
+    "faithful_agrees": true,
+    "calibrated_truth_vectors": {
+      "origin": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "property": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "observation": [
+        true,
+        true,
+        false,
+        true
+      ],
+      "classification": [
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    "calibrated_directed_nonimplications": 11,
+    "calibrated_all_probes_faithful": true
+  },
+  "verification": {
+    "python": "expected matches exhaustive recomputation of these finite tables",
+    "lean": "kernel checked the positive and negative entries by decide",
+    "lean_exit_code": 0,
+    "checked_rows_and_bounds": 192,
+    "crosscheck_sha256": "e6e7294f476b2a041e5aae6b4223f678628bcecc1bb2f881c31fdc6e0c3e6236",
+    "evidence": "../evidence/witness-check.json"
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0",
+  "propositions": [
+    "DEF-L-event",
+    "DEF-L-law",
+    "DEF-L-fit",
+    "CE-B-fit",
+    "HYP-L-fit",
+    "THM-B-fit-cell-bound"
+  ],
+  "sorts": {
+    "context": [
+      "fixed"
+    ],
+    "phenomenon": [
+      "a",
+      "b",
+      "c"
+    ],
+    "event_token": [
+      "e"
+    ],
+    "entity": [],
+    "name": [
+      "n"
+    ],
+    "law_expression": [
+      "L_compatible",
+      "L_rejecting"
+    ],
+    "rule_expression": [
+      "aOnly",
+      "ac",
+      "empty",
+      "universal"
+    ]
+  },
+  "cell_encoding": "fixed context paired with the indicated phenomenon",
+  "event_location": {
+    "e": "a"
+  },
+  "occurring_tokens": [
+    "e"
+  ],
+  "manifests": [],
+  "denotes": [],
+  "comparison_domain": [
+    "a",
+    "b",
+    "c"
+  ],
+  "actual": [
+    "a"
+  ],
+  "positive": [
+    "a"
+  ],
+  "excluded": [],
+  "lost_record_positive": [],
+  "uncalibrated_positive": ["a", "c"],
+  "alternate_explicit_exclusion": [
+    "c"
+  ],
+  "allow": {
+    "L_compatible": [
+      "a",
+      "b"
+    ],
+    "L_rejecting": [
+      "b"
+    ]
+  },
+  "predict": {
+    "aOnly": [
+      "a"
+    ],
+    "ac": [
+      "a",
+      "c"
+    ],
+    "empty": [],
+    "universal": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  "expected_fit_sound_complete": {
+    "aOnly": [
+      true,
+      true,
+      false
+    ],
+    "ac": [
+      true,
+      false,
+      false
+    ],
+    "empty": [
+      false,
+      true,
+      false
+    ],
+    "universal": [
+      true,
+      false,
+      true
+    ]
+  },
+  "claims": {
+    "soundness_failure": "c",
+    "completeness_failure": "b",
+    "prediction_distinction": "c",
+    "compatibility_failure": "a"
+  }
+}

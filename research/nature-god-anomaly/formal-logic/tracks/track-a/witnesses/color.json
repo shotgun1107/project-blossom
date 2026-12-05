@@ -1,0 +1,146 @@
+{
+  "study": "color",
+  "enumeration": "Each sort of size n uses indices 0 through n-1. Unit uses index 0. The tables list all true tuples in argument order.",
+  "models": {
+    "cycle": {
+      "sorts": {
+        "X": 5,
+        "O": 5,
+        "P": 0,
+        "I": 0,
+        "Y": 0,
+        "K": 0,
+        "B": 0,
+        "C": 3
+      },
+      "units": [],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "cycleOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        },
+        "Color3": {
+          "lean_predicate": "(fun x (c : Fin 3) => cycleThree x = c)",
+          "axes": [
+            "X",
+            "C"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "declarations": [
+    "cycle_nonempty",
+    "cycle_clique_max_two",
+    "cycle_no_two_colors",
+    "cycle_three_colors",
+    "cycle_two_profile_collision",
+    "constrained_palette_counterexample"
+  ],
+  "expected": {
+    "edges": [
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    "max_clique": 2,
+    "two_color_assignments": 32,
+    "two_colorings": 0,
+    "three_color_assignments": 243,
+    "three_colorings": 30,
+    "named_coloring_proper": true,
+    "fixed_palette_collisions": 5
+  },
+  "verification": {
+    "python": "expected matches exhaustive recomputation of these finite tables",
+    "lean": "kernel checked the positive and negative entries by decide",
+    "lean_exit_code": 0,
+    "checked_rows_and_bounds": 40,
+    "crosscheck_sha256": "e6e7294f476b2a041e5aae6b4223f678628bcecc1bb2f881c31fdc6e0c3e6236",
+    "evidence": "../evidence/witness-check.json"
+  }
+}

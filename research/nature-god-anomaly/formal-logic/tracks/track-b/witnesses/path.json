@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "propositions": [
+    "CE-B-path",
+    "THM-B-path-product"
+  ],
+  "sorts": {
+    "time": [
+      0,
+      1
+    ],
+    "state": [
+      0,
+      1
+    ]
+  },
+  "allowed_paths": {
+    "keep": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "flip": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  },
+  "expected_marginals": {
+    "time0": [
+      0,
+      1
+    ],
+    "time1": [
+      0,
+      1
+    ]
+  },
+  "expected_product": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "actual_candidate_path": [
+    0,
+    0
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "propositions": [
+    "OPEN-B-revise"
+  ],
+  "sorts": {
+    "truth": [
+      0,
+      1
+    ],
+    "forecast": [
+      0,
+      1
+    ],
+    "meter_mode": [
+      "flips",
+      "faithful"
+    ],
+    "tests": [
+      "shared",
+      "trusted"
+    ]
+  },
+  "models": {
+    "flippedMeterWorld": {
+      "truth": 0,
+      "forecast": 0,
+      "meter": [
+        1,
+        0
+      ]
+    },
+    "mistakenForecastWorld": {
+      "truth": 1,
+      "forecast": 0,
+      "meter": [
+        0,
+        1
+      ]
+    }
+  },
+  "meter_table_index": "Boolean input 0,1 in order",
+  "expected_primary_record": [
+    1,
+    0
+  ],
+  "expected_faults": {
+    "flippedMeterWorld": [
+      "meter"
+    ],
+    "mistakenForecastWorld": [
+      "forecast"
+    ]
+  },
+  "reference_input": 0,
+  "expected_reference_meter_outputs": [
+    1,
+    0
+  ],
+  "expected_shared_readings": [
+    1,
+    1
+  ],
+  "expected_trusted_readings": [
+    0,
+    1
+  ],
+  "test_regimes": {
+    "no_permitted_discriminator": {
+      "allowed": [
+        "shared"
+      ],
+      "acquired": [
+        "shared"
+      ]
+    },
+    "data_missing": {
+      "allowed": [
+        "shared",
+        "trusted"
+      ],
+      "acquired": [
+        "shared"
+      ]
+    }
+  },
+  "refuted_candidate": "primary output differs from forecast implies forecast differs from truth"
+}

@@ -1,0 +1,554 @@
+{
+  "track": "track-a",
+  "phase": 1,
+  "schema": "Track A integration submission",
+  "verification": {
+    "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-a --clean",
+    "audit": "evidence/lean-verification.json",
+    "crosscheck": "evidence/witness-check.json",
+    "exit_code": 0,
+    "lean_version": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "declarations_audited": 210,
+    "forbidden_axioms": 0,
+    "source_fingerprint": "913f54dd1cb980748c2ccc67a091cde37277468af14e1cc18ae98d310b9ebf2c",
+    "log_sha256": "50341ea561017cd25f8febae3daa161df9f0088d4f674be3560481b633377817",
+    "axiom_summary": "evidence/axiom-summary.json"
+  },
+  "new_proposals": [
+    "THM-A-coarsen@1",
+    "CE-A-resolution@1",
+    "CE-A-picked-roots@1",
+    "THM-A-min-tests@1",
+    "THM-A-majority-radius@1"
+  ],
+  "propositions": [
+    {
+      "id": "DEF-O-base@1",
+      "formal_statement": "FourLayerModel X O P I Y K B has Orig : X → O → Prop, Has : X → P → Prop, Obs : I → X → Y → Prop, Lab : K → X → B → Prop. Share r x z := ∃ a, r x a ∧ r z a. EqLayer r x z := ∀ a, r x a ↔ r z a. Disj r x z := ∀ a, r x a → ¬ r z a.",
+      "lean_decl": "TrackA.FourLayerModel",
+      "supporting_lean_decls": [
+        "TrackA.Share",
+        "TrackA.EqOrig",
+        "TrackA.Disj",
+        "TrackA.ShareLab",
+        "TrackA.EqLab",
+        "TrackA.DisjLab",
+        "TrackA.ShareProp",
+        "TrackA.EqProp",
+        "TrackA.DisjProp",
+        "TrackA.share_symm",
+        "TrackA.share_self_iff",
+        "TrackA.eqLayer_equivalence",
+        "TrackA.disj_iff_not_share"
+      ],
+      "local_hypotheses": [],
+      "witness_files": [],
+      "non_triviality_tag": "definition_check",
+      "epistemic_class": "base_theory_necessary",
+      "argument_summary": "라벨은 고정한 분류 체계에서, 성질은 주어진 어휘에서 같은 세 연산을 쓴다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "DEF-O-profile@1",
+      "formal_statement": "ObsIndistOn obs D x z := ∀ i, D i → ∀ y, obs i x y ↔ obs i z y.",
+      "lean_decl": "TrackA.ObsIndistOn",
+      "supporting_lean_decls": [
+        "TrackA.TestDomain",
+        "TrackA.ResponseProfile",
+        "TrackA.profile",
+        "TrackA.ProfileEqOn",
+        "TrackA.Record",
+        "TrackA.tagged_profile_iff"
+      ],
+      "local_hypotheses": [],
+      "witness_files": [
+        "witnesses/restriction.json"
+      ],
+      "non_triviality_tag": "definition_check",
+      "epistemic_class": "base_theory_necessary",
+      "argument_summary": "가능한 응답과 실제 기록을 분리한다. 무실시, 무응답, 유실, 판독값은 별도 상태다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "HYP-A-naive-cap@1",
+      "formal_statement": "NaiveCapAt o y orig obs := y < o → ∃ x z, ObsIndistAll obs x z ∧ ¬ EqOrig orig x z. The universal closure over o, y, object and test sorts, and interpretations is false.",
+      "lean_decl": "TrackA.NaiveCapAt",
+      "supporting_lean_decls": [
+        "TrackA.count_context_counterexample",
+        "TrackA.count_relation_counterexample",
+        "TrackA.count_unrealized_counterexample",
+        "TrackA.count_concentrated_counterexample"
+      ],
+      "local_hypotheses": [
+        "원안의 SameOrigin은 집합 일치로 고정했다. 첫 두 모형은 단일 기원끼리도 충돌하지 않으므로 Share나 Disj 독해에서도 반례다."
+      ],
+      "witness_files": [
+        "witnesses/count.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "refuted_universal_claim",
+      "argument_summary": "실현 기원 정렬의 크기와 허용 출력 한 좌표의 크기만으로 전체 프로필 충돌을 보장할 수 없다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "CE-A-chain@1",
+      "formal_statement": "Share chain 0 1 ∧ Share chain 1 2 ∧ ¬ Share chain 0 2 ∧ ¬ EqOrig chain 0 1 ∧ ¬ Disj chain 0 1; the same nontransitivity for a fixed label system; pairwise overlap without a common root; equal disjoint empty origins with no share.",
+      "lean_decl": "TrackA.chain_counterexample",
+      "supporting_lean_decls": [
+        "TrackA.label_chain_counterexample",
+        "TrackA.triangle_counterexample",
+        "TrackA.empty_origin_counterexample"
+      ],
+      "local_hypotheses": [],
+      "witness_files": [
+        "witnesses/chain.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "기원 공유, 기원 집합 일치, 기원 서로소 세 개념의 강도와 적용 범위를 구분한다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "CE-A-layers@1",
+      "formal_statement": "∀ a b : Layer, a ≠ b → ∃ m, layerEq m a ∧ ¬ layerEq m b. Faithful has obs D designated probe → ObsIndistOn obs D x z → ∀ p, designated p → (has x p ↔ has z p).",
+      "lean_decl": "TrackA.layers_nonimplications",
+      "supporting_lean_decls": [
+        "TrackA.layer_matrix",
+        "TrackA.layer_control",
+        "TrackA.Faithful",
+        "TrackA.faithful_recovers",
+        "TrackA.faithful_contrast",
+        "TrackA.faithful_agreement_contrast",
+        "TrackA.calibrated_models_faithful",
+        "TrackA.calibrated_layer_matrix"
+      ],
+      "local_hypotheses": [
+        "일반 비함축은 별도 제약이 없는 네 층의 집합 일치를 비교한다.",
+        "보정 양의 정리는 각 지정 성질에 외부 보정된 시험·출력 쌍을 준다."
+      ],
+      "witness_files": [
+        "witnesses/layers.json"
+      ],
+      "non_triviality_tag": "substantive_result",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "기초 행렬은 12방향을 채운다. 전체 지정 어휘를 충실히 읽을 때 관측 일치→성질 일치만 남으며, 보정된 유한 모형에서도 나머지 11방향을 반박한다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "THM-A-restrict@1",
+      "formal_statement": "(∀ i, D i → E i) → ObsIndistOn obs E x z → ObsIndistOn obs D x z. The converse and the move from a common possible sample to profile equivalence both fail.",
+      "lean_decl": "TrackA.restrict",
+      "supporting_lean_decls": [
+        "TrackA.restrict_converse_counterexample",
+        "TrackA.sample_counterexample",
+        "TrackA.SamePossibleSample"
+      ],
+      "local_hypotheses": [
+        "같은 응답 관계를 고정하고 시험 영역만 제한한다."
+      ],
+      "witness_files": [
+        "witnesses/restriction.json"
+      ],
+      "non_triviality_tag": "definition_check",
+      "epistemic_class": "base_theory_necessary",
+      "argument_summary": "시험 영역 단조성은 전칭 제한이다. 양의 표본 하나는 집합 전체 일치에 필요한 정보를 제공하지 않는다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "CE-A-count@1",
+      "formal_statement": "Four witnesses to ¬ NaiveCapAt 3 2 orig obs. The first two also satisfy ∀ x z, ObsIndistAll obs x z → x = z.",
+      "lean_decl": "TrackA.count_context_counterexample",
+      "supporting_lean_decls": [
+        "TrackA.count_relation_counterexample",
+        "TrackA.count_unrealized_counterexample",
+        "TrackA.count_concentrated_counterexample"
+      ],
+      "local_hypotheses": [],
+      "witness_files": [
+        "witnesses/count.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "복수 맥락, 관계형 출력, 기원 실현의 세 논점을 검사한다. 실현 문제는 미실현과 한 대상 집중으로 나누었다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "THM-A-cap@1",
+      "formal_statement": "capacity radix < n → Collision obs claim given exact finite representative indices, sound coordinate digits and ∀ x z, x ≠ z → claim x z. Radices are m i, 2^(m i), and 2^(m i)-1, respectively. At equality there is one singleton-origin representative for each profile.",
+      "lean_decl": "TrackA.representative_collision",
+      "supporting_lean_decls": [
+        "TrackA.pigeonhole",
+        "TrackA.cap_deterministic",
+        "TrackA.cap_relational",
+        "TrackA.cap_nonempty",
+        "TrackA.cap_decidable_relation",
+        "TrackA.cap_decidable_nonempty",
+        "TrackA.cap_distinct_origin",
+        "TrackA.cap_disjoint_origin",
+        "TrackA.singleton_pair",
+        "TrackA.cap_deterministic_uniform",
+        "TrackA.cap_relational_uniform",
+        "TrackA.cap_nonempty_uniform",
+        "TrackA.sharp_deterministic",
+        "TrackA.sharp_relational",
+        "TrackA.sharp_nonempty",
+        "TrackA.sharp_deterministic_exhaustive",
+        "TrackA.sharp_relational_exhaustive",
+        "TrackA.sharp_nonempty_exhaustive",
+        "TrackA.singleton_sharp_origins",
+        "TrackA.capacity_no_tests",
+        "TrackA.empty_output_boundary",
+        "TrackA.empty_coordinate_no_serial",
+        "TrackA.different_origins_do_not_force_disjoint",
+        "TrackA.dropping_seriality",
+        "TrackA.different_origins_without_disjoint_edges"
+      ],
+      "local_hypotheses": [
+        "정적인 시험 좌표와 유한 출력 정렬을 고정한다.",
+        "결정형은 전함수다. 관계형은 소속 판정기 또는 비트표가 필요하고 비공형은 대상·좌표별 응답 존재를 추가한다.",
+        "이기원 결론에는 서로 다른 대표 쌍의 기원 집합 불일치를 사용한다. 이 비둘기집 증명에서 서로소 결론을 얻는 충분조건은 쌍마다 서로소인 비공 기원 집합이며, 단사 단일 기원 배정은 이를 보장한다."
+      ],
+      "witness_files": [
+        "witnesses/capacity.json",
+        "witnesses/count.json"
+      ],
+      "non_triviality_tag": "substantive_result",
+      "epistemic_class": "conditional_on_extra_premises",
+      "argument_summary": "혼합 기수 코드와 유한 비둘기집 원리로 같은 프로필인 대표 쌍을 찾는다. 쌍별 기원 집합 불일치로 이기원 결론을 얻는다. 쌍별 비공·서로소 또는 단사 단일 기원 배정을 가정한 특수판에서는 같은 쌍이 서로소다. 이 가정은 해당 증명의 충분조건이다. {a}, {a,b}와 상수 출력은 이기원 충돌이 있어도 서로소 변이 0개임을 보이고, 5순환은 전체가 쌍별 서로소가 아니어도 2색에서 서로소 충돌이 강제됨을 보인다. 자유 부여에서 등호 경계와 빈 입력 경계를 검증했다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7",
+      "statement_ko": "유한 시험 좌표와 좌표별 출력 종류를 고정하자. 유한 대표 R에서 서로 다른 모든 대표 쌍의 기원 집합이 서로 다르고 |R|이 프로필 수 상한 B를 초과하면 관측으로 구별할 수 없고 기원 집합이 다른 대표 쌍이 존재한다. B는 결정형에서 ∏m_i, 일반 관계형에서 ∏2^(m_i), 비공 관계형에서 ∏(2^(m_i)-1)이다. 쌍마다 서로소인 비공 기원 집합 또는 서로 다른 단일 기원의 단사 배정은 이 비둘기집 증명에서 서로소 충돌 결론을 이끌기 위해 채택한 충분조건이다. 자유 모형에서 |R|=B이면 서로 다른 단일 기원을 각 프로필에 하나씩 배정해 충돌을 피할 수 있다.",
+      "pi_restatement": "실현 대표 수와 프로필 곱 상한의 비교로 이기원 충돌을 강제하고 등호에서 예리함을 보인다. 서로소 특수판의 쌍별 비공·서로소 가정과 단사 단일 기원 배정은 비둘기집으로 얻은 충돌 쌍을 서로소로 판정하기 위한 충분조건이다. 전역 필요성은 5순환 반례가 기각한다.",
+      "quantifier_and_sorts": "유한 대표 Fin n, 유한 시험 좌표 Fin k, 좌표별 유한 출력 Fin (m i), 기원 정렬 O. 서로 다른 모든 대표 쌍에 기원 집합 불일치를 가정하고, B<n일 때 같은 관측 프로필의 이기원 쌍 하나의 존재를 결론으로 얻는다. 서로소 특수판에서는 각 대표의 비공성과 서로 다른 모든 대표 쌍의 서로소성을 충분조건으로 사용한다.",
+      "alternative_semantics": [
+        "Deterministic total function bound m^k",
+        "Relational unrestricted bound 2^(mk)",
+        "Serial relational bound (2^m - 1)^k"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "HYP-A-naive-cap@1",
+            "note": "단일 출력 수 대신 전체 관측 프로필 상한과 실현 대표 수로 정밀화"
+          }
+        ],
+        "interprets": []
+      }
+    },
+    {
+      "id": "CE-A-joint@1",
+      "formal_statement": "ObsIndistAll (marginal pairedTraces traceBit) 0 1 ∧ ¬ TraceIndist pairedTraces 0 1 ∧ (∀ t, pairedTraces 0 t ∨ pairedTraces 1 t) ∧ Disj pairedTraces 0 1.",
+      "lean_decl": "TrackA.joint_counterexample",
+      "supporting_lean_decls": [
+        "TrackA.joint_sequential_realization",
+        "TrackA.marginal",
+        "TrackA.TraceIndist",
+        "TrackA.secondStep"
+      ],
+      "local_hypotheses": [],
+      "witness_files": [
+        "witnesses/joint.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "두 단계에 각자 같은 출력 집합을 갖지만 첫 판독을 기억하면 두 번째 판독과의 동일/반대가 두 대상을 분리한다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "THM-A-sep@1",
+      "formal_statement": "Hits orig read S ↔ Recovers orig read S. A selected suite hits each unequal-origin pair's separator set exactly when agreeing on the suite forces pointwise origin-set agreement.",
+      "lean_decl": "TrackA.hitting_iff_recovers",
+      "supporting_lean_decls": [
+        "TrackA.deterministic_readings",
+        "TrackA.empty_separator_impossible",
+        "TrackA.reached_lookup_unique",
+        "TrackA.sample_minimum_tests",
+        "TrackA.sample_removal_witnesses",
+        "TrackA.minimumTests",
+        "TrackA.minimum_tests_optimal",
+        "TrackA.minimum_tests_none",
+        "TrackA.sample_search_result",
+        "TrackA.majority_recovers",
+        "TrackA.majority_label_origin",
+        "TrackA.majority_two_errors"
+      ],
+      "local_hypotheses": [
+        "출력 등식과 기원 집합 일치를 판정할 수 있고 선택한 시험의 집합은 유한·판정 가능하다.",
+        "최소 선택 알고리즘에는 유한 보정 대표 집합이 필요하다.",
+        "다수결 대조는 외부 보정이 정한 단일 기원 코드 000, 111과 최대 1회 반전을 가정한다."
+      ],
+      "witness_files": [
+        "witnesses/separation.json"
+      ],
+      "non_triviality_tag": "substantive_result",
+      "epistemic_class": "conditional_on_extra_premises",
+      "argument_summary": "정리 자체는 알고리즘적 필요충분조건이다. 모든 부분집합 중 최소를 계산하며 예제의 삭제 증인과 반전 경계를 입증한다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "THM-A-color@1",
+      "formal_statement": "¬ Colorable (Edge orig) B → ∀ color : Fin n → Fin B, ∃ x z, Edge orig x z ∧ color x = color z. A free one-test palette realizes a proper coloring. For C₅ the largest clique has size 2 and the chromatic number is 3.",
+      "lean_decl": "TrackA.root_color_forces_collision",
+      "supporting_lean_decls": [
+        "TrackA.Edge",
+        "TrackA.Colorable",
+        "TrackA.profile_color_forces_collision",
+        "TrackA.free_coloring_iff",
+        "TrackA.cycle_nonempty",
+        "TrackA.cycle_clique_max_two",
+        "TrackA.cycle_no_two_colors",
+        "TrackA.cycle_three_colors",
+        "TrackA.cycle_two_profile_collision",
+        "TrackA.constrained_palette_counterexample",
+        "TrackA.different_origins_without_disjoint_edges"
+      ],
+      "local_hypotheses": [
+        "꼭짓점은 유한하다. 변은 다른 대상의 비공·서로소 기원 판정으로 주어진다.",
+        "코드 충돌이 같은 프로필을 보장해야 한다.",
+        "역방향은 실제 시험 기제에서 필요한 팔레트 부여가 자유롭게 실현될 때 적용한다."
+      ],
+      "witness_files": [
+        "witnesses/color.json",
+        "witnesses/capacity.json"
+      ],
+      "non_triviality_tag": "substantive_result",
+      "epistemic_class": "conditional_on_extra_premises",
+      "argument_summary": "쌍별 서로소 대표군은 클리크를 이룬다. 크기가 B보다 큰 클리크에서 B색의 적법 배정은 비둘기집 원리로 불가능하다. 색칠 기준은 이 충분조건을 일반화한다. 5순환에서는 크기 3인 클리크가 없어도 2색 충돌을 강제한다. {a}, {a,b} 대조에서 이기원 충돌과 서로소 충돌은 갈린다. 이기원 곱 상한과 등호 예리함은 THM-A-cap@1의 결과다. 색칠 가능성에서 실제 무충돌 관측 모형으로 옮기는 방향에는 팔레트의 자유 부여가 필요하다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7",
+      "statement_ko": "유한 대상의 비공 기원 집합이 서로소일 때 두 대상을 변으로 연결한다. 이 그래프를 B색으로 적법하게 칠할 수 없으면 모든 B개 프로필 배정에서 서로소인 두 대상의 프로필이 일치한다. 5순환의 최대 클리크 크기는 2지만 2색에서는 서로소 충돌이 강제되고 3색에서는 회피할 수 있다.",
+      "pi_restatement": "쌍별 서로소 클리크 기준인 cap_disjoint_origin의 서로소 충돌 충분조건을 서로소 기원 그래프의 B색 색칠 불가능성으로 일반화한다. 이 관계의 범위는 서로소 충돌 특수판이며, 이기원 충돌의 프로필 곱 상한과 등호 예리함은 THM-A-cap@1의 별도 결과다.",
+      "quantifier_and_sorts": "유한 꼭짓점 Fin n과 유한 팔레트 Fin B를 사용한다. 서로 다른 비공 기원 대상 사이의 서로소 변은 판정 가능하다고 가정한다. 적법 B색 칠하기가 없으면 모든 배정 color : Fin n → Fin B에 대해 같은 색인 변의 양 끝점 x, z가 존재한다.",
+      "alternative_semantics": [
+        "Graph coloring bound vs pairwise disjoint clique bound"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "THM-A-cap@1",
+            "note": "쌍별 서로소 클리크 기준인 cap_disjoint_origin의 서로소 충돌 충분조건을 서로소 기원 그래프의 B색 색칠 불가능성으로 일반화한다. 이 관계의 범위는 서로소 충돌 특수판이며, 이기원 충돌의 프로필 곱 상한과 등호 예리함은 THM-A-cap@1의 별도 결과다."
+          }
+        ]
+      }
+    },
+    {
+      "id": "HYP-A-mono@1",
+      "formal_statement": "(∃ x, selected x) ∧ ∃ o, ∀ x, selected x → orig x o.",
+      "lean_decl": "TrackA.MonoOriginOn",
+      "supporting_lean_decls": [
+        "TrackA.mono_model",
+        "TrackA.hetero_model",
+        "TrackA.neither_model",
+        "TrackA.mono_excludes_hetero",
+        "TrackA.competing_one_label"
+      ],
+      "local_hypotheses": [
+        "분류 체계와 라벨을 고정하고 그 실현 외연을 selected에 넣는다."
+      ],
+      "witness_files": [
+        "witnesses/chain.json",
+        "witnesses/interface.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "한 라벨의 사례들이 공통 뿌리를 갖는 세계와 그렇지 않은 세계가 모두 있다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "HYP-A-hetero@1",
+      "formal_statement": "∃ x z, selected x ∧ selected z ∧ NonEmptyOrig orig x ∧ NonEmptyOrig orig z ∧ Disj orig x z.",
+      "lean_decl": "TrackA.HeteroOriginOn",
+      "supporting_lean_decls": [
+        "TrackA.hetero_model",
+        "TrackA.mono_model",
+        "TrackA.neither_model",
+        "TrackA.competing_one_label"
+      ],
+      "local_hypotheses": [
+        "같은 라벨로 선택한 쌍에만 적용한다."
+      ],
+      "witness_files": [
+        "witnesses/chain.json",
+        "witnesses/interface.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "공통 뿌리가 있으면 서로소 쌍은 성립할 수 없다. 삼각형은 두 가설을 동시에 부정한다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7"
+    },
+    {
+      "id": "HYP-A-interface@1",
+      "formal_statement": "For obs : I → Fin n → Y → Prop, ∃ b, b < n ∧ ∃ (f : Fin n → Fin b) (read : I → Fin b → Y → Prop), ∀ i x y, obs i x y ↔ read i (f x) y.",
+      "lean_decl": "TrackA.BoundedInterface",
+      "supporting_lean_decls": [
+        "TrackA.interface_fiber",
+        "TrackA.interface_model",
+        "TrackA.mono_with_interface",
+        "TrackA.hetero_with_interface",
+        "TrackA.interface_nonconstant",
+        "TrackA.no_strict_interface"
+      ],
+      "local_hypotheses": [
+        "대상 정렬은 Fin n이다. b<n은 선택하는 중간 상태 정렬 Fin b의 엄격한 크기 제한이다.",
+        "f와 read는 해당 obs에 대해 존재 양화한다."
+      ],
+      "witness_files": [
+        "witnesses/interface.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "BoundedInterface는 중간 상태 수 b, 사상 f, 판독 관계 read를 관측마다 존재 양화한다. 단일 뿌리와 서로소 기원의 2대상·1상태 모형 및 3대상·2상태 비상수 모형이 이를 실현한다. 3대상 대조에는 프로필이 두 가지 있으므로 사전 지정된 1상태 장치에서는 인수분해할 수 없다. 고정 장치의 의미론은 별도 미검증 대안으로 둔다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "pi/research-plan.md §2–3 Track A and §7",
+      "statement_ko": "유한 대상 정렬 Fin n과 관측 관계 obs가 주어지면, b<n인 자연수 b, 사상 f : Fin n → Fin b, 판독 관계 read : I → Fin b → Y → Prop가 존재하여 모든 시험 i, 대상 x, 출력 y에서 obs i x y ↔ read i (f x) y가 성립한다는 가설이다. 단일 뿌리와 서로소 기원의 양쪽에서 이 존재 가설을 충족하는 예가 있다.",
+      "pi_restatement": "유한 Fin n에 대해 ∃ b<n, ∃ f, ∃ read로 양화하는 관측 인수분해의 존재 가설과 단일·복수 기원 양립 모형을 검증한다. 사전 지정 장치의 인수분해는 별도의 미검증 대안 의미론이다.",
+      "quantifier_and_sorts": "n : Nat, 시험 I, 출력 Y와 obs : I → Fin n → Y → Prop를 고정한다. ∃ b : Nat, b<n ∧ ∃ f : Fin n → Fin b, ∃ read : I → Fin b → Y → Prop, ∀ i : I, ∀ x : Fin n, ∀ y : Y, obs i x y ↔ read i (f x) y의 순서로 양화한다.",
+      "alternative_semantics": [
+        "미검증 대안 의미론. 유한 장치 (Z, f, read)를 관측과 독립적으로 사전 지정한 뒤, 그 고정 장치에서 ∀ i x y, obs i x y ↔ read i (f x) y가 성립하는지 묻는다. f는 독립적으로 측정한 Fin n → Z 사상이 될 수 있다. 고정 장치의 인수분해는 현재 Lean 선언 BoundedInterface의 세 존재 양화사가 검증하는 범위 밖이다."
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      }
+    },
+    {
+      "id": "THM-A-coarsen@1",
+      "formal_statement": "Share orig x z → Share (Coarsen f orig) x z. Disj (Coarsen f orig) x z → Disj orig x z.",
+      "lean_decl": "TrackA.share_coarsens",
+      "supporting_lean_decls": [
+        "TrackA.Coarsen",
+        "TrackA.disj_reflects_coarsening"
+      ],
+      "local_hypotheses": [
+        "같은 사상 f로 두 기원 집합의 상을 만든다."
+      ],
+      "witness_files": [
+        "witnesses/resolution.json"
+      ],
+      "non_triviality_tag": "auxiliary_lemma",
+      "epistemic_class": "base_theory_necessary",
+      "argument_summary": "정방향은 증인의 상을 취한다. 역방향은 여러 기원 표지가 하나로 합쳐질 때 깨진다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "Track A report.md 신규 제안"
+    },
+    {
+      "id": "CE-A-resolution@1",
+      "formal_statement": "Disj pedigree 0 1 ∧ Share (TwoSteps pedigree) 0 1 ∧ Share (Coarsen (fun _ => ()) pedigree) 0 1.",
+      "lean_decl": "TrackA.origin_resolution_counterexample",
+      "supporting_lean_decls": [
+        "TrackA.TwoSteps"
+      ],
+      "local_hypotheses": [],
+      "witness_files": [
+        "witnesses/resolution.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "동일한 두 대상의 직접 부모는 서로소이나 두 단계 조상은 같다. 조상 해상도와 표지 병합을 한 모형에서 따로 시험한다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "Track A report.md 신규 제안"
+    },
+    {
+      "id": "CE-A-picked-roots@1",
+      "formal_statement": "∃ orig pick, (∀ x, orig x (pick x)) ∧ pick 0 ≠ pick 1 ∧ EqOrig orig 0 1.",
+      "lean_decl": "TrackA.distinct_root_choices_same_set",
+      "supporting_lean_decls": [
+        "TrackA.shared_origin_collision_counterexample",
+        "TrackA.dropping_distinct_origins",
+        "TrackA.different_origins_do_not_force_disjoint"
+      ],
+      "local_hypotheses": [],
+      "witness_files": [
+        "witnesses/capacity.json"
+      ],
+      "non_triviality_tag": "counterexample_witness",
+      "epistemic_class": "relatively_possible_model",
+      "argument_summary": "대표마다 다른 표지를 뽑을 수 있다는 사실만으로 실제 기원 집합이 다르거나 서로소라는 결론을 낼 수 없다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "Track A report.md 신규 제안"
+    },
+    {
+      "id": "THM-A-min-tests@1",
+      "formal_statement": "minimumTests orig read = some mask implies Hits orig read (MaskTests mask) and minimum cardinality among all decidable suites that hit. None iff the full suite fails to hit.",
+      "lean_decl": "TrackA.minimum_tests_optimal",
+      "supporting_lean_decls": [
+        "TrackA.minimumTests",
+        "TrackA.minimum_tests_none",
+        "TrackA.testMask_spec",
+        "TrackA.sample_search_result"
+      ],
+      "local_hypotheses": [
+        "유한 대표·시험, 출력 등식 및 대표 기원 집합 일치의 판정기를 받는다.",
+        "최적화 목적은 정적 시험 개수다."
+      ],
+      "witness_files": [
+        "witnesses/separation.json"
+      ],
+      "non_triviality_tag": "substantive_result",
+      "epistemic_class": "conditional_on_extra_premises",
+      "argument_summary": "모든 비트마스크를 완전 열거하고 히팅셋 중 최소 크기를 반환한다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "Track A report.md 신규 제안"
+    },
+    {
+      "id": "THM-A-majority-radius@1",
+      "formal_statement": "∀ root word, errors root word ≤ 1 → majority word = root; ¬ ∃ decodeWord : Fin 8 → Fin 2, ∀ root word, errors root word ≤ 2 → decodeWord word = root.",
+      "lean_decl": "TrackA.majority_radius_two_impossible",
+      "supporting_lean_decls": [
+        "TrackA.majority_recovers",
+        "TrackA.majority_two_errors"
+      ],
+      "local_hypotheses": [
+        "코드워드가 000과 111로 외부 보정돼 있으며 오류를 해밍거리로 센다."
+      ],
+      "witness_files": [
+        "witnesses/separation.json"
+      ],
+      "non_triviality_tag": "substantive_result",
+      "epistemic_class": "conditional_on_extra_premises",
+      "argument_summary": "오류 두 개에서 다수결뿐 아니라 관측 단어만 읽는 어떤 복호기도 균일하게 성공할 수 없다.",
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "source_anchor": "Track A report.md 신규 제안"
+    }
+  ]
+}

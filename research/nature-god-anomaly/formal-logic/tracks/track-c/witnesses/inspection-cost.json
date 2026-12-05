@@ -1,0 +1,36 @@
+{
+  "lean": ["TrackC.costOptionalFree", "TrackC.ceMandatoryCost", "TrackC.freeInspectionTransport"],
+  "W": ["left-full", "right-full", "left-empty", "right-empty"],
+  "A": ["seal"], "Z": ["sealed"], "G": ["sealed"],
+  "origin": {"left-full": "left", "right-full": "right", "left-empty": "left", "right-empty": "right"},
+  "initial": ["left-full", "right-full"],
+  "action_rows": {
+    "left-full": [[true, ["sealed"]]], "right-full": [[true, ["sealed"]]],
+    "left-empty": [[false, []]], "right-empty": [[false, []]]
+  },
+  "stages": {
+    "skip": {
+      "left-full": ["warning", "left-full"], "right-full": ["warning", "right-full"]
+    },
+    "free": {
+      "left-full": ["read-left", "left-full"], "right-full": ["read-right", "right-full"]
+    },
+    "paid": {
+      "left-full": ["read-left", "left-empty"], "right-full": ["read-right", "right-empty"]
+    }
+  },
+  "scenarios": {
+    "baseline": {"permitted_paths": ["skip"], "expected_policy": true, "expected_refines": true},
+    "optional-free": {"permitted_paths": ["skip", "free"], "expected_policy": true, "expected_refines": true},
+    "mandatory-paid": {"permitted_paths": ["paid"], "expected_policy": false, "expected_refines": false}
+  },
+  "projection": {"warning": "warning", "read-left": "warning", "read-right": "warning"},
+  "free_receipt_transport": {
+    "Z": ["left-receipt", "right-receipt"], "G": ["left-receipt", "right-receipt"],
+    "action_rows": {
+      "left-full": [[true, ["left-receipt"]]], "right-full": [[true, ["right-receipt"]]],
+      "left-empty": [[false, []]], "right-empty": [[false, []]]
+    },
+    "outcome_back_relation": {"sealed": ["left-receipt", "right-receipt"]}
+  }
+}

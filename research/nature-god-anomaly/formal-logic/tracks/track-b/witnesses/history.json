@@ -1,0 +1,207 @@
+{
+  "schema_version": "1.0",
+  "propositions": [
+    "HYP-B-hist",
+    "CE-B-branch",
+    "THM-B-hist-factor"
+  ],
+  "sorts": {
+    "time": {
+      "order": "Nat",
+      "enumeration": "0,1,2,…",
+      "cardinality": "countably infinite"
+    },
+    "state": [
+      "s",
+      "t"
+    ],
+    "criterion": [
+      false,
+      true
+    ]
+  },
+  "actual_primitives": {
+    "StateAt": "total function Nat → State",
+    "ActualChange": "derived as (StateAt(n), StateAt(n+1))"
+  },
+  "counterpart_map": {
+    "s": "s",
+    "t": "t",
+    "time": "identity",
+    "criterion": "identity"
+  },
+  "record_projection": "none; complete StateAt is supplied by an exact constant function",
+  "models": {
+    "stayed": {
+      "history": {
+        "constant": "s"
+      },
+      "criterion": true,
+      "next": [
+        [
+          "s",
+          "s"
+        ],
+        [
+          "t",
+          "t"
+        ]
+      ]
+    },
+    "branched": {
+      "history": {
+        "constant": "s"
+      },
+      "criterion": true,
+      "next": [
+        [
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "t"
+        ],
+        [
+          "t",
+          "t"
+        ]
+      ]
+    },
+    "selected_s_true": {
+      "history": {
+        "constant": "s"
+      },
+      "criterion": true,
+      "next": [
+        [
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "t"
+        ],
+        [
+          "t",
+          "t"
+        ]
+      ]
+    },
+    "selected_s_false": {
+      "history": {
+        "constant": "s"
+      },
+      "criterion": false,
+      "next": [
+        [
+          "s",
+          "s"
+        ],
+        [
+          "t",
+          "t"
+        ]
+      ]
+    },
+    "selected_t_true": {
+      "history": {
+        "constant": "t"
+      },
+      "criterion": true,
+      "next": [
+        [
+          "s",
+          "s"
+        ],
+        [
+          "t",
+          "t"
+        ]
+      ]
+    },
+    "reset": {
+      "history": {
+        "constant": "s"
+      },
+      "criterion": true,
+      "next": [
+        [
+          "s",
+          "s"
+        ],
+        [
+          "t",
+          "s"
+        ]
+      ]
+    }
+  },
+  "selector": {
+    "parameters": [
+      "h: Nat → State",
+      "criterion: Bool"
+    ],
+    "steps": "self-loops at every state, all adjacent pairs of h, plus (h(0), t if criterion=true else s)",
+    "paths": "all finite walks over the selected step relation",
+    "samples": [
+      "selected_s_true",
+      "selected_s_false",
+      "selected_t_true"
+    ]
+  },
+  "contrasts": [
+    {
+      "models": [
+        "stayed",
+        "branched"
+      ],
+      "same_entire_actual": true,
+      "same_criterion": true,
+      "path": [
+        "s",
+        "t"
+      ],
+      "path_allowed": [
+        false,
+        true
+      ],
+      "actual_source": true
+    },
+    {
+      "models": [
+        "stayed",
+        "reset"
+      ],
+      "same_entire_actual": true,
+      "same_criterion": true,
+      "path": [
+        "t",
+        "s"
+      ],
+      "path_allowed": [
+        false,
+        true
+      ],
+      "actual_source": false
+    }
+  ],
+  "nonunique_realized_start": {
+    "model": "selected_s_true",
+    "time": 0,
+    "successors": [
+      "s",
+      "t"
+    ]
+  },
+  "infinite_runs": {
+    "model": "selected_s_true",
+    "actual": {
+      "constant": "s"
+    },
+    "alternative": {
+      "time0": "s",
+      "from_time1": "t"
+    }
+  }
+}

@@ -1,0 +1,1296 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-05T21:55:02+09:00",
+  "propositions": [
+    {
+      "id": "DEF-C-action",
+      "revision": 2,
+      "kind": "DEF",
+      "title": "행동 안전성과 실행 전 기록의 실현 조건",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/pi/research-plan.md §2 & §3 Track C / research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "PI (Astra) / Sol C (Phase 1 정식화)",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "안전 행동은 가능하며 가능한 결과가 하나 이상이고 가능한 결과 모두가 G를 충족한다. 실현된 기록 체계에서는 모든 도달 기록에 양립 상태가 하나 이상 있다.",
+      "pi_restatement": "실행 가능성과 비공 결과 존재를 포함한 Safe(w) 및 기록 d에 대한 양립 집합 K(d) 정의.",
+      "formal_statement": "TrackC.Decision.Safe; TrackC.Records.Realized; TrackC.CommonSafe",
+      "quantifier_and_sorts": "W, A, Z, D; Reach : D → Prop; K : D → W → Prop; Avail : W → A → Prop; Out : W → A → Z → Prop; G : Z → Prop",
+      "model_class": "단일 의사결정 시점의 관계 모형",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json",
+      "alternative_semantics": [],
+      "uses": [],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "DEF-C-action@1",
+            "note": "Reach와 K의 실현 여부를 드러내고 기록·결과 공집합을 별도로 검사한다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:00:00+09:00",
+          "actor": "Neon (from PI research-plan.md)",
+          "reason": "Phase 1 초기 명제 레지스트리 등록",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "Reach와 K의 실현 여부를 드러내고 기록·결과 공집합을 별도로 검사한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-C-action@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Reach와 K의 실현 여부를 드러내고 기록·결과 공집합을 별도로 검사한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.Decision.Safe",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.Decision.Safe axioms=[]; audited_bundle(3)=['TrackC.Decision.Safe', 'TrackC.Records.Realized', 'TrackC.CommonSafe']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "THM-C-policy",
+      "revision": 2,
+      "kind": "THM",
+      "title": "임의 타입에서 기록 정책의 고전적 존재와 전체 함수의 정확한 조건",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/pi/research-plan.md §3 Track C / research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "PI (Astra) / Sol C (Phase 1 정식화)",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "전체 정책 존재는 각 도달 기록의 공통 안전 행동 존재와 전체 기본 함수의 존재를 합친 조건과 동치다. 도달 기록만 정의역으로 쓰거나 기본 행동을 주면 원래 정책 동치가 성립한다.",
+      "pi_restatement": "기원 불명 상태에서의 기록 조건부 안전 행동 존재 필요충분조건(∀ d ∈ Reach, ∃ a, ∀ w ∈ K(d), Safe w a) 및 결정가능 정책 추출.",
+      "formal_statement": "TrackC.thmPolicyClassicalExact; TrackC.thmPolicyClassical; TrackC.thmPolicyReachableClassical",
+      "quantifier_and_sorts": "A, D 임의. (∃ π : D → A, SafePolicy m R π) ↔ LocalSafe m R ∧ Nonempty (D → A).",
+      "model_class": "단일 시점 기록 정책, 고전적 임의 운반집합 판본",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json",
+      "alternative_semantics": [
+        "Reach 부분타입 정책",
+        "기본 행동을 공급한 전체 정책",
+        "THM-C-finite@1"
+      ],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "THM-C-policy@1",
+            "note": "도달 기록이 하나도 없는 경우까지 포괄하도록 전체 함수 후보의 정확한 전제를 보탰다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:00:00+09:00",
+          "actor": "Neon (from PI research-plan.md)",
+          "reason": "Phase 1 Track C 핵심 정리 등록",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "도달 기록이 하나도 없는 경우까지 포괄하도록 전체 함수 후보의 정확한 전제를 보탰다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-C-policy@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "도달 기록이 하나도 없는 경우까지 포괄하도록 전체 함수 후보의 정확한 전제를 보탰다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.thmPolicyClassicalExact",
+        "local_hypotheses": [],
+        "transitive_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "uses_classical": true,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.thmPolicyClassicalExact axioms=['Classical.choice', 'Quot.sound', 'propext']; audited_bundle(3)=['TrackC.thmPolicyClassicalExact', 'TrackC.thmPolicyClassical', 'TrackC.thmPolicyReachableClassical']; union_axioms=['Classical.choice', 'Quot.sound', 'propext']]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "THM-C-finite",
+      "revision": 1,
+      "kind": "THM",
+      "title": "유한 목록에서 공통 안전 행동과 정책의 선택 공리 없는 계산",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "모든 행동을 주어진 순서로 검사하고 양립 세계에서 실행 가능, 비공 결과, 전칭 성공 조건을 모두 통과한 첫 행동을 반환한다. 도달 기록마다 안전 행동이 있을 때 탐색으로 정책을 실행한다.",
+      "pi_restatement": "모든 행동을 주어진 순서로 검사하고 양립 세계에서 실행 가능, 비공 결과, 전칭 성공 조건을 모두 통과한 첫 행동을 반환한다. 도달 기록마다 안전 행동이 있을 때 탐색으로 정책을 실행한다.",
+      "formal_statement": "TrackC.findSafeAction; TrackC.thmFiniteSound; TrackC.thmFiniteComplete; TrackC.thmPolicyFinite; TrackC.thmPolicyFiniteReachable; TrackC.findRealizedSafeAction",
+      "quantifier_and_sorts": "완전 목록 W,A,Z; 임의 D; 각 d의 Option A 산출; 전체 정책은 A 기본값, 도달 부분타입 정책은 LocalSafe를 이용한다.",
+      "model_class": "유한 열거 및 결정가능 원시 관계",
+      "explicit_premises": [
+        "세계·행동·결과의 완전한 순서 목록",
+        "K·Avail·Out·G에 실행 가능한 판정기"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "THM-C-policy@2",
+            "note": "선택 정리의 계산 가능한 대안이며 기록 타입 자체는 무한해도 된다."
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "반환값과 존재의 양방향 보증 및 K 실현 선검사까지 커널에서 무공리로 확인했다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        }
+      ],
+      "verification": {
+        "argument_summary": "반환값과 존재의 양방향 보증 및 K 실현 선검사까지 커널에서 무공리로 확인했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.thmPolicyFiniteReachable",
+        "local_hypotheses": [
+          "세계·행동·결과의 완전한 순서 목록",
+          "K·Avail·Out·G에 실행 가능한 판정기"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.thmPolicyFiniteReachable axioms=[]; audited_bundle(6)=['TrackC.thmPolicyFiniteReachable', 'TrackC.findSafeAction', 'TrackC.thmFiniteSound', 'TrackC.thmFiniteComplete', 'TrackC.thmPolicyFinite', 'TrackC.findRealizedSafeAction']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "CE-C-total-default",
+      "revision": 1,
+      "kind": "CE",
+      "title": "도달 조건의 공허함과 전체 정책의 비존재",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "기록이 하나, 행동과 도달 기록이 각각 0개이면 각 도달 기록의 공통 안전 행동 존재와 실현 조건은 참이지만 전체 정책 함수는 존재하지 않는다.",
+      "pi_restatement": "기록이 하나, 행동과 도달 기록이 각각 0개이면 각 도달 기록의 공통 안전 행동 존재와 실현 조건은 참이지만 전체 정책 함수는 존재하지 않는다.",
+      "formal_statement": "TrackC.ceTotalWithoutDefault",
+      "quantifier_and_sorts": "D = Unit, A = Empty, Reach = False, LocalSafe ∧ ¬∃π : D → A, SafePolicy π",
+      "model_class": "빈 타입을 허용한 관계 모형",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [
+          {
+            "target": "THM-C-policy@1",
+            "note": "기록 타입과 행동 타입을 임의로 두고 기본 함수 없이 전체 D → A를 요구하는 표시 수식의 충분 방향을 반박한다."
+          }
+        ],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "자연어의 행동 목록이 비어 있지 않다는 조건 또는 정의역 제한을 명시할 경계다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        }
+      ],
+      "verification": {
+        "argument_summary": "자연어의 행동 목록이 비어 있지 않다는 조건 또는 정의역 제한을 명시할 경계다.",
+        "witness_files": [],
+        "track": "track-c",
+        "lean_decl": "TrackC.ceTotalWithoutDefault",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ceTotalWithoutDefault axioms=[]; audited_bundle(1)=['TrackC.ceTotalWithoutDefault']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-C-policy",
+      "revision": 2,
+      "kind": "CE",
+      "title": "양화 순서, 쌍별 공통 행동, 공허 조건에 대한 유한 증인",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/pi/research-plan.md §3 Track C / research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "PI (Astra) / Sol C (Phase 1 정식화)",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "세계별 해결 가능과 기록별 정책 보장이 갈리고, 식별 없이 대기가 보장되기도 한다. 삼중 모형에서 쌍별 공통 행동은 전체 공통 행동을 함축하지 않는다. 빈 K, 빈 Out, 성공·실패 혼재 결과를 시험한다.",
+      "pi_restatement": "추리 불가=행동 불가 오류 반박 + 개별 해법 존재≠정책 존재 + 쌍별 교집합≠전역 교집합 3종 증인.",
+      "formal_statement": "TrackC.ceWorldwiseSplit; TrackC.ceSharedWait; TrackC.finiteModelOutputs; TrackC.ceTriple; TrackC.ceVacuousInfo; TrackC.ceVacuousOut; TrackC.finiteRejectsEmptyInfo; TrackC.ceOneGoodOutcomeInsufficient",
+      "quantifier_and_sorts": "고정 기록 d; (∀w ∃a Safe w a) ⇏ (∃π SafePolicy π); (∀w v ∃a Safe w a ∧ Safe v a) ⇏ ∃a ∀w Safe w a.",
+      "model_class": "단일 경고의 유한 결정 모형과 병리 모형",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2",
+        "THM-C-finite@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "CE-C-policy@1",
+            "note": "원안의 세 모형과 공허 참 경계를 추가하고 외부 재계산과 커널 양쪽에서 확인했다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:00:00+09:00",
+          "actor": "Neon (from PI research-plan.md)",
+          "reason": "Phase 1 Track C 대조 증인 등록",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "원안의 세 모형과 공허 참 경계를 추가하고 외부 재계산과 커널 양쪽에서 확인했다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-C-policy@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "원안의 세 모형과 공허 참 경계를 추가하고 외부 재계산과 커널 양쪽에서 확인했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.ceWorldwiseSplit",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ceWorldwiseSplit axioms=[]; audited_bundle(8)=['TrackC.ceWorldwiseSplit', 'TrackC.ceSharedWait', 'TrackC.finiteModelOutputs', 'TrackC.ceTriple', 'TrackC.ceVacuousInfo', 'TrackC.ceVacuousOut', 'TrackC.finiteRejectsEmptyInfo', 'TrackC.ceOneGoodOutcomeInsufficient']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "THM-C-refine",
+      "revision": 2,
+      "kind": "THM",
+      "title": "도달성과 양립 범위를 유지한 기록 세분화의 합성 정책",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/pi/research-plan.md §3 Track C / research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "PI (Astra) / Sol C (Phase 1 정식화)",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "결정 구조를 고정하고 새 도달 기록에서 구 도달 기록을 복원하며 양립 세계가 포함되면 구 정책을 사영에 합성해 안전성을 보존한다.",
+      "pi_restatement": "비가역 정보 훼손·상태 변화가 없을 때 정보 세분화의 안전 정책 보존성 정리.",
+      "formal_statement": "TrackC.thmRefine; TrackC.ceRefineWithoutInclusion; TrackC.ceRefineWithoutReach",
+      "quantifier_and_sorts": "∀e, Reach′ e → Reach (proj e) ∧ ∀w, K′ e w → K (proj e) w.",
+      "model_class": "한 의사결정 시점의 고정 관계 모형",
+      "explicit_premises": [
+        "W, A, Z, Avail, Out, G 고정",
+        "도달성과 양립 세계 포함을 지키는 기록 사영"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/inspection-cost.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "THM-C-refine@1",
+            "note": "보존 자체는 합성이며 도달성과 포함 조건 각각을 생략한 별개 반례를 추가했다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:00:00+09:00",
+          "actor": "Neon (from PI research-plan.md)",
+          "reason": "Phase 1 Track C 정리 등록",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "보존 자체는 합성이며 도달성과 포함 조건 각각을 생략한 별개 반례를 추가했다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-C-refine@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "보존 자체는 합성이며 도달성과 포함 조건 각각을 생략한 별개 반례를 추가했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/inspection-cost.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.thmRefine",
+        "local_hypotheses": [
+          "W, A, Z, Avail, Out, G 고정",
+          "도달성과 양립 세계 포함을 지키는 기록 사영"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.thmRefine axioms=[]; audited_bundle(3)=['TrackC.thmRefine', 'TrackC.ceRefineWithoutInclusion', 'TrackC.ceRefineWithoutReach']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "CE-C-cost",
+      "revision": 2,
+      "kind": "CE",
+      "title": "기원을 완전히 읽어도 강제 검사 비용이 봉쇄를 막는 모형",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/pi/research-plan.md §3 Track C / research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "PI (Astra) / Sol C (Phase 1 정식화)",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "필수 유료 검사는 기원 기록을 주는 동시에 봉쇄 자원을 소진한다. 무비용 검사를 선택적으로 허용하면 경고와 기원 기록 모두에서 기존 봉쇄가 성립한다.",
+      "pi_restatement": "정보 증가가 항상 이롭다는 단조성 가정을 깨는 관측 비용·침습 반례.",
+      "formal_statement": "TrackC.costOptionalFree; TrackC.ceMandatoryCost",
+      "quantifier_and_sorts": "W = Origin × Reserve; 2 초기 상태; skip/free/paid로 생긴 K 비교; 필수 paid에서 ∀기록 기원 식별 ∧ ¬∃π SafePolicy π.",
+      "model_class": "두 단계 자원 변화와 단일 말단 행동",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/inspection-cost.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2",
+        "THM-C-refine@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "CE-C-cost@1",
+            "note": "구 경고의 복원과 기원 식별은 유지되지만 자원 전이가 K 포함과 기존 행동의 안전성을 깬다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:00:00+09:00",
+          "actor": "Neon (from PI research-plan.md)",
+          "reason": "Phase 1 Track C 반례 등록",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "구 경고의 복원과 기원 식별은 유지되지만 자원 전이가 K 포함과 기존 행동의 안전성을 깬다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-C-cost@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "구 경고의 복원과 기원 식별은 유지되지만 자원 전이가 K 포함과 기존 행동의 안전성을 깬다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/inspection-cost.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.ceMandatoryCost",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ceMandatoryCost axioms=[]; audited_bundle(2)=['TrackC.ceMandatoryCost', 'TrackC.costOptionalFree']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "THM-C-transport",
+      "revision": 1,
+      "kind": "THM",
+      "title": "선택된 행동의 안전 전달과 새 정책 보장의 합성 보조정리",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "구 정책의 보장, 사영한 기록의 도달성, 새 양립 상태를 덮는 선행 상태가 주어지면, 정책이 고른 행동의 안전 전달 가정과 새 정책의 보장은 동치다.",
+      "pi_restatement": "새 도달 기록의 각 양립 상태가 사영한 구 기록의 양립 상태에서 왔고 전이가 구 정책 행동의 안전성을 새 행동으로 옮기면 새 정책이 보장된다.",
+      "formal_statement": "TrackC.PreservesChosenAction; TrackC.thmPolicyTransport; TrackC.thmPolicyTransportIff",
+      "quantifier_and_sorts": "∀e v, Reach′ e → K′ e v → ∃w, K (proj e) w ∧ step w v. Action adaptation receives e and old action.",
+      "model_class": "구·신 결정 구조 및 기록 관계, 지정한 전이",
+      "explicit_premises": [
+        "구 정책 보장",
+        "사영한 기록의 도달성",
+        "새 양립 상태를 덮는 구 선행 상태"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/inspection-cost.json",
+      "alternative_semantics": [
+        "합성의 충분 방향에는 고른 행동의 안전 전달을 추가로 가정한다.",
+        "THM-C-transport-primitive@1은 이 가정을 원시 관계에서 도출한다."
+      ],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "고정 결정 구조를 대체할 수 있는 행동 상대적 충분조건을 분리했다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:54:54+09:00",
+          "actor": "Sol C",
+          "reason": "C-2. 기존 충분 방향을 보존하고 역방향을 증명해 선택 행동의 직접 안전 전달과 새 정책 보장이 동치임을 명시했다.",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-C-transport@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "C-2. 기존 충분 방향을 보존하고 역방향을 증명해 선택 행동의 직접 안전 전달과 새 정책 보장이 동치임을 명시했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/inspection-cost.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.thmPolicyTransport",
+        "local_hypotheses": [
+          "구 정책 보장",
+          "사영한 기록의 도달성",
+          "새 양립 상태를 덮는 구 선행 상태"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.thmPolicyTransport axioms=[]; audited_bundle(3)=['TrackC.thmPolicyTransport', 'TrackC.PreservesChosenAction', 'TrackC.thmPolicyTransportIff']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "re_review",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "THM-C-transport-primitive",
+      "revision": 1,
+      "kind": "THM",
+      "title": "원시 전이 관계로부터의 정책 안전 보존",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md · C-2 정책 전달",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "구 정책이 안전하고 모든 새 양립 상태에 사영한 기록과 양립하는 구 선행 상태가 있으면, 실행 가능성·결과 존재·결과 역상·목표 보존의 네 조건에서 새 정책의 안전성을 도출한다.",
+      "pi_restatement": "전이 관계와 결과 대응의 독립적으로 검사 가능한 조건으로 새 정책 보장을 증명한다.",
+      "formal_statement": "TrackC.PrimitiveTransport; TrackC.thmPolicyTransportPrimitive; TrackC.receiptDecision; TrackC.freeInspectionTransport",
+      "quantifier_and_sorts": "전이별 ∀e w v a; 새 결과마다 ∃ 구 결과 ∧ 결과 대응, 구 G에서 새 G로 전달.",
+      "model_class": "구·신 세계, 행동, 결과, 기록 타입이 각각 달라질 수 있는 말단 결정 및 전이 모형",
+      "explicit_premises": [
+        "구 정책 보장, 도달 기록 사영, 새 양립 상태를 덮는 구 선행 상태",
+        "전이를 따른 Avail 전달",
+        "구 결과가 하나 이상이면 새 결과가 하나 이상 존재",
+        "모든 새 허용 결과가 실제 허용된 구 결과의 역상과 대응",
+        "대응 결과에서 G가 새 G를 함축"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/inspection-cost.json",
+      "alternative_semantics": [
+        "결과 대응은 새 결과마다 과거 결과 하나를 요구하며 구 결과 각각의 전상을 요구하지 않는다."
+      ],
+      "uses": [
+        "DEF-C-action@2",
+        "THM-C-transport@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:54:54+09:00",
+          "actor": "Sol C",
+          "reason": "C-2. 정책 선택과 독립인 네 전이 조건으로 직접 안전 전달을 구성했다. 무비용 검사 후 확인증을 남기는 모형에서 실현된다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-C-transport@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "C-2. 정책 선택과 독립인 네 전이 조건으로 직접 안전 전달을 구성했다. 무비용 검사 후 확인증을 남기는 모형에서 실현된다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/inspection-cost.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.thmPolicyTransportPrimitive",
+        "local_hypotheses": [
+          "구 정책 보장, 도달 기록 사영, 새 양립 상태를 덮는 구 선행 상태",
+          "전이를 따른 Avail 전달",
+          "구 결과가 하나 이상이면 새 결과가 하나 이상 존재",
+          "모든 새 허용 결과가 실제 허용된 구 결과의 역상과 대응",
+          "대응 결과에서 G가 새 G를 함축"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.thmPolicyTransportPrimitive axioms=[]; audited_bundle(4)=['TrackC.thmPolicyTransportPrimitive', 'TrackC.PrimitiveTransport', 'TrackC.receiptDecision', 'TrackC.freeInspectionTransport']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "re_review",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "OPEN-C-loop",
+      "revision": 2,
+      "kind": "OPEN",
+      "title": "예산 제한 결정 트리 파일럿과 상태 변화·기억 보존 확장",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/pi/research-plan.md §3 Track C & §7 / research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "PI (Astra) / Sol C (Phase 1 정식화)",
+      "domain": "virtual_setting_hypothesis",
+      "owner": "Sol C",
+      "statement_ko": "결정적인 이진 시험의 단위 비용 트리에서 쌍별 분리와 유한 예산의 식별을 분리했다. 상태 변화·부분 기억·실패 비용이 결합된 회귀를 확장할 전이 언어와 현재 기록의 복원 기준은 미결이다.",
+      "pi_restatement": "적응형 결정 트리·예산 제약 회귀 탐색의 Phase 1 양화 순서 파일럿 및 Phase 2 확장 문제.",
+      "formal_statement": "TrackC.Tree; TrackC.Identifies; TrackC.TreeSolves; TrackC.thmTreeNeedsPairwise; TrackC.ceBudgetOne",
+      "quantifier_and_sorts": "고정된 기원·상태·관측 법칙, 잎까지의 기록 보존, 경로별 최대 시험 수 k.",
+      "model_class": "결정적 이진 트리 파일럿, 전이형 회귀 확장 대기",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-trees.json",
+      "alternative_semantics": [
+        "잎에서 기원을 정답으로 복원",
+        "해당 잎의 모든 양립 세계에서 공통 안전인 행동"
+      ],
+      "uses": [
+        "DEF-C-action@2",
+        "CE-C-cost@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "OPEN-C-loop@1",
+            "note": "고정 상태의 파일럿을 검증하고 검사 후 상태 전이, 기억 손실 및 가변 비용을 후속으로 보존한다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:00:00+09:00",
+          "actor": "Neon (from PI research-plan.md)",
+          "reason": "Phase 1 파일럿·후속 연계 미결 항목 등록",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "고정 상태의 파일럿을 검증하고 검사 후 상태 전이, 기억 손실 및 가변 비용을 후속으로 보존한다.",
+          "prev_status": "planned",
+          "new_status": "finite_search",
+          "affected_ids": [
+            "OPEN-C-loop@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "고정 상태의 파일럿을 검증하고 검사 후 상태 전이, 기억 손실 및 가변 비용을 후속으로 보존한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-trees.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.ceBudgetOne",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ceBudgetOne axioms=[]; audited_bundle(5)=['TrackC.ceBudgetOne', 'TrackC.Tree', 'TrackC.Identifies', 'TrackC.TreeSolves', 'TrackC.thmTreeNeedsPairwise']; union_axioms=[]]"
+      },
+      "formal_status": "finite_search",
+      "review_status": "unreviewed",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": "open_item"
+    },
+    {
+      "id": "CE-C-budget",
+      "revision": 1,
+      "kind": "CE",
+      "title": "쌍별 분리와 예산 1 전략 존재의 분리",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "세 기원에서 쌍마다 다른 응답을 내는 시험이 있다. 한 번 물어 모든 기원을 맞힐 트리는 없고 두 번이면 가능하다. 별도 행동 목적은 관측 없이도 충족할 수 있다.",
+      "pi_restatement": "세 기원에서 쌍마다 다른 응답을 내는 시험이 있다. 한 번 물어 모든 기원을 맞힐 트리는 없고 두 번이면 가능하다. 별도 행동 목적은 관측 없이도 충족할 수 있다.",
+      "formal_statement": "TrackC.loopPairwise; TrackC.ceBudgetOne; TrackC.loopBudgetTwo; TrackC.loopCommonActionZero",
+      "quantifier_and_sorts": "∀ w v, origin w ≠ origin v → ∃ i, Obs i w ≠ Obs i v; ¬∃ tree : Tree Bool Move 1, Identifies Obs origin tree.",
+      "model_class": "세 기원, 두 개의 비용 1 결정적 이진 시험",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-trees.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "OPEN-C-loop@2",
+            "note": "쌍별 시험 존재에서 동일 예산의 공통 전략으로 가는 충분 방향을 반박한다."
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "예산 1의 부재와 예산 2의 실행 증인을 분리하고 행동 성공 잎과 비교했다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        }
+      ],
+      "verification": {
+        "argument_summary": "예산 1의 부재와 예산 2의 실행 증인을 분리하고 행동 성공 잎과 비교했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-trees.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.ceBudgetOne",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ceBudgetOne axioms=[]; audited_bundle(4)=['TrackC.ceBudgetOne', 'TrackC.loopPairwise', 'TrackC.loopBudgetTwo', 'TrackC.loopCommonActionZero']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-C-adaptive",
+      "revision": 1,
+      "kind": "CE",
+      "title": "두 번의 적응형 시험과 두 고정 시험의 분리",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "네 기원 모형에서 첫 결과에 따라 두 번째 시험을 선택하면 두 번 안에 전 기원을 가른다. 어떤 두 시험을 미리 정해도 동일 응답 쌍이 남는다.",
+      "pi_restatement": "네 기원 모형에서 첫 결과에 따라 두 번째 시험을 선택하면 두 번 안에 전 기원을 가른다. 어떤 두 시험을 미리 정해도 동일 응답 쌍이 남는다.",
+      "formal_statement": "TrackC.ceAdaptiveBeatsTwoFixed",
+      "quantifier_and_sorts": "∃ depth≤2 adaptive strategy; ¬∃ i j, ∀ w v, same(i,w,v) → same(j,w,v) → w=v.",
+      "model_class": "네 기원, 세 결정적 이진 시험",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-trees.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "OPEN-C-loop@2",
+            "note": "가변 시험 순서의 이득을 같은 예산과 관측 법칙에서 시험한다."
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "적응형 최소 깊이 2와 고정 검사 최소 3을 서로 다른 전략 공간에서 교차 검산했다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        }
+      ],
+      "verification": {
+        "argument_summary": "적응형 최소 깊이 2와 고정 검사 최소 3을 서로 다른 전략 공간에서 교차 검산했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-trees.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.ceAdaptiveBeatsTwoFixed",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ceAdaptiveBeatsTwoFixed axioms=[]; audited_bundle(1)=['TrackC.ceAdaptiveBeatsTwoFixed']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-C-goal",
+      "revision": 1,
+      "kind": "CE",
+      "title": "같은 경고에서 안전·파훼·승리 목적의 보장 차이",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "G안전은 대기로 보장된다. G파훼는 같은 경고에서는 보장되지 않으나 기원 기록을 읽으면 보장된다. G승리는 완전 기원 기록에서도 보장되지 않는다.",
+      "pi_restatement": "G안전은 대기로 보장된다. G파훼는 같은 경고에서는 보장되지 않으나 기원 기록을 읽으면 보장된다. G승리는 완전 기원 기록에서도 보장되지 않는다.",
+      "formal_statement": "TrackC.ceGoalChange; TrackC.safeScene; TrackC.dispelScene; TrackC.winScene",
+      "quantifier_and_sorts": "G승리 ⊆ G파훼 ⊆ G안전. W,A,Z,Avail,Out 고정. 구 기록과 완전 기원 기록을 각각 비교한다.",
+      "model_class": "대기 및 두 방향 행동을 갖는 결정적 장면 모형",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "세 목적 술어를 별도로 명시하고 기록이 늘어날 때 회복하는 보장과 여전히 불가능한 보장을 나눴다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:54:54+09:00",
+          "actor": "Sol C",
+          "reason": "C-1. 장면의 세 목표 술어를 명시한 공개 선언 전체와 함께 정규 감사했다.",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-C-goal@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "C-1. 장면의 세 목표 술어를 명시한 공개 선언 전체와 함께 정규 감사했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.ceGoalChange",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ceGoalChange axioms=[]; audited_bundle(4)=['TrackC.ceGoalChange', 'TrackC.safeScene', 'TrackC.dispelScene', 'TrackC.winScene']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "re_review",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "THM-C-goal-monotone",
+      "revision": 1,
+      "kind": "THM",
+      "title": "성공 기준을 완화할 때의 정책 보존",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "같은 결과 관계와 기록 아래 모든 G 결과가 G′도 만족하면 기존 G 정책이 G′까지 보장한다.",
+      "pi_restatement": "같은 결과 관계와 기록 아래 모든 G 결과가 G′도 만족하면 기존 G 정책이 G′까지 보장한다.",
+      "formal_statement": "TrackC.thmGoalMonotone",
+      "quantifier_and_sorts": "(∀z, G z → G′ z) → SafePolicy G π → SafePolicy G′ π",
+      "model_class": "고정된 기록과 행위 결과의 임의 관계 모형",
+      "explicit_premises": [
+        "결과의 목적 포함과 다른 관계의 고정"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "목적을 바꿀 때 어떤 방향의 보존을 일반적으로 말할 수 있는지 명시한다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        }
+      ],
+      "verification": {
+        "argument_summary": "목적을 바꿀 때 어떤 방향의 보존을 일반적으로 말할 수 있는지 명시한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/decision-models.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.thmGoalMonotone",
+        "local_hypotheses": [
+          "결과의 목적 포함과 다른 관계의 고정"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.thmGoalMonotone axioms=[]; audited_bundle(1)=['TrackC.thmGoalMonotone']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "DEF-C-profile-record",
+      "revision": 2,
+      "kind": "DEF",
+      "title": "관계형 관측 프로필과 공동 기록의 Track C 어댑터",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "기록에서 시험별 판독을 꺼내 점별 적합성을 계산하고 그 판독열 자체를 공동 호환 관계에 전달한다.",
+      "pi_restatement": "관측 관계와 후보 대표를 매개변수로 받아 실제 값, 응답 없음, 미실시, 유실을 나눈다. K는 점별 호환과 주어진 공동 기록 호환을 결합한다.",
+      "formal_statement": "TrackC.ProfileObsToRecord; TrackC.Reading.Fits; TrackC.ProfileObsToRecord.toRecords",
+      "quantifier_and_sorts": "Obs : I → X → Y → Prop; representative : W → X; transcript : D → List (I × Reading Y); joint : List (I × Reading Y) → W → Prop.",
+      "model_class": "Track A 구현과 독립적인 관계 인터페이스",
+      "explicit_premises": [
+        "점별 프로필과 실행 전 기록의 대응을 적용자가 제공",
+        "공동 기록 관계와 Reach 실현 증거는 경우별 제공"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/observation-profile.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "DEF-C-profile-record@1",
+            "note": "공동 조건의 입력을 기록 ID에서 실제 판독열로 변경한다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "허용 출력 집합과 받은 기록을 연결하되 공동 응답의 제약을 보존한다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:54:54+09:00",
+          "actor": "Sol C",
+          "reason": "C-3. 공동 호환이 transcript d를 직접 읽도록 어댑터 판본을 개정했다.",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-C-profile-record@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "C-3. 공동 호환이 transcript d를 직접 읽도록 어댑터 판본을 개정했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/observation-profile.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.ProfileObsToRecord.toRecords",
+        "local_hypotheses": [
+          "점별 프로필과 실행 전 기록의 대응을 적용자가 제공",
+          "공동 기록 관계와 Reach 실현 증거는 경우별 제공"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ProfileObsToRecord.toRecords axioms=[]; audited_bundle(3)=['TrackC.ProfileObsToRecord.toRecords', 'TrackC.ProfileObsToRecord', 'TrackC.Reading.Fits']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "re_review",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "CE-C-profile-joint",
+      "revision": 2,
+      "kind": "CE",
+      "title": "같은 주변 프로필에서 공동 기록만 세계를 가르는 증인",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "Sol C",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "두 시험의 주변 응답 범위는 두 세계에서 모두 {0,1}이다. 두 비트의 같고 다름을 판독해 공동 기록의 호환 세계를 고른다. 같은 기록 ID의 둘째 비트만 반전하면 호환 세계가 뒤집힌다.",
+      "pi_restatement": "두 시험의 주변 응답 범위는 두 세계에서 모두 {0,1}이다. 첫 값이 0인 두 기록 00과 01을 공동으로 읽으면 각각 하나의 다른 세계만 남는다.",
+      "formal_statement": "TrackC.pairedJoint; TrackC.pairedObservationFull; TrackC.pairedTranscriptCompatibility; TrackC.ceProfileMarginals; TrackC.ceProfileTranscriptFlip; TrackC.profileLossBoundary",
+      "quantifier_and_sorts": "공동 지지는 {00,11}, {01,10}. 두 비트 판독열을 고정한 모든 기록과 세계에 대해 K ↔ 두 비트의 일치 여부가 세계 표지와 같음.",
+      "model_class": "공동 경과 제약을 갖는 두 후보 상태",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/observation-profile.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-profile-record@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "CE-C-profile-joint@1",
+            "note": "기록 ID에 의존하던 공동 판정을 실제 비트 판독으로 교체하고 반전 증인을 더한다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "점별 프로필만으로 완전한 K를 재구성한다는 도약을 시험하고 유실을 무응답과 분리했다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:54:54+09:00",
+          "actor": "Sol C",
+          "reason": "C-3. 공동 관계에서 주변 응답을 사영하고 실제 두 비트의 등치에서 K를 계산한다. 둘째 비트 반전 대조를 Lean과 JSON 양쪽에서 검증했다.",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-C-profile-joint@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "C-3. 공동 관계에서 주변 응답을 사영하고 실제 두 비트의 등치에서 K를 계산한다. 둘째 비트 반전 대조를 Lean과 JSON 양쪽에서 검증했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-c/witnesses/observation-profile.json"
+        ],
+        "track": "track-c",
+        "lean_decl": "TrackC.ceProfileTranscriptFlip",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\_v-xaf7x47y\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-c\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-c/evidence/lean-verification.json",
+        "log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+        "verified_by": "Sol C (C-1~C-3 isolated clean rerun)",
+        "verdict_reason": "Track C 격리 빌드와 공개 최상위 선언 전수 감사 성공. Astra 재검수 대기. [primary=TrackC.ceProfileTranscriptFlip axioms=[]; audited_bundle(6)=['TrackC.ceProfileTranscriptFlip', 'TrackC.pairedJoint', 'TrackC.pairedObservationFull', 'TrackC.pairedTranscriptCompatibility', 'TrackC.ceProfileMarginals', 'TrackC.profileLossBoundary']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "re_review",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "DES-C-scene",
+      "revision": 2,
+      "kind": "DES",
+      "title": "같은 경고 아래 장면 보장의 내용과 검사 비용 선택",
+      "source_anchor": "research/nature-god-anomaly/formal-logic/pi/research-plan.md §3 Track C / research/nature-god-anomaly/formal-logic/tracks/track-c/report.md",
+      "attribution": "PI (Astra) / Sol C (Phase 1 정식화)",
+      "domain": "author_decision",
+      "owner": "Author / Jipzzang",
+      "statement_ko": "대기가 사람을 안전하게 하는지, 기원을 알면 파훼할 수 있는지, 검사 뒤에도 실행 자원이 남는지, 승리에 추가 조건이 필요한지는 작품의 지정 장면에서 작가가 결정한다.",
+      "pi_restatement": "추상 정책 정리(THM-C-policy/CE-C-policy)의 장면별 수칙 적용 여부는 작가의 창작 결정 사항.",
+      "formal_statement": "Author choice over the instances underlying TrackC.ceSharedWait, TrackC.ceGoalChange and TrackC.ceMandatoryCost.",
+      "quantifier_and_sorts": "관찰자·기관 수칙·장면 시점·허용 행동·목표·실패 경과를 작가가 고정한다.",
+      "model_class": "작품 장면 선택",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "THM-C-policy@2",
+        "CE-C-policy@2",
+        "CE-C-cost@2",
+        "CE-C-goal@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [
+          {
+            "target": "DES-C-scene@1",
+            "note": "무기명 경고등과 대기를 모형 예시로 유지하며 실제 장면의 선택을 작가에게 남긴다."
+          }
+        ],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T21:00:00+09:00",
+          "actor": "Neon (from PI research-plan.md)",
+          "reason": "Phase 1 작가 선택 항목 등록",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T21:13:35+09:00",
+          "actor": "Sol C",
+          "reason": "무기명 경고등과 대기를 모형 예시로 유지하며 실제 장면의 선택을 작가에게 남긴다.",
+          "prev_status": "planned",
+          "new_status": "planned",
+          "affected_ids": [
+            "DES-C-scene@1"
+          ]
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "author_choice",
+      "non_triviality_tag": null
+    }
+  ]
+}

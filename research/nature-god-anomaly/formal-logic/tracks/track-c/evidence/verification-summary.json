@@ -1,0 +1,39 @@
+{
+  "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-c --clean",
+  "exit_code": 0,
+  "source_fingerprint": "5b85259b6e0a8670fb5b456db5ea381db1643c1c335d7ca71fdbc4a69556b32e",
+  "verifier_sha256": "8ee6d3d4eac1e5f8b473c4b4a0955492c8ee5d2f77672be805cf8816a9a57188",
+  "declarations_sha256": "a266cc249f34fbe4ab90079f8b6d535f61b4189a779bab3001c2b8e88e3e620a",
+  "audit_log_sha256": "28c66ec99683986c98c124ab1f3982e26a3e327cc3c4f016849cd1c7cedec1de",
+  "declarations": 109,
+  "public_source_declarations": 109,
+  "submission_declaration_references": 56,
+  "coverage_errors": {
+    "unlisted_public_declarations": [],
+    "unexpected_manifest_entries": [],
+    "unlisted_submission_references": [],
+    "not_unique_and_sorted": false
+  },
+  "axiom_free": 105,
+  "foundational_axioms_by_declaration": {
+    "TrackC.thmPolicyClassical": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "TrackC.thmPolicyClassicalExact": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "TrackC.thmPolicyClassicalWithDefault": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "TrackC.thmPolicyReachableClassical": [
+      "Classical.choice"
+    ]
+  },
+  "unexpected_outside_classical": {}
+}

@@ -1,0 +1,13 @@
+{
+  "lean": ["TrackC.pairedTranscriptCompatibility", "TrackC.ceProfileMarginals", "TrackC.ceProfileTranscriptFlip", "TrackC.profileLossBoundary"],
+  "worlds": ["same", "different"], "tests": ["first", "second"],
+  "joint": {"same": [[0, 0], [1, 1]], "different": [[0, 1], [1, 0]]},
+  "record_encoding": {"true": [0, 0], "false": [0, 1]},
+  "expected_compatible": {"true": ["same"], "false": ["different"]},
+  "flip_test": "second",
+  "expected_flipped_compatible": {"true": ["different"], "false": ["same"]},
+  "missing_readings": {
+    "possible_values": [], "can_be_silent": false,
+    "expected_fits": {"value-0": false, "silent": false, "not-run": true, "lost": true}
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "study": "chain",
+  "enumeration": "Each sort of size n uses indices 0 through n-1. Unit uses index 0. The tables list all true tuples in argument order.",
+  "models": {
+    "chain": {
+      "sorts": {
+        "X": 3,
+        "O": 2,
+        "P": 0,
+        "I": 0,
+        "Y": 0,
+        "K": 1,
+        "B": 2
+      },
+      "units": [
+        "K"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "chain",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "chainLab",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              2,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "triangle": {
+      "sorts": {
+        "X": 3,
+        "O": 3,
+        "P": 0,
+        "I": 0,
+        "Y": 0,
+        "K": 1,
+        "B": 1
+      },
+      "units": [
+        "K",
+        "B"
+      ],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "triangle",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        "Lab": {
+          "lean_predicate": "classLab",
+          "axes": [
+            "K",
+            "X",
+            "B"
+          ],
+          "true_tuples": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              2,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "empty": {
+      "sorts": {
+        "X": 2,
+        "O": 2,
+        "P": 0,
+        "I": 0,
+        "Y": 0,
+        "K": 0,
+        "B": 0
+      },
+      "units": [],
+      "relations": {
+        "Orig": {
+          "lean_predicate": "emptyOrig",
+          "axes": [
+            "X",
+            "O"
+          ],
+          "true_tuples": []
+        }
+      }
+    }
+  },
+  "declarations": [
+    "chain_counterexample",
+    "label_chain_counterexample",
+    "triangle_counterexample",
+    "empty_origin_counterexample",
+    "competing_one_label"
+  ],
+  "expected": {
+    "origin_links": [
+      true,
+      true,
+      false
+    ],
+    "label_links": [
+      true,
+      true,
+      false
+    ],
+    "chain_equal": false,
+    "chain_disjoint": false,
+    "triangle_all_pairs_share": true,
+    "triangle_common": [],
+    "empty_equal": true,
+    "empty_disjoint": true,
+    "empty_share": false
+  },
+  "verification": {
+    "python": "expected matches exhaustive recomputation of these finite tables",
+    "lean": "kernel checked the positive and negative entries by decide",
+    "lean_exit_code": 0,
+    "checked_rows_and_bounds": 28,
+    "crosscheck_sha256": "e6e7294f476b2a041e5aae6b4223f678628bcecc1bb2f881c31fdc6e0c3e6236",
+    "evidence": "../evidence/witness-check.json"
+  }
+}

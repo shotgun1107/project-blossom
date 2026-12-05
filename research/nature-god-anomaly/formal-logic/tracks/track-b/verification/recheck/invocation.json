@@ -1,0 +1,10 @@
+{
+  "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-b --clean",
+  "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-b\\.v-gq5p85sw",
+  "exit_code": 0,
+  "verifier_sha256": "8ee6d3d4eac1e5f8b473c4b4a0955492c8ee5d2f77672be805cf8816a9a57188",
+  "declarations_sha256": "6fdfe59c4e0e423819653e3f092240873c99fc307023f6f011974f7d731d3043",
+  "audit_sha256": "a6eb17b4bb5cbea8bb794dee2f136f75d199f723927ae6005e80ceb2d3d46f4c",
+  "stdout_sha256": "17d0a748c14f178868d825fdd10efa144657737b6025d30ec95d76a716b06250",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
