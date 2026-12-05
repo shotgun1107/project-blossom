@@ -13,6 +13,8 @@ const ProgramSource = preload("res://scenes/dialogue/slot_restore.gd")
 const AREA_UNITS := 1000.0
 
 @export_file("*.json") var program_path := "res://generated/dialogue/program.json"
+# 표시 씬은 이 모듈의 자식으로 붙고, 상태를 읽은 뒤 배경의 뷰포트 사각형을 전달한다.
+@export var display_scene: PackedScene
 
 var _phase := Phase.CLOSED
 var _areas: Dictionary[String, Dictionary] = {}
@@ -28,6 +30,7 @@ var _background_rect := Rect2()
 
 func _ready() -> void:
 	grab_focus()
+	_attach_display()
 
 
 func start(args: Dictionary) -> void:
@@ -52,7 +55,15 @@ func start(args: Dictionary) -> void:
 	for area: Dictionary in _site["영역"]:
 		_areas[area["ID"]] = area
 	_set_focus(_areas.keys()[0])
+	if is_node_ready():
+		_attach_display()
 	_set_phase(Phase.SELECTING)
+
+
+func _attach_display() -> void:
+	# 트리 밖에서 상태를 준비한 씬은 _ready에서 붙인다.
+	if display_scene != null and not _background_path.is_empty():
+		add_child(display_scene.instantiate())
 
 
 func get_background_path() -> String:
