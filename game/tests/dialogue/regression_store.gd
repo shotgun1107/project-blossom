@@ -4,7 +4,14 @@ const History = preload("res://dialogue/history.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
-const STAGE := {"background": "", "music": "", "expressions": {}, "order": [], "music_volume": 100}
+const STAGE := {
+	"background": "",
+	"music": "",
+	"expressions": {},
+	"order": [],
+	"music_volume": 100,
+	"filters": [{"층": "조명", "색": "#123456", "농도": 25}, {"층": "창문", "색": "#abcdef", "농도": 75}],
+}
 const PROGRAM := {
 	"entry": "현재",
 	"characters": {},
@@ -76,6 +83,7 @@ func _migrate_legacy(store: SlotStore, history: History) -> void:
 	for point: Dictionary in [legacy["current"], legacy["history"][0]]:
 		point.erase("current_checkpoint")
 		point.erase("checkpoint_refs")
+		point["stage"].erase("filters")
 	var contents := JSON.stringify(legacy)
 	var paths := {1: "1.json", SlotStore.QUICK: "quick.json", SlotStore.AUTO: "auto.json"}
 	for slot: int in paths:
@@ -107,6 +115,7 @@ func _migrate_slot(store: SlotStore, slot: int, path: String, bytes: PackedByteA
 			),
 			"v1 대기점의 두 필드를 빈 값으로 초기화한다"
 		)
+		_check(point["stage"].get("filters") == [], "v1 현재와 이력의 누락된 필터 목록은 비운다")
 	_check(FileAccess.get_file_as_bytes(path) == bytes, "v1 로드는 서명까지 원본을 보존한다")
 	_check(store.save_slot(slot, migrated).is_empty(), "이전한 슬롯을 다시 저장한다")
 	var saved := FileAccess.get_file_as_bytes(path)
