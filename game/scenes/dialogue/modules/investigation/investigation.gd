@@ -232,6 +232,7 @@ func _open_site(data: Dictionary, checked: Array[String], focus: String) -> void
 
 
 func _area_at(point: Vector2) -> String:
+	var bounds := _background_rect
 	if not _background_to_viewport.is_null():
 		if not _background_to_viewport.is_valid():
 			return ""
@@ -240,16 +241,25 @@ func _area_at(point: Vector2) -> String:
 		if transform != _last_background_transform:
 			_pressed_id = ""
 			_last_background_transform = transform
-		if is_zero_approx(transform.determinant()):
+		if (
+			transform.x.y == 0.0
+			and transform.y.x == 0.0
+			and transform.x.x > 0.0
+			and transform.y.y > 0.0
+		):
+			# 축에 평행한 확대에서는 그려진 경계를 역행렬 오차 없이 뷰포트에서 비교한다.
+			bounds = transform * bounds
+		elif is_zero_approx(transform.determinant()):
 			return ""
-		point = transform.affine_inverse() * point
-	if not _background_rect.has_point(point):
+		else:
+			point = transform.affine_inverse() * point
+	if not bounds.has_point(point):
 		return ""
 	# 표시용 Rect2의 위치·크기를 따로 반올림하지 않고 같은 천분율 경계를 비교한다.
-	var x := (point.x - _background_rect.position.x) * AREA_UNITS
-	var y := (point.y - _background_rect.position.y) * AREA_UNITS
-	var width := _background_rect.size.x
-	var height := _background_rect.size.y
+	var x := (point.x - bounds.position.x) * AREA_UNITS
+	var y := (point.y - bounds.position.y) * AREA_UNITS
+	var width := bounds.size.x
+	var height := bounds.size.y
 	for id: String in _areas:
 		var units: Array = _areas[id]["사각형"]
 		if (

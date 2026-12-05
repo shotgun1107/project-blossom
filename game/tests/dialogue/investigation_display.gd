@@ -21,6 +21,7 @@ func _run() -> void:
 	for tall: bool in [false, true]:
 		await _check_canvas_move(false, tall)
 		await _check_canvas_move(true, tall)
+	_check_scaled_edges()
 	var default_route := _play_route(false)
 	var stub_route := _play_route(true)
 	_check(
@@ -113,6 +114,44 @@ func _check_canvas_move(use_layer: bool, tall: bool) -> void:
 		layer.free()
 	else:
 		root.canvas_transform = original
+
+
+func _check_scaled_edges() -> void:
+	var layer := CanvasLayer.new()
+	layer.offset = Vector2(7, 48)
+	layer.scale = Vector2(1.25, 1.25)
+	root.add_child(layer)
+	var host := _host(Vector2.ZERO)
+	host.reparent(layer, false)
+	host.size = Vector2(256, 256)
+	# 그려진 배경은 (7, 48)부터 320×320이고 A와 B의 경계는 x=71이다.
+	var cases := {
+		Vector2(70, 168): ["필수조각"],
+		Vector2(71, 168): ["선택조각"],
+		Vector2(72, 168): ["선택조각"],
+		Vector2(326, 168): ["선택조각"],
+		Vector2(327, 168): [],
+		Vector2(328, 168): [],
+		Vector2(7, 48): ["필수조각"],
+		Vector2(6, 48): [],
+		Vector2(7, 47): [],
+		Vector2(167, 367): ["선택조각"],
+		Vector2(167, 368): [],
+		Vector2(167, 369): [],
+	}
+	for point: Vector2 in cases:
+		var scene := _module()
+		var requests: Array[String] = []
+		scene.request_lines.connect(requests.append)
+		host.add_child(scene)
+		scene.start({"현장": 7})
+		_click(scene, point)
+		_check(
+			requests == cases[point],
+			"확대·이동 뒤 클릭 %s: 기대 %s, 실제 %s" % [point, cases[point], requests]
+		)
+		scene.free()
+	layer.free()
 
 
 func _check_geometry(display: Display, bounds: Rect2) -> void:
