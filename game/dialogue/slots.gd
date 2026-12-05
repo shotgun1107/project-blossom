@@ -30,12 +30,6 @@ func save_slot(slot: int, history: History) -> String:
 		return _error(slot, reason)
 	if history.current.is_empty():
 		return _error(slot, "저장할 대기점이 없습니다.")
-	var path := _path(_directory, slot)
-	if (
-		DirAccess.make_dir_recursive_absolute(_directory) != OK
-		or DirAccess.dir_exists_absolute(path)
-	):
-		return _error(slot, "슬롯 파일을 만들 수 없습니다.")
 	var contents := (
 		JSON
 		. stringify(
@@ -50,6 +44,19 @@ func save_slot(slot: int, history: History) -> String:
 			true
 		)
 	)
+	reason = _verify_module_round_trip(history, contents)
+	if not reason.is_empty():
+		return _error(slot, reason)
+	return _write_slot_file(slot, contents)
+
+
+func _write_slot_file(slot: int, contents: String) -> String:
+	var path := _path(_directory, slot)
+	if (
+		DirAccess.make_dir_recursive_absolute(_directory) != OK
+		or DirAccess.dir_exists_absolute(path)
+	):
+		return _error(slot, "슬롯 파일을 만들 수 없습니다.")
 	var temp := "%s.%d.%d.tmp" % [path, OS.get_process_id(), Time.get_ticks_usec()]
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
@@ -60,6 +67,62 @@ func save_slot(slot: int, history: History) -> String:
 		DirAccess.remove_absolute(temp)
 		return _error(slot, "슬롯 파일을 교체할 수 없습니다.")
 	return ""
+
+
+func _verify_module_round_trip(history: History, contents: String) -> String:
+	if not (
+		history.current.has("module")
+		or history.previous.any(func(point: Dictionary) -> bool: return point.has("module"))
+	):
+		return ""
+	var decoded: Variant = JSON.parse_string(contents)
+	var reason := "플레이 모듈 사본을 JSON에서 원래 값 그대로 읽을 수 없습니다."
+	if not decoded is Dictionary:
+		return reason
+	if not _module_matches(history.current, decoded["current"]):
+		return "current · " + reason
+	for index in range(history.previous.size()):
+		if not _module_matches(history.previous[index], decoded["history"][index]):
+			return "history[%d] · %s" % [index, reason]
+	return ""
+
+
+func _module_matches(original: Dictionary, decoded: Dictionary) -> bool:
+	return not original.has("module") or _same_json_value(original["module"], decoded["module"])
+
+
+func _same_json_value(original: Variant, decoded: Variant) -> bool:
+	if original is Dictionary:
+		return decoded is Dictionary and _same_json_object(original, decoded)
+	if original is Array:
+		return decoded is Array and _same_json_array(original, decoded)
+	if original is int and decoded is float:
+		# Godot은 JSON 정수도 실수로 읽는다. 변환 범위와 실제 자릿수를 모두 확인한다.
+		return (
+			decoded >= -9223372036854775808.0
+			and decoded < 9223372036854775808.0
+			and float(original) == decoded
+			and int(decoded) == original
+		)
+	return is_same(original, decoded)
+
+
+func _same_json_object(original: Dictionary, decoded: Dictionary) -> bool:
+	if original.size() != decoded.size():
+		return false
+	for key: Variant in original:
+		if not decoded.has(key) or not _same_json_value(original[key], decoded[key]):
+			return false
+	return true
+
+
+func _same_json_array(original: Array, decoded: Array) -> bool:
+	if original.size() != decoded.size():
+		return false
+	for index in range(original.size()):
+		if not _same_json_value(original[index], decoded[index]):
+			return false
+	return true
 
 
 func load_slot(slot: int) -> Dictionary:
@@ -128,15 +191,44 @@ func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
 	if not _valid_cursor(cursor):
 		return "커서의 형식 또는 범위가 잘못되었습니다."
 	var command: Dictionary = _program["scenes"][cursor["scene"]][int(cursor["index"])]
-	if command["op"] not in ["대사", "선택", "엔딩"]:
+	if command["op"] not in ["대사", "선택", "플레이", "엔딩"]:
 		return "커서가 대기점이나 엔딩을 가리키지 않습니다."
 	if command["op"] == "엔딩" and not allow_ending:
-		return "이력에는 대사와 선택 대기점만 저장할 수 있습니다."
+		return "이력에는 대사·선택·플레이 대기점만 저장할 수 있습니다."
 	var state: Variant = snapshot["state"]
 	var reason := _validate_state(state)
-	if not reason.is_empty():
-		return reason
-	return _validate_snapshot_step(snapshot, cursor, state, command)
+	if reason.is_empty():
+		if command["op"] == "플레이":
+			reason = _validate_module(snapshot, command["값"]["모듈"], allow_ending)
+		elif snapshot.has("module"):
+			reason = "플레이 대기점이 아닌 곳에 모듈 사본이 있습니다."
+	return (
+		_validate_snapshot_step(snapshot, cursor, state, command) if reason.is_empty() else reason
+	)
+
+
+func _validate_module(snapshot: Dictionary, id: String, is_current: bool) -> String:
+	var saved: Variant = snapshot.get("module")
+	var version: Variant = _program.get("modules", {}).get(id, {}).get("저장판")
+	if not saved is Dictionary or not saved.get("id") is String or saved["id"] != id:
+		return "플레이 모듈 ID가 대기점과 일치하지 않습니다. (%s)" % id
+	if not (
+		Condition.is_script_integer(version)
+		and Condition.is_script_integer(saved.get("version"))
+		and saved["version"] == version
+	):
+		return "플레이 모듈 저장판이 다릅니다. (%s)" % id
+	if not (saved.get("entry") is Dictionary and saved.get("scene_autosave_pending") is bool):
+		return "플레이 모듈 진입 사본 또는 장면 자동 저장 정보의 형식이 잘못되었습니다. (%s)" % id
+	if is_current:
+		return (
+			_validate_snapshot_backlog(saved.get("entry_backlog"), {"op": "플레이"})
+			if saved.get("current") is Dictionary
+			else "플레이 모듈 현재 사본이 객체가 아닙니다. (%s)" % id
+		)
+	if saved.has("current") or saved.has("entry_backlog"):
+		return "이력의 플레이 대기점에는 진입 사본과 진입 백로그만 둘 수 있습니다."
+	return ""
 
 
 func _validate_snapshot_step(
@@ -196,6 +288,8 @@ func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
 		# 표시 당시 치환값은 아래에서 검증한 마지막 백로그 항목과 대조한다.
 		if saved_event.has("substitutions"):
 			event["substitutions"] = saved_event["substitutions"]
+	elif event["op"] == "플레이":
+		_normalize_module_args(saved_event.get("값"), event["값"]["인자"])
 	if saved_event != event:
 		return "표시 이벤트가 대기점과 일치하지 않습니다."
 	if not _valid_stage(snapshot["stage"]):
@@ -206,6 +300,15 @@ func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
 		return "무대 음악 목표 음량(music_volume)은 0~100 정수여야 합니다."
 	stage["music_volume"] = int(volume)
 	return _validate_snapshot_backlog(snapshot["backlog"], event)
+
+
+func _normalize_module_args(request: Variant, expected: Dictionary) -> void:
+	if not request is Dictionary or not request.get("인자") is Dictionary:
+		return
+	var args: Dictionary = request["인자"]
+	for id: String in expected:
+		if expected[id] is int and Condition.is_script_integer(args.get(id)):
+			args[id] = int(args[id])
 
 
 func _validate_snapshot_backlog(backlog: Variant, event: Dictionary) -> String:
@@ -242,6 +345,9 @@ func _validate_state(state: Variant) -> String:
 		if definition["타입"] == "논리":
 			if not value is bool:
 				return "논리 상태의 타입이 잘못되었습니다. (%s)" % id
+		elif definition["타입"] == "문자열열거":
+			if not value is String or value not in definition["허용값"]:
+				return "문자열열거 상태의 타입 또는 값이 잘못되었습니다. (%s)" % id
 		elif (
 			not Condition.is_script_integer(value)
 			or value < definition["최소"]
