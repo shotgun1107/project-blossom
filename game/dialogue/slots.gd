@@ -8,6 +8,10 @@ const LEGACY_MUSIC_VOLUME := 100
 const AUTO := -1
 const QUICK := -2
 
+# 대본의 ID 한 조각과 #RRGGBB 리터럴 규칙을 따른다.
+static var _filter_id := RegEx.create_from_string(r"\A[가-힣A-Za-z][가-힣A-Za-z0-9_]*\z")
+static var _filter_color := RegEx.create_from_string(r"\A#[0-9A-Fa-f]{6}\z")
+
 var _directory: String
 var _program: Dictionary
 var _script_hash: String
@@ -299,7 +303,41 @@ func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
 	if not Condition.is_script_integer(volume) or volume < 0 or volume > 100:
 		return "무대 음악 목표 음량(music_volume)은 0~100 정수여야 합니다."
 	stage["music_volume"] = int(volume)
-	return _validate_snapshot_backlog(snapshot["backlog"], event)
+	var reason := _validate_filters(stage)
+	return _validate_snapshot_backlog(snapshot["backlog"], event) if reason.is_empty() else reason
+
+
+func _validate_filters(stage: Dictionary) -> String:
+	var filters: Variant = stage.get("filters", [])
+	if not filters is Array:
+		return "무대 필터 목록(filters)은 배열이어야 합니다."
+	var seen: Dictionary = {}
+	for index in range(filters.size()):
+		var filter: Variant = filters[index]
+		if not filter is Dictionary or filter.size() != 3 or not _valid_filter(filter):
+			return "무대 필터 filters[%d]의 층, 색 또는 농도가 잘못되었습니다." % index
+		var id: String = filter["층"]
+		if seen.has(id):
+			return "무대 필터 filters[%d]에 중복된 층이 있습니다. (%s)" % [index, id]
+		seen[id] = true
+		filter["농도"] = int(filter["농도"])
+	stage["filters"] = filters
+	return ""
+
+
+func _valid_filter(filter: Dictionary) -> bool:
+	var id: Variant = filter.get("층")
+	var color: Variant = filter.get("색")
+	var strength: Variant = filter.get("농도")
+	return (
+		id is String
+		and _filter_id.search(id) != null
+		and color is String
+		and _filter_color.search(color) != null
+		and Condition.is_script_integer(strength)
+		and strength >= 0
+		and strength <= 100
+	)
 
 
 func _normalize_module_args(request: Variant, expected: Dictionary) -> void:
