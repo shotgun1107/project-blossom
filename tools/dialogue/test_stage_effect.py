@@ -10,7 +10,11 @@ from .loader import DialogueError
 from .test_compile import ENTRY, TEMP, VALID
 
 DEFINITION = "정의/연출기본값.yml"
-FIXTURE_DEFAULTS = Path(__file__).parent / "fixtures/stage_effect/연출기본값.yml"
+ASSETS = "정의/자원.yml"
+FIXTURES = Path(__file__).parent / "fixtures/stage_effect"
+FIXTURE_DEFAULTS = FIXTURES / "연출기본값.yml"
+FILTER = '- 무대 연출: {종류: 필터, 층: 조명, 색: "#DDA044", 시간: 400}\n'
+POPUP = "- 무대 연출: {종류: 팝업, 소품: 시험종이}\n"
 PROJECT_DEFAULTS = Path(__file__).resolve().parents[2] / "game" / "대본" / DEFINITION
 
 
@@ -28,6 +32,11 @@ class StageEffectTests(unittest.TestCase):
 
     def _write(self, relative, source):
         (self.script / relative).write_text(source, encoding="utf-8", newline="\n")
+
+    def _register_prop(self):
+        shutil.copyfile(FIXTURES / "prop.svg", self.game / "prop.svg")
+        assets = (self.script / ASSETS).read_text(encoding="utf-8")
+        self._write(ASSETS, assets + "시험종이: {종류: 소품, 경로: res://prop.svg}\n")
 
     def _compile(self):
         return json.loads(compile_dialogue(self.game))
@@ -149,7 +158,9 @@ class StageEffectTests(unittest.TestCase):
         self.assertEqual(with_defaults, json.loads(legacy))
 
     def test_accepts_editable_project_defaults(self):
+        v0 = compile_dialogue(self.game)
         shutil.copyfile(PROJECT_DEFAULTS, self.script / DEFINITION)
+        self.assertEqual(compile_dialogue(self.game), v0)
         self._write(ENTRY, "- 무대 연출: {종류: 흔들림, 시간: 0}\n" + self.entry)
         self.assertIn("stage_defaults", self._compile())
 
@@ -207,4 +218,120 @@ class StageEffectTests(unittest.TestCase):
             with self.subTest(args=args):
                 self._write(ENTRY, f"- 배경: 객잔\n- 무대 연출: {args}\n" + self.entry)
                 location = self._fails(ENTRY, (1, "무대 연출", *field), reason)
+                self.assertEqual(location.line, 2)
+
+    def test_compiles_overlays_with_defaults_and_explicit_values(self):
+        self._register_prop()
+        shutil.copyfile(PROJECT_DEFAULTS, self.script / DEFINITION)
+        explicit = (
+            '- 무대 연출: {종류: 필터, 층: Lamp_2, 색: "#aAbBcC", '
+            "시간: 0, 농도: 0, 기다림: false}\n"
+        )
+        clear = "- 무대 연출: {종류: 필터 해제, 층: 조명, 시간: 200}\n"
+        self._write(ENTRY, FILTER + explicit + clear + POPUP + self.entry)
+        expected = [
+            {
+                "종류": "필터",
+                "층": "조명",
+                "색": "#DDA044",
+                "시간": 400,
+                "농도": 30,
+                "기다림": False,
+            },
+            {
+                "종류": "필터",
+                "층": "Lamp_2",
+                "색": "#aAbBcC",
+                "시간": 0,
+                "농도": 0,
+                "기다림": False,
+            },
+            {"종류": "필터 해제", "층": "조명", "시간": 200, "기다림": False},
+            {"종류": "팝업", "소품": "시험종이"},
+        ]
+        bundle = self._compile()
+        self.assertEqual(
+            bundle["assets"]["시험종이"], {"종류": "소품", "경로": "res://prop.svg"}
+        )
+        commands = bundle["scenes"]["시작"]
+        self.assertEqual(
+            commands[:4], [{"op": "무대 연출", "값": value} for value in expected]
+        )
+        self.assertIs(type(commands[0]["값"]["농도"]), int)
+        self.assertIs(commands[1]["값"]["기다림"], False)
+        self.assertEqual(
+            commands[4:], json.loads(compile_dialogue(VALID))["scenes"]["시작"]
+        )
+
+        self._write(
+            DEFINITION, self.defaults.replace("false", "true") + "필터: {농도: 100}\n"
+        )
+        expected[0].update({"농도": 100, "기다림": True})
+        expected[2]["기다림"] = True
+        self.assertEqual(
+            self._compile()["scenes"]["시작"][:4],
+            [{"op": "무대 연출", "값": value} for value in expected],
+        )
+
+    def test_popup_needs_no_timed_effect_defaults(self):
+        self._register_prop()
+        (self.script / DEFINITION).unlink()
+        self._write(ENTRY, POPUP + self.entry)
+        self.assertEqual(
+            self._compile()["scenes"]["시작"][0],
+            {"op": "무대 연출", "값": {"종류": "팝업", "소품": "시험종이"}},
+        )
+
+    def test_prop_is_not_a_standalone_command(self):
+        self._register_prop()
+        self._write(ENTRY, "- 소품: 시험종이\n" + self.entry)
+        self._fails(ENTRY, (0, "소품"), "명령 또는 인물 ID")
+
+    def test_requires_filter_group_with_or_without_explicit_concentration(self):
+        for command in (FILTER, FILTER.replace("시간: 400", "시간: 400, 농도: 40")):
+            with self.subTest(command=command):
+                self._write(ENTRY, command + self.entry)
+                self._fails(
+                    ENTRY, (0, "무대 연출", "종류"), r"연출기본값\.yml에 필터\.농도"
+                )
+
+    def test_rejects_invalid_filter_default_groups(self):
+        for group, field, reason in (
+            ("[]", (), "매핑"),
+            ("{}", ("농도",), "필수 필드"),
+            ("{농도: 101}", ("농도",), "0~100"),
+            ("{농도: false}", ("농도",), "십진 정수"),
+            ("{농도: 30, 색: red}", ("색",), "허용되지 않는"),
+        ):
+            with self.subTest(group=group):
+                self._write(DEFINITION, self.defaults + f"필터: {group}\n")
+                self._fails(DEFINITION, ("필터", *field), reason)
+
+    def test_rejects_invalid_overlay_fields(self):
+        self._register_prop()
+        self._write(DEFINITION, self.defaults + "필터: {농도: 30}\n")
+        tint = '종류: 필터, 층: 조명, 색: "#DDA044", 시간: 1'
+        for args, field, reason in (
+            ('{종류: 필터, 색: "#DDA044", 시간: 1}', "층", "필수 필드"),
+            ("{종류: 필터, 층: 조명, 시간: 1}", "색", "필수 필드"),
+            ('{종류: 필터, 층: 조명, 색: "#DDA044"}', "시간", "필수 필드"),
+            ('{종류: 필터, 층: 조명.안, 색: "#DDA044", 시간: 1}', "층", "ID"),
+            ('{종류: 필터, 층: 조명, 색: "#DDA0", 시간: 1}', "색", "#RRGGBB"),
+            (f"{{{tint}, 농도: -1}}", "농도", "0~100"),
+            (f"{{{tint}, 농도: 1.5}}", "농도", "십진 정수"),
+            (f"{{{tint}, 층: 중복}}", "층", "중복 키"),
+            ("{종류: 필터 해제, 시간: 1}", "층", "필수 필드"),
+            ("{종류: 필터 해제, 층: 1조명, 시간: 1}", "층", "ID"),
+            ("{종류: 필터 해제, 층: [조명], 시간: 1}", "층", "스칼라"),
+            ("{종류: 필터 해제, 층: 조명}", "시간", "필수 필드"),
+            ("{종류: 필터 해제, 층: 조명, 시간: 1, 농도: 10}", "농도", "허용되지 않는"),
+            ("{종류: 팝업}", "소품", "필수 필드"),
+            ("{종류: 팝업, 소품: 객잔}", "소품", "소품 ID"),
+            ("{종류: 팝업, 소품: 누락}", "소품", "소품 ID"),
+            ("{종류: 팝업, 소품: 시험종이, 시간: 0}", "시간", "허용되지 않는"),
+            ("{종류: 팝업, 소품: 시험종이, 기다림: false}", "기다림", "허용되지 않는"),
+        ):
+            with self.subTest(args=args):
+                self._write(ENTRY, f"- 배경: 객잔\n- 무대 연출: {args}\n" + self.entry)
+                location = self._fails(ENTRY, (1, "무대 연출", field), reason)
                 self.assertEqual(location.line, 2)
