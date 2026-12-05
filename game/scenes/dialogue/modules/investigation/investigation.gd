@@ -11,11 +11,14 @@ enum Phase { CLOSED, SELECTING, REQUESTED, READING }
 const Condition = preload("res://dialogue/condition.gd")
 const ProgramSource = preload("res://scenes/dialogue/slot_restore.gd")
 const AREA_UNITS := 1000.0
+const SELECTING_SNAPSHOT := "selecting"
+const SNAPSHOT_FIELDS := ["site", "phase", "checked", "focus"]
 
 @export_file("*.json") var program_path := "res://generated/dialogue/program.json"
 
 var _phase := Phase.CLOSED
 var _areas: Dictionary[String, Dictionary] = {}
+var _site_number := 0
 var _site: Dictionary
 var _results: Array
 var _focus_id := ""
@@ -31,28 +34,11 @@ func _ready() -> void:
 
 
 func start(args: Dictionary) -> void:
-	var number: Variant = args.get("현장")
-	if args.size() != 1 or not Condition.is_script_integer(number) or number <= 0:
-		push_error("현장조사에는 양의 정수 현장 번호 하나가 필요합니다.")
-		return
-	var data := ProgramSource.read_program(program_path)
+	var data := _read_site(args)
 	if data.has("error"):
 		push_error(data["error"])
 		return
-	var program: Dictionary = data["program"]
-	var sites: Dictionary = program.get("investigations", {})
-	var key := str(int(number))
-	if not sites.has(key):
-		push_error("현장조사 번호 %s가 실행 대본에 없습니다." % key)
-		return
-
-	_site = sites[key]
-	_results = program["modules"][_site["모듈"]]["결과"]
-	_background_path = program["assets"][_site["배경"]]["경로"]
-	for area: Dictionary in _site["영역"]:
-		_areas[area["ID"]] = area
-	_set_focus(_areas.keys()[0])
-	_set_phase(Phase.SELECTING)
+	_open_site(data, [], data["areas"].keys()[0])
 
 
 func get_background_path() -> String:
@@ -130,7 +116,7 @@ func resume_after_lines() -> void:
 	area_checked.emit(id)
 	if _phase != Phase.READING:
 		return
-	if _all_checked(_site["완료"]["필수"]):
+	if _includes_all(_checked_ids, _site["완료"]["필수"]):
 		_finish()
 	else:
 		grab_focus()
@@ -141,9 +127,85 @@ func can_save() -> bool:
 	return _phase == Phase.SELECTING
 
 
+func snapshot() -> Variant:
+	if not can_save():
+		return null
+	return {
+		"site": _site_number,
+		"phase": SELECTING_SNAPSHOT,
+		"checked": _checked_ids.duplicate(),
+		"focus": _focus_id,
+	}
+
+
+func restore(args: Dictionary, saved: Dictionary) -> bool:
+	if (
+		saved.size() != SNAPSHOT_FIELDS.size()
+		or not saved.has_all(SNAPSHOT_FIELDS)
+		or not saved["phase"] is String
+		or saved["phase"] != SELECTING_SNAPSHOT
+		or not Condition.is_script_integer(saved["site"])
+		or not saved["checked"] is Array
+	):
+		return false
+	var data := _read_site(args)
+	if data.has("error") or saved["site"] != data["number"]:
+		return false
+	var areas: Dictionary = data["areas"]
+	var focus: Variant = saved["focus"]
+	if not focus is String or not areas.has(focus):
+		return false
+	var checked: Array[String] = []
+	for id: Variant in saved["checked"]:
+		if not id is String or not areas.has(id) or id in checked:
+			return false
+		checked.append(id)
+	if _includes_all(checked, data["site"]["완료"]["필수"]):
+		return false
+	_open_site(data, checked, focus)
+	return true
+
+
 func cancel() -> void:
 	_pending_id = ""
 	_set_phase(Phase.CLOSED)
+
+
+func _read_site(args: Dictionary) -> Dictionary:
+	var number: Variant = args.get("현장")
+	if args.size() != 1 or not Condition.is_script_integer(number) or number <= 0:
+		return {"error": "현장조사에는 양의 정수 현장 번호 하나가 필요합니다."}
+	var data := ProgramSource.read_program(program_path)
+	if data.has("error"):
+		return data
+	var program: Dictionary = data["program"]
+	var sites: Dictionary = program.get("investigations", {})
+	var key := str(int(number))
+	if not sites.has(key):
+		return {"error": "현장조사 번호 %s가 실행 대본에 없습니다." % key}
+	var site: Dictionary = sites[key]
+	var areas: Dictionary[String, Dictionary] = {}
+	for area: Dictionary in site["영역"]:
+		areas[area["ID"]] = area
+	return {
+		"number": int(number),
+		"site": site,
+		"areas": areas,
+		"results": program["modules"][site["모듈"]]["결과"],
+		"background_path": program["assets"][site["배경"]]["경로"],
+	}
+
+
+func _open_site(data: Dictionary, checked: Array[String], focus: String) -> void:
+	_site_number = data["number"]
+	_site = data["site"]
+	_areas = data["areas"]
+	_results = data["results"]
+	_background_path = data["background_path"]
+	_checked_ids = checked
+	_pending_id = ""
+	_set_focus(focus)
+	_set_phase(Phase.SELECTING)
 
 
 func _area_at(point: Vector2) -> String:
@@ -194,15 +256,15 @@ func _request(id: String) -> void:
 		request_lines.emit(_areas[id]["조각"])
 
 
-func _all_checked(ids: Array) -> bool:
-	return ids.all(func(id: String) -> bool: return id in _checked_ids)
+static func _includes_all(checked: Array[String], ids: Array) -> bool:
+	return ids.all(func(id: String) -> bool: return id in checked)
 
 
 func _finish() -> void:
 	_set_phase(Phase.CLOSED)
 	for row: Dictionary in _site["반환표"]:
 		var ids: Array = row["확인"]
-		if ids.size() == _checked_ids.size() and _all_checked(ids):
+		if ids.size() == _checked_ids.size() and _includes_all(_checked_ids, ids):
 			finished.emit(_results[int(row["행"])].duplicate(true))
 			return
 	push_error("현장조사의 확인 집합에 대응하는 반환 행이 없습니다.")

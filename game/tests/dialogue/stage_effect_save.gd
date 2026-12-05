@@ -9,6 +9,7 @@ const INITIAL := {
 	"music_volume": 63,
 	"expressions": {"나": "웃음", "가": "기본", "다": "기본"},
 	"order": ["나", "가", "다"],
+	"filters": [],
 }
 const PARALLEL := {
 	"background": "밤",
@@ -16,6 +17,7 @@ const PARALLEL := {
 	"music_volume": 37,
 	"expressions": {"나": "웃음", "다": "기본"},
 	"order": ["나", "다"],
+	"filters": [],
 }
 
 var _directory := ProjectSettings.globalize_path("res://../build/tmp").path_join(
