@@ -1,0 +1,101 @@
+{
+  "status": "passed",
+  "python_version": "3.14.6",
+  "command": "python -B check_witnesses.py",
+  "witness_sha256": {
+    "reference.json": "d7667ef598508be69e6a0d059bc5a17f22e5f0b305e5a6d90fcf3d278c21e906",
+    "execution.json": "4edbd0ba3e64b5874901033f87b244e2fe59c2643f01f14e9d45bd7ed7fb4265"
+  },
+  "reference": {
+    "assignments": 2048,
+    "outside_reading_pairs": {
+      "0/1": 32,
+      "0/0": 32,
+      "1/1": 32,
+      "1/0": 32
+    },
+    "identity_ground_total": 64,
+    "e1_reference_moves": {
+      "whole_to_supporter": {
+        "dynamic": {
+          "aligned": true,
+          "named_ground": true,
+          "local_no_self": false
+        },
+        "fixed_whole": {
+          "aligned": false,
+          "named_ground": true,
+          "local_no_self": null
+        },
+        "fixed_supporter": {
+          "aligned": true,
+          "named_ground": true,
+          "local_no_self": false
+        },
+        "global_irreflexivity": {
+          "grounding": false,
+          "other": true
+        }
+      },
+      "supporter_to_whole": {
+        "dynamic": {
+          "aligned": true,
+          "named_ground": false,
+          "local_no_self": true
+        },
+        "fixed_whole": {
+          "aligned": true,
+          "named_ground": false,
+          "local_no_self": true
+        },
+        "fixed_supporter": {
+          "aligned": false,
+          "named_ground": false,
+          "local_no_self": null
+        },
+        "global_irreflexivity": {
+          "grounding": false,
+          "other": true
+        }
+      }
+    }
+  },
+  "execution": {
+    "alternative_assignments": 32,
+    "fixed_choice_outcome_pairs": {
+      "1/1": 29,
+      "1/0": 1,
+      "0/1": 1,
+      "0/0": 1
+    },
+    "single_attacks": [
+      "grant_access",
+      "grant_feasibility",
+      "actual_possess",
+      "actual_grant_support",
+      "removed_grant",
+      "grant_background",
+      "universal_grant",
+      "enable_access",
+      "enable_feasibility",
+      "actual_exercise",
+      "actual_enable_support",
+      "removed_enable",
+      "enable_background",
+      "universal_enable",
+      "grant_preserved_enable",
+      "enable_preserved_grant",
+      "enable_preserved_possess",
+      "same_decision",
+      "same_background",
+      "same_access",
+      "alternative_run",
+      "actual_run",
+      "own_reasons",
+      "intentional",
+      "alternative_norm",
+      "fixed_choice",
+      "claim_under_same_norm"
+    ]
+  }
+}

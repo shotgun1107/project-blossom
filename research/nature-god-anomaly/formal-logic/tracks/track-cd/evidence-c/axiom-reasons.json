@@ -1,0 +1,104 @@
+{
+  "Phase2CD.Arena.acceptsFrom_iff": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Arena.accepts_iff": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Arena.clock_sound": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Arena.findTable_iff": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "The completeness proof uses function extensionality to identify the enumerated table."
+  },
+  "Phase2CD.Arena.findTable_runs_iff": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "The completeness proof uses function extensionality to identify the enumerated table."
+  },
+  "Phase2CD.Arena.max_run_iff": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Compression.clock_policy": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Classical.choice": "Chooses one viable action witness per public depth and key without finite listings.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Compression.policy_iff": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Classical.choice": "Chooses one viable action witness per public depth and key without finite listings.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Compression.solvable": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Joint.arena": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Joint.available": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Joint.importsWarning": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Joint.jointCost": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Joint.jointExposure": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Joint.jointPositive": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Joint.meaning_readout_iff": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Joint.out": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Joint.readout": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Joint.receivedKey": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Joint.recordSensitivity": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Merge.arena": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Merge.clockMatters": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Merge.mergeLosesPolicy": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.Merge.retainPolicy": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.Merge.unclocked": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas."
+  },
+  "Phase2CD.PathTransfer.from_state": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.PathTransfer.wins": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  },
+  "Phase2CD.freeRecall_realized": {
+    "propext": "Inherited from elaborated decision cases or propositional rewriting by the cited Core lemmas.",
+    "Quot.sound": "Inherited from Core support for list predicates, extensional rewriting, or the called table lemma."
+  }
+}

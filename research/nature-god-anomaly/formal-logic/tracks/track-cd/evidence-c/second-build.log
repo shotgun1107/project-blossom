@@ -1,0 +1,8 @@
+✔ [2/16] Built Phase2CD.Trace (936ms)
+✔ [4/16] Built Phase2CD.Memory (1.2s)
+✔ [6/16] Built Phase2CD.Speech (1.2s)
+✔ [8/16] Built Phase2CD.Intervention (1.3s)
+✔ [10/16] Built Phase2CD.Policy (1.3s)
+✔ [12/16] Built Phase2CD.Joint (2.1s)
+✔ [14/16] Built Phase2CD (822ms)
+Build completed successfully (16 jobs).

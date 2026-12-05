@@ -1,0 +1,10 @@
+python -B check_witnesses_c.py --output research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-c/witness-recheck.json
+Track C: memory, joint trial, transfer and compression witnesses passed.
+Exit code: 0
+python -B evidence-c/validate_submission_c.py
+Submission schema and references passed: 10 rows, 9 local Lean bindings.
+Exit code: 0
+Lean audited inputs unchanged: 10 files
+Lean source fingerprint: 7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e
+Canonical registry SHA-256 unchanged during validation.
+Submission validator verified UTF-8 without BOM and LF in C-owned files.

@@ -1,0 +1,29 @@
+{
+  "declarations": [
+    "Phase2Nature.TestedPath",
+    "Phase2Nature.TestedPath.transport",
+    "Phase2Nature.tested_generators_compose",
+    "Phase2Nature.cross_support_faithfulness_recovers_support",
+    "Phase2Nature.fixed_trial_composes",
+    "Phase2Nature.restoration_masks_failed_edge",
+    "Phase2Nature.ConventionFamily",
+    "Phase2Nature.ConventionFamily.Comparable",
+    "Phase2Nature.image",
+    "Phase2Nature.SameSupport",
+    "Phase2Nature.ConventionFamily.PhysicalSame",
+    "Phase2Nature.ConventionFamily.PublicSame",
+    "Phase2Nature.Visit",
+    "Phase2Nature.Change",
+    "Phase2Nature.Fixture",
+    "Phase2Nature.Outcome",
+    "Phase2Nature.gateAuthorization",
+    "Phase2Nature.trialFamily",
+    "Phase2Nature.initialFixture",
+    "Phase2Nature.revisedFixture",
+    "Phase2Nature.trial_comparable",
+    "Phase2Nature.replacement_is_outside_trial",
+    "Phase2Nature.responsive_gate_masked",
+    "Phase2Nature.fixed_gate_readout_changed",
+    "Phase2Nature.fixed_gate_passes"
+  ]
+}

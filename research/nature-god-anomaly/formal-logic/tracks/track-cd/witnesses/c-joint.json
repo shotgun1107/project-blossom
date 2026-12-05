@@ -1,0 +1,115 @@
+{
+  "observer": "protector",
+  "candidate_channels": [
+    "mediated",
+    "direct"
+  ],
+  "passive": {
+    "form": true,
+    "meaning": true,
+    "action": true
+  },
+  "controlled": {
+    "form": true,
+    "meaning": false,
+    "action": true
+  },
+  "varied": [
+    "meaning"
+  ],
+  "initial_reserve": 1,
+  "seal_cost": 1,
+  "actions": [
+    "test",
+    "seal",
+    "answer_mediated",
+    "answer_direct"
+  ],
+  "cases": [
+    {
+      "name": "screened_free",
+      "screened": true,
+      "cost": 0,
+      "enabled": true,
+      "retained": true
+    },
+    {
+      "name": "exposed_free",
+      "screened": false,
+      "cost": 0,
+      "enabled": true,
+      "retained": true
+    },
+    {
+      "name": "screened_paid",
+      "screened": true,
+      "cost": 1,
+      "enabled": true,
+      "retained": true
+    },
+    {
+      "name": "unaffordable",
+      "screened": true,
+      "cost": 2,
+      "enabled": true,
+      "retained": true
+    },
+    {
+      "name": "locked",
+      "screened": true,
+      "cost": 0,
+      "enabled": false,
+      "retained": true
+    },
+    {
+      "name": "lost",
+      "screened": true,
+      "cost": 0,
+      "enabled": true,
+      "retained": false
+    }
+  ],
+  "diagnosis": {
+    "nominal": {
+      "input": {
+        "form": false,
+        "meaning": true,
+        "action": true
+      },
+      "channel": "mediated",
+      "invert": false
+    },
+    "alternative": [
+      {
+        "fault": "instrument",
+        "input": {
+          "form": false,
+          "meaning": true,
+          "action": true
+        },
+        "channel": "mediated",
+        "invert": true
+      },
+      {
+        "fault": "interpretation",
+        "input": {
+          "form": false,
+          "meaning": false,
+          "action": false
+        },
+        "channel": "mediated",
+        "invert": false
+      },
+      {
+        "fault": "mechanism",
+        "input": {
+          "form": false,
+          "meaning": true,
+          "action": true
+        },
+        "channel": "surface",
+        "invert": false
+      }
+    ]
+  }
+}

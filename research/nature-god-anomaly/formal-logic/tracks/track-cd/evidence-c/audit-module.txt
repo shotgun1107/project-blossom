@@ -1,0 +1,233 @@
+import Phase2CD
+set_option warningAsError true
+#check Phase2CD.Arena
+#print Phase2CD.Arena
+#print axioms Phase2CD.Arena
+#check Phase2CD.Arena.ClockWinsFrom
+#print Phase2CD.Arena.ClockWinsFrom
+#print axioms Phase2CD.Arena.ClockWinsFrom
+#check Phase2CD.Arena.MaxRun
+#print Phase2CD.Arena.MaxRun
+#print axioms Phase2CD.Arena.MaxRun
+#check Phase2CD.Arena.Prefix
+#print Phase2CD.Arena.Prefix
+#print axioms Phase2CD.Arena.Prefix
+#check Phase2CD.Arena.Solvable
+#print Phase2CD.Arena.Solvable
+#print axioms Phase2CD.Arena.Solvable
+#check Phase2CD.Arena.Wins
+#print Phase2CD.Arena.Wins
+#print axioms Phase2CD.Arena.Wins
+#check Phase2CD.Arena.WinsFrom
+#print Phase2CD.Arena.WinsFrom
+#print axioms Phase2CD.Arena.WinsFrom
+#check Phase2CD.Arena.accepts
+#print Phase2CD.Arena.accepts
+#print axioms Phase2CD.Arena.accepts
+#check Phase2CD.Arena.acceptsFrom
+#print Phase2CD.Arena.acceptsFrom
+#print axioms Phase2CD.Arena.acceptsFrom
+#check Phase2CD.Arena.acceptsFrom_iff
+#print Phase2CD.Arena.acceptsFrom_iff
+#print axioms Phase2CD.Arena.acceptsFrom_iff
+#check Phase2CD.Arena.accepts_iff
+#print Phase2CD.Arena.accepts_iff
+#print axioms Phase2CD.Arena.accepts_iff
+#check Phase2CD.Arena.clock_sound
+#print Phase2CD.Arena.clock_sound
+#print axioms Phase2CD.Arena.clock_sound
+#check Phase2CD.Arena.compatible
+#print Phase2CD.Arena.compatible
+#print axioms Phase2CD.Arena.compatible
+#check Phase2CD.Arena.findTable
+#print Phase2CD.Arena.findTable
+#print axioms Phase2CD.Arena.findTable
+#check Phase2CD.Arena.findTable_iff
+#print Phase2CD.Arena.findTable_iff
+#print axioms Phase2CD.Arena.findTable_iff
+#check Phase2CD.Arena.findTable_runs_iff
+#print Phase2CD.Arena.findTable_runs_iff
+#print axioms Phase2CD.Arena.findTable_runs_iff
+#check Phase2CD.Arena.good
+#print Phase2CD.Arena.good
+#print axioms Phase2CD.Arena.good
+#check Phase2CD.Arena.max_run_exists
+#print Phase2CD.Arena.max_run_exists
+#print axioms Phase2CD.Arena.max_run_exists
+#check Phase2CD.Arena.max_run_iff
+#print Phase2CD.Arena.max_run_iff
+#print axioms Phase2CD.Arena.max_run_iff
+#check Phase2CD.BudgetUpdate
+#print Phase2CD.BudgetUpdate
+#print axioms Phase2CD.BudgetUpdate
+#check Phase2CD.Compression
+#print Phase2CD.Compression
+#print axioms Phase2CD.Compression
+#check Phase2CD.Compression.clock_policy
+#print Phase2CD.Compression.clock_policy
+#print axioms Phase2CD.Compression.clock_policy
+#check Phase2CD.Compression.policy_iff
+#print Phase2CD.Compression.policy_iff
+#print axioms Phase2CD.Compression.policy_iff
+#check Phase2CD.Compression.solvable
+#print Phase2CD.Compression.solvable
+#print axioms Phase2CD.Compression.solvable
+#check Phase2CD.HistoryView
+#print Phase2CD.HistoryView
+#print axioms Phase2CD.HistoryView
+#check Phase2CD.HistoryView.compatible
+#print Phase2CD.HistoryView.compatible
+#print axioms Phase2CD.HistoryView.compatible
+#check Phase2CD.Joint.Aim
+#print Phase2CD.Joint.Aim
+#print axioms Phase2CD.Joint.Aim
+#check Phase2CD.Joint.Fault
+#print Phase2CD.Joint.Fault
+#print axioms Phase2CD.Joint.Fault
+#check Phase2CD.Joint.Key
+#print Phase2CD.Joint.Key
+#print axioms Phase2CD.Joint.Key
+#check Phase2CD.Joint.Move
+#print Phase2CD.Joint.Move
+#print axioms Phase2CD.Joint.Move
+#check Phase2CD.Joint.Observer
+#print Phase2CD.Joint.Observer
+#print axioms Phase2CD.Joint.Observer
+#check Phase2CD.Joint.Setup
+#print Phase2CD.Joint.Setup
+#print axioms Phase2CD.Joint.Setup
+#check Phase2CD.Joint.State
+#print Phase2CD.Joint.State
+#print axioms Phase2CD.Joint.State
+#check Phase2CD.Joint.arena
+#print Phase2CD.Joint.arena
+#print axioms Phase2CD.Joint.arena
+#check Phase2CD.Joint.available
+#print Phase2CD.Joint.available
+#print axioms Phase2CD.Joint.available
+#check Phase2CD.Joint.channel
+#print Phase2CD.Joint.channel
+#print axioms Phase2CD.Joint.channel
+#check Phase2CD.Joint.diagnosisLogged
+#print Phase2CD.Joint.diagnosisLogged
+#print axioms Phase2CD.Joint.diagnosisLogged
+#check Phase2CD.Joint.diagnosisPhysical
+#print Phase2CD.Joint.diagnosisPhysical
+#print axioms Phase2CD.Joint.diagnosisPhysical
+#check Phase2CD.Joint.importsWarning
+#print Phase2CD.Joint.importsWarning
+#print axioms Phase2CD.Joint.importsWarning
+#check Phase2CD.Joint.jointCost
+#print Phase2CD.Joint.jointCost
+#print axioms Phase2CD.Joint.jointCost
+#check Phase2CD.Joint.jointExposure
+#print Phase2CD.Joint.jointExposure
+#print axioms Phase2CD.Joint.jointExposure
+#check Phase2CD.Joint.jointPositive
+#print Phase2CD.Joint.jointPositive
+#print axioms Phase2CD.Joint.jointPositive
+#check Phase2CD.Joint.meaning_readout_iff
+#print Phase2CD.Joint.meaning_readout_iff
+#print axioms Phase2CD.Joint.meaning_readout_iff
+#check Phase2CD.Joint.out
+#print Phase2CD.Joint.out
+#print axioms Phase2CD.Joint.out
+#check Phase2CD.Joint.readout
+#print Phase2CD.Joint.readout
+#print axioms Phase2CD.Joint.readout
+#check Phase2CD.Joint.receivedKey
+#print Phase2CD.Joint.receivedKey
+#print axioms Phase2CD.Joint.receivedKey
+#check Phase2CD.Joint.recordSensitivity
+#print Phase2CD.Joint.recordSensitivity
+#print axioms Phase2CD.Joint.recordSensitivity
+#check Phase2CD.Joint.same_failure_transcript
+#print Phase2CD.Joint.same_failure_transcript
+#print axioms Phase2CD.Joint.same_failure_transcript
+#check Phase2CD.Merge.Key
+#print Phase2CD.Merge.Key
+#print axioms Phase2CD.Merge.Key
+#check Phase2CD.Merge.Move
+#print Phase2CD.Merge.Move
+#print axioms Phase2CD.Merge.Move
+#check Phase2CD.Merge.State
+#print Phase2CD.Merge.State
+#print axioms Phase2CD.Merge.State
+#check Phase2CD.Merge.arena
+#print Phase2CD.Merge.arena
+#print axioms Phase2CD.Merge.arena
+#check Phase2CD.Merge.clockMatters
+#print Phase2CD.Merge.clockMatters
+#print axioms Phase2CD.Merge.clockMatters
+#check Phase2CD.Merge.mergeLosesPolicy
+#print Phase2CD.Merge.mergeLosesPolicy
+#print axioms Phase2CD.Merge.mergeLosesPolicy
+#check Phase2CD.Merge.retainPolicy
+#print Phase2CD.Merge.retainPolicy
+#print axioms Phase2CD.Merge.retainPolicy
+#check Phase2CD.Merge.unclocked
+#print Phase2CD.Merge.unclocked
+#print axioms Phase2CD.Merge.unclocked
+#check Phase2CD.PathTransfer
+#print Phase2CD.PathTransfer
+#print axioms Phase2CD.PathTransfer
+#check Phase2CD.PathTransfer.from_state
+#print Phase2CD.PathTransfer.from_state
+#print axioms Phase2CD.PathTransfer.from_state
+#check Phase2CD.PathTransfer.wins
+#print Phase2CD.PathTransfer.wins
+#print axioms Phase2CD.PathTransfer.wins
+#check Phase2CD.Reading
+#print Phase2CD.Reading
+#print axioms Phase2CD.Reading
+#check Phase2CD.Readout
+#print Phase2CD.Readout
+#print axioms Phase2CD.Readout
+#check Phase2CD.Record
+#print Phase2CD.Record
+#print axioms Phase2CD.Record
+#check Phase2CD.Record.view
+#print Phase2CD.Record.view
+#print axioms Phase2CD.Record.view
+#check Phase2CD.Restart
+#print Phase2CD.Restart
+#print axioms Phase2CD.Restart
+#check Phase2CD.Restart.applies
+#print Phase2CD.Restart.applies
+#print axioms Phase2CD.Restart.applies
+#check Phase2CD.Retention
+#print Phase2CD.Retention
+#print axioms Phase2CD.Retention
+#check Phase2CD.Snapshot
+#print Phase2CD.Snapshot
+#print axioms Phase2CD.Snapshot
+#check Phase2CD.Snapshot.compare
+#print Phase2CD.Snapshot.compare
+#print axioms Phase2CD.Snapshot.compare
+#check Phase2CD.Stage
+#print Phase2CD.Stage
+#print axioms Phase2CD.Stage
+#check Phase2CD.Stage.rank
+#print Phase2CD.Stage.rank
+#print axioms Phase2CD.Stage.rank
+#check Phase2CD.Transcript
+#print Phase2CD.Transcript
+#print axioms Phase2CD.Transcript
+#check Phase2CD.Transcript.forObserver
+#print Phase2CD.Transcript.forObserver
+#print axioms Phase2CD.Transcript.forObserver
+#check Phase2CD.Transcript.ordered
+#print Phase2CD.Transcript.ordered
+#print axioms Phase2CD.Transcript.ordered
+#check Phase2CD.freeRecall
+#print Phase2CD.freeRecall
+#print axioms Phase2CD.freeRecall
+#check Phase2CD.freeRecall_realized
+#print Phase2CD.freeRecall_realized
+#print axioms Phase2CD.freeRecall_realized
+#check Phase2CD.restartReading
+#print Phase2CD.restartReading
+#print axioms Phase2CD.restartReading
+#check Phase2CD.tables
+#print Phase2CD.tables
+#print axioms Phase2CD.tables

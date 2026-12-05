@@ -1,0 +1,228 @@
+{
+  "python": "3.14.6",
+  "inputs_sha256": {
+    "c-compression.json": "d2919a005dba3beec333e350278d0d2dcc7d93159df8dd844db7951dae1f3c6e",
+    "c-joint.json": "a0cd2219fe573c51e6fecf8b7628988b44e446f40a8c13455269bcfbaaabccb1",
+    "c-memory.json": "67feefcb7ed6646aadaad452384607318f3965c46a575caa240aabfbf7bf4a2d",
+    "c-transfer.json": "85a83afdc3d045fdbd9450339c72495ceb53565e896b88918b5d17002f0ed343"
+  },
+  "memory": {
+    "winning_tables": {
+      "True": 1,
+      "False": 0
+    },
+    "compatible": {
+      "True": {
+        "{\"kind\": \"received\", \"value\": 0}": [
+          0
+        ],
+        "{\"kind\": \"received\", \"value\": 1}": [
+          1
+        ]
+      },
+      "False": {
+        "{\"kind\": \"lost\"}": [
+          0,
+          1
+        ]
+      }
+    },
+    "id_relabel_invariant": true,
+    "bit_flip_changes_current_memory": true,
+    "clocked_wins": 1,
+    "clockless_wins": 0
+  },
+  "joint": {
+    "passive": [
+      false,
+      false
+    ],
+    "controlled": [
+      false,
+      true
+    ],
+    "cases": {
+      "screened_free": {
+        "tables": 1024,
+        "reachable_prefixes": 14,
+        "identify": 16,
+        "protect": 192,
+        "both": 16
+      },
+      "exposed_free": {
+        "tables": 1024,
+        "reachable_prefixes": 14,
+        "identify": 16,
+        "protect": 128,
+        "both": 0
+      },
+      "screened_paid": {
+        "tables": 1024,
+        "reachable_prefixes": 14,
+        "identify": 16,
+        "protect": 128,
+        "both": 0
+      },
+      "unaffordable": {
+        "tables": 1024,
+        "reachable_prefixes": 8,
+        "identify": 0,
+        "protect": 128,
+        "both": 0
+      },
+      "locked": {
+        "tables": 1024,
+        "reachable_prefixes": 8,
+        "identify": 0,
+        "protect": 128,
+        "both": 0
+      },
+      "lost": {
+        "tables": 1024,
+        "reachable_prefixes": 14,
+        "identify": 0,
+        "protect": 256,
+        "both": 0
+      }
+    },
+    "diagnosis": {
+      "instrument": {
+        "physical": false,
+        "logged": true
+      },
+      "interpretation": {
+        "physical": true,
+        "logged": true
+      },
+      "mechanism": {
+        "physical": true,
+        "logged": true
+      }
+    },
+    "scale": {
+      "base": {
+        "tables": 1024,
+        "reachable_prefixes": 14,
+        "identify": 16,
+        "protect": 192,
+        "both": 16,
+        "seconds": 0.01888139999937266,
+        "python_peak_bytes": 4128
+      },
+      "horizon_plus_one": {
+        "tables": 1024,
+        "reachable_prefixes": 14,
+        "identify": 16,
+        "protect": 192,
+        "both": 16,
+        "seconds": 0.01784810000026482,
+        "python_peak_bytes": 2080
+      },
+      "key_plus_one": {
+        "tables": 4096,
+        "reachable_prefixes": 14,
+        "identify": 64,
+        "protect": 768,
+        "both": 64,
+        "seconds": 0.07913530000223545,
+        "python_peak_bytes": 2360
+      },
+      "move_plus_one": {
+        "tables": 3125,
+        "reachable_prefixes": 14,
+        "identify": 25,
+        "protect": 350,
+        "both": 25,
+        "seconds": 0.053519900000537746,
+        "python_peak_bytes": 2048
+      }
+    },
+    "sensitivity": [
+      "tracking_id_invariant",
+      "raw_bit_changes_key",
+      "observer",
+      "record_order",
+      "action_order",
+      "distinct_raw_reading_kinds"
+    ]
+  },
+  "transfer": {
+    "all_premises_positive": true,
+    "old_wins": true,
+    "new_wins": true,
+    "two_new_leaves": [
+      "c",
+      "v"
+    ],
+    "attacks": {
+      "realized": {
+        "removed": [
+          "realized"
+        ],
+        "new_wins": false
+      },
+      "initial": {
+        "removed": [
+          "initial"
+        ],
+        "new_wins": false
+      },
+      "observe": {
+        "removed": [
+          "observe"
+        ],
+        "new_wins": false
+      },
+      "stop": {
+        "removed": [
+          "stop"
+        ],
+        "new_wins": false
+      },
+      "available": {
+        "removed": [
+          "available"
+        ],
+        "new_wins": false
+      },
+      "progress": {
+        "removed": [
+          "progress"
+        ],
+        "new_wins": false
+      },
+      "back": {
+        "removed": [
+          "back"
+        ],
+        "new_wins": false
+      },
+      "harm": {
+        "removed": [
+          "harm"
+        ],
+        "new_wins": false
+      },
+      "budget": {
+        "removed": [
+          "budget"
+        ],
+        "new_wins": false
+      },
+      "goal": {
+        "removed": [
+          "goal"
+        ],
+        "new_wins": false
+      }
+    }
+  },
+  "compression": {
+    "positive_clocked_policies": 64,
+    "attack_clocked_policies": 0,
+    "attack_full_state_wins": true,
+    "omitted": [
+      "follow"
+    ]
+  }
+}

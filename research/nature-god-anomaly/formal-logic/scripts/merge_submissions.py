@@ -6,10 +6,12 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
+import uuid
 
 TRACK_A_NEW_META = {
     "THM-A-coarsen@1": {
@@ -128,16 +130,23 @@ def write_immutable_archive(archive_dir: pathlib.Path, track: str, fp12: str, ra
     sha = hashlib.sha256(raw).hexdigest()
     archive_dir.mkdir(parents=True, exist_ok=True)
     archive_path = archive_dir / f"{track}-{fp12}-{sha}.json"
+    tmp_path = archive_dir / f".tmp-{track}-{os.getpid()}-{uuid.uuid4().hex}.json"
     try:
-        with open(archive_path, "xb") as fh:
+        with open(tmp_path, "xb") as fh:
             fh.write(raw)
-    except FileExistsError:
-        existing_sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
-        if existing_sha != sha:
-            raise FileExistsError(
-                f"Refusing to overwrite immutable archive {archive_path}: "
-                f"existing sha256={existing_sha}, new sha256={sha}"
-            )
+            fh.flush()
+            os.fsync(fh.fileno())
+        try:
+            os.link(tmp_path, archive_path)
+        except FileExistsError:
+            existing_sha = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+            if existing_sha != sha:
+                raise FileExistsError(
+                    f"Refusing to overwrite immutable archive {archive_path}: "
+                    f"existing sha256={existing_sha}, new sha256={sha}"
+                )
+    finally:
+        tmp_path.unlink(missing_ok=True)
     return archive_path, sha
 
 

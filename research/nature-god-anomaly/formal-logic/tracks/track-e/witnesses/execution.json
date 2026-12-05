@@ -1,0 +1,53 @@
+{
+  "subjects": ["operator", "authority"],
+  "powers": ["gate-power"],
+  "actions": ["open gate", "authorize opening"],
+  "norms": ["alternatives", "reasons", "authority"],
+  "backgrounds": ["same storm"],
+  "decisions": ["permit gate operation"],
+  "choices": ["open", "close"],
+  "outcomes": ["uninjured", "injured"],
+  "designated_run": "observed",
+  "runs": {
+    "observed": {"feasible": true, "decision": "permit gate operation", "background": "same storm", "outcome": "uninjured"},
+    "possession-trial": {"feasible": true, "decision": "permit gate operation", "background": "same storm", "outcome": "injured"},
+    "exercise-trial": {"feasible": true, "decision": "permit gate operation", "background": "same storm", "outcome": "uninjured"},
+    "follow-up": {"feasible": true, "decision": "permit gate operation", "background": "same storm", "outcome": "injured"}
+  },
+  "grant": [
+    ["observed", "operator", "gate-power"], ["exercise-trial", "operator", "gate-power"],
+    ["follow-up", "operator", "gate-power"], ["observed", "authority", "gate-power"],
+    ["exercise-trial", "authority", "gate-power"], ["follow-up", "authority", "gate-power"]
+  ],
+  "enable": [
+    ["observed", "operator", "gate-power"], ["possession-trial", "operator", "gate-power"],
+    ["follow-up", "operator", "gate-power"], ["observed", "authority", "gate-power"],
+    ["possession-trial", "authority", "gate-power"], ["follow-up", "authority", "gate-power"]
+  ],
+  "possess": [
+    ["observed", "operator", "gate-power"], ["exercise-trial", "operator", "gate-power"],
+    ["follow-up", "operator", "gate-power"], ["observed", "authority", "gate-power"],
+    ["exercise-trial", "authority", "gate-power"], ["follow-up", "authority", "gate-power"]
+  ],
+  "exercise": [
+    ["observed", "operator", "gate-power"], ["follow-up", "operator", "gate-power"],
+    ["observed", "authority", "gate-power"], ["follow-up", "authority", "gate-power"]
+  ],
+  "choice": [
+    ["observed", "operator", "open"], ["possession-trial", "operator", "open"],
+    ["exercise-trial", "operator", "open"], ["follow-up", "operator", "close"],
+    ["observed", "authority", "open"], ["possession-trial", "authority", "open"],
+    ["exercise-trial", "authority", "open"], ["follow-up", "authority", "close"]
+  ],
+  "grant_access": [["observed", "possession-trial"]],
+  "enable_access": [["observed", "exercise-trial"]],
+  "alt_access": [["observed", "follow-up"]],
+  "own_reasons": [["observed", "operator", "open gate"]],
+  "intentional": [["observed", "operator", "open gate"]],
+  "decides": [],
+  "permits": [["observed", "authority", "authorize opening"]],
+  "responsibility": [
+    ["observed", "operator", "open gate", "reasons"],
+    ["observed", "authority", "authorize opening", "authority"]
+  ]
+}

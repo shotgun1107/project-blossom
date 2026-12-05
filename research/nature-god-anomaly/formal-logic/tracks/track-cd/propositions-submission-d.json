@@ -1,0 +1,968 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-05T23:31:59+09:00",
+  "propositions": [
+    {
+      "id": "DEF-D-utterance",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "화행·조건부 내용·구속 대상",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "발화 사건의 성립, 보장 내용의 충족, 청원 수행, 규범적 구속을 다른 관계로 둔다.",
+      "pi_restatement": "같은 기호와 같은 결과를 보고도 발화자·수신자·권한·시간 조건을 다시 확인할 수 있게 한다.",
+      "formal_statement": "Phase2CD.Utterance, Phase2CD.SpeechRule, Phase2CD.Incident, Phase2CD.Binds, Phase2CD.PetitionPerformed, Phase2CD.Applies, Phase2CD.Fulfilled, Phase2CD.FailedGuarantee 및 Phase2CD.speech_force_without_physical_control. 수신, 권한, 힘, 조건부 내용과 실제 결과는 별개로 판정한다.",
+      "quantifier_and_sorts": "u는 사건 토큰, i는 행위자, h는 실행, F와 M은 다른 정렬이다.",
+      "model_class": "역할과 관습이 지정된 발화 이력.",
+      "explicit_premises": [
+        "실행에 해당하는 물리 결과",
+        "지역 규칙에서 지정한 권한·수신 관계 및 시간창"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-speech.json",
+      "alternative_semantics": [
+        "복수 해석이 존속하는 발화"
+      ],
+      "uses": [
+        "DEF-CD-trace@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-utterance@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.Utterance, Phase2CD.SpeechRule, Phase2CD.Incident, Phase2CD.Binds, Phase2CD.PetitionPerformed, Phase2CD.Applies, Phase2CD.Fulfilled, Phase2CD.FailedGuarantee 및 Phase2CD.speech_force_without_physical_control. 수신, 권한, 힘, 조건부 내용과 실제 결과는 별개로 판정한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-speech.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Utterance",
+        "local_hypotheses": [
+          "실행에 해당하는 물리 결과",
+          "지역 규칙에서 지정한 권한·수신 관계 및 시간창"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "DEF-D-regime",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "허용 개입과 실현 가능한 결과 지지집합",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "구문·뜻·행동 및 배경의 어떤 변형을 허용하는지, 그 체제에서 무엇을 공개 결과로 읽는지 정의한다.",
+      "pi_restatement": "개입이 정의되지 않은 경우를 가능 결과가 빈 실험과 구별한다.",
+      "formal_statement": "Phase2CD.Experiment.support, Phase2CD.warningReadout 및 Phase2CD.locked_interpreter_and_empty_trial. 허용 여부·실행 존재·지정 관찰자 판독을 분리한다.",
+      "quantifier_and_sorts": "w,b,j와 사영 q를 지정한 뒤 허용 실행 h를 양화한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "고정 배경 및 관찰자",
+        "해석 등록부의 조정 가능 여부를 별도 입력으로 고정"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
+      "alternative_semantics": [
+        "결정적 반응 또는 비결정적 지지집합"
+      ],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-D-utterance@1",
+        "CE-B-int@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-regime@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.Experiment.support, Phase2CD.warningReadout 및 Phase2CD.locked_interpreter_and_empty_trial. 허용 여부·실행 존재·지정 관찰자 판독을 분리한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Experiment.support",
+        "local_hypotheses": [
+          "고정 배경 및 관찰자",
+          "해석 등록부의 조정 가능 여부를 별도 입력으로 고정"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "HYP-D-form",
+      "revision": 1,
+      "kind": "HYP",
+      "title": "표면 형식으로의 인수분해",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "지정한 비교족의 개입 결과가 배경과 표면 형식만으로 정해지는지 묻는다.",
+      "pi_restatement": "형식을 측정하는 장치와 의미를 읽는 기제를 공통 코드 번호로 합치지 않는다.",
+      "formal_statement": "FormOnly와 Phase2CD.surface_factors. 단일 배경·동일 판독의 형식 전용 기제에서 F↦(Y=¬F)가 허용 입력족의 응답을 인수분해한다.",
+      "quantifier_and_sorts": "J*의 체제 실현을 먼저 정하고 같은 g가 모든 비교 입력을 담당한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "공통 판독과 단일 배경",
+        "경고 기제가 형식 슬롯에 반응하는 국소 모형"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
+      "alternative_semantics": [
+        "형식과 뜻이 함께 변하면 두 독해가 관측에서 겹칠 수 있음"
+      ],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [
+          {
+            "target": "HYP-D-direct@1",
+            "note": "같은 형식과 배경에서 뜻의 차이만 남기는 비교에 한정해 경쟁"
+          }
+        ],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-form@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "FormOnly와 Phase2CD.surface_factors. 단일 배경·동일 판독의 형식 전용 기제에서 F↦(Y=¬F)가 허용 입력족의 응답을 인수분해한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.surface_factors",
+        "local_hypotheses": [
+          "공통 판독과 단일 배경",
+          "경고 기제가 형식 슬롯에 반응하는 국소 모형"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "HYP-D-mediated",
+      "revision": 1,
+      "kind": "HYP",
+      "title": "행동을 매개로 한 의미 효과",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "뜻을 바꾸면 행위가 달라질 수 있으나 동일한 배경·형식·행동을 유지한 적격 개입에서는 뜻 차이로 결과 지지가 달라지지 않는 가설이다.",
+      "pi_restatement": "행동의 변화를 통한 총효과와 통제한 매개 이후에 남는 효과를 가른다. 불변식에는 뜻과 무관한 상수 기제도 들어가므로, 실질적 매개 효과를 보고하려면 행동의 변화와 결과의 변화를 실현하는 별도 대조를 낸다.",
+      "formal_statement": "Phase2CD.MediatedInvariance, Phase2CD.mediated_invariant 및 Phase2CD.mediated_total_effect. 같은 형식·행동에서 지지가 같고 대응 행동을 자연스럽게 바꾸는 두 적격 실행은 결과가 다르다.",
+      "quantifier_and_sorts": "동일 모형 안의 모든 공통 실현 개입쌍. A는 지정한 매개 묶음이다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "고정한 매개는 대응 행동",
+        "자연 비교에서 A=M인 두 실행의 구체적 실현"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
+      "alternative_semantics": [
+        "미측정 매개를 추가한 독해"
+      ],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [
+          {
+            "target": "HYP-D-direct@1",
+            "note": "동일한 매개·판독·허용 비교족에서 대조"
+          }
+        ],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-mediated@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.MediatedInvariance, Phase2CD.mediated_invariant 및 Phase2CD.mediated_total_effect. 같은 형식·행동에서 지지가 같고 대응 행동을 자연스럽게 바꾸는 두 적격 실행은 결과가 다르다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.mediated_total_effect",
+        "local_hypotheses": [
+          "고정한 매개는 대응 행동",
+          "자연 비교에서 A=M인 두 실행의 구체적 실현"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "HYP-D-direct",
+      "revision": 1,
+      "kind": "HYP",
+      "title": "행동 통제 뒤 남는 의미 차이",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "지정 매개를 통제한 허용 비교에서 뜻에 따른 결과 지지의 차이가 남을 수 있는지 묻는다.",
+      "pi_restatement": "고정한 매개 목록에 상대적인 효과로 읽고 원격 행위자나 초자연적 기제를 귀속하지 않는다.",
+      "formal_statement": "Phase2CD.DirectContrast, Phase2CD.direct_contrast 및 Phase2CD.direct_excludes_factor_and_mediation. 같은 형식과 행동 하에 의미 배정을 바꾸는 두 적격 입력의 지지가 갈린다.",
+      "quantifier_and_sorts": "적격 개입 둘에 공통 배경·형식·행동과 독립 판독을 요구한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "독립 조정 가능한 해석 등록부",
+        "같은 신호 형식·대응 행동·피해 판독"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
+      "alternative_semantics": [
+        "허용되지 않는 의미 변경은 실험 증거에서 제외"
+      ],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [
+          {
+            "target": "HYP-D-mediated@1",
+            "note": "같은 배경·형식·행동에서의 통제 효과"
+          }
+        ],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-direct@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.DirectContrast, Phase2CD.direct_contrast 및 Phase2CD.direct_excludes_factor_and_mediation. 같은 형식과 행동 하에 의미 배정을 바꾸는 두 적격 입력의 지지가 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.direct_contrast",
+        "local_hypotheses": [
+          "독립 조정 가능한 해석 등록부",
+          "같은 신호 형식·대응 행동·피해 판독"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "CE-D-channel",
+      "revision": 1,
+      "kind": "CE",
+      "title": "수동 동등 기제의 개입 분리",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "수동 기록은 일치하지만 허용 개입에서 기제들이 다른 응답을 내는 모형 쌍을 찾는다.",
+      "pi_restatement": "유일한 공개 언어를 유지하고, 실현 불가능한 개입을 제거한 대조군에도 같은 결론인지 묻는다.",
+      "formal_statement": "Phase2CD.passive_channels_coincide, Phase2CD.common_meaning_test_splits 및 Phase2CD.locked_channels_coincide. 수동 지지는 같고 조정 가능 통제 시험의 피해 지지는 각각 {0}, {1}이다. 고정 해석의 지정 체제에서는 분리되지 않는다.",
+      "quantifier_and_sorts": "w₁,w₂에 동일한 j₀,j,b,q를 적용한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "동일 수동 체제, 배경 및 판독",
+        "뜻 변경 시험이 두 후보에서 가능하고 실제 실행이 있음"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1",
+        "CE-B-int@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "CE-B-int@1",
+            "note": "평상 외연·개입 기제를 언어성 경고로 옮겨 시험"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-channel@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.passive_channels_coincide, Phase2CD.common_meaning_test_splits 및 Phase2CD.locked_channels_coincide. 수동 지지는 같고 조정 가능 통제 시험의 피해 지지는 각각 {0}, {1}이다. 고정 해석의 지정 체제에서는 분리되지 않는다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.common_meaning_test_splits",
+        "local_hypotheses": [
+          "동일 수동 체제, 배경 및 판독",
+          "뜻 변경 시험이 두 후보에서 가능하고 실제 실행이 있음"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "THM-D-one-test",
+      "revision": 1,
+      "kind": "THM",
+      "title": "한 시험으로 두 기제를 보장 판별하는 조건",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "공통으로 실행할 수 있는 시험 하나를 먼저 고를 때, 모든 허용 출력에 맞는 기제 판정기의 정확한 존재 조건을 검사한다.",
+      "pi_restatement": "지지집합의 비동일과 한 번의 판독에 의한 보장 식별을 구분한다.",
+      "formal_statement": "Phase2CD.one_test_iff. 후보 false와 true가 함께 허용하고 양쪽 출력 지지가 비어 있지 않은 공통 시험 하나에서, 모든 가능한 출력에 정확한 총 판정 함수의 존재와 서로소가 동치다.",
+      "quantifier_and_sorts": "같은 비적응 시험 j를 먼저 선택하고 양쪽 후보와 모든 관찰값을 양화한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "두 후보의 레이블은 false와 true",
+        "같은 비적응 시험을 양쪽에서 허용",
+        "양쪽 각각 출력 증인이 있음",
+        "왼쪽 지지 소속이 결정 가능"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-one-test@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.one_test_iff. 후보 false와 true가 함께 허용하고 양쪽 출력 지지가 비어 있지 않은 공통 시험 하나에서, 모든 가능한 출력에 정확한 총 판정 함수의 존재와 서로소가 동치다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.one_test_iff",
+        "local_hypotheses": [
+          "두 후보의 레이블은 false와 true",
+          "같은 비적응 시험을 양쪽에서 허용",
+          "양쪽 각각 출력 증인이 있음",
+          "왼쪽 지지 소속이 결정 가능"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "CE-D-attribution",
+      "revision": 1,
+      "kind": "CE",
+      "title": "주체를 지운 보호 기록과 약속 귀속",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "공개 기록은 같고 특정 주관자의 보호 보장 실패 여부는 다른 이력을 구성한다.",
+      "pi_restatement": "보장의 조건 충족과 피해 발생을 실제로 확인하고 참여자의 청원 성립도 평가한다.",
+      "formal_statement": "Phase2CD.same_ledger_opposite_attribution 및 Phase2CD.ledger_has_no_exact_attribution. 동일한 관찰자 전사와 성립한 청원이 있고, 지정 1번 화자의 보장 실패 여부가 갈린다.",
+      "quantifier_and_sorts": "공통 i 및 동일 관습·내용 조건을 먼저 고정한다. 기록 삭제는 두 실행에 같은 함수다.",
+      "model_class": "적격 발화 주체가 있는 유한 의례 이력.",
+      "explicit_premises": [
+        "권한·수신 규칙과 내용 조건·시점을 고정",
+        "같은 형식·피해 비트와 발화 순서를 공개"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-speech.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-utterance@1",
+        "DEF-CD-trace@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-attribution@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.same_ledger_opposite_attribution 및 Phase2CD.ledger_has_no_exact_attribution. 동일한 관찰자 전사와 성립한 청원이 있고, 지정 1번 화자의 보장 실패 여부가 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-speech.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.same_ledger_opposite_attribution",
+        "local_hypotheses": [
+          "권한·수신 규칙과 내용 조건·시점을 고정",
+          "같은 형식·피해 비트와 발화 순서를 공개"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "OPEN-CD-revision",
+      "revision": 1,
+      "kind": "OPEN",
+      "title": "기기·의미 해석·기제 변화의 진단",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "같은 예측 실패에 관해 어떤 추가 자료나 개입이 계기 오류·의미 배정 오류·기제 변화를 가르는지 묻는다.",
+      "pi_restatement": "원래 기록 외의 보정원까지 동일 편향을 공유하거나 유실된 경우에는 판별 가능성과 자료 확보를 구분한다.",
+      "formal_statement": "Given observation map and admissible probes, which fault attribution is identifiable on the candidate family?",
+      "quantifier_and_sorts": "후보족과 실패 범위를 고정하고 허용 판별 절차의 존재를 묻는다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "기기·기제·화행 해석은 따로 바꿀 수 있는 후보로 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-utterance@1",
+        "DEF-D-regime@1",
+        "CE-B-diagnosis@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "OPEN-B-revise@2",
+            "note": "일반 수정 문제의 결론을 전제로 쓰지 않고 언어적 사례를 추가"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "기록 하나에서 세 귀속이 공존하는 국소 증거를 별도 반례로 제출했다. 일반 진단 절차는 미결이다.",
+          "prev_status": "planned",
+          "new_status": "unverified",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "unverified",
+      "review_status": "unreviewed",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": "open_item"
+    },
+    {
+      "id": "CE-D-overlap",
+      "revision": 1,
+      "kind": "CE",
+      "title": "지지집합이 달라도 공통 관찰값이 남을 수 있다.",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "서로 다른 지지가 한 번의 보장 식별에 충분하다는 보편문에 대한 유한 반례.",
+      "pi_restatement": "서로 다른 지지가 한 번의 보장 식별에 충분하다는 보편문에 대한 유한 반례.",
+      "formal_statement": "Phase2CD.unequal_support_not_one_test. 유일 시험에 가능한 결과가 왼쪽 {0,1}, 오른쪽 {0}이면 지지 불일치에도 보장 식별이 없다.",
+      "quantifier_and_sorts": "동일한 관찰 언어 안에서 비교할 두 개 이상 후보의 실행과 기록.",
+      "model_class": "유한 Bool 실행 및 관찰 사영.",
+      "explicit_premises": [
+        "공통 허용 시험 하나",
+        "두 후보의 참값과 공통 관찰 언어 고정"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json",
+      "alternative_semantics": [],
+      "uses": [
+        "THM-D-one-test@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "THM-D-one-test@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-overlap@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.unequal_support_not_one_test. 유일 시험에 가능한 결과가 왼쪽 {0,1}, 오른쪽 {0}이면 지지 불일치에도 보장 식별이 없다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.unequal_support_not_one_test",
+        "local_hypotheses": [
+          "공통 허용 시험 하나",
+          "두 후보의 참값과 공통 관찰 언어 고정"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-D-survivor-mask",
+      "revision": 1,
+      "kind": "CE",
+      "title": "귀환자 장부는 실제 무피해를 보장하지 않는다.",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "같은 귀환자 판독과 귀환 비트 분포에도 숨은 실행에서 피해가 있을 수 있다.",
+      "pi_restatement": "같은 귀환자 판독과 귀환 비트 분포에도 숨은 실행에서 피해가 있을 수 있다.",
+      "formal_statement": "Phase2CD.survivor_selection_masks_harm. 같은 귀환자 장부 및 귀환 패턴이 실제 실행의 전수 무피해 여부와 양립하고, 귀환과 독립적으로 피해를 읽는 전수 장부에서 갈린다.",
+      "quantifier_and_sorts": "동일한 관찰 언어 안에서 비교할 두 개 이상 후보의 실행과 기록.",
+      "model_class": "유한 Bool 실행 및 관찰 사영.",
+      "explicit_premises": [
+        "전수 실행 표에서 피해와 귀환 상태를 독립 기록",
+        "공개 장부는 귀환한 실행만 남김"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "OPEN-CD-revision@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-survivor-mask@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.survivor_selection_masks_harm. 같은 귀환자 장부 및 귀환 패턴이 실제 실행의 전수 무피해 여부와 양립하고, 귀환과 독립적으로 피해를 읽는 전수 장부에서 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.survivor_selection_masks_harm",
+        "local_hypotheses": [
+          "전수 실행 표에서 피해와 귀환 상태를 독립 기록",
+          "공개 장부는 귀환한 실행만 남김"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-D-diagnostic-alias",
+      "revision": 1,
+      "kind": "CE",
+      "title": "세 결함이 같은 경고 실패를 만든다.",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "한 결과 실패를 세 위치의 결함에 귀속할 수 있는 국소 기록 반례다.",
+      "pi_restatement": "한 결과 실패를 세 위치의 결함에 귀속할 수 있는 국소 기록 반례다.",
+      "formal_statement": "Phase2CD.same_warning_failure_three_faults. 같은 경고 실패를 낸 계기·해석·기제 반전 후보를 독립 뜻·피해 판독의 쌍이 구분한다. 기존 계기를 복제하면 세 후보가 계속 겹친다.",
+      "quantifier_and_sorts": "동일한 관찰 언어 안에서 비교할 두 개 이상 후보의 실행과 기록.",
+      "model_class": "유한 Bool 실행 및 관찰 사영.",
+      "explicit_premises": [
+        "동일한 원시 형식",
+        "실제 뜻과 피해의 독립 기준 판독을 별도 지정",
+        "후보마다 한 반전만 적용"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1",
+        "DEF-D-utterance@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "OPEN-CD-revision@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-diagnostic-alias@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.same_warning_failure_three_faults. 같은 경고 실패를 낸 계기·해석·기제 반전 후보를 독립 뜻·피해 판독의 쌍이 구분한다. 기존 계기를 복제하면 세 후보가 계속 겹친다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.same_warning_failure_three_faults",
+        "local_hypotheses": [
+          "동일한 원시 형식",
+          "실제 뜻과 피해의 독립 기준 판독을 별도 지정",
+          "후보마다 한 반전만 적용"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+        "cwd": "build/tmp/cd-sol-d",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/track-cd-7ed12daa7441-eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94.json",
+        "log_sha256": "eaf1f80c646aa6f1e46ea01bbdeb5396f00a8b2275e1036f4dbf7130bdff6a94",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    }
+  ]
+}

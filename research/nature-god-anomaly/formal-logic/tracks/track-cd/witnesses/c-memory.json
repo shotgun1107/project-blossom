@@ -1,0 +1,50 @@
+{
+  "observer": "protector",
+  "checkpoint": 0,
+  "reserve": 1,
+  "cost": 0,
+  "replenished": 0,
+  "histories": [
+    {
+      "id": 31,
+      "tick": 1,
+      "observer": "protector",
+      "mechanism": 0,
+      "exogenous": "town",
+      "physical": "square",
+      "reading": {
+        "kind": "received",
+        "value": 0
+      }
+    },
+    {
+      "id": 32,
+      "tick": 1,
+      "observer": "protector",
+      "mechanism": 1,
+      "exogenous": "town",
+      "physical": "square",
+      "reading": {
+        "kind": "received",
+        "value": 1
+      }
+    }
+  ],
+  "finish": [
+    {
+      "action": "left",
+      "mechanism": 0
+    },
+    {
+      "action": "right",
+      "mechanism": 1
+    }
+  ],
+  "clock": {
+    "key": "same",
+    "action_by_phase": [
+      "restart",
+      "left"
+    ]
+  }
+}

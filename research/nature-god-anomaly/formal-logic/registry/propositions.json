@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-05T23:11:19+09:00",
+  "updated_at": "2026-12-06T00:22:33+09:00",
   "propositions": [
     {
       "id": "DEF-O-base",
@@ -6157,18 +6157,20 @@
       "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
       "domain": "abstract_model",
       "owner": "Sol C · Sol D",
-      "statement_ko": "가능 이력, 실제 지정 이력, 공개 전사, 보존 기억을 각각 둔다.",
-      "pi_restatement": "같은 실행에서 판독된 순서와 선택 시점까지 보이는 정보의 출처를 추적한다.",
-      "formal_statement": "transcript : Hist → List (Test × Reading); memory : Agent → Hist → Mem; Kπ,i(m,s) := ∃h, reachableπ(h) ∧ memory(i,h)=m ∧ last(h)=s.",
+      "statement_ko": "가능 이력과 지정한 실제 이력을 구분하고, HistoryView는 도달성·전사·기억·마지막 상태를 독립 함수로 받는다. 양립 상태는 관찰자의 기억과 마지막 상태가 일치하는 도달 이력이 있는 상태다.",
+      "pi_restatement": "정의 확인의 범위는 전사 순서와 관찰자별 조회, 도달 이력의 사영이다. 구체 정책에 적용할 때는 기억에 쓴 정보의 출처를 별도로 보인다. 사적 초기 기억과 과거에 허용된 입력도 출처가 될 수 있다.",
+      "formal_statement": "Phase2CD.Stage · Phase2CD.Readout · Phase2CD.Reading · Phase2CD.Transcript.ordered · Phase2CD.Record.view · Phase2CD.HistoryView.compatible",
       "quantifier_and_sorts": "공통 모형·관찰자 i·정책 π를 먼저 고정하고 도달 이력 h를 존재 양화한다. 각 Reading은 값·침묵·미실시·유실 중 하나다.",
       "model_class": "유한 수평선의 명제값 전이계. 공개 단계·자원 여부는 개별 지정.",
       "explicit_premises": [
-        "조회 시점과 관찰자 지정"
+        "조회 시점과 관찰자를 지정한다.",
+        "구체 정책에 적용할 때는 관찰자의 사적 초기 기억과 각 시점에 이용할 수 있었던 입력에서 현재 기억을 얻는 갱신 규칙이나 그와 동등한 증인을 제시한다.",
+        "같은 조회 시점과 관찰자에서 사적 초기 기억·가용한 과거 입력·갱신 규칙이 같으면, 숨은 세계 번호만 달라져 정책 키가 갈릴 수 없다. 이 조건은 적용 전제다."
       ],
       "hidden_struct_fields": [
         "실제 이력 존재는 적용 시 증인으로 요구"
       ],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
       "alternative_semantics": [
         "완전 기억 또는 부분 기억"
       ],
@@ -6191,13 +6193,72 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "상태와 전사와 기억을 분리하는 정의를 구현했다. 전사 순서와 관찰자의 조회는 명시적이다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "독립 감사 C1을 반영했다. 독립 함수의 자료형은 숨은 이력 식별자를 읽는 기억 함수도 받으므로, 정보 출처 정당화는 구체 정책의 적용 전제로 명시했다. 사적 초기 기억과 과거 가용 입력을 보존할 수 있다.",
+          "prev_status": "manual_draft",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "manual_draft",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-CD-trace@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-CD-trace@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "정의 확인의 범위는 전사 순서와 관찰자별 조회, 도달 이력의 사영이다. 구체 정책에 적용할 때는 기억에 쓴 정보의 출처를 별도로 보인다. 사적 초기 기억과 과거에 허용된 입력도 출처가 될 수 있다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Stage",
+        "local_hypotheses": [
+          "조회 시점과 관찰자를 지정한다.",
+          "구체 정책에 적용할 때는 관찰자의 사적 초기 기억과 각 시점에 이용할 수 있었던 입력에서 현재 기억을 얻는 갱신 규칙이나 그와 동등한 증인을 제시한다.",
+          "같은 조회 시점과 관찰자에서 사적 초기 기억·가용한 과거 입력·갱신 규칙이 같으면, 숨은 세계 번호만 달라져 정책 키가 갈릴 수 없다. 이 조건은 적용 전제다."
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.Stage axioms=[]; audited_bundle(6)=['Phase2CD.Stage', 'Phase2CD.Readout', 'Phase2CD.Reading', 'Phase2CD.Transcript.ordered', 'Phase2CD.Record.view', 'Phase2CD.HistoryView.compatible']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "base_theory_necessary",
-      "non_triviality_tag": null
+      "non_triviality_tag": "definition_check"
     },
     {
       "id": "DEF-D-utterance",
@@ -6210,14 +6271,15 @@
       "owner": "Sol D",
       "statement_ko": "발화 사건의 성립, 보장 내용의 충족, 청원 수행, 규범적 구속을 다른 관계로 둔다.",
       "pi_restatement": "같은 기호와 같은 결과를 보고도 발화자·수신자·권한·시간 조건을 다시 확인할 수 있게 한다.",
-      "formal_statement": "Speech(u,t,speaker,hearer,F,M,force,cond,content); Binds(u,i,rule); Fulfilled(u,h).",
+      "formal_statement": "Phase2CD.Utterance, Phase2CD.SpeechRule, Phase2CD.Incident, Phase2CD.Binds, Phase2CD.PetitionPerformed, Phase2CD.Applies, Phase2CD.Fulfilled, Phase2CD.FailedGuarantee 및 Phase2CD.speech_force_without_physical_control. 수신, 권한, 힘, 조건부 내용과 실제 결과는 별개로 판정한다.",
       "quantifier_and_sorts": "u는 사건 토큰, i는 행위자, h는 실행, F와 M은 다른 정렬이다.",
       "model_class": "역할과 관습이 지정된 발화 이력.",
       "explicit_premises": [
-        "보장 또는 청원의 성립 기준을 비교 단위별로 선언"
+        "실행에 해당하는 물리 결과",
+        "지역 규칙에서 지정한 권한·수신 관계 및 시간창"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-speech.json",
       "alternative_semantics": [
         "복수 해석이 존속하는 발화"
       ],
@@ -6239,13 +6301,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-utterance@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-utterance@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-utterance@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2CD.Utterance, Phase2CD.SpeechRule, Phase2CD.Incident, Phase2CD.Binds, Phase2CD.PetitionPerformed, Phase2CD.Applies, Phase2CD.Fulfilled, Phase2CD.FailedGuarantee 및 Phase2CD.speech_force_without_physical_control. 수신, 권한, 힘, 조건부 내용과 실제 결과는 별개로 판정한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-speech.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Utterance",
+        "local_hypotheses": [
+          "실행에 해당하는 물리 결과",
+          "지역 규칙에서 지정한 권한·수신 관계 및 시간창"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.Utterance axioms=[]; audited_bundle(9)=['Phase2CD.Utterance', 'Phase2CD.SpeechRule', 'Phase2CD.Incident', 'Phase2CD.Binds', 'Phase2CD.PetitionPerformed', 'Phase2CD.Applies', 'Phase2CD.Fulfilled', 'Phase2CD.FailedGuarantee', 'Phase2CD.speech_force_without_physical_control']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "base_theory_necessary",
-      "non_triviality_tag": null
+      "non_triviality_tag": "definition_check"
     },
     {
       "id": "DEF-D-regime",
@@ -6258,14 +6372,15 @@
       "owner": "Sol D",
       "statement_ko": "구문·뜻·행동 및 배경의 어떤 변형을 허용하는지, 그 체제에서 무엇을 공개 결과로 읽는지 정의한다.",
       "pi_restatement": "개입이 정의되지 않은 경우를 가능 결과가 빈 실험과 구별한다.",
-      "formal_statement": "Enabled(w,b,j); Supp(w,b,j)={q(h) | Runs(w,b,j,h)}; j₀ denotes passive regime.",
+      "formal_statement": "Phase2CD.Experiment.support, Phase2CD.warningReadout 및 Phase2CD.locked_interpreter_and_empty_trial. 허용 여부·실행 존재·지정 관찰자 판독을 분리한다.",
       "quantifier_and_sorts": "w,b,j와 사영 q를 지정한 뒤 허용 실행 h를 양화한다.",
       "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
       "explicit_premises": [
-        "개입에서 유지되는 배경·매개와 판독 시점 지정"
+        "고정 배경 및 관찰자",
+        "해석 등록부의 조정 가능 여부를 별도 입력으로 고정"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
       "alternative_semantics": [
         "결정적 반응 또는 비결정적 지지집합"
       ],
@@ -6289,13 +6404,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-regime@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-regime@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-regime@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2CD.Experiment.support, Phase2CD.warningReadout 및 Phase2CD.locked_interpreter_and_empty_trial. 허용 여부·실행 존재·지정 관찰자 판독을 분리한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Experiment.support",
+        "local_hypotheses": [
+          "고정 배경 및 관찰자",
+          "해석 등록부의 조정 가능 여부를 별도 입력으로 고정"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.Experiment.support axioms=[]; audited_bundle(3)=['Phase2CD.Experiment.support', 'Phase2CD.warningReadout', 'Phase2CD.locked_interpreter_and_empty_trial']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "base_theory_necessary",
-      "non_triviality_tag": null
+      "non_triviality_tag": "definition_check"
     },
     {
       "id": "HYP-D-form",
@@ -6308,15 +6475,15 @@
       "owner": "Sol D",
       "statement_ko": "지정한 비교족의 개입 결과가 배경과 표면 형식만으로 정해지는지 묻는다.",
       "pi_restatement": "형식을 측정하는 장치와 의미를 읽는 기제를 공통 코드 번호로 합치지 않는다.",
-      "formal_statement": "∃g, ∀i∈J*, Supp(i)=g(b(i),F(i)).",
+      "formal_statement": "FormOnly와 Phase2CD.surface_factors. 단일 배경·동일 판독의 형식 전용 기제에서 F↦(Y=¬F)가 허용 입력족의 응답을 인수분해한다.",
       "quantifier_and_sorts": "J*의 체제 실현을 먼저 정하고 같은 g가 모든 비교 입력을 담당한다.",
       "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
       "explicit_premises": [
-        "고정한 판독·공통 배경 대응",
-        "비공인 허용 입력족"
+        "공통 판독과 단일 배경",
+        "경고 기제가 형식 슬롯에 반응하는 국소 모형"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
       "alternative_semantics": [
         "형식과 뜻이 함께 변하면 두 독해가 관측에서 겹칠 수 있음"
       ],
@@ -6343,13 +6510,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-form@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-form@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-form@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "FormOnly와 Phase2CD.surface_factors. 단일 배경·동일 판독의 형식 전용 기제에서 F↦(Y=¬F)가 허용 입력족의 응답을 인수분해한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.surface_factors",
+        "local_hypotheses": [
+          "공통 판독과 단일 배경",
+          "경고 기제가 형식 슬롯에 반응하는 국소 모형"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.surface_factors axioms=[]; audited_bundle(1)=['Phase2CD.surface_factors']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "definition_check"
     },
     {
       "id": "HYP-D-mediated",
@@ -6362,14 +6581,15 @@
       "owner": "Sol D",
       "statement_ko": "뜻을 바꾸면 행위가 달라질 수 있으나 동일한 배경·형식·행동을 유지한 적격 개입에서는 뜻 차이로 결과 지지가 달라지지 않는 가설이다.",
       "pi_restatement": "행동의 변화를 통한 총효과와 통제한 매개 이후에 남는 효과를 가른다. 불변식에는 뜻과 무관한 상수 기제도 들어가므로, 실질적 매개 효과를 보고하려면 행동의 변화와 결과의 변화를 실현하는 별도 대조를 낸다.",
-      "formal_statement": "∀i,j∈J*, match(b,F,A;i,j) → Supp(i)=Supp(j). J* compares regimes of a single mechanism; seek a separate realized total-effect contrast.",
+      "formal_statement": "Phase2CD.MediatedInvariance, Phase2CD.mediated_invariant 및 Phase2CD.mediated_total_effect. 같은 형식·행동에서 지지가 같고 대응 행동을 자연스럽게 바꾸는 두 적격 실행은 결과가 다르다.",
       "quantifier_and_sorts": "동일 모형 안의 모든 공통 실현 개입쌍. A는 지정한 매개 묶음이다.",
       "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
       "explicit_premises": [
-        "비자명한 행동 매개 사례와 뜻이 다른 적격 비교의 실현 여부를 별도 시험"
+        "고정한 매개는 대응 행동",
+        "자연 비교에서 A=M인 두 실행의 구체적 실현"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
       "alternative_semantics": [
         "미측정 매개를 추가한 독해"
       ],
@@ -6396,13 +6616,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-mediated@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-mediated@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-mediated@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2CD.MediatedInvariance, Phase2CD.mediated_invariant 및 Phase2CD.mediated_total_effect. 같은 형식·행동에서 지지가 같고 대응 행동을 자연스럽게 바꾸는 두 적격 실행은 결과가 다르다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.mediated_total_effect",
+        "local_hypotheses": [
+          "고정한 매개는 대응 행동",
+          "자연 비교에서 A=M인 두 실행의 구체적 실현"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.mediated_total_effect axioms=[]; audited_bundle(3)=['Phase2CD.mediated_total_effect', 'Phase2CD.MediatedInvariance', 'Phase2CD.mediated_invariant']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "substantive_result"
     },
     {
       "id": "HYP-D-direct",
@@ -6415,15 +6687,15 @@
       "owner": "Sol D",
       "statement_ko": "지정 매개를 통제한 허용 비교에서 뜻에 따른 결과 지지의 차이가 남을 수 있는지 묻는다.",
       "pi_restatement": "고정한 매개 목록에 상대적인 효과로 읽고 원격 행위자나 초자연적 기제를 귀속하지 않는다.",
-      "formal_statement": "∃i,j∈J*, match(b,F,A;i,j) ∧ M(i)≠M(j) ∧ Supp(i)≠Supp(j).",
+      "formal_statement": "Phase2CD.DirectContrast, Phase2CD.direct_contrast 및 Phase2CD.direct_excludes_factor_and_mediation. 같은 형식과 행동 하에 의미 배정을 바꾸는 두 적격 입력의 지지가 갈린다.",
       "quantifier_and_sorts": "적격 개입 둘에 공통 배경·형식·행동과 독립 판독을 요구한다.",
       "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
       "explicit_premises": [
-        "두 체제에 실제 실행 있음",
-        "외생 혼란·감지기 변경을 비교 조건에서 통제"
+        "독립 조정 가능한 해석 등록부",
+        "같은 신호 형식·대응 행동·피해 판독"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
       "alternative_semantics": [
         "허용되지 않는 의미 변경은 실험 증거에서 제외"
       ],
@@ -6450,13 +6722,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-direct@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-direct@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-D-direct@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2CD.DirectContrast, Phase2CD.direct_contrast 및 Phase2CD.direct_excludes_factor_and_mediation. 같은 형식과 행동 하에 의미 배정을 바꾸는 두 적격 입력의 지지가 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.direct_contrast",
+        "local_hypotheses": [
+          "독립 조정 가능한 해석 등록부",
+          "같은 신호 형식·대응 행동·피해 판독"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.direct_contrast axioms=[]; audited_bundle(3)=['Phase2CD.direct_contrast', 'Phase2CD.DirectContrast', 'Phase2CD.direct_excludes_factor_and_mediation']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "substantive_result"
     },
     {
       "id": "CE-D-channel",
@@ -6469,14 +6793,15 @@
       "owner": "Sol D",
       "statement_ko": "수동 기록은 일치하지만 허용 개입에서 기제들이 다른 응답을 내는 모형 쌍을 찾는다.",
       "pi_restatement": "유일한 공개 언어를 유지하고, 실현 불가능한 개입을 제거한 대조군에도 같은 결론인지 묻는다.",
-      "formal_statement": "∃w₁ w₂ b j, Supp(w₁,b,j₀)=Supp(w₂,b,j₀) ∧ enabledBoth(j) ∧ Supp(w₁,b,j)≠Supp(w₂,b,j).",
+      "formal_statement": "Phase2CD.passive_channels_coincide, Phase2CD.common_meaning_test_splits 및 Phase2CD.locked_channels_coincide. 수동 지지는 같고 조정 가능 통제 시험의 피해 지지는 각각 {0}, {1}이다. 고정 해석의 지정 체제에서는 분리되지 않는다.",
       "quantifier_and_sorts": "w₁,w₂에 동일한 j₀,j,b,q를 적용한다.",
       "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
       "explicit_premises": [
-        "두 기제 모두에서 비교 배경과 처치가 실현됨"
+        "동일 수동 체제, 배경 및 판독",
+        "뜻 변경 시험이 두 후보에서 가능하고 실제 실행이 있음"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-D-regime@1",
@@ -6502,13 +6827,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-channel@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-channel@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-channel@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2CD.passive_channels_coincide, Phase2CD.common_meaning_test_splits 및 Phase2CD.locked_channels_coincide. 수동 지지는 같고 조정 가능 통제 시험의 피해 지지는 각각 {0}, {1}이다. 고정 해석의 지정 체제에서는 분리되지 않는다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-warning.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.common_meaning_test_splits",
+        "local_hypotheses": [
+          "동일 수동 체제, 배경 및 판독",
+          "뜻 변경 시험이 두 후보에서 가능하고 실제 실행이 있음"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.common_meaning_test_splits axioms=[]; audited_bundle(3)=['Phase2CD.common_meaning_test_splits', 'Phase2CD.passive_channels_coincide', 'Phase2CD.locked_channels_coincide']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "counterexample_witness"
     },
     {
       "id": "THM-D-one-test",
@@ -6521,16 +6898,17 @@
       "owner": "Sol D",
       "statement_ko": "공통으로 실행할 수 있는 시험 하나를 먼저 고를 때, 모든 허용 출력에 맞는 기제 판정기의 정확한 존재 조건을 검사한다.",
       "pi_restatement": "지지집합의 비동일과 한 번의 판독에 의한 보장 식별을 구분한다.",
-      "formal_statement": "(∃j∈Jshared, ∃d:Out→{L,R}, ∀k,y∈Supp(k,j), d(y)=k) ↔ ∃j∈Jshared, Disjoint(Supp(L,j),Supp(R,j)).",
+      "formal_statement": "Phase2CD.one_test_iff. 후보 false와 true가 함께 허용하고 양쪽 출력 지지가 비어 있지 않은 공통 시험 하나에서, 모든 가능한 출력에 정확한 총 판정 함수의 존재와 서로소가 동치다.",
       "quantifier_and_sorts": "같은 비적응 시험 j를 먼저 선택하고 양쪽 후보와 모든 관찰값을 양화한다.",
       "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
       "explicit_premises": [
-        "구별되는 후보 둘",
-        "두 후보에서 가능한 결과 비공",
-        "지지 소속 결정 가능 또는 고전 판본 명시"
+        "두 후보의 레이블은 false와 true",
+        "같은 비적응 시험을 양쪽에서 허용",
+        "양쪽 각각 출력 증인이 있음",
+        "왼쪽 지지 소속이 결정 가능"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-D-regime@1"
@@ -6550,13 +6928,67 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-one-test@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-one-test@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-one-test@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2CD.one_test_iff. 후보 false와 true가 함께 허용하고 양쪽 출력 지지가 비어 있지 않은 공통 시험 하나에서, 모든 가능한 출력에 정확한 총 판정 함수의 존재와 서로소가 동치다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.one_test_iff",
+        "local_hypotheses": [
+          "두 후보의 레이블은 false와 true",
+          "같은 비적응 시험을 양쪽에서 허용",
+          "양쪽 각각 출력 증인이 있음",
+          "왼쪽 지지 소속이 결정 가능"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.one_test_iff axioms=[]; audited_bundle(1)=['Phase2CD.one_test_iff']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "conditional_on_extra_premises",
-      "non_triviality_tag": null
+      "non_triviality_tag": "substantive_result"
     },
     {
       "id": "CE-D-attribution",
@@ -6569,14 +7001,15 @@
       "owner": "Sol D",
       "statement_ko": "공개 기록은 같고 특정 주관자의 보호 보장 실패 여부는 다른 이력을 구성한다.",
       "pi_restatement": "보장의 조건 충족과 피해 발생을 실제로 확인하고 참여자의 청원 성립도 평가한다.",
-      "formal_statement": "∃h h′ i, redact(h)=redact(h′) ∧ FailedGuarantee(i,h) ∧ ¬FailedGuarantee(i,h′).",
+      "formal_statement": "Phase2CD.same_ledger_opposite_attribution 및 Phase2CD.ledger_has_no_exact_attribution. 동일한 관찰자 전사와 성립한 청원이 있고, 지정 1번 화자의 보장 실패 여부가 갈린다.",
       "quantifier_and_sorts": "공통 i 및 동일 관습·내용 조건을 먼저 고정한다. 기록 삭제는 두 실행에 같은 함수다.",
       "model_class": "적격 발화 주체가 있는 유한 의례 이력.",
       "explicit_premises": [
-        "발화 사건, 권한·구속 관계, 시간창 및 청원의 성립 기준 제시"
+        "권한·수신 규칙과 내용 조건·시점을 고정",
+        "같은 형식·피해 비트와 발화 순서를 공개"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-speech.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-D-utterance@1",
@@ -6597,13 +7030,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-attribution@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-attribution@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-attribution@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2CD.same_ledger_opposite_attribution 및 Phase2CD.ledger_has_no_exact_attribution. 동일한 관찰자 전사와 성립한 청원이 있고, 지정 1번 화자의 보장 실패 여부가 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-speech.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.same_ledger_opposite_attribution",
+        "local_hypotheses": [
+          "권한·수신 규칙과 내용 조건·시점을 고정",
+          "같은 형식·피해 비트와 발화 순서를 공개"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.same_ledger_opposite_attribution axioms=[]; audited_bundle(2)=['Phase2CD.same_ledger_opposite_attribution', 'Phase2CD.ledger_has_no_exact_attribution']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "counterexample_witness"
     },
     {
       "id": "OPEN-CD-revision",
@@ -6623,7 +7108,7 @@
         "기기·기제·화행 해석은 따로 바꿀 수 있는 후보로 명시"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-D-utterance@1",
@@ -6650,13 +7135,41 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "기록 하나에서 세 귀속이 공존하는 국소 증거를 별도 반례로 제출했다. 일반 진단 절차는 미결이다.",
+          "prev_status": "planned",
+          "new_status": "unverified",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "Sol C·Sol D 공동 제출의 OPEN-CD-revision@1 이력을 통합(미결 유지)",
+          "prev_status": "unverified",
+          "new_status": "unverified",
+          "affected_ids": [
+            "OPEN-CD-revision@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "unverified",
+          "new_status": "unverified",
+          "affected_ids": [
+            "OPEN-CD-revision@1"
+          ]
         }
       ],
       "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "formal_status": "unverified",
+      "review_status": "independent_pass",
       "epistemic_class": "open_question",
-      "non_triviality_tag": null
+      "non_triviality_tag": "open_item"
     },
     {
       "id": "DEF-C-restart",
@@ -6669,14 +7182,14 @@
       "owner": "Sol C",
       "statement_ko": "회귀를 이전 시점의 표지로 돌아가는 관계로 두고 기제·외생 조건·기억·자원에 대한 보존 여부를 별도로 표시한다.",
       "pi_restatement": "리셋을 관계로 주되 양립 정보는 새 실제 상태와 현재 기억으로 재생한다.",
-      "formal_statement": "Reset(h,h′); Preserve_k(h,h′) for k in {exogenous,mechanism,state,memory,resource}; cost(h,h′).",
+      "formal_statement": "Phase2CD.Snapshot · Phase2CD.Restart.applies · Phase2CD.Snapshot.compare · Phase2CD.BudgetUpdate · Phase2CD.freeRecall_realized",
       "quantifier_and_sorts": "각 허용 재시작 쌍에 성분별 비교. 중간 피해는 이력의 속성이다.",
       "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
       "explicit_premises": [
         "비용 단위, 누적 피해, 중단과 비도달의 의미 명시"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-CD-trace@1",
@@ -6706,13 +7219,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "공통으로 고정한 회귀 성분 없이 관계를 정의했다. 무료 기억 대조를 실현한 조건은 별도다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "manual_draft",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-C-restart@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-C-restart@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "리셋을 관계로 주되 양립 정보는 새 실제 상태와 현재 기억으로 재생한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Snapshot",
+        "local_hypotheses": [
+          "비용 단위, 누적 피해, 중단과 비도달의 의미 명시"
+        ],
+        "transitive_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.Snapshot axioms=[]; audited_bundle(5)=['Phase2CD.Snapshot', 'Phase2CD.Restart.applies', 'Phase2CD.Snapshot.compare', 'Phase2CD.BudgetUpdate', 'Phase2CD.freeRecall_realized']; union_axioms=['Quot.sound', 'propext']]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "base_theory_necessary",
-      "non_triviality_tag": null
+      "non_triviality_tag": "definition_check"
     },
     {
       "id": "THM-C-memory-policy",
@@ -6725,7 +7290,7 @@
       "owner": "Sol C",
       "statement_ko": "기억에만 의존하는 보장 정책의 존재를 유한 정책표 탐색이 보존하고 반영하는지 검사한다.",
       "pi_restatement": "전사가 다른 도달 분기에서도 같은 정책 입력이면 행동이 호환되어야 한다. 선택한 정책 아래의 도달 범위를 새로 평가한다.",
-      "formal_statement": "findTable ≠ none ↔ ∃π:ObsKey→Move, ∀h∈MaxRun(π), goodPrefixes(h) ∧ goal(h).",
+      "formal_statement": "Phase2CD.Arena.findTable_runs_iff · Phase2CD.Arena.max_run_exists · Phase2CD.Arena.max_run_iff · Phase2CD.Arena.accepts_iff",
       "quantifier_and_sorts": "하나의 π를 먼저 정하고 모든 허용 초기 상태와 최대 실행을 양화한다. ObsKey에 시각을 넣는 판본은 공개 시각을 전제한다.",
       "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
       "explicit_premises": [
@@ -6734,7 +7299,7 @@
         "도달 밖 기본값 또는 부분 정책 의미론 명시"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json",
       "alternative_semantics": [
         "결정적 기억 정책, 완전 기억 정책과의 비교"
       ],
@@ -6757,13 +7322,67 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "유한 결정 정책표의 열거 완전성과 최대 실행 술어의 동치를 보였다. 전략에 관한 추가적인 구조적 결과는 기억 압축 정리로 분리했다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "manual_draft",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-C-memory-policy@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-C-memory-policy@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "전사가 다른 도달 분기에서도 같은 정책 입력이면 행동이 호환되어야 한다. 선택한 정책 아래의 도달 범위를 새로 평가한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Arena.findTable_runs_iff",
+        "local_hypotheses": [
+          "키·행동·분기·초기 상태의 완전한 유한 표현과 판정기",
+          "수평선 명시, 도달 중단의 성공/실패 규정, 초기 실행 비공",
+          "도달 밖 기본값 또는 부분 정책 의미론 명시"
+        ],
+        "transitive_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.Arena.findTable_runs_iff axioms=['Quot.sound', 'propext']; audited_bundle(4)=['Phase2CD.Arena.findTable_runs_iff', 'Phase2CD.Arena.max_run_exists', 'Phase2CD.Arena.max_run_iff', 'Phase2CD.Arena.accepts_iff']; union_axioms=['Quot.sound', 'propext']]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "conditional_on_extra_premises",
-      "non_triviality_tag": null
+      "non_triviality_tag": "auxiliary_lemma"
     },
     {
       "id": "CE-C-memory-merge",
@@ -6776,7 +7395,7 @@
       "owner": "Sol C",
       "statement_ko": "기제와 자원, 검사 가능성을 유지하면서 과거 판독 보존 여부만 달라져 보호 정책 존재가 갈리는 모형을 찾는다.",
       "pi_restatement": "도중 비용을 제거한 대조군으로 기억 손실 효과를 따로 시험한다.",
-      "formal_statement": "∃T, mem₁,mem₂, SameExternalRuns(T) ∧ Win(T,mem₁) ∧ ¬Win(T,mem₂).",
+      "formal_statement": "Phase2CD.Merge.mergeLosesPolicy · Phase2CD.freeRecall_realized",
       "quantifier_and_sorts": "같은 T·목표·행동족에서 각 기억의 정책 전체를 비교한다.",
       "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
       "explicit_premises": [
@@ -6784,7 +7403,7 @@
         "도달 이력과 가능한 결과 비공"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-C-restart@1",
@@ -6805,13 +7424,66 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "같은 물리 전이에서 키의 기억 성분만 유실해 보호 정책을 잃는 유한 모형을 재계산했다.",
+          "prev_status": "planned",
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "witness_rechecked",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-C-memory-merge@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-C-memory-merge@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "도중 비용을 제거한 대조군으로 기억 손실 효과를 따로 시험한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Merge.mergeLosesPolicy",
+        "local_hypotheses": [
+          "유실된 성분을 재획득하는 허용 시험과 남은 예산을 명시",
+          "도달 이력과 가능한 결과 비공"
+        ],
+        "transitive_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.Merge.mergeLosesPolicy axioms=['Quot.sound', 'propext']; audited_bundle(2)=['Phase2CD.Merge.mergeLosesPolicy', 'Phase2CD.freeRecall_realized']; union_axioms=['Quot.sound', 'propext']]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "counterexample_witness"
     },
     {
       "id": "CE-CD-cost-order",
@@ -6822,20 +7494,21 @@
       "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
       "domain": "abstract_model",
       "owner": "Sol C · Sol D",
-      "statement_ko": "어떤 정책은 원인을 식별하고 다른 정책은 사람을 보호하지만 한 정책이 두 목표를 모두 보장할 수 없는 경고·회귀 사례를 찾는다.",
-      "pi_restatement": "상태나 매개를 바꾸는 시험에 대하여 결과를 알아낼 수 있는 시점과 행동할 수 있는 시점을 같은 경로에서 평가한다.",
-      "formal_statement": "∃T, (∃π IdAll(T,π)) ∧ (∃σ SafeAll(T,σ)) ∧ ¬∃ρ (IdAll(T,ρ) ∧ SafeAll(T,ρ)).",
+      "statement_ko": "경고·검사 사례에서 어떤 정책은 기제를 식별하고 다른 정책은 사람을 보호하지만, 한 정책이 두 목표를 모두 보장할 수 없는 경우가 있다.",
+      "pi_restatement": "경고가 주어진 뒤 시험이나 봉쇄를 선택하고 답변하는 한 회차에서 기제 식별과 경로 보호를 함께 평가한다.",
+      "formal_statement": "Phase2CD.Joint.jointCost · Phase2CD.Joint.jointExposure · Phase2CD.Joint.jointPositive · Phase2CD.Joint.meaning_readout_iff · Phase2CD.Joint.recordSensitivity",
       "quantifier_and_sorts": "세 전략은 같은 공개 정보·초기 후보·비용·예산을 사용한다.",
       "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
       "explicit_premises": [
+        "깊이 2의 경고·검사 경로에서 시험 또는 봉쇄를 한 뒤 답변한다.",
         "식별은 말단 답, 보호는 경로 목표로 평가",
         "실제로 실행할 수 있는 시험과 비용을 양쪽 모형에 명시"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
       "alternative_semantics": [],
       "uses": [
-        "DEF-C-restart@1",
+        "DEF-CD-trace@1",
         "DEF-D-regime@1",
         "CE-C-cost@2"
       ],
@@ -6847,7 +7520,7 @@
         "interprets": [
           {
             "target": "OPEN-C-loop@2",
-            "note": "기제 식별 목표와 경로 보호를 같은 실행에서 비교"
+            "note": "회귀를 다루는 일반 질문에 앞서 단일 경고·검사 회차에서 기제 식별과 경로 보호를 비교한 대조"
           }
         ]
       },
@@ -6859,13 +7532,75 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "무료 격리 양성군과 비용·노출 각각의 음성군을 분리했다. 사용 가능한 시험은 D와 같은 통제 입력으로 고정했다.",
+          "prev_status": "planned",
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "독립 감사 C2와 D의 역번역을 반영했다. before → after → terminal의 경고·검사 모형을 기재하고, Merge의 재시작을 이 증인의 범위와 구분했다.",
+          "prev_status": "witness_rechecked",
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "witness_rechecked",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-CD-cost-order@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-CD-cost-order@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "경고가 주어진 뒤 시험이나 봉쇄를 선택하고 답변하는 한 회차에서 기제 식별과 경로 보호를 함께 평가한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Joint.jointCost",
+        "local_hypotheses": [
+          "깊이 2의 경고·검사 경로에서 시험 또는 봉쇄를 한 뒤 답변한다.",
+          "식별은 말단 답, 보호는 경로 목표로 평가",
+          "실제로 실행할 수 있는 시험과 비용을 양쪽 모형에 명시"
+        ],
+        "transitive_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.Joint.jointCost axioms=['Quot.sound', 'propext']; audited_bundle(5)=['Phase2CD.Joint.jointCost', 'Phase2CD.Joint.jointExposure', 'Phase2CD.Joint.jointPositive', 'Phase2CD.Joint.meaning_readout_iff', 'Phase2CD.Joint.recordSensitivity']; union_axioms=['Quot.sound', 'propext']]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "counterexample_witness"
     },
     {
       "id": "THM-CD-path-transfer",
@@ -6876,22 +7611,22 @@
       "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
       "domain": "abstract_model",
       "owner": "Sol C · Sol D",
-      "statement_ko": "기록 사영에 따른 정책 합성이 실행 가능성과 경로 보호를 유지할 수 있는 원시 충분조건을 찾는다.",
-      "pi_restatement": "예산·도중 피해를 포함한 상태 대응에서 새 경로 하나의 모든 접두부가 일관된 옛 경로로 대응해야 한다.",
-      "formal_statement": "InitCover ∧ ObsCompat ∧ MoveSim ∧ PrefixGoal ∧ StopGoal → (WinsOld(π) → WinsNew(π∘q)).",
-      "quantifier_and_sorts": "지정한 π와 관측 사영 q에 대해 모든 도달 분기·새 후속 상태를 검사한다.",
+      "statement_ko": "옛 모형과 새 모형에 동일한 수평선 n을 적용할 때, 기록 사영에 따른 정책 합성이 실행 가능성과 경로 보호를 유지하는 충분조건을 제시한다.",
+      "pi_restatement": "동일 수평선 n에서 예산·도중 피해를 포함한 상태 대응을 따라 새 경로의 모든 접두부를 일관된 옛 경로에 대응시킨다.",
+      "formal_statement": "Phase2CD.PathTransfer.wins · Phase2CD.PathTransfer.from_state · Phase2CD.Arena.max_run_iff",
+      "quantifier_and_sorts": "동일한 자연수 수평선 n, 지정한 π와 관측 사영 q에 대해 모든 도달 분기·새 후속 상태를 검사한다.",
       "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
       "explicit_premises": [
-        "실현 초기 상태·같은 수평선 또는 명시적 단계 대응",
+        "실현되는 초기 상태가 있고 옛 모형과 새 모형에 동일한 자연수 수평선 n을 적용한다.",
         "가용성 전달과 비공 새 후속",
         "모든 허용 새 후속을 현재 대응하는 옛 상태에서 허용된 후속으로 연결",
         "도중 피해·말단 목표 대응 및 중단 조건 보존",
         "동일 공개 정책 입력으로의 사영 q, 일관된 초기·후속 상태 대응, 실패 가능한 조기 종료의 대응"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-transfer.json",
       "alternative_semantics": [
-        "길이가 다른 검사는 단계 사상을 둔 별도 명제"
+        "길이가 다른 실행의 단계 사상과 보존 조건은 별도의 미검증 과제다."
       ],
       "uses": [
         "DEF-CD-trace@1",
@@ -6918,13 +7653,77 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "같은 단계 시계에서 경로 전체의 귀납적 대응을 보였다. 공리나 보호 정책의 안전이라는 결론을 대응의 전제로 두지 않았다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "독립 감사 C3을 반영했다. 정리의 양쪽에 쓰이는 하나의 자연수 n을 명시하고, 길이가 다른 실행의 단계 사상은 대안 의미론의 미검증 과제로 남겼다.",
+          "prev_status": "manual_draft",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "manual_draft",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-CD-path-transfer@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-CD-path-transfer@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "동일 수평선 n에서 예산·도중 피해를 포함한 상태 대응을 따라 새 경로의 모든 접두부를 일관된 옛 경로에 대응시킨다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-transfer.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.PathTransfer.wins",
+        "local_hypotheses": [
+          "실현되는 초기 상태가 있고 옛 모형과 새 모형에 동일한 자연수 수평선 n을 적용한다.",
+          "가용성 전달과 비공 새 후속",
+          "모든 허용 새 후속을 현재 대응하는 옛 상태에서 허용된 후속으로 연결",
+          "도중 피해·말단 목표 대응 및 중단 조건 보존",
+          "동일 공개 정책 입력으로의 사영 q, 일관된 초기·후속 상태 대응, 실패 가능한 조기 종료의 대응"
+        ],
+        "transitive_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.PathTransfer.wins axioms=['Quot.sound', 'propext']; audited_bundle(3)=['Phase2CD.PathTransfer.wins', 'Phase2CD.PathTransfer.from_state', 'Phase2CD.Arena.max_run_iff']; union_axioms=['Quot.sound', 'propext']]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "conditional_on_extra_premises",
-      "non_triviality_tag": null
+      "non_triviality_tag": "substantive_result"
     },
     {
       "id": "DEF-E-denote",
@@ -6937,16 +7736,18 @@
       "owner": "Sol E",
       "statement_ko": "자연 전체·신·외부 근거라는 이름과 대상, 의존 및 전체의 소속을 다른 정렬과 관계로 둔다.",
       "pi_restatement": "두 이름이 같은 대상을 지시한다는 명제에는 실제 지시 증인을 요구한다.",
-      "formal_statement": "Ref(c,name,x); CoRef(c,i,j):=∃x, Ref(c,i,x) ∧ Ref(c,j,x); Dep(kind,x,y); In(x,n).",
+      "formal_statement": "Ref(c,name,x); CoRef(c,i,j):=∃x, Ref(c,i,x) ∧ Ref(c,j,x); Dep(kind,x,y); In(x,n). UniqueCoRef(c,i,j) := ∃x, UniqueRef(c,i,x) ∧ UniqueRef(c,j,x). NamedGround(c,i,j,k)에서 Dep를 두 유일 지시체에 적용한다. Lean 근거 Phase2E.Discourse, Phase2E.Denotes, Phase2E.EmptyExtension, Phase2E.Ambiguous, Phase2E.UniqueRef, Phase2E.CoRef, Phase2E.UniqueCoRef, Phase2E.OutsideNumeric, Phase2E.OutsideMember, Phase2E.TotalAt, Phase2E.NamedGround, Phase2E.no_ref_no_coref, Phase2E.coref_of_unique, Phase2E.unique_ref_transfer, Phase2E.named_ground_substitution.",
       "quantifier_and_sorts": "맥락·이름·대상·의존 종류. 수적 동일성 비교는 유일 지시가 성립하는 국소 해석을 별도로 지정한다.",
       "model_class": "부분·다중 지시를 허용하는 관계 모형.",
       "explicit_premises": [
-        "Dep(k,x,y)는 x가 y에 의존하는 방향"
+        "Dep(k,x,y)는 x가 y에 의존하는 방향",
+        "동지시 치환 정리가 다루는 위치는 대상 관계의 두 논항"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
       "alternative_semantics": [
-        "Outside를 수적 구별 또는 전체의 비소속으로 해석"
+        "Outside를 수적 구별 또는 전체의 비소속으로 해석",
+        "공동 지시와 유일 공동 지시의 분리"
       ],
       "uses": [
         "DEF-L-event@1"
@@ -6966,13 +7767,62 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "단일 맥락의 지시 관계, 기술 외연, 사용 허용을 별개로 두고, 공동 지시에는 존재 증인을 요구한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-E-denote@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-E-denote@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-E-denote@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "단일 맥락의 지시 관계, 기술 외연, 사용 허용을 별개로 두고, 공동 지시에는 존재 증인을 요구한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.Discourse",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.Discourse axioms=[]; audited_bundle(15)=['Phase2E.Discourse', 'Phase2E.Denotes', 'Phase2E.EmptyExtension', 'Phase2E.Ambiguous', 'Phase2E.UniqueRef', 'Phase2E.CoRef', 'Phase2E.UniqueCoRef', 'Phase2E.OutsideNumeric', 'Phase2E.OutsideMember', 'Phase2E.TotalAt', 'Phase2E.NamedGround', 'Phase2E.no_ref_no_coref', 'Phase2E.coref_of_unique', 'Phase2E.unique_ref_transfer', 'Phase2E.named_ground_substitution']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "base_theory_necessary",
-      "non_triviality_tag": null
+      "non_triviality_tag": "definition_check"
     },
     {
       "id": "CE-E-ground",
@@ -6985,7 +7835,7 @@
       "owner": "Sol E",
       "statement_ko": "N과 G가 공동 지시하고 N이 수적으로 다른 H에 의존하는 모형이 있는지 검사한다.",
       "pi_restatement": "외부 근거의 이름과 신 명칭을 동일시하는 해석을 대조한다.",
-      "formal_statement": "∃c n g h, uniqueRefs(c;N↦n,G↦g,H↦h) ∧ n=g ∧ n≠h ∧ Dep(k,n,h).",
+      "formal_statement": "∃c n g h, uniqueRefs(c;N↦n,G↦g,H↦h) ∧ n=g ∧ n≠h ∧ Dep(k,n,h). 기준 모형의 같은 관계에서 ∀x, ¬Dep(k,x,x)도 성립한다. Lean 근거 Phase2E.ground_witness, Phase2E.localDiscourse, Phase2E.localDep.",
       "quantifier_and_sorts": "각 이름의 지시와 고정된 같은 종류 k의 Dep에 대한 존재 모형.",
       "model_class": "실제 지시체가 있는 국소 담론.",
       "explicit_premises": [
@@ -6993,8 +7843,10 @@
         "우주 전체의 외부 소속을 따로 가정하지 않음"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
-      "alternative_semantics": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [
+        "실재자 전체로서의 N에서 H가 구성원인 해석"
+      ],
       "uses": [
         "DEF-E-denote@1"
       ],
@@ -7013,13 +7865,62 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "두 대상에서 N과 G가 같은 대상을 유일하게 지시하고 그 대상이 수적으로 다른 H에 의존한다. 같은 의존 관계를 비반사적으로 실현했다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-ground@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-ground@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-ground@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "두 대상에서 N과 G가 같은 대상을 유일하게 지시하고 그 대상이 수적으로 다른 H에 의존한다. 같은 의존 관계를 비반사적으로 실현했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.ground_witness",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.ground_witness axioms=[]; audited_bundle(3)=['Phase2E.ground_witness', 'Phase2E.localDiscourse', 'Phase2E.localDep']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "counterexample_witness"
     },
     {
       "id": "THM-E-same-ground",
@@ -7032,7 +7933,7 @@
       "owner": "Sol E",
       "statement_ko": "동일한 지시체에 귀속한 동일 종류의 의존과 그 종류의 비반사성이 언제 충돌하는지 검사한다.",
       "pi_restatement": "수적 구별을 이미 전제한 모순, 비반사성을 써야 얻는 모순, 다른 근거 H로 남는 경우를 나눈다.",
-      "formal_statement": "n=g ∧ Dep(k,n,g) ∧ (∀x, ¬Dep(k,x,x)) → False.",
+      "formal_statement": "n=g ∧ Dep(k,n,g) ∧ (∀x, ¬Dep(k,x,x)) → False. 수적 비동일까지 주장하는 경우 n=g와 n≠g만으로 충돌한다. Lean 근거 Phase2E.same_ground_irreflexive, Phase2E.same_ground_local, Phase2E.numeric_same_ground, Phase2E.self_ground_witness.",
       "quantifier_and_sorts": "유일하게 지시된 n,g 및 고정 k. 비반사성 적용 영역을 더 약하게 할 수 있는지도 점검한다.",
       "model_class": "지시체를 고정한 관계 모형.",
       "explicit_premises": [
@@ -7040,7 +7941,7 @@
         "공동 지시와 국소적 자기 의존 배제를 따로 표기"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
       "alternative_semantics": [
         "비반사성을 두지 않은 의존 해석"
       ],
@@ -7062,13 +7963,66 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "n=g로 같은 종류의 의존을 자기 의존으로 옮긴 뒤 비반사성에 적용한다. 관계가 자기 의존을 허용하면 N=G인 증인이 생긴다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-same-ground@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-same-ground@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-same-ground@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "n=g로 같은 종류의 의존을 자기 의존으로 옮긴 뒤 비반사성에 적용한다. 관계가 자기 의존을 허용하면 N=G인 증인이 생긴다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.same_ground_irreflexive",
+        "local_hypotheses": [
+          "identity : n = g",
+          "edge : dep k n g",
+          "irreflexive : ∀ x, ¬dep k x x"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.same_ground_irreflexive axioms=[]; audited_bundle(4)=['Phase2E.same_ground_irreflexive', 'Phase2E.same_ground_local', 'Phase2E.numeric_same_ground', 'Phase2E.self_ground_witness']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "conditional_on_extra_premises",
-      "non_triviality_tag": null
+      "non_triviality_tag": "auxiliary_lemma"
     },
     {
       "id": "DEF-E-power",
@@ -7081,14 +8035,17 @@
       "owner": "Sol E",
       "statement_ko": "부여와 행사 지원이 갈리는 대조 실행과 주어진 결정을 고정한 대안 실행을 다른 관계로 둔다.",
       "pi_restatement": "실제 행위자의 능력 보유, 행사, 개별 선택 및 산출 결과를 별도 읽는다. 실제 실행에서 능력을 가지고 행사하며, 부여를 제거한 적격 비교에서는 능력을 잃고, 부여·보유를 유지하고 행사 지원만 제거한 적격 비교에서는 행사하지 않는지를 각각 묻는다. 이 독해는 지원의 필요성에 대한 국소 시험이다.",
-      "formal_statement": "Possess(r,i,p), Exercise(r,i,p), Ch(r,i), Y(r); ContrastGrant(r,r′), ContrastEnable(r,r′), AltFix(r,r′).",
+      "formal_statement": "Possess(r,i,p), Exercise(r,i,p), Ch(r,i), Y(r); ContrastGrant(r,r′), ContrastEnable(r,r′), AltFix(r,r′). AltFix(r,s) := Feasible(r) ∧ Feasible(s) ∧ (r=s ∨ Access(r,s)) ∧ D(s)=D(r) ∧ B(s)=B(r). FixedChoice와 FixedOutcome은 AltFix(r,r)를 포함한다. Lean 근거 Phase2E.RunModel, Phase2E.ContrastGrant, Phase2E.ContrastEnable, Phase2E.AltFix, Phase2E.DepPoss, Phase2E.DepAct, Phase2E.FixedChoice, Phase2E.FixedOutcome, Phase2E.actual_in_altFix.",
       "quantifier_and_sorts": "지정 실제 실행 r과 인물 i·능력 p; 각 비교에서 고정할 결정과 배경을 먼저 명시한다.",
       "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
       "explicit_premises": [
-        "비교 대상·시간·행위자 대응 명시"
+        "비교 대상·시간·행위자 대응 명시",
+        "실제와 대조 양쪽의 실행 가능성",
+        "제거 비교는 배경을 유지하고 다른 지원을 보존",
+        "두 지원 의존의 기본 판본은 비공허 비교족 전체에서 해당 값이 사라져야 성립"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
       "alternative_semantics": [
         "형이상학적 근거 관계와 실행 안의 인과적 지원을 별도로 해석",
         "지원의 필요성을 지정 비교족 전체에 요구하는 강한 독해와 한 대조 실행의 차이만 요구하는 약한 독해"
@@ -7111,13 +8068,62 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "지원 제거 대조 두 종류와 동일 결정·배경의 적격 대안을 따로 정의하고, 적격 실제 실행을 AltFix에 포함한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-E-power@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-E-power@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-E-power@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "지원 제거 대조 두 종류와 동일 결정·배경의 적격 대안을 따로 정의하고, 적격 실제 실행을 AltFix에 포함한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.RunModel",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.RunModel axioms=[]; audited_bundle(9)=['Phase2E.RunModel', 'Phase2E.ContrastGrant', 'Phase2E.ContrastEnable', 'Phase2E.AltFix', 'Phase2E.DepPoss', 'Phase2E.DepAct', 'Phase2E.FixedChoice', 'Phase2E.FixedOutcome', 'Phase2E.actual_in_altFix']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "base_theory_necessary",
-      "non_triviality_tag": null
+      "non_triviality_tag": "definition_check"
     },
     {
       "id": "HYP-E-suff",
@@ -7130,7 +8136,7 @@
       "owner": "Sol E",
       "statement_ko": "능력 보유와 실제 행사 각각에 지원 의존이 있을 때 고정한 결정과 배경 아래 개별 결과까지 유일한지 묻는다.",
       "pi_restatement": "근거·부여·행사·충분결정 간 함축이 성립하는 모형족과 실패하는 모형족을 따로 찾는다.",
-      "formal_statement": "∀r,i,p, DepPoss(r,i,p) ∧ DepAct(r,i,p) → ∀r′∈AltFix(r), Y(r′)=Y(r).",
+      "formal_statement": "∀r,i,p, DepPoss(r,i,p) ∧ DepAct(r,i,p) → ∀r′∈AltFix(r), Y(r′)=Y(r). 검증의 대표 선언은 ¬SupportSuffices(trial true true true). 같은 서명의 일부 모형에서는 SupportSuffices 자체도 실현된다. Lean 근거 Phase2E.support_sufficiency_refuted, Phase2E.SupportSuffices, Phase2E.fork_refutes_sufficiency, Phase2E.fork_witness, Phase2E.support_sufficiency_realized.",
       "quantifier_and_sorts": "r은 실제 실행. DepPoss·DepAct에는 각각 실제 보유·행사 및 관련 지원 제거 시 변하는 실현 대조를 요구한다.",
       "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
       "explicit_premises": [
@@ -7139,7 +8145,7 @@
         "첫 판본 DepPoss·DepAct는 두 제거 비교족이 각각 비공이고 그 안의 모든 실행에서 보유·행사가 각각 사라짐을 요구"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-E-power@1"
@@ -7159,13 +8165,62 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "전칭 가설의 참을 전제하지 않고 부정을 Lean에서 증명했다. 두 비교족은 비공허하고 전칭 손실을 충족한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-E-suff@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-E-suff@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-E-suff@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
-      "epistemic_class": "open_question",
-      "non_triviality_tag": null
+      "verification": {
+        "argument_summary": "Seed의 전칭문을 그대로 SupportSuffices로 정의했다. 허용 모형 전체에 대한 보편 주장은 구체적인 네 실행 모형에서 거짓이다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.support_sufficiency_refuted",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.support_sufficiency_refuted axioms=[]; audited_bundle(5)=['Phase2E.support_sufficiency_refuted', 'Phase2E.SupportSuffices', 'Phase2E.fork_refutes_sufficiency', 'Phase2E.fork_witness', 'Phase2E.support_sufficiency_realized']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "refuted_universal_claim",
+      "non_triviality_tag": "substantive_result"
     },
     {
       "id": "CE-E-fork",
@@ -7178,7 +8233,7 @@
       "owner": "Sol E",
       "statement_ko": "실제 능력 보유와 행사 의존을 모두 실현하면서 같은 고정 결정의 적격 실행들이 다른 개별 결과를 내는 모형을 탐색한다.",
       "pi_restatement": "지원이 제거된 비교는 실제로 가능해야 하고, 결과를 가르는 대안은 같은 고정 결정·실제 보유·행사를 유지해야 한다.",
-      "formal_statement": "∃r,s,i,p, DepPoss(r,i,p) ∧ DepAct(r,i,p) ∧ AltFix(r,s) ∧ Possess(s,i,p) ∧ Exercise(s,i,p) ∧ Y(s)≠Y(r).",
+      "formal_statement": "∃r,s,i,p, DepPoss(r,i,p) ∧ DepAct(r,i,p) ∧ AltFix(r,s) ∧ Possess(s,i,p) ∧ Exercise(s,i,p) ∧ Y(s)≠Y(r). 같은 사람·능력·시간창·결정값·배경에 대해 AltFix의 대안에서 물리적 부상 유무가 갈린다. Lean 근거 Phase2E.fork_witness, Phase2E.SupportedFork, Phase2E.trial_supports, Phase2E.trial_alternative.",
       "quantifier_and_sorts": "같은 실제 r에 대한 복수 비교 관계에서 각기 다른 증인을 허용한다.",
       "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
       "explicit_premises": [
@@ -7187,21 +8242,26 @@
         "두 지원 의존은 HYP-E-suff@1과 동일한 전칭·비공 조건. HYP 내용의 참은 가정하지 않음"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-E-power@1",
         "HYP-E-suff@1"
       ],
       "relations": {
-        "refutes": [],
+        "refutes": [
+          {
+            "target": "HYP-E-suff@1",
+            "note": "전칭·비공허 두 지원 의존을 동시에 만족하며 고정 대안에서 Y가 다르다."
+          }
+        ],
         "competes_with": [],
         "motivates": [],
         "supersedes": [],
         "interprets": [
           {
             "target": "HYP-E-suff@1",
-            "note": "반박 후보. 실현 후 정확한 보편문에 refutes를 제안"
+            "note": "uses는 공격하는 가설과 같은 술어를 쓴다는 뜻이다."
           }
         ]
       },
@@ -7213,13 +8273,62 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "두 지원 의존은 HYP의 비공허·전칭 정의와 동일하다. HYP의 참을 Lean 전제로 사용하지 않았다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-fork@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-fork@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-fork@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "지정 실제 실행에는 보유·행사의 지원 의존이 있고, 결정 고정 대안에서도 두 능력 상태가 유지되면서 부상 유무가 달라진다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.fork_witness",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.fork_witness axioms=[]; audited_bundle(4)=['Phase2E.fork_witness', 'Phase2E.SupportedFork', 'Phase2E.trial_supports', 'Phase2E.trial_alternative']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "counterexample_witness"
     },
     {
       "id": "THM-E-account",
@@ -7232,7 +8341,7 @@
       "owner": "Sol E",
       "statement_ko": "달리 선택할 수 있어야 책임이 있다는 규범과 같은 결정 아래 선택의 유일성이 주어졌을 때 해당 행위에 대한 책임 귀속을 검사한다.",
       "pi_restatement": "선택과 결과가 다를 수 있으므로 결과 유일성만 준 판본, 다른 규범·다른 책임 주체도 별도 대조한다.",
-      "formal_statement": "FixedChoice(r,i) ∧ (Resp(r,i,norm) → ∃s, AltFix(r,s) ∧ Ch(s,i)≠Ch(r,i)) → ¬Resp(r,i,norm).",
+      "formal_statement": "FixedChoice(r,i) ∧ (Resp(r,i,norm) → ∃s, AltFix(r,s) ∧ Ch(s,i)≠Ch(r,i)) → ¬Resp(r,i,norm). R, i뿐 아니라 act와 norm을 동일하게 고정한 국소 결론이다. Lean 근거 Phase2E.account_excluded, Phase2E.AlternativeNorm, Phase2E.CanChooseOtherwise.",
       "quantifier_and_sorts": "고정된 r,i,norm과 바로 그 AltFix. 결과 Y로 바꾸려면 Y와 Ch 사이의 추가 연결이 필요하다.",
       "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
       "explicit_premises": [
@@ -7240,7 +8349,7 @@
         "특정 책임 귀속에만 적용하는 지역 규범"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
       "alternative_semantics": [
         "이유·의도에 따른 책임 및 허용한 결정자의 책임"
       ],
@@ -7262,13 +8371,65 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "특정 행위 귀속에 적용한 동일 AltFix 대안 규범은 책임을 가정할 때 선택의 유일성과 충돌한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-account@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-account@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-account@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "특정 행위 귀속에 적용한 동일 AltFix 대안 규범은 책임을 가정할 때 선택의 유일성과 충돌한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.account_excluded",
+        "local_hypotheses": [
+          "fixed : FixedChoice m r a",
+          "rule : AlternativeNorm resp (AltFix m) m.choice r a act norm"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.account_excluded axioms=[]; audited_bundle(3)=['Phase2E.account_excluded', 'Phase2E.AlternativeNorm', 'Phase2E.CanChooseOtherwise']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "conditional_on_extra_premises",
-      "non_triviality_tag": null
+      "non_triviality_tag": "auxiliary_lemma"
     },
     {
       "id": "DEF-D-convention",
@@ -7281,14 +8442,16 @@
       "owner": "Sol D",
       "statement_ko": "같은 대상의 허용 상태·결과 관계를 관습 변화 전후에 비교할 대응을 지정한다.",
       "pi_restatement": "실제 대우의 변경, 표지 재명명, 표본 탈락, 판독 해상도는 독립 입력으로 둔다.",
-      "formal_statement": "g:c⇀c′; T_g:X_c⇀X_c′; U_g:Y_c→Y_c′; q_c:Y_c→Z_c; Law(c,x)⊆Y_c.",
+      "formal_statement": "Phase2Nature.ConventionFamily, Phase2Nature.ConventionFamily.Comparable, Phase2Nature.ConventionFamily.PhysicalSame, Phase2Nature.ConventionFamily.PublicSame 및 Phase2Nature.trial_comparable. 동일 대상과 양쪽 표본·결과 존재를 확인한 후 물리 수송과 공통 장부 판독을 비교한다.",
       "quantifier_and_sorts": "처음 c·대상 x와 허용 변환을 지정하며 변환 정의역에서만 결과를 평가한다.",
       "model_class": "부분 변환과 결과 수송을 갖는 관습별 모형족.",
       "explicit_premises": [
-        "시점·대상·관측자의 비교 대응을 명시"
+        "추적 일련번호 동일",
+        "양쪽 표본 포함과 물리 지지 비공허",
+        "변경된 승인 관습과 결과 사영 명시"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-D-regime@1",
@@ -7309,13 +8472,66 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-convention@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-d-nature (Sol D) 공용 루트 재검증 로그(1cc351e11d09)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-convention@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-convention@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2Nature.ConventionFamily, Phase2Nature.ConventionFamily.Comparable, Phase2Nature.ConventionFamily.PhysicalSame, Phase2Nature.ConventionFamily.PublicSame 및 Phase2Nature.trial_comparable. 동일 대상과 양쪽 표본·결과 존재를 확인한 후 물리 수송과 공통 장부 판독을 비교한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.ConventionFamily",
+        "local_hypotheses": [
+          "추적 일련번호 동일",
+          "양쪽 표본 포함과 물리 지지 비공허",
+          "변경된 승인 관습과 결과 사영 명시"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-d-nature --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-d-nature\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-d-nature-eec43add2ed2-1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31.json",
+        "log_sha256": "1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2Nature.ConventionFamily axioms=[]; audited_bundle(5)=['Phase2Nature.ConventionFamily', 'Phase2Nature.ConventionFamily.Comparable', 'Phase2Nature.ConventionFamily.PhysicalSame', 'Phase2Nature.ConventionFamily.PublicSame', 'Phase2Nature.trial_comparable']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "base_theory_necessary",
-      "non_triviality_tag": null
+      "non_triviality_tag": "definition_check"
     },
     {
       "id": "THM-D-invariant-tests",
@@ -7328,15 +8544,16 @@
       "owner": "Sol D",
       "statement_ko": "지정한 생성 관습 변환에서 결과 집합이 대응하면, 정의된 합성의 전 구간에서도 그 대응이 성립하는 조건을 찾는다.",
       "pi_restatement": "중간 대상과 출력 수송의 합성이 보존되는지 검사한다. 단일 관습의 공허한 통과를 판별 사례로 세지 않는다.",
-      "formal_statement": "If Law(c′,T_g x)=U_g[Law(c,x)] on each generator, the same equality holds along each composable finite word with coherent transport.",
+      "formal_statement": "Phase2Nature.TestedPath.transport, Phase2Nature.tested_generators_compose 및 Phase2Nature.fixed_trial_composes. 각 적격 생성 단계의 지지 보존을 가정하면 그 합성으로 임의의 유한 경로에서 지지를 수송한다.",
       "quantifier_and_sorts": "모든 허용 생성자와 정의역의 x를 먼저 검사한 뒤 합성 가능한 유한 경로에 양화한다.",
       "model_class": "정의역 내 합성과 출력 수송을 갖는 유한/일반 모형.",
       "explicit_premises": [
-        "각 단계의 대상 정의역과 실현 경로",
-        "항등 및 합성에 대한 대상·출력 대응 일관성"
+        "연속한 생성 변환의 중간 정의역에 속함",
+        "각 생성 전이에 대한 양방향 지지 보존",
+        "수송은 항등에서 시작해 경로 순서대로 합성"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-D-convention@1"
@@ -7356,13 +8573,66 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-invariant-tests@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-d-nature (Sol D) 공용 루트 재검증 로그(1cc351e11d09)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-invariant-tests@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-invariant-tests@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2Nature.TestedPath.transport, Phase2Nature.tested_generators_compose 및 Phase2Nature.fixed_trial_composes. 각 적격 생성 단계의 지지 보존을 가정하면 그 합성으로 임의의 유한 경로에서 지지를 수송한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.tested_generators_compose",
+        "local_hypotheses": [
+          "연속한 생성 변환의 중간 정의역에 속함",
+          "각 생성 전이에 대한 양방향 지지 보존",
+          "수송은 항등에서 시작해 경로 순서대로 합성"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-d-nature --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-d-nature\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-d-nature-eec43add2ed2-1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31.json",
+        "log_sha256": "1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2Nature.tested_generators_compose axioms=[]; audited_bundle(3)=['Phase2Nature.tested_generators_compose', 'Phase2Nature.TestedPath.transport', 'Phase2Nature.fixed_trial_composes']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "conditional_on_extra_premises",
-      "non_triviality_tag": null
+      "non_triviality_tag": "auxiliary_lemma"
     },
     {
       "id": "CE-D-nature-mask",
@@ -7375,15 +8645,16 @@
       "owner": "Sol D",
       "statement_ko": "기제의 허용 결과는 변하지만 거친 공개 판독은 불변인 모형과, 같은 기제가 관측 방식 변경으로 다르게 보이는 모형을 비교한다.",
       "pi_restatement": "비항등 관습 변화·동일 추적 대상에서 실제 결과와 장부상 표기의 판별력을 따로 시험한다.",
-      "formal_statement": "∃family,g,x, PhysDiff(g,x) ∧ PublicSame(g,x); separately seek PhysSame ∧ PublicDiff under changed readout.",
+      "formal_statement": "Phase2Nature.responsive_gate_masked, Phase2Nature.fixed_gate_readout_changed, Phase2Nature.fixed_gate_passes 및 Phase2Nature.replacement_is_outside_trial. 물리 차이와 공개 변화가 각각 독립적으로 발생한다.",
       "quantifier_and_sorts": "각 대조의 c,g,x, 출력 대응과 관측 q를 지정한다.",
       "model_class": "관습별 상태와 서로 다른 관찰 사영을 갖는 관계 모형.",
       "explicit_premises": [
-        "비공인 정렬과 비교 가능 상태",
-        "측정 통로의 변경 여부 공개"
+        "같은 장치와 동일 신호·가림막",
+        "비항등 승인 변환과 변경된 계기의 별도 대조",
+        "물리 출력은 작동·피해의 쌍"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-D-convention@1"
@@ -7403,13 +8674,66 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-nature-mask@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-d-nature (Sol D) 공용 루트 재검증 로그(1cc351e11d09)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-nature-mask@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-nature-mask@1"
+          ]
         }
       ],
-      "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "verification": {
+        "argument_summary": "Phase2Nature.responsive_gate_masked, Phase2Nature.fixed_gate_readout_changed, Phase2Nature.fixed_gate_passes 및 Phase2Nature.replacement_is_outside_trial. 물리 차이와 공개 변화가 각각 독립적으로 발생한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.responsive_gate_masked",
+        "local_hypotheses": [
+          "같은 장치와 동일 신호·가림막",
+          "비항등 승인 변환과 변경된 계기의 별도 대조",
+          "물리 출력은 작동·피해의 쌍"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-d-nature --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-d-nature\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-d-nature-eec43add2ed2-1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31.json",
+        "log_sha256": "1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2Nature.responsive_gate_masked axioms=[]; audited_bundle(4)=['Phase2Nature.responsive_gate_masked', 'Phase2Nature.fixed_gate_readout_changed', 'Phase2Nature.fixed_gate_passes', 'Phase2Nature.replacement_is_outside_trial']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
-      "non_triviality_tag": null
+      "non_triviality_tag": "counterexample_witness"
     },
     {
       "id": "OPEN-D-nature-use",
@@ -7422,14 +8746,14 @@
       "owner": "Sol D",
       "statement_ko": "어떤 관습 불변 판정이 포괄적인 자연 호칭을 넘어 구체적 두 과정을 경험적으로 가르는지 묻는다.",
       "pi_restatement": "한 폴리스의 판정을 본세계 전체로 옮길 때 필요한 비교족과 범위 조건을 분리한다.",
-      "formal_statement": "For which declared transformation/observation families does invariance distinguish realized processes, and what warrants using this as a meaning of nature?",
+      "formal_statement": "비공허한 폴리스 내 유한 비교군에서 physical invariance가 고정형과 반응형을 분리한다. 어떤 변환·판독·기제 층위를 자연의 철학적 판별로 정당화할지, 어떻게 네크로폴리스 전체까지 확장할지는 미결이다.",
       "quantifier_and_sorts": "관찰자·지역·사건 범위와 실현된 적격 변환을 고정한다.",
       "model_class": "현실 철학적 질문의 국소 관계 모형 해석.",
       "explicit_premises": [
-        "성공·실패 사례 및 비교 언어, 철학적 사용 이유를 분리"
+        "시점 간 동일 대상, 실현 가능한 비항등 관습, 결과·기록 사영 및 지역 범위, 재명명·표본 교체·기제 대조를 실현"
       ],
       "hidden_struct_fields": [],
-      "realization_witness": null,
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
       "alternative_semantics": [],
       "uses": [
         "DEF-D-convention@1"
@@ -7449,13 +8773,43 @@
           "prev_status": null,
           "new_status": "planned",
           "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "적격 국소 비교군을 실현했고 철학적 기준과 전역 전이의 미결을 유지한다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": [
+            "OPEN-D-nature-use@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-d-nature (Sol D) 공용 루트 재검증 로그(1cc351e11d09)로 정규화 병합",
+          "prev_status": "manual_draft",
+          "new_status": "manual_draft",
+          "affected_ids": [
+            "OPEN-D-nature-use@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "manual_draft",
+          "new_status": "manual_draft",
+          "affected_ids": [
+            "OPEN-D-nature-use@1"
+          ]
         }
       ],
       "verification": null,
-      "formal_status": "planned",
-      "review_status": "unreviewed",
+      "formal_status": "manual_draft",
+      "review_status": "independent_pass",
       "epistemic_class": "open_question",
-      "non_triviality_tag": null
+      "non_triviality_tag": "open_item"
     },
     {
       "id": "DES-CD-resolution",
@@ -7505,6 +8859,1460 @@
       "review_status": "unreviewed",
       "epistemic_class": "author_choice",
       "non_triviality_tag": null
+    },
+    {
+      "id": "THM-C-key-compression",
+      "revision": 1,
+      "kind": "THM",
+      "title": "공개 시계가 있는 압축 기억에서의 전략 보존",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol C 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "같은 키가 즉시 피해·예산·목표·정지·행동 가용성과 행동별 다음 키의 지지집합을 보존하면, 모든 초기 상태에 완전 상태 해법이 있다는 것과 초기 상태 전체를 보장하는 단일 공개 시계·키 정책이 있다는 것은 동치다.",
+      "pi_restatement": "공개 키가 미래 지지집합을 보존하면 분기별 해법을 하나의 키 정책으로 구현한다. 다음 키 보존만 없애면 전 상태 해법과 키 정책이 갈린다.",
+      "formal_statement": "Phase2CD.Compression.policy_iff · Phase2CD.Compression.solvable · Phase2CD.Compression.clock_policy · Phase2CD.Arena.clock_sound",
+      "quantifier_and_sorts": "임의의 고정 전이계와 수평선. 한 정책을 먼저 정하고 모든 초기 상태를 양화한다. 비공 초기 상태는 장면에 적용하는 전제다.",
+      "model_class": "유한 수평선 전이계와 결정적 정책. 실행 전제와 지지집합은 별도 입력.",
+      "explicit_premises": [
+        "남은 수평선을 관찰할 수 있다",
+        "같은 키에서 각 원시 조건이 일치한다",
+        "행동 타입에 기본값이 하나 있다"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-compression.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-restart@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "공개 키가 미래 지지집합을 보존하면 분기별 해법을 하나의 키 정책으로 구현한다. 다음 키 보존만 없애면 전 상태 해법과 키 정책이 갈린다.",
+          "prev_status": null,
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "manual_draft",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-C-key-compression@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-C-key-compression@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "공개 키가 미래 지지집합을 보존하면 분기별 해법을 하나의 키 정책으로 구현한다. 다음 키 보존만 없애면 전 상태 해법과 키 정책이 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-compression.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Compression.policy_iff",
+        "local_hypotheses": [
+          "남은 수평선을 관찰할 수 있다",
+          "같은 키에서 각 원시 조건이 일치한다",
+          "행동 타입에 기본값이 하나 있다"
+        ],
+        "transitive_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "uses_classical": true,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.Compression.policy_iff axioms=['Classical.choice', 'Quot.sound', 'propext']; audited_bundle(4)=['Phase2CD.Compression.policy_iff', 'Phase2CD.Compression.solvable', 'Phase2CD.Compression.clock_policy', 'Phase2CD.Arena.clock_sound']; union_axioms=['Classical.choice', 'Quot.sound', 'propext']]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "CE-C-hidden-clock",
+      "revision": 1,
+      "kind": "CE",
+      "title": "공개되지 않은 시계의 정책 반례",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol C 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "같은 키가 두 단계 연속 도달하고 단계마다 다른 행동만 성공하면, 공개 남은 시간이 있는 정책은 보호하지만 현재 키만 받는 고정 정책은 보호하지 못한다.",
+      "pi_restatement": "시계가 정책 입력에 제공될 때의 추가 표현력을 한 경로에서 실현한다.",
+      "formal_statement": "Phase2CD.Merge.clockMatters",
+      "quantifier_and_sorts": "단일 초기 상태, 깊이 2, 키 하나, 결정적 세 행동에서 두 정책 입력을 비교한다.",
+      "model_class": "유한 수평선 전이계와 결정적 정책. 실행 전제와 지지집합은 별도 입력.",
+      "explicit_premises": [
+        "재시작 뒤 키는 같다",
+        "두 시점의 허용 행동 조건이 다르다"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-restart@1",
+        "THM-C-memory-policy@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "시계가 정책 입력에 제공될 때의 추가 표현력을 한 경로에서 실현한다.",
+          "prev_status": null,
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "witness_rechecked",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-C-hidden-clock@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-C-hidden-clock@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "시계가 정책 입력에 제공될 때의 추가 표현력을 한 경로에서 실현한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Merge.clockMatters",
+        "local_hypotheses": [
+          "재시작 뒤 키는 같다",
+          "두 시점의 허용 행동 조건이 다르다"
+        ],
+        "transitive_axioms": [
+          "Quot.sound",
+          "propext"
+        ],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.Merge.clockMatters axioms=['Quot.sound', 'propext']; audited_bundle(1)=['Phase2CD.Merge.clockMatters']; union_axioms=['Quot.sound', 'propext']]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-CD-shared-diagnosis",
+      "revision": 1,
+      "kind": "CE",
+      "title": "같은 실패 전사와 서로 다른 진단",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol C 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "계기 반전, 경고 해석 변화, 기제 변화가 모두 동일한 피해 판독을 남기는 국소 모형이 있다. 독립 물리 판독은 그중 계기 반전을 가르지만 남은 두 후보는 가르지 못한다.",
+      "pi_restatement": "원기록만으로 귀속된다는 일반화를 반박하는 유한 사례다. 일반 진단은 미결이다.",
+      "formal_statement": "Phase2CD.Joint.same_failure_transcript · Phase2CD.Joint.diagnosisPhysical · Phase2CD.Joint.diagnosisLogged",
+      "quantifier_and_sorts": "한 경고와 세 원시 고장 후보. 물리 판독의 출처는 모형에서 독립 채널로 지정한다.",
+      "model_class": "유한 수평선 전이계와 결정적 정책. 실행 전제와 지지집합은 별도 입력.",
+      "explicit_premises": [
+        "명목상 행동은 해석을 따르고 세 후보에서 각각 한 기저 성분이 달라진다",
+        "독립 물리 판독을 추가하는 국소 대조"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "OPEN-CD-revision@1",
+            "note": "독립 물리 판독을 확보해도 해석과 기제 가설이 남는 최소한의 사례."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "원기록만으로 귀속된다는 일반화를 반박하는 유한 사례다. 일반 진단은 미결이다.",
+          "prev_status": null,
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol C) 공용 루트 재검증 로그(a39bacdbf3a0)로 커널 검증 바인딩",
+          "prev_status": "witness_rechecked",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-CD-shared-diagnosis@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-CD-shared-diagnosis@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "원기록만으로 귀속된다는 일반화를 반박하는 유한 사례다. 일반 진단은 미결이다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.Joint.same_failure_transcript",
+        "local_hypotheses": [
+          "명목상 행동은 해석을 따르고 세 후보에서 각각 한 기저 성분이 달라진다",
+          "독립 물리 판독을 추가하는 국소 대조"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol C submission)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 통과. [primary=Phase2CD.Joint.same_failure_transcript axioms=[]; audited_bundle(3)=['Phase2CD.Joint.same_failure_transcript', 'Phase2CD.Joint.diagnosisPhysical', 'Phase2CD.Joint.diagnosisLogged']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-D-overlap",
+      "revision": 1,
+      "kind": "CE",
+      "title": "지지집합이 달라도 공통 관찰값이 남을 수 있다.",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "서로 다른 지지가 한 번의 보장 식별에 충분하다는 보편문에 대한 유한 반례.",
+      "pi_restatement": "서로 다른 지지가 한 번의 보장 식별에 충분하다는 보편문에 대한 유한 반례.",
+      "formal_statement": "Phase2CD.unequal_support_not_one_test. 유일 시험에 가능한 결과가 왼쪽 {0,1}, 오른쪽 {0}이면 지지 불일치에도 보장 식별이 없다.",
+      "quantifier_and_sorts": "동일한 관찰 언어 안에서 비교할 두 개 이상 후보의 실행과 기록.",
+      "model_class": "유한 Bool 실행 및 관찰 사영.",
+      "explicit_premises": [
+        "공통 허용 시험 하나",
+        "두 후보의 참값과 공통 관찰 언어 고정"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json",
+      "alternative_semantics": [],
+      "uses": [
+        "THM-D-one-test@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "THM-D-one-test@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-overlap@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-overlap@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-overlap@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.unequal_support_not_one_test. 유일 시험에 가능한 결과가 왼쪽 {0,1}, 오른쪽 {0}이면 지지 불일치에도 보장 식별이 없다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.unequal_support_not_one_test",
+        "local_hypotheses": [
+          "공통 허용 시험 하나",
+          "두 후보의 참값과 공통 관찰 언어 고정"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.unequal_support_not_one_test axioms=[]; audited_bundle(1)=['Phase2CD.unequal_support_not_one_test']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-D-survivor-mask",
+      "revision": 1,
+      "kind": "CE",
+      "title": "귀환자 장부는 실제 무피해를 보장하지 않는다.",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "같은 귀환자 판독과 귀환 비트 분포에도 숨은 실행에서 피해가 있을 수 있다.",
+      "pi_restatement": "같은 귀환자 판독과 귀환 비트 분포에도 숨은 실행에서 피해가 있을 수 있다.",
+      "formal_statement": "Phase2CD.survivor_selection_masks_harm. 같은 귀환자 장부 및 귀환 패턴이 실제 실행의 전수 무피해 여부와 양립하고, 귀환과 독립적으로 피해를 읽는 전수 장부에서 갈린다.",
+      "quantifier_and_sorts": "동일한 관찰 언어 안에서 비교할 두 개 이상 후보의 실행과 기록.",
+      "model_class": "유한 Bool 실행 및 관찰 사영.",
+      "explicit_premises": [
+        "전수 실행 표에서 피해와 귀환 상태를 독립 기록",
+        "공개 장부는 귀환한 실행만 남김"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "OPEN-CD-revision@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-survivor-mask@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-survivor-mask@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-survivor-mask@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.survivor_selection_masks_harm. 같은 귀환자 장부 및 귀환 패턴이 실제 실행의 전수 무피해 여부와 양립하고, 귀환과 독립적으로 피해를 읽는 전수 장부에서 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.survivor_selection_masks_harm",
+        "local_hypotheses": [
+          "전수 실행 표에서 피해와 귀환 상태를 독립 기록",
+          "공개 장부는 귀환한 실행만 남김"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.survivor_selection_masks_harm axioms=[]; audited_bundle(1)=['Phase2CD.survivor_selection_masks_harm']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-D-diagnostic-alias",
+      "revision": 1,
+      "kind": "CE",
+      "title": "세 결함이 같은 경고 실패를 만든다.",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "한 결과 실패를 세 위치의 결함에 귀속할 수 있는 국소 기록 반례다.",
+      "pi_restatement": "한 결과 실패를 세 위치의 결함에 귀속할 수 있는 국소 기록 반례다.",
+      "formal_statement": "Phase2CD.same_warning_failure_three_faults. 같은 경고 실패를 낸 계기·해석·기제 반전 후보를 독립 뜻·피해 판독의 쌍이 구분한다. 기존 계기를 복제하면 세 후보가 계속 겹친다.",
+      "quantifier_and_sorts": "동일한 관찰 언어 안에서 비교할 두 개 이상 후보의 실행과 기록.",
+      "model_class": "유한 Bool 실행 및 관찰 사영.",
+      "explicit_premises": [
+        "동일한 원시 형식",
+        "실제 뜻과 피해의 독립 기준 판독을 별도 지정",
+        "후보마다 한 반전만 적용"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1",
+        "DEF-D-utterance@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "OPEN-CD-revision@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-diagnostic-alias@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-cd (Sol D) 공용 루트 재검증 로그(a39bacdbf3a0)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-diagnostic-alias@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-diagnostic-alias@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2CD.same_warning_failure_three_faults. 같은 경고 실패를 낸 계기·해석·기제 반전 후보를 독립 뜻·피해 판독의 쌍이 구분한다. 기존 계기를 복제하면 세 후보가 계속 겹친다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-revision.json"
+        ],
+        "track": "track-cd",
+        "lean_decl": "Phase2CD.same_warning_failure_three_faults",
+        "local_hypotheses": [
+          "동일한 원시 형식",
+          "실제 뜻과 피해의 독립 기준 판독을 별도 지정",
+          "후보마다 한 반전만 적용"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-cd --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-cd-7ed12daa7441-a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28.json",
+        "log_sha256": "a39bacdbf3a08d8d843e0078c3681524517345b5fb415034fc98d1f62901ba28",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2CD.same_warning_failure_three_faults axioms=[]; audited_bundle(1)=['Phase2CD.same_warning_failure_three_faults']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "THM-E-local-ground",
+      "revision": 1,
+      "kind": "THM",
+      "title": "자기 의존 금지의 정확한 국소 범위",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "지시체를 하나로 정렬한 뒤, 그 대상에서만 자기 의존을 금지해도 같은 근거 모형과 충돌한다.",
+      "pi_restatement": "같은 근거 충돌은 지정 대상 x·종류 k의 한 칸만 사용한다. 두 번째 대상의 자기 의존을 허용하는 증인이 국소 금지의 엄밀한 약화를 보여 준다.",
+      "formal_statement": "UniqueRef(N,x) ∧ UniqueRef(G,x) ∧ UniqueCoRef(G,H) ∧ NamedGround(N,H,k) ∧ ¬Dep(k,x,x) → False. 별도 증인에서는 ¬Dep(k,x,x) ∧ Dep(k,h,h) ∧ Dep(k,x,h)이다. Lean 근거 Phase2E.named_same_ground_local, Phase2E.local_ban_strictly_weaker, Phase2E.unique_ref_transfer.",
+      "quantifier_and_sorts": "맥락 c, 이름 N·G·H, 지정 지시체 x와 의존 종류 k.",
+      "model_class": "유일 지시로 정렬한 부분 관계 모형.",
+      "explicit_premises": [
+        "유일 지시와 신·근거의 유일 공동 지시",
+        "같은 의존 종류의 실제 의존 간선",
+        "x에서만 자기 의존 금지"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-denote@1",
+        "THM-E-same-ground@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "같은 근거 충돌은 지정 대상 x·종류 k의 한 칸만 사용한다. 두 번째 대상의 자기 의존을 허용하는 증인이 국소 금지의 엄밀한 약화를 보여 준다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-local-ground@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-local-ground@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-local-ground@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result",
+      "verification": {
+        "argument_summary": "같은 근거 충돌은 지정 대상 x·종류 k의 한 칸만 사용한다. 두 번째 대상의 자기 의존을 허용하는 증인이 국소 금지의 엄밀한 약화를 보여 준다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.named_same_ground_local",
+        "local_hypotheses": [
+          "natural, god : UniqueRef d c n x, UniqueRef d c g x",
+          "ground : UniqueCoRef d c g h",
+          "edge : NamedGround d dep c n h k",
+          "noSelf : ¬dep k x x"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.named_same_ground_local axioms=[]; audited_bundle(3)=['Phase2E.named_same_ground_local', 'Phase2E.local_ban_strictly_weaker', 'Phase2E.unique_ref_transfer']; union_axioms=[]]"
+      }
+    },
+    {
+      "id": "CE-E-outside-readings",
+      "revision": 1,
+      "kind": "CE",
+      "title": "수적 외부와 전체의 비소속이 갈리는 대조",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "수적 비동일과 비소속은 각각 다른 쪽의 부정과 양립한다.",
+      "pi_restatement": "구성원 관계에 자기 소속을 가정하지 않은 모형에서 두 외부 판정이 양방향으로 갈린다.",
+      "formal_statement": "(N≠H ∧ In(H,N))와 (N=H ∧ ¬In(H,N))를 각각 실현한다. ∀x, In(x,N)이면 ¬In(H,N)은 모순이다. Lean 근거 Phase2E.outside_readings_split, Phase2E.total_excludes_outside_member, Phase2E.ground_witness.",
+      "quantifier_and_sorts": "객체 정렬 X에서 자연 전체 N과 상대 H를 선택한다.",
+      "model_class": "소속 관계에 별도 제약이 없는 모형.",
+      "explicit_premises": [
+        "전체성 판정에서는 모든 실재자가 객체 정렬에 포함된다는 해석"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-denote@1",
+        "CE-E-ground@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "구성원 관계에 자기 소속을 가정하지 않은 모형에서 두 외부 판정이 양방향으로 갈린다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-outside-readings@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-outside-readings@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-outside-readings@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "구성원 관계에 자기 소속을 가정하지 않은 모형에서 두 외부 판정이 양방향으로 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.outside_readings_split",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.outside_readings_split axioms=[]; audited_bundle(3)=['Phase2E.outside_readings_split', 'Phase2E.total_excludes_outside_member', 'Phase2E.ground_witness']; union_axioms=[]]"
+      }
+    },
+    {
+      "id": "CE-E-ref-overlap",
+      "revision": 1,
+      "kind": "CE",
+      "title": "외연이 빈 이름과 겹치는 다중 지시",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "빈 외연을 공유한 이름은 공동 지시를 보장하지 않고, 지시체 하나를 공유한 이름은 유일 동일성을 보장하지 않는다.",
+      "pi_restatement": "사용 가능한 빈 표현과 실패한 이름의 동일한 빈 외연을 실현했다. 다중 지시 P는 N과 지시체 하나를 공유한다.",
+      "formal_statement": "EmptyExtension(i) ∧ EmptyExtension(j) ∧ ¬CoRef(i,j), 그리고 CoRef(N,P) ∧ Ambiguous(P) ∧ ¬UniqueCoRef(N,P). Lean 근거 Phase2E.blank_extension_and_ambiguity, Phase2E.no_ref_no_coref, Phase2E.named_ground_substitution.",
+      "quantifier_and_sorts": "하나의 맥락, 일곱 이름, 두 대상.",
+      "model_class": "사용 허용·외연·지시가 분리된 모형.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-denote@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "사용 가능한 빈 표현과 실패한 이름의 동일한 빈 외연을 실현했다. 다중 지시 P는 N과 지시체 하나를 공유한다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-ref-overlap@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-ref-overlap@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-ref-overlap@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "사용 가능한 빈 표현과 실패한 이름의 동일한 빈 외연을 실현했다. 다중 지시 P는 N과 지시체 하나를 공유한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.blank_extension_and_ambiguity",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.blank_extension_and_ambiguity axioms=[]; audited_bundle(3)=['Phase2E.blank_extension_and_ambiguity', 'Phase2E.no_ref_no_coref', 'Phase2E.named_ground_substitution']; union_axioms=[]]"
+      }
+    },
+    {
+      "id": "THM-E-four-runs",
+      "revision": 1,
+      "kind": "THM",
+      "title": "지원 의존과 결과 분기를 증언하는 최소 실행 수",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "이 판본의 양쪽 지원 의존과 결과 분기를 함께 실현하려면 서로 다른 실행이 적어도 넷 필요하다.",
+      "pi_restatement": "보유를 잃는 대조와 보유를 유지하면서 행사만 막힌 대조는 다르다. 실제 및 분기 대안은 보유·행사를 함께 유지하고 결과가 서로 다르다.",
+      "formal_statement": "SupportedFork(r,s,a,p) → ∃g e, ContrastGrant(r,g,a,p) ∧ ContrastEnable(r,e,a,p) ∧ pairwiseDistinct(r,s,g,e). 네 생성자로 실현. Lean 근거 Phase2E.supported_fork_four_distinct, Phase2E.fork_witness, Phase2E.TrialRun.",
+      "quantifier_and_sorts": "임의 실행 정렬 R, 실제 r과 대안 s, 같은 인물 a·능력 p.",
+      "model_class": "지정 실행과 세 비교 관계를 가진 모형.",
+      "explicit_premises": [
+        "비공허·전칭 두 의존",
+        "행사 제거 대조가 보유를 유지",
+        "결과 분기 대안이 보유·행사를 유지"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "CE-E-fork@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "보유를 잃는 대조와 보유를 유지하면서 행사만 막힌 대조는 다르다. 실제 및 분기 대안은 보유·행사를 함께 유지하고 결과가 서로 다르다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-four-runs@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-four-runs@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-four-runs@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result",
+      "verification": {
+        "argument_summary": "보유를 잃는 대조와 보유를 유지하면서 행사만 막힌 대조는 다르다. 실제 및 분기 대안은 보유·행사를 함께 유지하고 결과가 서로 다르다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.supported_fork_four_distinct",
+        "local_hypotheses": [
+          "fork : SupportedFork m r s a p"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.supported_fork_four_distinct axioms=[]; audited_bundle(3)=['Phase2E.supported_fork_four_distinct', 'Phase2E.fork_witness', 'Phase2E.TrialRun']; union_axioms=[]]"
+      }
+    },
+    {
+      "id": "CE-E-choice-outcome",
+      "revision": 1,
+      "kind": "CE",
+      "title": "선택 고정과 물리 결과 고정의 양방향 분리",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "결과가 고정되어도 선택이 갈릴 수 있고, 선택이 고정되어도 결과가 갈릴 수 있다.",
+      "pi_restatement": "실제와 같은 국소 대안의 선택·결과를 별도로 바꿨다. 고정 판정을 옮기려면 각각 대응하는 국소 보존 조건이 필요하다.",
+      "formal_statement": "FixedOutcome ∧ ¬FixedChoice와 FixedChoice ∧ ¬FixedOutcome를 동일 서명에서 각각 실현한다. Lean 근거 Phase2E.fixed_outcome_choice_branches, Phase2E.fixed_choice_outcome_branches, Phase2E.choice_fixed_of_outcome_fixed, Phase2E.outcome_fixed_of_choice_fixed, Phase2E.fixed_outcome_alt_account.",
+      "quantifier_and_sorts": "지정 실행 r, 특정 행위자 i, 같은 AltFix.",
+      "model_class": "선택과 산출 결과를 별개 값으로 갖는 실행 관계 모형.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "THM-E-account@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "실제와 같은 국소 대안의 선택·결과를 별도로 바꿨다. 고정 판정을 옮기려면 각각 대응하는 국소 보존 조건이 필요하다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-choice-outcome@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-choice-outcome@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-choice-outcome@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "실제와 같은 국소 대안의 선택·결과를 별도로 바꿨다. 고정 판정을 옮기려면 각각 대응하는 국소 보존 조건이 필요하다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.fixed_outcome_choice_branches",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.fixed_outcome_choice_branches axioms=[]; audited_bundle(5)=['Phase2E.fixed_outcome_choice_branches', 'Phase2E.fixed_choice_outcome_branches', 'Phase2E.choice_fixed_of_outcome_fixed', 'Phase2E.outcome_fixed_of_choice_fixed', 'Phase2E.fixed_outcome_alt_account']; union_axioms=[]]"
+      }
+    },
+    {
+      "id": "CE-E-broader-account",
+      "revision": 1,
+      "kind": "CE",
+      "title": "규범과 충분결정이 사용하는 대안 집합의 범위 차이",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "좁은 결정 고정 비교에서는 선택이 유일해도 별도 규범이 허용하는 대안에서 다른 선택이 가능할 수 있다.",
+      "pi_restatement": "같은 원시 실행과 선택에서 대안 접근 간선만 하나 차이 나는 두 범위를 비교한다. 넓은 범위 규범에서는 책임 귀속이 좁은 범위의 선택 고정과 양립한다.",
+      "formal_statement": "FixedChoice(AltFix) ∧ Resp ∧ (Resp→∃s, Broad(r,s) ∧ Ch(s)≠Ch(r))의 실현. 셋이 참이면 Broad에 속하고 AltFix 밖인 선택 변경 대안이 있다. Lean 근거 Phase2E.broader_alternative_norm_realized, Phase2E.account_needs_outside_altfix, Phase2E.access_restriction_hides_branch, Phase2E.fixed_choice_under_restriction.",
+      "quantifier_and_sorts": "지정 실행 r, 같은 행위자·행위·규범, 별도 접근 관계 Broad.",
+      "model_class": "동일 원시 실행과 서로 다른 적격 대안을 갖는 관계 모형.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "THM-E-account@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "같은 원시 실행과 선택에서 대안 접근 간선만 하나 차이 나는 두 범위를 비교한다. 넓은 범위 규범에서는 책임 귀속이 좁은 범위의 선택 고정과 양립한다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-broader-account@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-broader-account@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-broader-account@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "같은 원시 실행과 선택에서 대안 접근 간선만 하나 차이 나는 두 범위를 비교한다. 넓은 범위 규범에서는 책임 귀속이 좁은 범위의 선택 고정과 양립한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.broader_alternative_norm_realized",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.broader_alternative_norm_realized axioms=[]; audited_bundle(4)=['Phase2E.broader_alternative_norm_realized', 'Phase2E.account_needs_outside_altfix', 'Phase2E.access_restriction_hides_branch', 'Phase2E.fixed_choice_under_restriction']; union_axioms=[]]"
+      }
+    },
+    {
+      "id": "CE-E-norms",
+      "revision": 1,
+      "kind": "CE",
+      "title": "대안 규범·자기 이유 규범·허용자의 책임",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "실행과 선택이 고정되어도 대안 규범, 자기 이유와 의도 규범, 허용자 귀속은 다른 판정을 낼 수 있다.",
+      "pi_restatement": "동일 실행의 조작자는 자기 이유·의도 규범에 의해 귀속되고, 별도 주체는 허용자로 귀속된다. 대안 필요 규범을 없애면 같은 선택 고정에서 해당 귀속 명제도 모형상 참일 수 있다.",
+      "formal_statement": "FixedChoice ∧ AlternativeNorm ∧ ¬Resp(actor, act, AP) ∧ OwnReasons ∧ Intentional ∧ Resp(actor, act, reasons) ∧ Permits(authority, permitAct) ∧ Resp(authority, permitAct, authorityNorm). Lean 근거 Phase2E.fixed_choice_other_norms, Phase2E.account_without_alternative_norm, Phase2E.ReasonsNorm, Phase2E.DeciderNorm, Phase2E.gateOwnReasons, Phase2E.gateIntentional, Phase2E.gatePermits, Phase2E.gateResponsibility.",
+      "quantifier_and_sorts": "하나의 지정 실행, 조작자와 허용자, 서로 다른 행위 토큰 및 규범 항목.",
+      "model_class": "책임을 행위자·행위·규범별 관계로 갖는 유한 관계 모형.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "THM-E-account@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "동일 실행의 조작자는 자기 이유·의도 규범에 의해 귀속되고, 별도 주체는 허용자로 귀속된다. 대안 필요 규범을 없애면 같은 선택 고정에서 해당 귀속 명제도 모형상 참일 수 있다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-norms@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-norms@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-norms@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "동일 실행의 조작자는 자기 이유·의도 규범에 의해 귀속되고, 별도 주체는 허용자로 귀속된다. 대안 필요 규범을 없애면 같은 선택 고정에서 해당 귀속 명제도 모형상 참일 수 있다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.fixed_choice_other_norms",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-e --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-e\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-e-390a50a52268-83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786.json",
+        "log_sha256": "83c0d29db845f6fb4bb34657946b929dff87ff1f1d6b099f9cd0f2b2f604c786",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독))",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2E.fixed_choice_other_norms axioms=[]; audited_bundle(8)=['Phase2E.fixed_choice_other_norms', 'Phase2E.account_without_alternative_norm', 'Phase2E.ReasonsNorm', 'Phase2E.DeciderNorm', 'Phase2E.gateOwnReasons', 'Phase2E.gateIntentional', 'Phase2E.gatePermits', 'Phase2E.gateResponsibility']; union_axioms=[]]"
+      }
+    },
+    {
+      "id": "OPEN-E-access",
+      "revision": 1,
+      "kind": "OPEN",
+      "title": "책임과 결정의 물리적으로 적격한 대안",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "책임 규범의 접근 관계와 고정 배경의 좌표를 어떤 상황에서 정당화할 수 있는가?",
+      "pi_restatement": "유한 모형은 서로 다른 대안 집합이 판정을 바꿀 수 있음을 보인다. 실제 신학·작품에서 어느 집합을 채택할지 미결이다.",
+      "formal_statement": "어떤 상황에서 Broad와 AltFix가 일치하는가? 선택·결과를 전제하지 않고 AltFix의 적격성을 어떻게 정하는가?",
+      "quantifier_and_sorts": "사건·행위자·시간창, 물리적 상태, 비교할 결정과 배경.",
+      "model_class": "독립 실행 모형의 해석을 실제 사례에 연결하는 과제.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "CE-E-broader-account@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "유한 모형은 서로 다른 대안 집합이 판정을 바꿀 수 있음을 보인다. 실제 신학·작품에서 어느 집합을 채택할지 미결이다.",
+          "prev_status": null,
+          "new_status": "manual_draft",
+          "affected_ids": [
+            "OPEN-E-access@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-e (Sol E) 공용 루트 재검증 로그(83c0d29db845)로 정규화 병합",
+          "prev_status": "manual_draft",
+          "new_status": "manual_draft",
+          "affected_ids": [
+            "OPEN-E-access@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "manual_draft",
+          "new_status": "manual_draft",
+          "affected_ids": [
+            "OPEN-E-access@1"
+          ]
+        }
+      ],
+      "formal_status": "manual_draft",
+      "review_status": "independent_pass",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": "open_item",
+      "verification": null
+    },
+    {
+      "id": "THM-D-cross-support",
+      "revision": 1,
+      "kind": "THM",
+      "title": "교차 지지의 판독 충실성으로 물리 지지를 복원한다.",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "전역 단사성을 부과하지 않고 실제 두 지지 간 충실성으로 공개·물리 판정을 잇는다.",
+      "pi_restatement": "전역 단사성을 부과하지 않고 실제 두 지지 간 충실성으로 공개·물리 판정을 잇는다.",
+      "formal_statement": "Phase2Nature.cross_support_faithfulness_recovers_support. 공통 판독값이 같은 두 지지 간 출력쌍이 반드시 실제로 같다면 공개 지지 동등은 물리 지지 동등을 준다.",
+      "quantifier_and_sorts": "지정 대응의 결과 출력쌍 또는 허용 단계의 지지집합.",
+      "model_class": "관습별 유한/일반 관계 모형.",
+      "explicit_premises": [
+        "공통 판독",
+        "왼쪽 지지와 오른쪽 지지의 교차 쌍에서만 판독 충실",
+        "공개 지지 동등"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "OPEN-D-nature-use@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-cross-support@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-d-nature (Sol D) 공용 루트 재검증 로그(1cc351e11d09)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-cross-support@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-cross-support@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2Nature.cross_support_faithfulness_recovers_support. 공통 판독값이 같은 두 지지 간 출력쌍이 반드시 실제로 같다면 공개 지지 동등은 물리 지지 동등을 준다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.cross_support_faithfulness_recovers_support",
+        "local_hypotheses": [
+          "공통 판독",
+          "왼쪽 지지와 오른쪽 지지의 교차 쌍에서만 판독 충실",
+          "공개 지지 동등"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-d-nature --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-d-nature\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-d-nature-eec43add2ed2-1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31.json",
+        "log_sha256": "1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2Nature.cross_support_faithfulness_recovers_support axioms=[]; audited_bundle(1)=['Phase2Nature.cross_support_faithfulness_recovers_support']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "CE-D-restoration",
+      "revision": 1,
+      "kind": "CE",
+      "title": "복원된 끝점은 중간 변화에 둔감하다.",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "합성의 끝점 비교가 성공해도 생성자 각각이 불변이라고 결론낼 수 없다.",
+      "pi_restatement": "합성의 끝점 비교가 성공해도 생성자 각각이 불변이라고 결론낼 수 없다.",
+      "formal_statement": "Phase2Nature.restoration_masks_failed_edge. 초기 승인과 복원 승인의 출력 지지는 같지만 그 사이 첫 번째 적격 관습 변경에서는 물리 지지가 변한다.",
+      "quantifier_and_sorts": "지정 대응의 결과 출력쌍 또는 허용 단계의 지지집합.",
+      "model_class": "관습별 유한/일반 관계 모형.",
+      "explicit_premises": [
+        "동일 대상과 같은 출력 비교",
+        "승인→미승인→승인의 적격 전이"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1",
+        "THM-D-invariant-tests@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "THM-D-invariant-tests@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-restoration@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:04:38+09:00",
+          "actor": "Neon",
+          "reason": "track-d-nature (Sol D) 공용 루트 재검증 로그(1cc351e11d09)로 정규화 병합",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-restoration@1"
+          ]
+        },
+        {
+          "date": "2026-12-06T00:22:33+09:00",
+          "actor": "Independent Verifier Astra + Neon",
+          "reason": "Phase 2 독립 재검증 최종 통과 (audit/phase2-reverification.md, sha256=bd31186e7b93, 전체 판정: 통과)",
+          "prev_status": "kernel_verified",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-restoration@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2Nature.restoration_masks_failed_edge. 초기 승인과 복원 승인의 출력 지지는 같지만 그 사이 첫 번째 적격 관습 변경에서는 물리 지지가 변한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.restoration_masks_failed_edge",
+        "local_hypotheses": [
+          "동일 대상과 같은 출력 비교",
+          "승인→미승인→승인의 적격 전이"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) / Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python research/nature-god-anomaly/formal-logic/scripts/verify_lean.py --track track-d-nature --clean",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-d-nature\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/audit/verify-logs/track-d-nature-eec43add2ed2-1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31.json",
+        "log_sha256": "1cc351e11d093aa574915a302a842bb973c5658985bb20a65d3382017b825a31",
+        "verified_by": "Neon shared-root Lean audit (Phase 2 Sol D)",
+        "verdict_reason": "공용 루트 clean 빌드 및 #print axioms 전수 감사 재현 통과. [primary=Phase2Nature.restoration_masks_failed_edge axioms=[]; audited_bundle(1)=['Phase2Nature.restoration_masks_failed_edge']; union_axioms=[]]"
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "independent_pass",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
     }
   ]
 }

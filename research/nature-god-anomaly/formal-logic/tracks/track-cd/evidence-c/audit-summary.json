@@ -1,0 +1,136 @@
+{
+  "track": "track-cd-c",
+  "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+  "cwd": "build/tmp/cd-sol-c",
+  "warning_as_error": true,
+  "forbidden_source_tokens": [],
+  "forbidden_axioms": {},
+  "missing_axiom_reports": [],
+  "clean_builds": 2,
+  "exit_codes_by_run": [
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "lake": "Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+  "audit_log_sha256": "69c0ba387c06a2121887c145e4ef5cfaf9fe710d79f5a5863bea56d4155a4a68",
+  "declarations": 77,
+  "axiom_free": 49,
+  "foundational_axioms": {
+    "Phase2CD.Arena.acceptsFrom_iff": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Arena.accepts_iff": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Arena.clock_sound": [
+      "propext"
+    ],
+    "Phase2CD.Arena.findTable_iff": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Arena.findTable_runs_iff": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Arena.max_run_iff": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Compression.clock_policy": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Phase2CD.Compression.policy_iff": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Phase2CD.Compression.solvable": [
+      "propext"
+    ],
+    "Phase2CD.Joint.arena": [
+      "propext"
+    ],
+    "Phase2CD.Joint.available": [
+      "propext"
+    ],
+    "Phase2CD.Joint.importsWarning": [
+      "propext"
+    ],
+    "Phase2CD.Joint.jointCost": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Joint.jointExposure": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Joint.jointPositive": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Joint.meaning_readout_iff": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Joint.out": [
+      "propext"
+    ],
+    "Phase2CD.Joint.readout": [
+      "propext"
+    ],
+    "Phase2CD.Joint.receivedKey": [
+      "propext"
+    ],
+    "Phase2CD.Joint.recordSensitivity": [
+      "propext"
+    ],
+    "Phase2CD.Merge.arena": [
+      "propext"
+    ],
+    "Phase2CD.Merge.clockMatters": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Merge.mergeLosesPolicy": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.Merge.retainPolicy": [
+      "propext"
+    ],
+    "Phase2CD.Merge.unclocked": [
+      "propext"
+    ],
+    "Phase2CD.PathTransfer.from_state": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.PathTransfer.wins": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Phase2CD.freeRecall_realized": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "submission_references": 31
+}

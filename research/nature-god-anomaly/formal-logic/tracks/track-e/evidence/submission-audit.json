@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "seed_rows": 7,
+  "new_rows": 8,
+  "unchanged_rows": 87,
+  "in_memory_rows": 102,
+  "kernel_verified_rows": 14,
+  "submission_sha256": "6bd9be2e4571f74ae7e17905e41c3d936ef77c07df15aa5b98d6169b90050feb",
+  "registry_sha256": "06567a166ab08469e775d1f30da73e46c50047240954b4e5b4c59669ba8cd405",
+  "primary_log": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+  "repeat_log": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-db9545e5c113810769dfb7a44bd7b7dc55029a801b84e1b673e84e8b44b778e8.json",
+  "declarations": 70,
+  "witness_replay": "passed",
+  "utf8_lf": "passed"
+}

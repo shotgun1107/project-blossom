@@ -1,0 +1,270 @@
+{
+  "old_initial": [
+    "A"
+  ],
+  "new_initial": [
+    "a"
+  ],
+  "horizon": 2,
+  "old": {
+    "A": {
+      "key": "entry",
+      "available": [
+        "step"
+      ],
+      "out": {
+        "step": [
+          "B"
+        ]
+      },
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": false
+    },
+    "B": {
+      "key": "middle",
+      "available": [
+        "step"
+      ],
+      "out": {
+        "step": [
+          "C"
+        ]
+      },
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": false
+    },
+    "C": {
+      "key": "end",
+      "available": [],
+      "out": {},
+      "harm": false,
+      "reserve": 1,
+      "goal": true,
+      "stop": true
+    },
+    "U": {
+      "key": "bad",
+      "available": [],
+      "out": {},
+      "harm": true,
+      "reserve": 1,
+      "goal": false,
+      "stop": true
+    }
+  },
+  "new": {
+    "a": {
+      "key": "entry",
+      "available": [
+        "step"
+      ],
+      "out": {
+        "step": [
+          "b"
+        ]
+      },
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": false
+    },
+    "b": {
+      "key": "middle",
+      "available": [
+        "step"
+      ],
+      "out": {
+        "step": [
+          "c"
+        ]
+      },
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": false
+    },
+    "c": {
+      "key": "end",
+      "available": [],
+      "out": {},
+      "harm": false,
+      "reserve": 1,
+      "goal": true,
+      "stop": true
+    },
+    "u": {
+      "key": "bad",
+      "available": [],
+      "out": {},
+      "harm": true,
+      "reserve": 1,
+      "goal": false,
+      "stop": true
+    },
+    "v": {
+      "key": "end",
+      "available": [],
+      "out": {},
+      "harm": false,
+      "reserve": 1,
+      "goal": true,
+      "stop": true
+    },
+    "w": {
+      "key": "off_path",
+      "available": [],
+      "out": {},
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": true
+    }
+  },
+  "keys": {
+    "entry": "entry",
+    "middle": "middle",
+    "end": "end",
+    "bad": "bad",
+    "wrong": "wrong"
+  },
+  "relation": [
+    [
+      "A",
+      "a"
+    ],
+    [
+      "B",
+      "b"
+    ],
+    [
+      "C",
+      "c"
+    ],
+    [
+      "C",
+      "v"
+    ],
+    [
+      "U",
+      "u"
+    ]
+  ],
+  "policy": {
+    "entry": "step",
+    "middle": "step",
+    "end": "step",
+    "bad": "step",
+    "wrong": "wait"
+  },
+  "attacks": [
+    {
+      "remove": "realized",
+      "path": [
+        "new_initial"
+      ],
+      "value": []
+    },
+    {
+      "remove": "initial",
+      "path": [
+        "new_initial"
+      ],
+      "value": [
+        "w"
+      ]
+    },
+    {
+      "remove": "observe",
+      "path": [
+        "new",
+        "b",
+        "key"
+      ],
+      "value": "wrong"
+    },
+    {
+      "remove": "stop",
+      "path": [
+        "new",
+        "b",
+        "stop"
+      ],
+      "value": true
+    },
+    {
+      "remove": "available",
+      "path": [
+        "new",
+        "b",
+        "available"
+      ],
+      "value": []
+    },
+    {
+      "remove": "progress",
+      "path": [
+        "new",
+        "b",
+        "out",
+        "step"
+      ],
+      "value": []
+    },
+    {
+      "remove": "back",
+      "path": [
+        "new",
+        "b",
+        "out",
+        "step"
+      ],
+      "value": [
+        "c",
+        "u"
+      ]
+    },
+    {
+      "remove": "harm",
+      "path": [
+        "new",
+        "b",
+        "harm"
+      ],
+      "value": true
+    },
+    {
+      "remove": "budget",
+      "path": [
+        "new",
+        "b",
+        "reserve"
+      ],
+      "value": -1
+    },
+    {
+      "remove": "goal",
+      "path": [
+        "new",
+        "c",
+        "goal"
+      ],
+      "value": false
+    }
+  ],
+  "positive_branch": {
+    "path": [
+      "new",
+      "b",
+      "out",
+      "step"
+    ],
+    "value": [
+      "c",
+      "v"
+    ]
+  }
+}

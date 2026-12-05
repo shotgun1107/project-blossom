@@ -1,0 +1,327 @@
+{
+  "track": "track-cd",
+  "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+  "sources": [
+    {
+      "path": "Phase2CD.lean",
+      "bytes": 142,
+      "sha256": "8353f7d64562787be81d820041cc6a1496672d3383580795341595a0b29ee271"
+    },
+    {
+      "path": "Phase2CD/Intervention.lean",
+      "bytes": 11986,
+      "sha256": "964535d03f4f9c611bf4f72eb176aa3f32b2f7fa6113b62d9e8c7a7aafc48a04"
+    },
+    {
+      "path": "Phase2CD/Joint.lean",
+      "bytes": 6709,
+      "sha256": "3eae56e6621b8e3dd3a59b3672bd08ed67893b6762f964928ce0add073c1ddc8"
+    },
+    {
+      "path": "Phase2CD/Memory.lean",
+      "bytes": 2407,
+      "sha256": "f25d0e7276b5a376c9bdbbb314ea6e94aeb735dea55836e34563484bb58ac6f4"
+    },
+    {
+      "path": "Phase2CD/Policy.lean",
+      "bytes": 19732,
+      "sha256": "d1aabd65f45f2e7fdb5a696c1d3bc05b38ab1565df688fa47734ba5a2b25e6d9"
+    },
+    {
+      "path": "Phase2CD/Speech.lean",
+      "bytes": 4500,
+      "sha256": "3c998cfcfa0f4d1360505a14fd8f74110a711e0c70f48457659954444c6800e0"
+    },
+    {
+      "path": "Phase2CD/Trace.lean",
+      "bytes": 2175,
+      "sha256": "14fcdb3e94283bc1435faa650ee05e22e10bb816362802488e94bdcf08ff6413"
+    },
+    {
+      "path": "lake-manifest.json",
+      "bytes": 140,
+      "sha256": "944ac27af6df2617dc03a67cf81af19345f41943b4051c4e82e1b96e8906f2ff"
+    },
+    {
+      "path": "lakefile.toml",
+      "bytes": 120,
+      "sha256": "de06f7d8a1e57df5b4732eb1d15b74655021bfb710befa5ef5953835cb9f5188"
+    },
+    {
+      "path": "lean-toolchain",
+      "bytes": 25,
+      "sha256": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+    }
+  ],
+  "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+  "exit_code": 0,
+  "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-cd",
+  "cwd": "build/tmp/cd-sol-d",
+  "declarations": {
+    "Phase2CD.Experiment": [],
+    "Phase2CD.Experiment.support": [],
+    "Phase2CD.SharedTest": [],
+    "Phase2CD.Separates": [],
+    "Phase2CD.one_test_iff": [],
+    "Phase2CD.unequal_support_not_one_test": [],
+    "Phase2CD.WarningChannel": [],
+    "Phase2CD.WarningInput": [],
+    "Phase2CD.warningHarm": [],
+    "Phase2CD.WarningTest": [],
+    "Phase2CD.passiveSafeInput": [],
+    "Phase2CD.controlledMeaningInput": [],
+    "Phase2CD.warningEnabled": [],
+    "Phase2CD.warningInputs": [],
+    "Phase2CD.warningReadout": [],
+    "Phase2CD.warningExperiment": [],
+    "Phase2CD.eligibleInput": [],
+    "Phase2CD.warningResponse": [],
+    "Phase2CD.FormOnly": [],
+    "Phase2CD.MediatedInvariance": [],
+    "Phase2CD.DirectContrast": [],
+    "Phase2CD.surface_factors": [],
+    "Phase2CD.mediated_invariant": [],
+    "Phase2CD.mediated_total_effect": [],
+    "Phase2CD.direct_contrast": [],
+    "Phase2CD.direct_excludes_factor_and_mediation": [],
+    "Phase2CD.passive_channels_coincide": [],
+    "Phase2CD.common_meaning_test_splits": [],
+    "Phase2CD.locked_interpreter_and_empty_trial": [],
+    "Phase2CD.locked_channels_coincide": [],
+    "Phase2CD.ReturnOutcome": [],
+    "Phase2CD.survivorRow": [],
+    "Phase2CD.survivorLedger": [],
+    "Phase2CD.censusLedger": [],
+    "Phase2CD.survivor_selection_masks_harm": [],
+    "Phase2CD.DiagnosticInput": [],
+    "Phase2CD.diagnosticMeaning": [],
+    "Phase2CD.diagnosticHarm": [],
+    "Phase2CD.diagnosticLedger": [],
+    "Phase2CD.diagnosticReference": [],
+    "Phase2CD.same_warning_failure_three_faults": [],
+    "Phase2CD.SpeechForce": [],
+    "Phase2CD.Utterance": [],
+    "Phase2CD.SpeechRule": [],
+    "Phase2CD.Incident": [],
+    "Phase2CD.Binds": [],
+    "Phase2CD.PetitionPerformed": [],
+    "Phase2CD.Applies": [],
+    "Phase2CD.Fulfilled": [],
+    "Phase2CD.FailedGuarantee": [],
+    "Phase2CD.speechLedger": [],
+    "Phase2CD.same_ledger_opposite_attribution": [],
+    "Phase2CD.ledger_has_no_exact_attribution": [],
+    "Phase2CD.speech_force_without_physical_control": []
+  },
+  "declaration_discovery": "Owned source top-level public written names; excludes private, namespace commands, structure projections and generated names.",
+  "forbidden_tokens": [],
+  "audit_input_sha256": "902e7b089f4d504a02f89d94611e66b8ad38df7947e33e4105aea6302a98e67d",
+  "witness_checker_sha256": "e0262a06e5001ed555f3eba3bdaaf4f3a78640d928f505bb7614d3713510eb7e",
+  "witness_replay": {
+    "warning": {
+      "channel_supports": {
+        "surface": {
+          "passive": [
+            0,
+            1
+          ],
+          "meaningShift": [
+            0
+          ],
+          "naturalMeaningShift": [
+            0
+          ],
+          "formShift": [
+            1
+          ],
+          "unsampled": []
+        },
+        "mediated": {
+          "passive": [
+            0,
+            1
+          ],
+          "meaningShift": [
+            0
+          ],
+          "naturalMeaningShift": [
+            1
+          ],
+          "formShift": [
+            0
+          ],
+          "unsampled": []
+        },
+        "direct": {
+          "passive": [
+            0,
+            1
+          ],
+          "meaningShift": [
+            1
+          ],
+          "naturalMeaningShift": [
+            1
+          ],
+          "formShift": [
+            0
+          ],
+          "unsampled": []
+        }
+      },
+      "locked_pair_equal": true,
+      "joint_bits": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "speech": {
+      "isolated_omissions": [
+        "force",
+        "speaker",
+        "authorization",
+        "receipt",
+        "target",
+        "condition",
+        "prior_issue",
+        "window_start",
+        "window_end",
+        "harm_comparison"
+      ],
+      "same_coarse_ledger": [
+        [
+          0,
+          "utterance",
+          0,
+          1
+        ],
+        [
+          0,
+          "utterance",
+          0,
+          1
+        ],
+        [
+          2,
+          "record",
+          0,
+          1
+        ]
+      ],
+      "sensitive": [
+        "speaker",
+        "force",
+        "promised_harm"
+      ],
+      "invariant": [
+        "tracking_token"
+      ]
+    },
+    "revision": {
+      "survivor_rows": [
+        0
+      ],
+      "primary": [
+        1,
+        1,
+        1
+      ],
+      "reference": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "one_test_nonempty_pairs": 9,
+      "decoder_count": 4,
+      "isolated_readiness_omissions": [
+        "left enabled",
+        "right enabled",
+        "left result",
+        "right result"
+      ]
+    },
+    "python": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+    "sha256": {
+      "d-revision.json": "ae5abf4b4d35543d2272ba72cb1af9e66314f01e7a45b193d40d1580719f393c",
+      "d-speech.json": "7b69ce880de026c21b802005f51886890ebf8142aad774c602663b0b00f995b3",
+      "d-warning.json": "17ad391c36b8a41df78227fb9b3ff89b89062f544d48bf5c3aedaa72b2c23742"
+    }
+  },
+  "runs": {
+    "lean_version": {
+      "command": [
+        "lean",
+        "--version"
+      ],
+      "cwd": "build/tmp/cd-sol-d",
+      "exit_code": 0,
+      "stdout": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)\n",
+      "stderr": ""
+    },
+    "lake_version": {
+      "command": [
+        "lake",
+        "--version"
+      ],
+      "cwd": "build/tmp/cd-sol-d",
+      "exit_code": 0,
+      "stdout": "Lake version 5.0.0-src+611c117 (Lean version 4.36.0)\n",
+      "stderr": ""
+    },
+    "clean": {
+      "command": [
+        "lake",
+        "clean"
+      ],
+      "cwd": "build/tmp/cd-sol-d",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "build": {
+      "command": [
+        "lake",
+        "build"
+      ],
+      "cwd": "build/tmp/cd-sol-d",
+      "exit_code": 0,
+      "stdout": "✔ [2/16] Built Phase2CD.Trace (1.0s)\n✔ [4/16] Built Phase2CD.Memory (1.1s)\n✔ [6/16] Built Phase2CD.Speech (1.1s)\n✔ [8/16] Built Phase2CD.Intervention (1.2s)\n✔ [10/16] Built Phase2CD.Policy (1.2s)\n✔ [12/16] Built Phase2CD.Joint (2.1s)\n✔ [14/16] Built Phase2CD (787ms)\nBuild completed successfully (16 jobs).\n",
+      "stderr": ""
+    },
+    "audit": {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-DwarningAsError=true",
+        "AuditD.lean"
+      ],
+      "cwd": "build/tmp/cd-sol-d",
+      "exit_code": 0,
+      "stdout": "Phase2CD.Experiment (World Test Run Output : Type) : Type\nstructure Phase2CD.Experiment (World Test Run Output : Type) : Type\nnumber of parameters: 4\nfields:\n  Phase2CD.Experiment.enabled : World → Test → Prop\n  Phase2CD.Experiment.runs : World → Test → Run → Prop\n  Phase2CD.Experiment.read : Run → Output\nconstructor:\n  Phase2CD.Experiment.mk {World Test Run Output : Type} (enabled : World → Test → Prop)\n    (runs : World → Test → Run → Prop) (read : Run → Output) : Phase2CD.Experiment World Test Run Output\n'Phase2CD.Experiment' does not depend on any axioms\nPhase2CD.Experiment.support {W J H Y : Type} (e : Phase2CD.Experiment W J H Y) (w : W) (j : J) (y : Y) : Prop\ndef Phase2CD.Experiment.support : {W J H Y : Type} → Phase2CD.Experiment W J H Y → W → J → Y → Prop :=\nfun {W J H Y} e w j y => e.enabled w j ∧ ∃ h, e.runs w j h ∧ e.read h = y\n'Phase2CD.Experiment.support' does not depend on any axioms\nPhase2CD.SharedTest {J Y : Type} (enabled : Bool → J → Prop) (support : Bool → J → Y → Prop) (j : J) : Prop\ndef Phase2CD.SharedTest : {J Y : Type} → (Bool → J → Prop) → (Bool → J → Y → Prop) → J → Prop :=\nfun {J Y} enabled support j => enabled false j ∧ enabled true j ∧ (∃ y, support false j y) ∧ ∃ y, support true j y\n'Phase2CD.SharedTest' does not depend on any axioms\nPhase2CD.Separates {J Y : Type} (support : Bool → J → Y → Prop) (j : J) : Prop\ndef Phase2CD.Separates : {J Y : Type} → (Bool → J → Y → Prop) → J → Prop :=\nfun {J Y} support j => ∀ (y : Y), support false j y → support true j y → False\n'Phase2CD.Separates' does not depend on any axioms\nPhase2CD.one_test_iff {J Y : Type} (enabled : Bool → J → Prop) (support : Bool → J → Y → Prop)\n  [(j : J) → (y : Y) → Decidable (support false j y)] :\n  (∃ j, Phase2CD.SharedTest enabled support j ∧ ∃ decode, ∀ (w : Bool) (y : Y), support w j y → decode y = w) ↔\n    ∃ j, Phase2CD.SharedTest enabled support j ∧ Phase2CD.Separates support j\ntheorem Phase2CD.one_test_iff : ∀ {J Y : Type} (enabled : Bool → J → Prop) (support : Bool → J → Y → Prop)\n  [(j : J) → (y : Y) → Decidable (support false j y)],\n  (∃ j, Phase2CD.SharedTest enabled support j ∧ ∃ decode, ∀ (w : Bool) (y : Y), support w j y → decode y = w) ↔\n    ∃ j, Phase2CD.SharedTest enabled support j ∧ Phase2CD.Separates support j :=\nfun {J Y} enabled support [(j : J) → (y : Y) → Decidable (support false j y)] =>\n  {\n    mp := fun a =>\n      Exists.casesOn a fun j h =>\n        And.casesOn h fun shared right =>\n          Exists.casesOn right fun decode correct =>\n            Exists.intro j\n              ⟨shared, fun y left right =>\n                Bool.noConfusion (Eq.trans (Eq.symm (correct false y left)) (correct true y right))⟩,\n    mpr := fun a =>\n      Exists.casesOn a fun j h =>\n        And.casesOn h fun shared separate =>\n          Exists.intro j\n            ⟨shared,\n              Exists.intro (fun y => if support false j y then false else true) fun w y hy =>\n                Bool.casesOn (motive := fun t => w = t → (fun y => if support false j y then false else true) y = w) w\n                  (fun h =>\n                    Eq.ndrec (motive := fun w =>\n                      support w j y → (fun y => if support false j y then false else true) y = w)\n                      (fun hy => ite_eq_left hy) (Eq.symm h) hy)\n                  (fun h =>\n                    Eq.ndrec (motive := fun w =>\n                      support w j y → (fun y => if support false j y then false else true) y = w)\n                      (fun hy => ite_eq_right fun hl => separate y hl hy) (Eq.symm h) hy)\n                  (Eq.refl w)⟩ }\n'Phase2CD.one_test_iff' does not depend on any axioms\nPhase2CD.unequal_support_not_one_test :\n  ∃ supports,\n    (∃ j y, supports false j y ∧ ¬supports true j y) ∧\n      (∀ (j : Unit), Phase2CD.SharedTest (fun x x_1 => True) supports j) ∧ ¬∃ j, Phase2CD.Separates supports j\ntheorem Phase2CD.unequal_support_not_one_test : ∃ supports,\n  (∃ j y, supports false j y ∧ ¬supports true j y) ∧\n    (∀ (j : Unit), Phase2CD.SharedTest (fun x x_1 => True) supports j) ∧ ¬∃ j, Phase2CD.Separates supports j :=\nExists.intro (fun w x y => w = false ∨ y = false)\n  ⟨Exists.intro () (Exists.intro true ⟨Or.inl rfl, of_decide_eq_true (id (Eq.refl true))⟩),\n    ⟨fun x => ⟨trivial, ⟨trivial, ⟨Exists.intro false (Or.inr rfl), Exists.intro false (Or.inr rfl)⟩⟩⟩, fun a =>\n      Exists.casesOn a fun j separate => separate false (Or.inr rfl) (Or.inr rfl)⟩⟩\n'Phase2CD.unequal_support_not_one_test' does not depend on any axioms\nPhase2CD.WarningChannel : Type\ninductive Phase2CD.WarningChannel : Type\nnumber of parameters: 0\nconstructors:\nPhase2CD.WarningChannel.surface : Phase2CD.WarningChannel\nPhase2CD.WarningChannel.mediated : Phase2CD.WarningChannel\nPhase2CD.WarningChannel.direct : Phase2CD.WarningChannel\n'Phase2CD.WarningChannel' does not depend on any axioms\nPhase2CD.WarningInput : Type\nstructure Phase2CD.WarningInput : Type\nnumber of parameters: 0\nfields:\n  Phase2CD.WarningInput.form : Bool\n  Phase2CD.WarningInput.meaning : Bool\n  Phase2CD.WarningInput.action : Bool\nconstructor:\n  Phase2CD.WarningInput.mk (form meaning action : Bool) : Phase2CD.WarningInput\n'Phase2CD.WarningInput' does not depend on any axioms\nPhase2CD.warningHarm (channel : Phase2CD.WarningChannel) (input : Phase2CD.WarningInput) : Bool\ndef Phase2CD.warningHarm : Phase2CD.WarningChannel → Phase2CD.WarningInput → Bool :=\nfun channel input =>\n  match channel with\n  | Phase2CD.WarningChannel.surface => !input.form\n  | Phase2CD.WarningChannel.mediated => !input.action\n  | Phase2CD.WarningChannel.direct => !input.meaning\n'Phase2CD.warningHarm' does not depend on any axioms\nPhase2CD.WarningTest : Type\ninductive Phase2CD.WarningTest : Type\nnumber of parameters: 0\nconstructors:\nPhase2CD.WarningTest.passive : Phase2CD.WarningTest\nPhase2CD.WarningTest.meaningShift : Phase2CD.WarningTest\nPhase2CD.WarningTest.naturalMeaningShift : Phase2CD.WarningTest\nPhase2CD.WarningTest.formShift : Phase2CD.WarningTest\nPhase2CD.WarningTest.unsampled : Phase2CD.WarningTest\n'Phase2CD.WarningTest' does not depend on any axioms\nPhase2CD.passiveSafeInput : Phase2CD.WarningInput\ndef Phase2CD.passiveSafeInput : Phase2CD.WarningInput :=\n{ form := true, meaning := true, action := true }\n'Phase2CD.passiveSafeInput' does not depend on any axioms\nPhase2CD.controlledMeaningInput : Phase2CD.WarningInput\ndef Phase2CD.controlledMeaningInput : Phase2CD.WarningInput :=\n{ form := true, meaning := false, action := true }\n'Phase2CD.controlledMeaningInput' does not depend on any axioms\nPhase2CD.warningEnabled (adjustable : Bool) (j : Phase2CD.WarningTest) : Prop\ndef Phase2CD.warningEnabled : Bool → Phase2CD.WarningTest → Prop :=\nfun adjustable j =>\n  j = Phase2CD.WarningTest.meaningShift ∨ j = Phase2CD.WarningTest.naturalMeaningShift → adjustable = true\n'Phase2CD.warningEnabled' does not depend on any axioms\nPhase2CD.warningInputs : Phase2CD.WarningTest → List Phase2CD.WarningInput\ndef Phase2CD.warningInputs : Phase2CD.WarningTest → List Phase2CD.WarningInput :=\nfun x =>\n  match x with\n  | Phase2CD.WarningTest.passive => [Phase2CD.passiveSafeInput, { form := false, meaning := false, action := false }]\n  | Phase2CD.WarningTest.meaningShift => [Phase2CD.controlledMeaningInput]\n  | Phase2CD.WarningTest.naturalMeaningShift => [{ form := true, meaning := false, action := false }]\n  | Phase2CD.WarningTest.formShift => [{ form := false, meaning := true, action := true }]\n  | Phase2CD.WarningTest.unsampled => []\n'Phase2CD.warningInputs' does not depend on any axioms\nPhase2CD.warningReadout {O T : Type} (observer : O) (test : T) (step : Nat) (reading : Phase2CD.Reading Bool) :\n  Phase2CD.Readout O T Bool\ndef Phase2CD.warningReadout : {O T : Type} → O → T → Nat → Phase2CD.Reading Bool → Phase2CD.Readout O T Bool :=\nfun {O T} observer test step reading =>\n  { step := step, stage := Phase2CD.Stage.record, observer := observer, test := test, reading := reading }\n'Phase2CD.warningReadout' does not depend on any axioms\nPhase2CD.warningExperiment (adjustable : Bool) :\n  Phase2CD.Experiment Phase2CD.WarningChannel Phase2CD.WarningTest (Phase2CD.WarningInput × Bool) Bool\ndef Phase2CD.warningExperiment : Bool →\n  Phase2CD.Experiment Phase2CD.WarningChannel Phase2CD.WarningTest (Phase2CD.WarningInput × Bool) Bool :=\nfun adjustable =>\n  { enabled := fun x j => Phase2CD.warningEnabled adjustable j,\n    runs := fun w j h => h.fst ∈ Phase2CD.warningInputs j ∧ Phase2CD.warningHarm w h.fst = h.snd,\n    read := fun h => h.snd }\n'Phase2CD.warningExperiment' does not depend on any axioms\nPhase2CD.eligibleInput (adjustable : Bool) (i : Phase2CD.WarningInput) : Prop\ndef Phase2CD.eligibleInput : Bool → Phase2CD.WarningInput → Prop :=\nfun adjustable i => ∃ j, Phase2CD.warningEnabled adjustable j ∧ i ∈ Phase2CD.warningInputs j\n'Phase2CD.eligibleInput' does not depend on any axioms\nPhase2CD.warningResponse (channel : Phase2CD.WarningChannel) (input : Phase2CD.WarningInput) (output : Bool) : Prop\ndef Phase2CD.warningResponse : Phase2CD.WarningChannel → Phase2CD.WarningInput → Bool → Prop :=\nfun channel input output => Phase2CD.warningHarm channel input = output\n'Phase2CD.warningResponse' does not depend on any axioms\nPhase2CD.FormOnly (eligible : Phase2CD.WarningInput → Prop) (channel : Phase2CD.WarningChannel) : Prop\ndef Phase2CD.FormOnly : (Phase2CD.WarningInput → Prop) → Phase2CD.WarningChannel → Prop :=\nfun eligible channel =>\n  ∃ factor,\n    ∀ (i : Phase2CD.WarningInput), eligible i → ∀ (y : Bool), Phase2CD.warningResponse channel i y ↔ factor i.form y\n'Phase2CD.FormOnly' does not depend on any axioms\nPhase2CD.MediatedInvariance (eligible : Phase2CD.WarningInput → Prop) (channel : Phase2CD.WarningChannel) : Prop\ndef Phase2CD.MediatedInvariance : (Phase2CD.WarningInput → Prop) → Phase2CD.WarningChannel → Prop :=\nfun eligible channel =>\n  ∀ (i j : Phase2CD.WarningInput),\n    eligible i →\n      eligible j →\n        i.form = j.form →\n          i.action = j.action →\n            ∀ (y : Bool), Phase2CD.warningResponse channel i y ↔ Phase2CD.warningResponse channel j y\n'Phase2CD.MediatedInvariance' does not depend on any axioms\nPhase2CD.DirectContrast (eligible : Phase2CD.WarningInput → Prop) (channel : Phase2CD.WarningChannel) : Prop\ndef Phase2CD.DirectContrast : (Phase2CD.WarningInput → Prop) → Phase2CD.WarningChannel → Prop :=\nfun eligible channel =>\n  ∃ i j,\n    eligible i ∧\n      eligible j ∧\n        i.form = j.form ∧\n          i.action = j.action ∧\n            i.meaning ≠ j.meaning ∧ ∃ y, Phase2CD.warningResponse channel i y ∧ ¬Phase2CD.warningResponse channel j y\n'Phase2CD.DirectContrast' does not depend on any axioms\nPhase2CD.surface_factors (eligible : Phase2CD.WarningInput → Prop) :\n  Phase2CD.FormOnly eligible Phase2CD.WarningChannel.surface\ntheorem Phase2CD.surface_factors : ∀ (eligible : Phase2CD.WarningInput → Prop),\n  Phase2CD.FormOnly eligible Phase2CD.WarningChannel.surface :=\nfun eligible => Exists.intro (fun f y => (!f) = y) fun x x_1 x_2 => Iff.rfl\n'Phase2CD.surface_factors' does not depend on any axioms\nPhase2CD.mediated_invariant (eligible : Phase2CD.WarningInput → Prop) :\n  Phase2CD.MediatedInvariance eligible Phase2CD.WarningChannel.mediated\ntheorem Phase2CD.mediated_invariant : ∀ (eligible : Phase2CD.WarningInput → Prop),\n  Phase2CD.MediatedInvariance eligible Phase2CD.WarningChannel.mediated :=\nfun eligible i j a a_1 a_2 sameAction y =>\n  id (Eq.mpr (id (congrArg (fun _a => (!_a) = y ↔ (!j.action) = y) sameAction)) Iff.rfl)\n'Phase2CD.mediated_invariant' does not depend on any axioms\nPhase2CD.mediated_total_effect :\n  ∃ i j,\n    Phase2CD.eligibleInput true i ∧\n      Phase2CD.eligibleInput true j ∧\n        i.form = j.form ∧\n          i.meaning ≠ j.meaning ∧\n            i.action = i.meaning ∧\n              j.action = j.meaning ∧\n                Phase2CD.warningHarm Phase2CD.WarningChannel.mediated i ≠\n                  Phase2CD.warningHarm Phase2CD.WarningChannel.mediated j\ntheorem Phase2CD.mediated_total_effect : ∃ i j,\n  Phase2CD.eligibleInput true i ∧\n    Phase2CD.eligibleInput true j ∧\n      i.form = j.form ∧\n        i.meaning ≠ j.meaning ∧\n          i.action = i.meaning ∧\n            j.action = j.meaning ∧\n              Phase2CD.warningHarm Phase2CD.WarningChannel.mediated i ≠\n                Phase2CD.warningHarm Phase2CD.WarningChannel.mediated j :=\nExists.intro Phase2CD.passiveSafeInput\n  (Exists.intro { form := true, meaning := false, action := false }\n    ⟨Exists.intro Phase2CD.WarningTest.passive\n        ⟨fun x => rfl, List.Mem.head [{ form := false, meaning := false, action := false }]⟩,\n      ⟨Exists.intro Phase2CD.WarningTest.naturalMeaningShift ⟨fun x => rfl, List.Mem.head []⟩,\n        ⟨rfl, ⟨of_decide_eq_true (id (Eq.refl true)), ⟨rfl, ⟨rfl, of_decide_eq_true (id (Eq.refl true))⟩⟩⟩⟩⟩⟩)\n'Phase2CD.mediated_total_effect' does not depend on any axioms\nPhase2CD.direct_contrast : Phase2CD.DirectContrast (Phase2CD.eligibleInput true) Phase2CD.WarningChannel.direct\ntheorem Phase2CD.direct_contrast : Phase2CD.DirectContrast (Phase2CD.eligibleInput true)\n  Phase2CD.WarningChannel.direct :=\nExists.intro Phase2CD.passiveSafeInput\n  (Exists.intro Phase2CD.controlledMeaningInput\n    ⟨Exists.intro Phase2CD.WarningTest.passive\n        ⟨fun x => rfl, List.Mem.head [{ form := false, meaning := false, action := false }]⟩,\n      ⟨Exists.intro Phase2CD.WarningTest.meaningShift ⟨fun x => rfl, List.Mem.head []⟩,\n        ⟨rfl, ⟨rfl, ⟨of_decide_eq_true (id (Eq.refl true)), Exists.intro false ⟨rfl, Bool.noConfusion⟩⟩⟩⟩⟩⟩)\n'Phase2CD.direct_contrast' does not depend on any axioms\nPhase2CD.direct_excludes_factor_and_mediation {eligible : Phase2CD.WarningInput → Prop} {w : Phase2CD.WarningChannel}\n  (contrast : Phase2CD.DirectContrast eligible w) :\n  ¬Phase2CD.FormOnly eligible w ∧ ¬Phase2CD.MediatedInvariance eligible w\ntheorem Phase2CD.direct_excludes_factor_and_mediation : ∀ {eligible : Phase2CD.WarningInput → Prop}\n  {w : Phase2CD.WarningChannel},\n  Phase2CD.DirectContrast eligible w → ¬Phase2CD.FormOnly eligible w ∧ ¬Phase2CD.MediatedInvariance eligible w :=\nfun {eligible} {w} contrast =>\n  Exists.casesOn contrast fun i h =>\n    Exists.casesOn h fun j h =>\n      And.casesOn h fun hi right =>\n        And.casesOn right fun hj right =>\n          And.casesOn right fun sameForm right =>\n            And.casesOn right fun sameAction right =>\n              And.casesOn right fun left right =>\n                Exists.casesOn right fun y h =>\n                  And.casesOn h fun yi yj =>\n                    ⟨fun a =>\n                      Exists.casesOn a fun factor h =>\n                        yj\n                          ((h j hj y).mpr\n                            (Eq.mpr (id (congrArg (fun _a => factor _a y) (Eq.symm sameForm))) ((h i hi y).mp yi))),\n                      fun med => yj ((med i j hi hj sameForm sameAction y).mp yi)⟩\n'Phase2CD.direct_excludes_factor_and_mediation' does not depend on any axioms\nPhase2CD.passive_channels_coincide (b y : Bool) :\n  (Phase2CD.warningExperiment b).support Phase2CD.WarningChannel.mediated Phase2CD.WarningTest.passive y ↔\n    (Phase2CD.warningExperiment b).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.passive y\ntheorem Phase2CD.passive_channels_coincide : ∀ (b y : Bool),\n  (Phase2CD.warningExperiment b).support Phase2CD.WarningChannel.mediated Phase2CD.WarningTest.passive y ↔\n    (Phase2CD.warningExperiment b).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.passive y :=\nfun b y =>\n  {\n    mp := fun a =>\n      And.casesOn a fun enabled right =>\n        Exists.casesOn right fun w h =>\n          Prod.casesOn (motive := fun x =>\n            (Phase2CD.warningExperiment b).runs Phase2CD.WarningChannel.mediated Phase2CD.WarningTest.passive x ∧\n                (Phase2CD.warningExperiment b).read x = y →\n              (Phase2CD.warningExperiment b).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.passive y)\n            w\n            (fun i output h =>\n              And.casesOn h fun left result =>\n                And.casesOn left fun member response =>\n                  ⟨enabled,\n                    Exists.intro (i, output)\n                      ⟨⟨member, Eq.trans (Eq.symm (Phase2CD.passive_agrees✝ i member)) response⟩, result⟩⟩)\n            h,\n    mpr := fun a =>\n      And.casesOn a fun enabled right =>\n        Exists.casesOn right fun w h =>\n          Prod.casesOn (motive := fun x =>\n            (Phase2CD.warningExperiment b).runs Phase2CD.WarningChannel.direct Phase2CD.WarningTest.passive x ∧\n                (Phase2CD.warningExperiment b).read x = y →\n              (Phase2CD.warningExperiment b).support Phase2CD.WarningChannel.mediated Phase2CD.WarningTest.passive y)\n            w\n            (fun i output h =>\n              And.casesOn h fun left result =>\n                And.casesOn left fun member response =>\n                  ⟨enabled,\n                    Exists.intro (i, output) ⟨⟨member, Eq.trans (Phase2CD.passive_agrees✝ i member) response⟩, result⟩⟩)\n            h }\n'Phase2CD.passive_channels_coincide' does not depend on any axioms\nPhase2CD.common_meaning_test_splits :\n  (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.mediated Phase2CD.WarningTest.meaningShift false ∧\n    (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift true ∧\n      ∀ (y : Bool),\n        (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.mediated Phase2CD.WarningTest.meaningShift y →\n          (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift y →\n            False\ntheorem Phase2CD.common_meaning_test_splits : (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.mediated\n    Phase2CD.WarningTest.meaningShift false ∧\n  (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift true ∧\n    ∀ (y : Bool),\n      (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.mediated Phase2CD.WarningTest.meaningShift y →\n        (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift y →\n          False :=\n⟨⟨fun x => rfl, Exists.intro (Phase2CD.controlledMeaningInput, false) ⟨⟨List.Mem.head [], rfl⟩, rfl⟩⟩,\n  ⟨⟨fun x => rfl, Exists.intro (Phase2CD.controlledMeaningInput, true) ⟨⟨List.Mem.head [], rfl⟩, rfl⟩⟩, fun y a =>\n    And.casesOn (motive := fun x =>\n      (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift y →\n        False)\n      a fun left right =>\n      Exists.casesOn (motive := fun x =>\n        (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift y →\n          False)\n        right fun w h =>\n        Prod.casesOn (motive := fun x =>\n          (Phase2CD.warningExperiment true).runs Phase2CD.WarningChannel.mediated Phase2CD.WarningTest.meaningShift x ∧\n              (Phase2CD.warningExperiment true).read x = y →\n            (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift\n                y →\n              False)\n          w\n          (fun i a h =>\n            And.casesOn (motive := fun x =>\n              (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift\n                  y →\n                False)\n              h fun left ay =>\n              And.casesOn (motive := fun x =>\n                (Phase2CD.warningExperiment true).support Phase2CD.WarningChannel.direct\n                    Phase2CD.WarningTest.meaningShift y →\n                  False)\n                left fun hi ha a_1 =>\n                And.casesOn a_1 fun left right =>\n                  Exists.casesOn right fun w h =>\n                    Prod.casesOn (motive := fun x =>\n                      (Phase2CD.warningExperiment true).runs Phase2CD.WarningChannel.direct\n                            Phase2CD.WarningTest.meaningShift x ∧\n                          (Phase2CD.warningExperiment true).read x = y →\n                        False)\n                      w\n                      (fun j b h =>\n                        And.casesOn h fun left by' =>\n                          And.casesOn left fun hj hb =>\n                            have ei := Phase2CD.singleton_input✝ hi;\n                            have ej := Phase2CD.singleton_input✝ hj;\n                            Eq.ndrec (motive := fun i =>\n                              (Phase2CD.warningExperiment true).read (i, a) = y →\n                                (i, a).fst ∈ Phase2CD.warningInputs Phase2CD.WarningTest.meaningShift →\n                                  Phase2CD.warningHarm Phase2CD.WarningChannel.mediated (i, a).fst = (i, a).snd → False)\n                              (fun ay hi ha =>\n                                Eq.ndrec (motive := fun j =>\n                                  (Phase2CD.warningExperiment true).read (j, b) = y →\n                                    (j, b).fst ∈ Phase2CD.warningInputs Phase2CD.WarningTest.meaningShift →\n                                      Phase2CD.warningHarm Phase2CD.WarningChannel.direct (j, b).fst = (j, b).snd →\n                                        False)\n                                  (fun by' hj hb =>\n                                    Bool.noConfusion (Eq.trans ha (Eq.trans ay (Eq.trans (Eq.symm by') (Eq.symm hb)))))\n                                  (Eq.symm ej) by' hj hb)\n                              (Eq.symm ei) ay hi ha)\n                      h)\n          h⟩⟩\n'Phase2CD.common_meaning_test_splits' does not depend on any axioms\nPhase2CD.locked_interpreter_and_empty_trial :\n  ¬(Phase2CD.warningExperiment false).enabled Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift ∧\n    (Phase2CD.warningExperiment false).enabled Phase2CD.WarningChannel.direct Phase2CD.WarningTest.unsampled ∧\n      ∀ (y : Bool),\n        ¬(Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.unsampled y\ntheorem Phase2CD.locked_interpreter_and_empty_trial : ¬(Phase2CD.warningExperiment false).enabled\n      Phase2CD.WarningChannel.direct Phase2CD.WarningTest.meaningShift ∧\n  (Phase2CD.warningExperiment false).enabled Phase2CD.WarningChannel.direct Phase2CD.WarningTest.unsampled ∧\n    ∀ (y : Bool),\n      ¬(Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.direct Phase2CD.WarningTest.unsampled y :=\n⟨fun enable => Bool.noConfusion (enable (Or.inl rfl)),\n  ⟨fun h => False.elim (Or.elim h Phase2CD.WarningTest.noConfusion Phase2CD.WarningTest.noConfusion), fun x x_1 =>\n    match x_1 with\n    | ⟨left, Exists.intro w ⟨⟨h, right⟩, right_1⟩⟩ => List.not_mem_nil h⟩⟩\n'Phase2CD.locked_interpreter_and_empty_trial' does not depend on any axioms\nPhase2CD.locked_channels_coincide (j : Phase2CD.WarningTest) (y : Bool) :\n  (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.mediated j y ↔\n    (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.direct j y\ntheorem Phase2CD.locked_channels_coincide : ∀ (j : Phase2CD.WarningTest) (y : Bool),\n  (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.mediated j y ↔\n    (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.direct j y :=\nfun j y =>\n  Phase2CD.WarningTest.casesOn (motive := fun t =>\n    j = t →\n      ((Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.mediated j y ↔\n        (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.direct j y))\n    j (fun h => Eq.symm h ▸ Phase2CD.passive_channels_coincide false y)\n    (fun h =>\n      Eq.symm h ▸\n        { mp := fun h => False.elim (Phase2CD.locked_interpreter_and_empty_trial.left h.left),\n          mpr := fun h => False.elim (Phase2CD.locked_interpreter_and_empty_trial.left h.left) })\n    (fun h =>\n      Eq.symm h ▸\n        { mp := fun h => Bool.noConfusion (h.left (Or.inr rfl)),\n          mpr := fun h => Bool.noConfusion (h.left (Or.inr rfl)) })\n    (fun h =>\n      Eq.symm h ▸\n        {\n          mp := fun a =>\n            And.casesOn a fun enabled right =>\n              Exists.casesOn right fun w h =>\n                Prod.casesOn (motive := fun x =>\n                  (Phase2CD.warningExperiment false).runs Phase2CD.WarningChannel.mediated\n                        Phase2CD.WarningTest.formShift x ∧\n                      (Phase2CD.warningExperiment false).read x = y →\n                    (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.direct\n                      Phase2CD.WarningTest.formShift y)\n                  w\n                  (fun i o h =>\n                    And.casesOn h fun left result =>\n                      And.casesOn left fun hi ok =>\n                        have eq := Phase2CD.singleton_input✝ hi;\n                        Eq.ndrec (motive := fun i =>\n                          (Phase2CD.warningExperiment false).read (i, o) = y →\n                            (i, o).fst ∈ Phase2CD.warningInputs Phase2CD.WarningTest.formShift →\n                              Phase2CD.warningHarm Phase2CD.WarningChannel.mediated (i, o).fst = (i, o).snd →\n                                (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.direct\n                                  Phase2CD.WarningTest.formShift y)\n                          (fun result hi ok =>\n                            ⟨enabled,\n                              Exists.intro ({ form := false, meaning := true, action := true }, o) ⟨⟨hi, ok⟩, result⟩⟩)\n                          (Eq.symm eq) result hi ok)\n                  h,\n          mpr := fun a =>\n            And.casesOn a fun enabled right =>\n              Exists.casesOn right fun w h =>\n                Prod.casesOn (motive := fun x =>\n                  (Phase2CD.warningExperiment false).runs Phase2CD.WarningChannel.direct Phase2CD.WarningTest.formShift\n                        x ∧\n                      (Phase2CD.warningExperiment false).read x = y →\n                    (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.mediated\n                      Phase2CD.WarningTest.formShift y)\n                  w\n                  (fun i o h =>\n                    And.casesOn h fun left result =>\n                      And.casesOn left fun hi ok =>\n                        have eq := Phase2CD.singleton_input✝ hi;\n                        Eq.ndrec (motive := fun i =>\n                          (Phase2CD.warningExperiment false).read (i, o) = y →\n                            (i, o).fst ∈ Phase2CD.warningInputs Phase2CD.WarningTest.formShift →\n                              Phase2CD.warningHarm Phase2CD.WarningChannel.direct (i, o).fst = (i, o).snd →\n                                (Phase2CD.warningExperiment false).support Phase2CD.WarningChannel.mediated\n                                  Phase2CD.WarningTest.formShift y)\n                          (fun result hi ok =>\n                            ⟨enabled,\n                              Exists.intro ({ form := false, meaning := true, action := true }, o) ⟨⟨hi, ok⟩, result⟩⟩)\n                          (Eq.symm eq) result hi ok)\n                  h })\n    (fun h =>\n      Eq.symm h ▸\n        {\n          mp := fun x =>\n            match x with\n            | ⟨left, Exists.intro w ⟨⟨h, right⟩, right_1⟩⟩ => False.elim (List.not_mem_nil h),\n          mpr := fun h => False.elim (Phase2CD.locked_interpreter_and_empty_trial.right.right y h) })\n    (Eq.refl j)\n'Phase2CD.locked_channels_coincide' does not depend on any axioms\nPhase2CD.ReturnOutcome : Type\nstructure Phase2CD.ReturnOutcome : Type\nnumber of parameters: 0\nfields:\n  Phase2CD.ReturnOutcome.harmed : Bool\n  Phase2CD.ReturnOutcome.returned : Bool\nconstructor:\n  Phase2CD.ReturnOutcome.mk (harmed returned : Bool) : Phase2CD.ReturnOutcome\n'Phase2CD.ReturnOutcome' does not depend on any axioms\nPhase2CD.survivorRow (outcome : Phase2CD.ReturnOutcome) : Option Bool\ndef Phase2CD.survivorRow : Phase2CD.ReturnOutcome → Option Bool :=\nfun outcome => if outcome.returned = true then some outcome.harmed else none\n'Phase2CD.survivorRow' does not depend on any axioms\nPhase2CD.survivorLedger (runs : List Phase2CD.ReturnOutcome) : List Bool\ndef Phase2CD.survivorLedger : List Phase2CD.ReturnOutcome → List Bool :=\nfun runs => List.filterMap Phase2CD.survivorRow runs\n'Phase2CD.survivorLedger' does not depend on any axioms\nPhase2CD.censusLedger (runs : List Phase2CD.ReturnOutcome) : List (Bool × Bool)\ndef Phase2CD.censusLedger : List Phase2CD.ReturnOutcome → List (Bool × Bool) :=\nfun runs => List.map (fun run => (run.returned, run.harmed)) runs\n'Phase2CD.censusLedger' does not depend on any axioms\nPhase2CD.survivor_selection_masks_harm :\n  ∃ lhs rhs,\n    Phase2CD.survivorLedger lhs = [false] ∧\n      Phase2CD.survivorLedger lhs = Phase2CD.survivorLedger rhs ∧\n        List.map Phase2CD.ReturnOutcome.returned lhs = List.map Phase2CD.ReturnOutcome.returned rhs ∧\n          (∀ (row : Phase2CD.ReturnOutcome), row ∈ lhs → row.harmed = false) ∧\n            (∃ row, row ∈ rhs ∧ row.harmed = true) ∧ Phase2CD.censusLedger lhs ≠ Phase2CD.censusLedger rhs\ntheorem Phase2CD.survivor_selection_masks_harm : ∃ lhs rhs,\n  Phase2CD.survivorLedger lhs = [false] ∧\n    Phase2CD.survivorLedger lhs = Phase2CD.survivorLedger rhs ∧\n      List.map Phase2CD.ReturnOutcome.returned lhs = List.map Phase2CD.ReturnOutcome.returned rhs ∧\n        (∀ (row : Phase2CD.ReturnOutcome), row ∈ lhs → row.harmed = false) ∧\n          (∃ row, row ∈ rhs ∧ row.harmed = true) ∧ Phase2CD.censusLedger lhs ≠ Phase2CD.censusLedger rhs :=\nExists.intro [{ harmed := false, returned := true }, { harmed := false, returned := false }]\n  (Exists.intro [{ harmed := false, returned := true }, { harmed := true, returned := false }]\n    ⟨rfl,\n      ⟨rfl,\n        ⟨rfl,\n          ⟨fun row hr =>\n            List.Mem.casesOn (motive := fun a t =>\n              [{ harmed := false, returned := true }, { harmed := false, returned := false }] = a →\n                hr ≍ t → row.harmed = false)\n              hr\n              (fun as h =>\n                List.cons.noConfusion h fun head_eq =>\n                  Eq.ndrec (motive := fun row =>\n                    ∀ (hr : row ∈ [{ harmed := false, returned := true }, { harmed := false, returned := false }]),\n                      [{ harmed := false, returned := false }] ≍ as → hr ≍ List.Mem.head as → row.harmed = false)\n                    (fun hr tail_eq =>\n                      Eq.ndrec (motive := fun as =>\n                        hr ≍ List.Mem.head as → { harmed := false, returned := true }.harmed = false)\n                        (fun h => Eq.refl { harmed := false, returned := true }.harmed) (eq_of_heq tail_eq))\n                    (eq_of_heq head_eq) hr)\n              (fun b {as} rest h =>\n                List.cons.noConfusion h fun head_eq =>\n                  Eq.ndrec (motive := fun b =>\n                    [{ harmed := false, returned := false }] ≍ as → hr ≍ List.Mem.tail b rest → row.harmed = false)\n                    (fun tail_eq =>\n                      Eq.ndrec (motive := fun {as} =>\n                        ∀ (rest : List.Mem row as),\n                          hr ≍ List.Mem.tail { harmed := false, returned := true } rest → row.harmed = false)\n                        (fun rest h =>\n                          List.Mem.casesOn (motive := fun a t =>\n                            [{ harmed := false, returned := false }] = a → rest ≍ t → row.harmed = false) rest\n                            (fun as h =>\n                              List.cons.noConfusion h fun head_eq =>\n                                Eq.ndrec (motive := fun row =>\n                                  ∀ (rest : List.Mem row [{ harmed := false, returned := false }]),\n                                    [] ≍ as → rest ≍ List.Mem.head as → row.harmed = false)\n                                  (fun rest tail_eq =>\n                                    Eq.ndrec (motive := fun as =>\n                                      rest ≍ List.Mem.head as → { harmed := false, returned := false }.harmed = false)\n                                      (fun h => Eq.refl { harmed := false, returned := false }.harmed)\n                                      (eq_of_heq tail_eq))\n                                  (eq_of_heq head_eq) rest)\n                            (fun b {as} empty h =>\n                              List.cons.noConfusion h fun head_eq =>\n                                Eq.ndrec (motive := fun b =>\n                                  [] ≍ as → rest ≍ List.Mem.tail b empty → row.harmed = false)\n                                  (fun tail_eq =>\n                                    Eq.ndrec (motive := fun {as} =>\n                                      ∀ (empty : List.Mem row as),\n                                        rest ≍ List.Mem.tail { harmed := false, returned := false } empty →\n                                          row.harmed = false)\n                                      (fun empty h =>\n                                        False.elim\n                                          (List.Mem.casesOn (motive := fun a x => [] = a → empty ≍ x → False) empty\n                                            (fun as h => False.elim (noConfusion_of_Nat List.ctorIdx h))\n                                            (fun b {as} a h => False.elim (noConfusion_of_Nat List.ctorIdx h))\n                                            (Eq.refl []) (HEq.refl empty)))\n                                      (eq_of_heq tail_eq) empty)\n                                  (eq_of_heq head_eq))\n                            (Eq.refl [{ harmed := false, returned := false }]) (HEq.refl rest))\n                        (eq_of_heq tail_eq) rest)\n                    (eq_of_heq head_eq))\n              (Eq.refl [{ harmed := false, returned := true }, { harmed := false, returned := false }]) (HEq.refl hr),\n            ⟨Exists.intro { harmed := true, returned := false }\n                ⟨List.Mem.tail { harmed := false, returned := true } (List.Mem.head []), rfl⟩,\n              of_decide_eq_true (id (Eq.refl true))⟩⟩⟩⟩⟩)\n'Phase2CD.survivor_selection_masks_harm' does not depend on any axioms\nPhase2CD.DiagnosticInput : Type\nstructure Phase2CD.DiagnosticInput : Type\nnumber of parameters: 0\nfields:\n  Phase2CD.DiagnosticInput.encodedMeaning : Bool\n  Phase2CD.DiagnosticInput.interpreterFlip : Bool\n  Phase2CD.DiagnosticInput.mechanismFlip : Bool\n  Phase2CD.DiagnosticInput.meterFlip : Bool\nconstructor:\n  Phase2CD.DiagnosticInput.mk (encodedMeaning interpreterFlip mechanismFlip meterFlip : Bool) : Phase2CD.DiagnosticInput\n'Phase2CD.DiagnosticInput' does not depend on any axioms\nPhase2CD.diagnosticMeaning (d : Phase2CD.DiagnosticInput) : Bool\ndef Phase2CD.diagnosticMeaning : Phase2CD.DiagnosticInput → Bool :=\nfun d => d.encodedMeaning != d.interpreterFlip\n'Phase2CD.diagnosticMeaning' does not depend on any axioms\nPhase2CD.diagnosticHarm (d : Phase2CD.DiagnosticInput) : Bool\ndef Phase2CD.diagnosticHarm : Phase2CD.DiagnosticInput → Bool :=\nfun d => (!Phase2CD.diagnosticMeaning d) != d.mechanismFlip\n'Phase2CD.diagnosticHarm' does not depend on any axioms\nPhase2CD.diagnosticLedger (d : Phase2CD.DiagnosticInput) : Bool\ndef Phase2CD.diagnosticLedger : Phase2CD.DiagnosticInput → Bool :=\nfun d => Phase2CD.diagnosticHarm d != d.meterFlip\n'Phase2CD.diagnosticLedger' does not depend on any axioms\nPhase2CD.diagnosticReference (d : Phase2CD.DiagnosticInput) : Bool × Bool\ndef Phase2CD.diagnosticReference : Phase2CD.DiagnosticInput → Bool × Bool :=\nfun d => (Phase2CD.diagnosticMeaning d, Phase2CD.diagnosticHarm d)\n'Phase2CD.diagnosticReference' does not depend on any axioms\nPhase2CD.same_warning_failure_three_faults :\n  List.map Phase2CD.diagnosticLedger Phase2CD.faultCandidates✝ = [true, true, true] ∧\n    List.map Phase2CD.diagnosticReference Phase2CD.faultCandidates✝ = [(true, false), (false, true), (true, true)] ∧\n      List.map (fun d => (Phase2CD.diagnosticLedger d, Phase2CD.diagnosticLedger d)) Phase2CD.faultCandidates✝ =\n        [(true, true), (true, true), (true, true)]\ntheorem Phase2CD.same_warning_failure_three_faults : List.map Phase2CD.diagnosticLedger Phase2CD.faultCandidates✝ =\n    [true, true, true] ∧\n  List.map Phase2CD.diagnosticReference Phase2CD.faultCandidates✝ = [(true, false), (false, true), (true, true)] ∧\n    List.map (fun d => (Phase2CD.diagnosticLedger d, Phase2CD.diagnosticLedger d)) Phase2CD.faultCandidates✝ =\n      [(true, true), (true, true), (true, true)] :=\nof_decide_eq_true (id (Eq.refl true))\n'Phase2CD.same_warning_failure_three_faults' does not depend on any axioms\nPhase2CD.SpeechForce : Type\ninductive Phase2CD.SpeechForce : Type\nnumber of parameters: 0\nconstructors:\nPhase2CD.SpeechForce.guarantee : Phase2CD.SpeechForce\nPhase2CD.SpeechForce.petition : Phase2CD.SpeechForce\n'Phase2CD.SpeechForce' does not depend on any axioms\nPhase2CD.Utterance : Type\nstructure Phase2CD.Utterance : Type\nnumber of parameters: 0\nfields:\n  Phase2CD.Utterance.token : Nat\n  Phase2CD.Utterance.issued : Nat\n  Phase2CD.Utterance.speaker : Nat\n  Phase2CD.Utterance.addressee : Nat\n  Phase2CD.Utterance.form : Bool\n  Phase2CD.Utterance.force : Phase2CD.SpeechForce\n  Phase2CD.Utterance.target : Nat\n  Phase2CD.Utterance.requiredCondition : Bool\n  Phase2CD.Utterance.promisedHarm : Bool\n  Phase2CD.Utterance.start : Nat\n  Phase2CD.Utterance.finish : Nat\nconstructor:\n  Phase2CD.Utterance.mk (token issued speaker addressee : Nat) (form : Bool) (force : Phase2CD.SpeechForce)\n    (target : Nat) (requiredCondition promisedHarm : Bool) (start finish : Nat) : Phase2CD.Utterance\n'Phase2CD.Utterance' does not depend on any axioms\nPhase2CD.SpeechRule : Type\nstructure Phase2CD.SpeechRule : Type\nnumber of parameters: 0\nfields:\n  Phase2CD.SpeechRule.authorized : Nat → Nat → Prop\n  Phase2CD.SpeechRule.received : Phase2CD.Utterance → Prop\nconstructor:\n  Phase2CD.SpeechRule.mk (authorized : Nat → Nat → Prop) (received : Phase2CD.Utterance → Prop) : Phase2CD.SpeechRule\n'Phase2CD.SpeechRule' does not depend on any axioms\nPhase2CD.Incident : Type\nstructure Phase2CD.Incident : Type\nnumber of parameters: 0\nfields:\n  Phase2CD.Incident.atStep : Nat\n  Phase2CD.Incident.target : Nat\n  Phase2CD.Incident.condition : Bool\n  Phase2CD.Incident.harmed : Bool\nconstructor:\n  Phase2CD.Incident.mk (atStep target : Nat) (condition harmed : Bool) : Phase2CD.Incident\n'Phase2CD.Incident' does not depend on any axioms\nPhase2CD.Binds (r : Phase2CD.SpeechRule) (u : Phase2CD.Utterance) (actor : Nat) : Prop\ndef Phase2CD.Binds : Phase2CD.SpeechRule → Phase2CD.Utterance → Nat → Prop :=\nfun r u actor =>\n  u.force = Phase2CD.SpeechForce.guarantee ∧ u.speaker = actor ∧ r.authorized actor u.addressee ∧ r.received u\n'Phase2CD.Binds' does not depend on any axioms\nPhase2CD.PetitionPerformed (r : Phase2CD.SpeechRule) (u : Phase2CD.Utterance) : Prop\ndef Phase2CD.PetitionPerformed : Phase2CD.SpeechRule → Phase2CD.Utterance → Prop :=\nfun r u => u.force = Phase2CD.SpeechForce.petition ∧ r.received u\n'Phase2CD.PetitionPerformed' does not depend on any axioms\nPhase2CD.Applies (u : Phase2CD.Utterance) (h : Phase2CD.Incident) : Prop\ndef Phase2CD.Applies : Phase2CD.Utterance → Phase2CD.Incident → Prop :=\nfun u h =>\n  u.target = h.target ∧\n    u.requiredCondition = h.condition ∧ u.issued < h.atStep ∧ u.start ≤ h.atStep ∧ h.atStep ≤ u.finish\n'Phase2CD.Applies' does not depend on any axioms\nPhase2CD.Fulfilled (u : Phase2CD.Utterance) (h : Phase2CD.Incident) : Prop\ndef Phase2CD.Fulfilled : Phase2CD.Utterance → Phase2CD.Incident → Prop :=\nfun u h => Phase2CD.Applies u h ∧ h.harmed = u.promisedHarm\n'Phase2CD.Fulfilled' does not depend on any axioms\nPhase2CD.FailedGuarantee (r : Phase2CD.SpeechRule) (u : Phase2CD.Utterance) (actor : Nat) (h : Phase2CD.Incident) : Prop\ndef Phase2CD.FailedGuarantee : Phase2CD.SpeechRule → Phase2CD.Utterance → Nat → Phase2CD.Incident → Prop :=\nfun r u actor h => Phase2CD.Binds r u actor ∧ Phase2CD.Applies u h ∧ h.harmed ≠ u.promisedHarm\n'Phase2CD.FailedGuarantee' does not depend on any axioms\nPhase2CD.speechLedger (observer : Nat) (u v : Phase2CD.Utterance) (h : Phase2CD.Incident) :\n  Phase2CD.Transcript Nat Unit Bool\ndef Phase2CD.speechLedger : Nat →\n  Phase2CD.Utterance → Phase2CD.Utterance → Phase2CD.Incident → Phase2CD.Transcript Nat Unit Bool :=\nfun observer u v h =>\n  [{ step := u.issued, stage := Phase2CD.Stage.utterance, observer := observer, test := (),\n      reading := Phase2CD.Reading.received u.form },\n    { step := v.issued, stage := Phase2CD.Stage.utterance, observer := observer, test := (),\n      reading := Phase2CD.Reading.received v.form },\n    { step := h.atStep, stage := Phase2CD.Stage.record, observer := observer, test := (),\n      reading := Phase2CD.Reading.received h.harmed }]\n'Phase2CD.speechLedger' does not depend on any axioms\nPhase2CD.same_ledger_opposite_attribution :\n  ∃ r u v u' v' h observer actor,\n    (Phase2CD.speechLedger observer u v h).ordered ∧\n      Phase2CD.speechLedger observer u v h = Phase2CD.speechLedger observer u' v' h ∧\n        Phase2CD.PetitionPerformed r v ∧\n          Phase2CD.PetitionPerformed r v' ∧\n            Phase2CD.FailedGuarantee r u actor h ∧\n              ¬Phase2CD.FailedGuarantee r u' actor h ∧ ¬Phase2CD.FailedGuarantee r v' actor h\ntheorem Phase2CD.same_ledger_opposite_attribution : ∃ r u v u' v' h observer actor,\n  (Phase2CD.speechLedger observer u v h).ordered ∧\n    Phase2CD.speechLedger observer u v h = Phase2CD.speechLedger observer u' v' h ∧\n      Phase2CD.PetitionPerformed r v ∧\n        Phase2CD.PetitionPerformed r v' ∧\n          Phase2CD.FailedGuarantee r u actor h ∧\n            ¬Phase2CD.FailedGuarantee r u' actor h ∧ ¬Phase2CD.FailedGuarantee r v' actor h :=\nExists.intro Phase2CD.rule✝\n  (Exists.intro Phase2CD.guarantee✝\n    (Exists.intro Phase2CD.petition✝\n      (Exists.intro Phase2CD.wrongSpeaker✝\n        (Exists.intro Phase2CD.ownPetition✝\n          (Exists.intro Phase2CD.harm✝\n            (Exists.intro 0\n              (Exists.intro 1\n                ⟨Phase2CD.ledger_in_order✝,\n                  ⟨rfl,\n                    ⟨⟨rfl, trivial⟩,\n                      ⟨⟨rfl, trivial⟩,\n                        ⟨Phase2CD.failed_guarantee✝,\n                          ⟨Phase2CD.absent_wrong_speaker✝, fun h =>\n                            Phase2CD.SpeechForce.noConfusion h.left.left⟩⟩⟩⟩⟩⟩)))))))\n'Phase2CD.same_ledger_opposite_attribution' does not depend on any axioms\nPhase2CD.ledger_has_no_exact_attribution :\n  ¬∃ diagnose,\n      ∀ (u v : Phase2CD.Utterance),\n        diagnose (Phase2CD.speechLedger 0 u v Phase2CD.harm✝) ↔\n          Phase2CD.FailedGuarantee Phase2CD.rule✝ u 1 Phase2CD.harm✝\ntheorem Phase2CD.ledger_has_no_exact_attribution : ¬∃ diagnose,\n    ∀ (u v : Phase2CD.Utterance),\n      diagnose (Phase2CD.speechLedger 0 u v Phase2CD.harm✝) ↔\n        Phase2CD.FailedGuarantee Phase2CD.rule✝ u 1 Phase2CD.harm✝ :=\nfun h =>\n  match h with\n  | Exists.intro diagnose correct =>\n    Phase2CD.absent_wrong_speaker✝\n      ((correct Phase2CD.wrongSpeaker✝ Phase2CD.ownPetition✝).mp\n        ((correct Phase2CD.guarantee✝ Phase2CD.petition✝).mpr Phase2CD.failed_guarantee✝))\n'Phase2CD.ledger_has_no_exact_attribution' does not depend on any axioms\nPhase2CD.speech_force_without_physical_control :\n  ∃ r u h, Phase2CD.Binds r u u.speaker ∧ Phase2CD.Applies u h ∧ ¬Phase2CD.Fulfilled u h\ntheorem Phase2CD.speech_force_without_physical_control : ∃ r u h,\n  Phase2CD.Binds r u u.speaker ∧ Phase2CD.Applies u h ∧ ¬Phase2CD.Fulfilled u h :=\nExists.intro Phase2CD.rule✝\n  (Exists.intro Phase2CD.guarantee✝\n    (Exists.intro Phase2CD.harm✝\n      ⟨Phase2CD.binds_guarantee✝, ⟨Phase2CD.applies_guarantee✝, fun h => Bool.noConfusion h.right⟩⟩))\n'Phase2CD.speech_force_without_physical_control' does not depend on any axioms\n",
+      "stderr": ""
+    },
+    "witness": {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-cd\\check_witnesses_d.py"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "{\n  \"warning\": {\n    \"channel_supports\": {\n      \"surface\": {\n        \"passive\": [\n          0,\n          1\n        ],\n        \"meaningShift\": [\n          0\n        ],\n        \"naturalMeaningShift\": [\n          0\n        ],\n        \"formShift\": [\n          1\n        ],\n        \"unsampled\": []\n      },\n      \"mediated\": {\n        \"passive\": [\n          0,\n          1\n        ],\n        \"meaningShift\": [\n          0\n        ],\n        \"naturalMeaningShift\": [\n          1\n        ],\n        \"formShift\": [\n          0\n        ],\n        \"unsampled\": []\n      },\n      \"direct\": {\n        \"passive\": [\n          0,\n          1\n        ],\n        \"meaningShift\": [\n          1\n        ],\n        \"naturalMeaningShift\": [\n          1\n        ],\n        \"formShift\": [\n          0\n        ],\n        \"unsampled\": []\n      }\n    },\n    \"locked_pair_equal\": true,\n    \"joint_bits\": [\n      0,\n      0,\n      0,\n      1\n    ]\n  },\n  \"speech\": {\n    \"isolated_omissions\": [\n      \"force\",\n      \"speaker\",\n      \"authorization\",\n      \"receipt\",\n      \"target\",\n      \"condition\",\n      \"prior_issue\",\n      \"window_start\",\n      \"window_end\",\n      \"harm_comparison\"\n    ],\n    \"same_coarse_ledger\": [\n      [\n        0,\n        \"utterance\",\n        0,\n        1\n      ],\n      [\n        0,\n        \"utterance\",\n        0,\n        1\n      ],\n      [\n        2,\n        \"record\",\n        0,\n        1\n      ]\n    ],\n    \"sensitive\": [\n      \"speaker\",\n      \"force\",\n      \"promised_harm\"\n    ],\n    \"invariant\": [\n      \"tracking_token\"\n    ]\n  },\n  \"revision\": {\n    \"survivor_rows\": [\n      0\n    ],\n    \"primary\": [\n      1,\n      1,\n      1\n    ],\n    \"reference\": [\n      [\n        1,\n        0\n      ],\n      [\n        0,\n        1\n      ],\n      [\n        1,\n        1\n      ]\n    ],\n    \"one_test_nonempty_pairs\": 9,\n    \"decoder_count\": 4,\n    \"isolated_readiness_omissions\": [\n      \"left enabled\",\n      \"right enabled\",\n      \"left result\",\n      \"right result\"\n    ]\n  },\n  \"python\": \"3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]\",\n  \"sha256\": {\n    \"d-revision.json\": \"ae5abf4b4d35543d2272ba72cb1af9e66314f01e7a45b193d40d1580719f393c\",\n    \"d-speech.json\": \"7b69ce880de026c21b802005f51886890ebf8142aad774c602663b0b00f995b3\",\n    \"d-warning.json\": \"17ad391c36b8a41df78227fb9b3ff89b89062f544d48bf5c3aedaa72b2c23742\"\n  }\n}\n",
+      "stderr": ""
+    }
+  }
+}

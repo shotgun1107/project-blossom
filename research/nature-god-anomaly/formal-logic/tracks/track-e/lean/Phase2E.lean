@@ -1,1 +1,3 @@
--- Phase 2 Track E root module
+import Phase2E.Reference
+import Phase2E.Dependence
+import Phase2E.Responsibility

@@ -1,0 +1,610 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-05",
+  "propositions": [
+    {
+      "id": "DEF-CD-trace",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "실행·전사·현재 정보의 경계",
+      "source_anchor": "pi/phase2-plan.md §2 · pi/phase1-synthesis.md §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "가능 이력과 지정한 실제 이력을 구분하고, HistoryView는 도달성·전사·기억·마지막 상태를 독립 함수로 받는다. 양립 상태는 관찰자의 기억과 마지막 상태가 일치하는 도달 이력이 있는 상태다.",
+      "pi_restatement": "정의 확인의 범위는 전사 순서와 관찰자별 조회, 도달 이력의 사영이다. 구체 정책에 적용할 때는 기억에 쓴 정보의 출처를 별도로 보인다. 사적 초기 기억과 과거에 허용된 입력도 출처가 될 수 있다.",
+      "formal_statement": "Phase2CD.Stage · Phase2CD.Readout · Phase2CD.Reading · Phase2CD.Transcript.ordered · Phase2CD.Record.view · Phase2CD.HistoryView.compatible",
+      "quantifier_and_sorts": "공통 모형·관찰자 i·정책 π를 먼저 고정하고 도달 이력 h를 존재 양화한다. 각 Reading은 값·침묵·미실시·유실 중 하나다.",
+      "model_class": "유한 수평선의 명제값 전이계. 공개 단계·자원 여부는 개별 지정.",
+      "explicit_premises": [
+        "조회 시점과 관찰자를 지정한다.",
+        "구체 정책에 적용할 때는 관찰자의 사적 초기 기억과 각 시점에 이용할 수 있었던 입력에서 현재 기억을 얻는 갱신 규칙이나 그와 동등한 증인을 제시한다.",
+        "같은 조회 시점과 관찰자에서 사적 초기 기억·가용한 과거 입력·갱신 규칙이 같으면, 숨은 세계 번호만 달라져 정책 키가 갈릴 수 없다. 이 조건은 적용 전제다."
+      ],
+      "hidden_struct_fields": [
+        "실제 이력 존재는 적용 시 증인으로 요구"
+      ],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
+      "alternative_semantics": [
+        "완전 기억 또는 부분 기억"
+      ],
+      "uses": [
+        "DEF-C-profile-record@2",
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "상태와 전사와 기억을 분리하는 정의를 구현했다. 전사 순서와 관찰자의 조회는 명시적이다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "독립 감사 C1을 반영했다. 독립 함수의 자료형은 숨은 이력 식별자를 읽는 기억 함수도 받으므로, 정보 출처 정당화는 구체 정책의 적용 전제로 명시했다. 사적 초기 기억과 과거 가용 입력을 보존할 수 있다.",
+          "prev_status": "manual_draft",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "manual_draft",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "OPEN-CD-revision",
+      "revision": 1,
+      "kind": "OPEN",
+      "title": "기기·의미 해석·기제 변화의 진단",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "같은 예측 실패에 관해 어떤 추가 자료나 개입이 계기 오류·의미 배정 오류·기제 변화를 가르는지 묻는다.",
+      "pi_restatement": "원래 기록 외의 보정원까지 동일 편향을 공유하거나 유실된 경우에는 판별 가능성과 자료 확보를 구분한다.",
+      "formal_statement": "Given observation map and admissible probes, which fault attribution is identifiable on the candidate family?",
+      "quantifier_and_sorts": "후보족과 실패 범위를 고정하고 허용 판별 절차의 존재를 묻는다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "기기·기제·화행 해석은 따로 바꿀 수 있는 후보로 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-utterance@1",
+        "DEF-D-regime@1",
+        "CE-B-diagnosis@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "OPEN-B-revise@2",
+            "note": "일반 수정 문제의 결론을 전제로 쓰지 않고 언어적 사례를 추가"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "기록 하나에서 세 귀속이 공존하는 국소 증거를 별도 반례로 제출했다. 일반 진단 절차는 미결이다.",
+          "prev_status": "planned",
+          "new_status": "unverified",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "unverified",
+      "review_status": "unreviewed",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": "open_item"
+    },
+    {
+      "id": "DEF-C-restart",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "재시작의 성분별 보존과 비용",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "회귀를 이전 시점의 표지로 돌아가는 관계로 두고 기제·외생 조건·기억·자원에 대한 보존 여부를 별도로 표시한다.",
+      "pi_restatement": "리셋을 관계로 주되 양립 정보는 새 실제 상태와 현재 기억으로 재생한다.",
+      "formal_statement": "Phase2CD.Snapshot · Phase2CD.Restart.applies · Phase2CD.Snapshot.compare · Phase2CD.BudgetUpdate · Phase2CD.freeRecall_realized",
+      "quantifier_and_sorts": "각 허용 재시작 쌍에 성분별 비교. 중간 피해는 이력의 속성이다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "비용 단위, 누적 피해, 중단과 비도달의 의미 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "AX-D-reset@1",
+            "note": "외생 조건·기제 보존을 국소적으로 켜고 끄는 해석"
+          },
+          {
+            "target": "OPEN-C-loop@2",
+            "note": "정적 트리를 넘어서는 전이 의미론"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "공통으로 고정한 회귀 성분 없이 관계를 정의했다. 무료 기억 대조를 실현한 조건은 별도다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "manual_draft",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "THM-C-memory-policy",
+      "revision": 1,
+      "kind": "THM",
+      "title": "기억이 합쳐지는 유한 실행의 정책 존재",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "기억에만 의존하는 보장 정책의 존재를 유한 정책표 탐색이 보존하고 반영하는지 검사한다.",
+      "pi_restatement": "전사가 다른 도달 분기에서도 같은 정책 입력이면 행동이 호환되어야 한다. 선택한 정책 아래의 도달 범위를 새로 평가한다.",
+      "formal_statement": "Phase2CD.Arena.findTable_runs_iff · Phase2CD.Arena.max_run_exists · Phase2CD.Arena.max_run_iff · Phase2CD.Arena.accepts_iff",
+      "quantifier_and_sorts": "하나의 π를 먼저 정하고 모든 허용 초기 상태와 최대 실행을 양화한다. ObsKey에 시각을 넣는 판본은 공개 시각을 전제한다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "키·행동·분기·초기 상태의 완전한 유한 표현과 판정기",
+        "수평선 명시, 도달 중단의 성공/실패 규정, 초기 실행 비공",
+        "도달 밖 기본값 또는 부분 정책 의미론 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json",
+      "alternative_semantics": [
+        "결정적 기억 정책, 완전 기억 정책과의 비교"
+      ],
+      "uses": [
+        "DEF-C-restart@1",
+        "THM-C-finite@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "유한 결정 정책표의 열거 완전성과 최대 실행 술어의 동치를 보였다. 전략에 관한 추가적인 구조적 결과는 기억 압축 정리로 분리했다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "manual_draft",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "CE-C-memory-merge",
+      "revision": 1,
+      "kind": "CE",
+      "title": "기억 유실로 양립 이력이 합쳐지는 경계",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "기제와 자원, 검사 가능성을 유지하면서 과거 판독 보존 여부만 달라져 보호 정책 존재가 갈리는 모형을 찾는다.",
+      "pi_restatement": "도중 비용을 제거한 대조군으로 기억 손실 효과를 따로 시험한다.",
+      "formal_statement": "Phase2CD.Merge.mergeLosesPolicy · Phase2CD.freeRecall_realized",
+      "quantifier_and_sorts": "같은 T·목표·행동족에서 각 기억의 정책 전체를 비교한다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "유실된 성분을 재획득하는 허용 시험과 남은 예산을 명시",
+        "도달 이력과 가능한 결과 비공"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-restart@1",
+        "CE-C-policy@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "같은 물리 전이에서 키의 기억 성분만 유실해 보호 정책을 잃는 유한 모형을 재계산했다.",
+          "prev_status": "planned",
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "witness_rechecked",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-CD-cost-order",
+      "revision": 1,
+      "kind": "CE",
+      "title": "식별과 보호의 동시 달성",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "경고·검사 사례에서 어떤 정책은 기제를 식별하고 다른 정책은 사람을 보호하지만, 한 정책이 두 목표를 모두 보장할 수 없는 경우가 있다.",
+      "pi_restatement": "경고가 주어진 뒤 시험이나 봉쇄를 선택하고 답변하는 한 회차에서 기제 식별과 경로 보호를 함께 평가한다.",
+      "formal_statement": "Phase2CD.Joint.jointCost · Phase2CD.Joint.jointExposure · Phase2CD.Joint.jointPositive · Phase2CD.Joint.meaning_readout_iff · Phase2CD.Joint.recordSensitivity",
+      "quantifier_and_sorts": "세 전략은 같은 공개 정보·초기 후보·비용·예산을 사용한다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "깊이 2의 경고·검사 경로에서 시험 또는 봉쇄를 한 뒤 답변한다.",
+        "식별은 말단 답, 보호는 경로 목표로 평가",
+        "실제로 실행할 수 있는 시험과 비용을 양쪽 모형에 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-D-regime@1",
+        "CE-C-cost@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "OPEN-C-loop@2",
+            "note": "회귀를 다루는 일반 질문에 앞서 단일 경고·검사 회차에서 기제 식별과 경로 보호를 비교한 대조"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "무료 격리 양성군과 비용·노출 각각의 음성군을 분리했다. 사용 가능한 시험은 D와 같은 통제 입력으로 고정했다.",
+          "prev_status": "planned",
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "독립 감사 C2와 D의 역번역을 반영했다. before → after → terminal의 경고·검사 모형을 기재하고, Merge의 재시작을 이 증인의 범위와 구분했다.",
+          "prev_status": "witness_rechecked",
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "witness_rechecked",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "THM-CD-path-transfer",
+      "revision": 1,
+      "kind": "THM",
+      "title": "검사 전후 경로 보장의 전달",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "옛 모형과 새 모형에 동일한 수평선 n을 적용할 때, 기록 사영에 따른 정책 합성이 실행 가능성과 경로 보호를 유지하는 충분조건을 제시한다.",
+      "pi_restatement": "동일 수평선 n에서 예산·도중 피해를 포함한 상태 대응을 따라 새 경로의 모든 접두부를 일관된 옛 경로에 대응시킨다.",
+      "formal_statement": "Phase2CD.PathTransfer.wins · Phase2CD.PathTransfer.from_state · Phase2CD.Arena.max_run_iff",
+      "quantifier_and_sorts": "동일한 자연수 수평선 n, 지정한 π와 관측 사영 q에 대해 모든 도달 분기·새 후속 상태를 검사한다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "실현되는 초기 상태가 있고 옛 모형과 새 모형에 동일한 자연수 수평선 n을 적용한다.",
+        "가용성 전달과 비공 새 후속",
+        "모든 허용 새 후속을 현재 대응하는 옛 상태에서 허용된 후속으로 연결",
+        "도중 피해·말단 목표 대응 및 중단 조건 보존",
+        "동일 공개 정책 입력으로의 사영 q, 일관된 초기·후속 상태 대응, 실패 가능한 조기 종료의 대응"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-transfer.json",
+      "alternative_semantics": [
+        "길이가 다른 실행의 단계 사상과 보존 조건은 별도의 미검증 과제다."
+      ],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-C-restart@1",
+        "THM-C-transport-primitive@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "THM-C-transport-primitive@1",
+            "note": "말단 전달을 이력·목표의 단계별 전달로 확장하는 후보"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "같은 단계 시계에서 경로 전체의 귀납적 대응을 보였다. 공리나 보호 정책의 안전이라는 결론을 대응의 전제로 두지 않았다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "독립 감사 C3을 반영했다. 정리의 양쪽에 쓰이는 하나의 자연수 n을 명시하고, 길이가 다른 실행의 단계 사상은 대안 의미론의 미검증 과제로 남겼다.",
+          "prev_status": "manual_draft",
+          "new_status": "manual_draft",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "manual_draft",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "THM-C-key-compression",
+      "revision": 1,
+      "kind": "THM",
+      "title": "공개 시계가 있는 압축 기억에서의 전략 보존",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol C 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "같은 키가 즉시 피해·예산·목표·정지·행동 가용성과 행동별 다음 키의 지지집합을 보존하면, 모든 초기 상태에 완전 상태 해법이 있다는 것과 초기 상태 전체를 보장하는 단일 공개 시계·키 정책이 있다는 것은 동치다.",
+      "pi_restatement": "공개 키가 미래 지지집합을 보존하면 분기별 해법을 하나의 키 정책으로 구현한다. 다음 키 보존만 없애면 전 상태 해법과 키 정책이 갈린다.",
+      "formal_statement": "Phase2CD.Compression.policy_iff · Phase2CD.Compression.solvable · Phase2CD.Compression.clock_policy · Phase2CD.Arena.clock_sound",
+      "quantifier_and_sorts": "임의의 고정 전이계와 수평선. 한 정책을 먼저 정하고 모든 초기 상태를 양화한다. 비공 초기 상태는 장면에 적용하는 전제다.",
+      "model_class": "유한 수평선 전이계와 결정적 정책. 실행 전제와 지지집합은 별도 입력.",
+      "explicit_premises": [
+        "남은 수평선을 관찰할 수 있다",
+        "같은 키에서 각 원시 조건이 일치한다",
+        "행동 타입에 기본값이 하나 있다"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-compression.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-restart@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "공개 키가 미래 지지집합을 보존하면 분기별 해법을 하나의 키 정책으로 구현한다. 다음 키 보존만 없애면 전 상태 해법과 키 정책이 갈린다.",
+          "prev_status": null,
+          "new_status": "manual_draft",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "manual_draft",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "CE-C-hidden-clock",
+      "revision": 1,
+      "kind": "CE",
+      "title": "공개되지 않은 시계의 정책 반례",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol C 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "같은 키가 두 단계 연속 도달하고 단계마다 다른 행동만 성공하면, 공개 남은 시간이 있는 정책은 보호하지만 현재 키만 받는 고정 정책은 보호하지 못한다.",
+      "pi_restatement": "시계가 정책 입력에 제공될 때의 추가 표현력을 한 경로에서 실현한다.",
+      "formal_statement": "Phase2CD.Merge.clockMatters",
+      "quantifier_and_sorts": "단일 초기 상태, 깊이 2, 키 하나, 결정적 세 행동에서 두 정책 입력을 비교한다.",
+      "model_class": "유한 수평선 전이계와 결정적 정책. 실행 전제와 지지집합은 별도 입력.",
+      "explicit_premises": [
+        "재시작 뒤 키는 같다",
+        "두 시점의 허용 행동 조건이 다르다"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-memory.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-restart@1",
+        "THM-C-memory-policy@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "시계가 정책 입력에 제공될 때의 추가 표현력을 한 경로에서 실현한다.",
+          "prev_status": null,
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "witness_rechecked",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "CE-CD-shared-diagnosis",
+      "revision": 1,
+      "kind": "CE",
+      "title": "같은 실패 전사와 서로 다른 진단",
+      "source_anchor": "pi/phase2-plan.md §2 · §4",
+      "attribution": "Phase 2 Sol C 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "계기 반전, 경고 해석 변화, 기제 변화가 모두 동일한 피해 판독을 남기는 국소 모형이 있다. 독립 물리 판독은 그중 계기 반전을 가르지만 남은 두 후보는 가르지 못한다.",
+      "pi_restatement": "원기록만으로 귀속된다는 일반화를 반박하는 유한 사례다. 일반 진단은 미결이다.",
+      "formal_statement": "Phase2CD.Joint.same_failure_transcript · Phase2CD.Joint.diagnosisPhysical · Phase2CD.Joint.diagnosisLogged",
+      "quantifier_and_sorts": "한 경고와 세 원시 고장 후보. 물리 판독의 출처는 모형에서 독립 채널로 지정한다.",
+      "model_class": "유한 수평선 전이계와 결정적 정책. 실행 전제와 지지집합은 별도 입력.",
+      "explicit_premises": [
+        "명목상 행동은 해석을 따르고 세 후보에서 각각 한 기저 성분이 달라진다",
+        "독립 물리 판독을 추가하는 국소 대조"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-joint.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "OPEN-CD-revision@1",
+            "note": "독립 물리 판독을 확보해도 해석과 기제 가설이 남는 최소한의 사례."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 Sol C",
+          "reason": "원기록만으로 귀속된다는 일반화를 반박하는 유한 사례다. 일반 진단은 미결이다.",
+          "prev_status": null,
+          "new_status": "witness_rechecked",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "witness_rechecked",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    }
+  ]
+}

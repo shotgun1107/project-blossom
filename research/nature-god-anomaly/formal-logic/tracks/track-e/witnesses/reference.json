@@ -1,0 +1,20 @@
+{
+  "contexts": ["local"],
+  "names": ["Nature", "God", "Alias", "Ground", "Poly", "EmptyConcept", "FailedName"],
+  "objects": ["whole", "supporter"],
+  "kinds": ["grounding", "other"],
+  "licensed": [
+    ["local", "Nature"], ["local", "God"], ["local", "Alias"],
+    ["local", "Ground"], ["local", "Poly"], ["local", "EmptyConcept"]
+  ],
+  "extension": [
+    ["local", "Nature", "whole"], ["local", "God", "whole"], ["local", "Alias", "whole"],
+    ["local", "Ground", "supporter"], ["local", "Poly", "whole"], ["local", "Poly", "supporter"]
+  ],
+  "reference": [
+    ["local", "Nature", "whole"], ["local", "God", "whole"], ["local", "Alias", "whole"],
+    ["local", "Ground", "supporter"], ["local", "Poly", "whole"], ["local", "Poly", "supporter"]
+  ],
+  "dependence": [["grounding", "whole", "supporter"]],
+  "membership": [["whole", "whole"], ["supporter", "whole"]]
+}

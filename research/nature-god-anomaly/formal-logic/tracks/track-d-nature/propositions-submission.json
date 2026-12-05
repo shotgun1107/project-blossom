@@ -1,0 +1,461 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-05T23:31:59+09:00",
+  "propositions": [
+    {
+      "id": "DEF-D-convention",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "관습 변환과 관측 대응",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6 · 7차 C·D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "같은 대상의 허용 상태·결과 관계를 관습 변화 전후에 비교할 대응을 지정한다.",
+      "pi_restatement": "실제 대우의 변경, 표지 재명명, 표본 탈락, 판독 해상도는 독립 입력으로 둔다.",
+      "formal_statement": "Phase2Nature.ConventionFamily, Phase2Nature.ConventionFamily.Comparable, Phase2Nature.ConventionFamily.PhysicalSame, Phase2Nature.ConventionFamily.PublicSame 및 Phase2Nature.trial_comparable. 동일 대상과 양쪽 표본·결과 존재를 확인한 후 물리 수송과 공통 장부 판독을 비교한다.",
+      "quantifier_and_sorts": "처음 c·대상 x와 허용 변환을 지정하며 변환 정의역에서만 결과를 평가한다.",
+      "model_class": "부분 변환과 결과 수송을 갖는 관습별 모형족.",
+      "explicit_premises": [
+        "추적 일련번호 동일",
+        "양쪽 표본 포함과 물리 지지 비공허",
+        "변경된 승인 관습과 결과 사영 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1",
+        "THM-A-coarsen@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-D-convention@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2Nature.ConventionFamily, Phase2Nature.ConventionFamily.Comparable, Phase2Nature.ConventionFamily.PhysicalSame, Phase2Nature.ConventionFamily.PublicSame 및 Phase2Nature.trial_comparable. 동일 대상과 양쪽 표본·결과 존재를 확인한 후 물리 수송과 공통 장부 판독을 비교한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.ConventionFamily",
+        "local_hypotheses": [
+          "추적 일련번호 동일",
+          "양쪽 표본 포함과 물리 지지 비공허",
+          "변경된 승인 관습과 결과 사영 명시"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-d-nature",
+        "cwd": "build/tmp/d-nature",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/evidence/track-d-nature-eec43add2ed2-e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51.json",
+        "log_sha256": "e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "THM-D-invariant-tests",
+      "revision": 1,
+      "kind": "THM",
+      "title": "생성 변환에서 합성까지의 불변성",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6 · 7차 C·D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "지정한 생성 관습 변환에서 결과 집합이 대응하면, 정의된 합성의 전 구간에서도 그 대응이 성립하는 조건을 찾는다.",
+      "pi_restatement": "중간 대상과 출력 수송의 합성이 보존되는지 검사한다. 단일 관습의 공허한 통과를 판별 사례로 세지 않는다.",
+      "formal_statement": "Phase2Nature.TestedPath.transport, Phase2Nature.tested_generators_compose 및 Phase2Nature.fixed_trial_composes. 각 적격 생성 단계의 지지 보존을 가정하면 그 합성으로 임의의 유한 경로에서 지지를 수송한다.",
+      "quantifier_and_sorts": "모든 허용 생성자와 정의역의 x를 먼저 검사한 뒤 합성 가능한 유한 경로에 양화한다.",
+      "model_class": "정의역 내 합성과 출력 수송을 갖는 유한/일반 모형.",
+      "explicit_premises": [
+        "연속한 생성 변환의 중간 정의역에 속함",
+        "각 생성 전이에 대한 양방향 지지 보존",
+        "수송은 항등에서 시작해 경로 순서대로 합성"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-invariant-tests@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2Nature.TestedPath.transport, Phase2Nature.tested_generators_compose 및 Phase2Nature.fixed_trial_composes. 각 적격 생성 단계의 지지 보존을 가정하면 그 합성으로 임의의 유한 경로에서 지지를 수송한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.tested_generators_compose",
+        "local_hypotheses": [
+          "연속한 생성 변환의 중간 정의역에 속함",
+          "각 생성 전이에 대한 양방향 지지 보존",
+          "수송은 항등에서 시작해 경로 순서대로 합성"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-d-nature",
+        "cwd": "build/tmp/d-nature",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/evidence/track-d-nature-eec43add2ed2-e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51.json",
+        "log_sha256": "e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "CE-D-nature-mask",
+      "revision": 1,
+      "kind": "CE",
+      "title": "공개 불변과 기제 변화의 대조",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6 · 7차 C·D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "기제의 허용 결과는 변하지만 거친 공개 판독은 불변인 모형과, 같은 기제가 관측 방식 변경으로 다르게 보이는 모형을 비교한다.",
+      "pi_restatement": "비항등 관습 변화·동일 추적 대상에서 실제 결과와 장부상 표기의 판별력을 따로 시험한다.",
+      "formal_statement": "Phase2Nature.responsive_gate_masked, Phase2Nature.fixed_gate_readout_changed, Phase2Nature.fixed_gate_passes 및 Phase2Nature.replacement_is_outside_trial. 물리 차이와 공개 변화가 각각 독립적으로 발생한다.",
+      "quantifier_and_sorts": "각 대조의 c,g,x, 출력 대응과 관측 q를 지정한다.",
+      "model_class": "관습별 상태와 서로 다른 관찰 사영을 갖는 관계 모형.",
+      "explicit_premises": [
+        "같은 장치와 동일 신호·가림막",
+        "비항등 승인 변환과 변경된 계기의 별도 대조",
+        "물리 출력은 작동·피해의 쌍"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-nature-mask@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2Nature.responsive_gate_masked, Phase2Nature.fixed_gate_readout_changed, Phase2Nature.fixed_gate_passes 및 Phase2Nature.replacement_is_outside_trial. 물리 차이와 공개 변화가 각각 독립적으로 발생한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.responsive_gate_masked",
+        "local_hypotheses": [
+          "같은 장치와 동일 신호·가림막",
+          "비항등 승인 변환과 변경된 계기의 별도 대조",
+          "물리 출력은 작동·피해의 쌍"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-d-nature",
+        "cwd": "build/tmp/d-nature",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/evidence/track-d-nature-eec43add2ed2-e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51.json",
+        "log_sha256": "e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "OPEN-D-nature-use",
+      "revision": 1,
+      "kind": "OPEN",
+      "title": "자연이라는 말의 국소 판별력",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6 · 7차 C·D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "reality_discussion",
+      "owner": "Sol D",
+      "statement_ko": "어떤 관습 불변 판정이 포괄적인 자연 호칭을 넘어 구체적 두 과정을 경험적으로 가르는지 묻는다.",
+      "pi_restatement": "한 폴리스의 판정을 본세계 전체로 옮길 때 필요한 비교족과 범위 조건을 분리한다.",
+      "formal_statement": "비공허한 폴리스 내 유한 비교군에서 physical invariance가 고정형과 반응형을 분리한다. 어떤 변환·판독·기제 층위를 자연의 철학적 판별로 정당화할지, 어떻게 네크로폴리스 전체까지 확장할지는 미결이다.",
+      "quantifier_and_sorts": "관찰자·지역·사건 범위와 실현된 적격 변환을 고정한다.",
+      "model_class": "현실 철학적 질문의 국소 관계 모형 해석.",
+      "explicit_premises": [
+        "시점 간 동일 대상, 실현 가능한 비항등 관습, 결과·기록 사영 및 지역 범위, 재명명·표본 교체·기제 대조를 실현"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "적격 국소 비교군을 실현했고 철학적 기준과 전역 전이의 미결을 유지한다.",
+          "prev_status": "planned",
+          "new_status": "manual_draft",
+          "affected_ids": [
+            "OPEN-D-nature-use@1"
+          ]
+        }
+      ],
+      "verification": null,
+      "formal_status": "manual_draft",
+      "review_status": "unreviewed",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": "open_item"
+    },
+    {
+      "id": "THM-D-cross-support",
+      "revision": 1,
+      "kind": "THM",
+      "title": "교차 지지의 판독 충실성으로 물리 지지를 복원한다.",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "전역 단사성을 부과하지 않고 실제 두 지지 간 충실성으로 공개·물리 판정을 잇는다.",
+      "pi_restatement": "전역 단사성을 부과하지 않고 실제 두 지지 간 충실성으로 공개·물리 판정을 잇는다.",
+      "formal_statement": "Phase2Nature.cross_support_faithfulness_recovers_support. 공통 판독값이 같은 두 지지 간 출력쌍이 반드시 실제로 같다면 공개 지지 동등은 물리 지지 동등을 준다.",
+      "quantifier_and_sorts": "지정 대응의 결과 출력쌍 또는 허용 단계의 지지집합.",
+      "model_class": "관습별 유한/일반 관계 모형.",
+      "explicit_premises": [
+        "공통 판독",
+        "왼쪽 지지와 오른쪽 지지의 교차 쌍에서만 판독 충실",
+        "공개 지지 동등"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "OPEN-D-nature-use@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-D-cross-support@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2Nature.cross_support_faithfulness_recovers_support. 공통 판독값이 같은 두 지지 간 출력쌍이 반드시 실제로 같다면 공개 지지 동등은 물리 지지 동등을 준다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.cross_support_faithfulness_recovers_support",
+        "local_hypotheses": [
+          "공통 판독",
+          "왼쪽 지지와 오른쪽 지지의 교차 쌍에서만 판독 충실",
+          "공개 지지 동등"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-d-nature",
+        "cwd": "build/tmp/d-nature",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/evidence/track-d-nature-eec43add2ed2-e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51.json",
+        "log_sha256": "e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "CE-D-restoration",
+      "revision": 1,
+      "kind": "CE",
+      "title": "복원된 끝점은 중간 변화에 둔감하다.",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6",
+      "attribution": "Phase 2 Sol D · 국소 추가 연구",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "합성의 끝점 비교가 성공해도 생성자 각각이 불변이라고 결론낼 수 없다.",
+      "pi_restatement": "합성의 끝점 비교가 성공해도 생성자 각각이 불변이라고 결론낼 수 없다.",
+      "formal_statement": "Phase2Nature.restoration_masks_failed_edge. 초기 승인과 복원 승인의 출력 지지는 같지만 그 사이 첫 번째 적격 관습 변경에서는 물리 지지가 변한다.",
+      "quantifier_and_sorts": "지정 대응의 결과 출력쌍 또는 허용 단계의 지지집합.",
+      "model_class": "관습별 유한/일반 관계 모형.",
+      "explicit_premises": [
+        "동일 대상과 같은 출력 비교",
+        "승인→미승인→승인의 적격 전이"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1",
+        "THM-D-invariant-tests@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [
+          {
+            "target": "THM-D-invariant-tests@1",
+            "note": "구별해야 하는 판정과 적용 범위의 구체 근거."
+          }
+        ],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:31:59+09:00",
+          "actor": "Phase 2 Sol D",
+          "reason": "격리 clean 빌드·공개 선언 전수 감사 및 원시 증인 재계산을 붙였다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-D-restoration@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Phase2Nature.restoration_masks_failed_edge. 초기 승인과 복원 승인의 출력 지지는 같지만 그 사이 첫 번째 적격 관습 변경에서는 물리 지지가 변한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/witnesses/gate.json"
+        ],
+        "track": "track-d-nature",
+        "lean_decl": "Phase2Nature.restoration_masks_failed_edge",
+        "local_hypotheses": [
+          "동일 대상과 같은 출력 비교",
+          "승인→미승인→승인의 적격 전이"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-d-nature",
+        "cwd": "build/tmp/d-nature",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/evidence/track-d-nature-eec43add2ed2-e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51.json",
+        "log_sha256": "e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51",
+        "verified_by": "Phase 2 Sol D",
+        "verdict_reason": "격리 자체 검증. 공개 선언 전수 대조·커널 공리 확인·Python 원시 관계 재계산 통과."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    }
+  ]
+}

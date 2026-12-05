@@ -1,0 +1,190 @@
+{
+  "review_item": "N1",
+  "proposition": "THM-D-invariant-tests@1",
+  "command": [
+    "python",
+    "-B",
+    "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/check_witnesses.py"
+  ],
+  "cwd": ".",
+  "exit_code": 0,
+  "stderr": "",
+  "baseline_bad_paths_accepted": [
+    [],
+    [
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        2,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  ],
+  "baseline_checker_sha256": "3cecbaa0d60a4b14641c37667639e1657300a1702a5a9b7f161d45b75a2bf444",
+  "checker_sha256": "0d035833e21b71b5e2b871b294b18c2180ec7efa9fa7fe6807f23dfa5f1ed1b9",
+  "lean_source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+  "lean_evidence": {
+    "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/evidence/track-d-nature-eec43add2ed2-e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51.json",
+    "log_sha256": "e5d0184361a04bace7c45bf9395c2c34f18e74b76de0bd0088c5fa0705ce5b51",
+    "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+    "declaration_count": 25
+  },
+  "other_workspace_changes_observed": [
+    "research/nature-god-anomaly/formal-logic/tracks/track-cd/propositions-submission-c.json",
+    "research/nature-god-anomaly/formal-logic/tracks/track-cd/report-c.md",
+    "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-c/witness-recheck.json"
+  ],
+  "encoding": "UTF-8 without BOM, LF",
+  "result": {
+    "trial": {
+      "fixed": [
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ]
+      ],
+      "responsive": [
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ]
+      ],
+      "reclassified": [
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          1
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ]
+      ]
+    },
+    "trial_edges": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "invalid_paths_rejected": {
+      "empty": {
+        "edges": [],
+        "error": "The trial requires exactly two edges."
+      },
+      "truncated": {
+        "edges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "error": "The trial requires exactly two edges."
+      },
+      "reversed": {
+        "edges": [
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "error": "The trial path must start at visit 0 and end at visit 2."
+      },
+      "disconnected": {
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "error": "The trial edges must connect consecutive visits in forward order."
+      }
+    },
+    "finite": {
+      "candidates": 432,
+      "passing_edges": 48,
+      "one_omission_counterexamples": {
+        "1": 48,
+        "2": 96
+      },
+      "reversed_transport_counterexamples": 18,
+      "cancellation_examples": 48,
+      "comparability_omissions": [
+        "target_map",
+        "identity",
+        "source_included",
+        "target_included",
+        "source_result",
+        "target_result"
+      ]
+    },
+    "python": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+    "sha256": "5761f72be3530981900eb3b9623445447f2113afb2ad6c10d26ba7eece0b31d0"
+  }
+}

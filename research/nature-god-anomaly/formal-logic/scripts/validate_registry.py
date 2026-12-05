@@ -15,6 +15,7 @@ import jsonschema
 ALLOWED_AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
 ID_PREFIX_RE = re.compile(r"^(DEF|AX|HYP|THM|CE|OPEN|DES)-[A-Za-z0-9-]+$")
 REF_RE = re.compile(r"^((?:DEF|AX|HYP|THM|CE|OPEN|DES)-[A-Za-z0-9-]+)@([1-9][0-9]*)$")
+DECL_MENTION_RE = re.compile(r"\b(?:Track[ABC]|Phase2CD|Phase2E|Phase2Nature)\.[A-Za-z0-9_.']+\b")
 
 
 def resolve_paths() -> tuple[pathlib.Path, pathlib.Path]:
@@ -195,12 +196,109 @@ def main() -> int:
             if not log_file.is_file():
                 errors.append(f"{key}: verification log file missing: {log_rel}")
             else:
-                actual_sha = hashlib.sha256(log_file.read_bytes()).hexdigest()
-                if actual_sha != ver.get("log_sha256"):
+                raw_log = log_file.read_bytes()
+                actual_sha = hashlib.sha256(raw_log).hexdigest()
+                if actual_sha != expected_sha:
                     errors.append(
                         f"{key}: log_sha256 mismatch for {log_rel} "
-                        f"(expected {ver.get('log_sha256')}, got {actual_sha})"
+                        f"(expected {expected_sha}, got {actual_sha})"
                     )
+                else:
+                    try:
+                        log_data = json.loads(raw_log.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                        errors.append(f"{key}: verification log JSON unreadable ({log_rel}): {exc}")
+                    else:
+                        if not isinstance(log_data, dict):
+                            errors.append(
+                                f"{key}: verification log top-level JSON must be an object ({log_rel}, got {type(log_data).__name__})"
+                            )
+                        else:
+                            log_fp = log_data.get("source_fingerprint")
+                            has_valid_fp = isinstance(log_fp, str) and bool(re.fullmatch(r"[0-9a-f]{64}", log_fp))
+                            if not has_valid_fp or ver.get("source_fingerprint") != log_fp:
+                                errors.append(
+                                    f"{key}: source_fingerprint mismatch (reg='{ver.get('source_fingerprint')}', log='{log_fp!r}')"
+                                )
+                            log_track = log_data.get("track")
+                            if not isinstance(log_track, str) or ver.get("track") != log_track:
+                                errors.append(
+                                    f"{key}: track mismatch (reg='{ver.get('track')}', log='{log_track!r}')"
+                                )
+                            log_exit = log_data.get("exit_code")
+                            if not (isinstance(log_exit, int) and not isinstance(log_exit, bool)) or ver.get("exit_code") != log_exit:
+                                errors.append(
+                                    f"{key}: exit_code mismatch (reg={ver.get('exit_code')}, log={log_exit!r})"
+                                )
+                            if has_valid_fp:
+                                expected_ca_name = f"{track_name}-{log_fp[:12]}-{expected_sha}.json"
+                                if log_name != expected_ca_name:
+                                    errors.append(
+                                        f"{key}: archive filename fp12/hash mismatch (expected '{expected_ca_name}', got '{log_name}')"
+                                    )
+                            if prop.get("formal_status") == "kernel_verified":
+                                if not (isinstance(log_exit, int) and not isinstance(log_exit, bool)) or log_exit != 0:
+                                    errors.append(f"{key}: log exit_code != 0 ({log_exit!r})")
+                                static_errs = log_data.get("static_errors")
+                                if not isinstance(static_errs, list) or len(static_errs) != 0:
+                                    errors.append(f"{key}: archive log static_errors must be empty list (got {static_errs!r})")
+                                forb_ax = log_data.get("forbidden_axioms_by_declaration")
+                                if not isinstance(forb_ax, dict) or len(forb_ax) != 0:
+                                    errors.append(
+                                        f"{key}: archive log forbidden_axioms_by_declaration must be empty dict (got {forb_ax!r})"
+                                    )
+                                missing_decls = log_data.get("missing_declarations")
+                                if not isinstance(missing_decls, list) or len(missing_decls) != 0:
+                                    errors.append(
+                                        f"{key}: archive log missing_declarations must be empty list (got {missing_decls!r})"
+                                    )
+                                for field in ("unlisted_source_declarations", "extra_manifest_declarations"):
+                                    if field in log_data or track_name in {"track-cd", "track-e", "track-d-nature"}:
+                                        field_val = log_data.get(field)
+                                        if not isinstance(field_val, list) or len(field_val) != 0:
+                                            errors.append(
+                                                f"{key}: archive log {field} must be empty list (got {field_val!r})"
+                                            )
+                            ax_map = log_data.get("axioms_by_declaration")
+                            if not isinstance(ax_map, dict):
+                                errors.append(
+                                    f"{key}: archive log axioms_by_declaration must be a dict (got {type(ax_map).__name__})"
+                                )
+                            else:
+                                primary_decl = ver.get("lean_decl")
+                                mentions = [m.rstrip(".,;:") for m in DECL_MENTION_RE.findall(prop.get("formal_statement", ""))]
+                                req_decls = list(dict.fromkeys(([primary_decl] if primary_decl else []) + mentions))
+                                if prop.get("formal_status") == "kernel_verified" and not req_decls:
+                                    errors.append(f"{key}: kernel_verified proposition must bind at least one Lean declaration")
+                                missing_in_log = [d for d in req_decls if d not in ax_map]
+                                if missing_in_log:
+                                    errors.append(
+                                        f"{key}: declaration(s) missing in archive log axioms_by_declaration: {missing_in_log}"
+                                    )
+                                else:
+                                    bad_ax_lists = [
+                                        d
+                                        for d in req_decls
+                                        if not (isinstance(ax_map[d], list) and all(isinstance(ax, str) for ax in ax_map[d]))
+                                    ]
+                                    if bad_ax_lists:
+                                        errors.append(
+                                            f"{key}: archive log axioms_by_declaration entries must be lists of strings for {bad_ax_lists}"
+                                        )
+                                    else:
+                                        req_ax_union = {ax for d in req_decls for ax in ax_map[d]}
+                                        disallowed_in_log = sorted(req_ax_union - ALLOWED_AXIOMS)
+                                        if disallowed_in_log:
+                                            errors.append(f"{key}: disallowed axioms in archive log: {disallowed_in_log}")
+                                        reg_ax_set = set(ver.get("transitive_axioms", []))
+                                        if not req_ax_union.issubset(reg_ax_set):
+                                            errors.append(
+                                                f"{key}: transitive_axioms {sorted(reg_ax_set)} misses required log axioms {sorted(req_ax_union)}"
+                                            )
+                            if ver.get("uses_classical") != ("Classical.choice" in ver.get("transitive_axioms", [])):
+                                errors.append(
+                                    f"{key}: uses_classical={ver.get('uses_classical')} inconsistent with transitive_axioms={ver.get('transitive_axioms')}"
+                                )
 
     errors.extend(check_dag(nodes))
 

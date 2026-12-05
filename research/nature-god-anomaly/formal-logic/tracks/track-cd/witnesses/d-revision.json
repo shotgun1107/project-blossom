@@ -1,0 +1,80 @@
+{
+  "survivors": {
+    "columnOrder": [
+      "harmed",
+      "returned"
+    ],
+    "allSafe": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "hiddenHarm": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ]
+  },
+  "disagreement": {
+    "columns": [
+      "encoded",
+      "interpreter_flip",
+      "mechanism_flip",
+      "meter_flip"
+    ],
+    "expectedPrimary": 0,
+    "candidates": [
+      [
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        0
+      ]
+    ]
+  },
+  "oneTest": {
+    "output": [
+      0,
+      1
+    ],
+    "overlap": {
+      "left": [
+        0,
+        1
+      ],
+      "right": [
+        0
+      ]
+    },
+    "split": {
+      "left": [
+        0
+      ],
+      "right": [
+        1
+      ]
+    }
+  }
+}

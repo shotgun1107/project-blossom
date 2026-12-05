@@ -1,0 +1,1097 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-05T23:27:59+09:00",
+  "propositions": [
+    {
+      "id": "DEF-E-denote",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "부분 지시·수적 동일성과 외부성",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "자연 전체·신·외부 근거라는 이름과 대상, 의존 및 전체의 소속을 다른 정렬과 관계로 둔다.",
+      "pi_restatement": "두 이름이 같은 대상을 지시한다는 명제에는 실제 지시 증인을 요구한다.",
+      "formal_statement": "Ref(c,name,x); CoRef(c,i,j):=∃x, Ref(c,i,x) ∧ Ref(c,j,x); Dep(kind,x,y); In(x,n). UniqueCoRef(c,i,j) := ∃x, UniqueRef(c,i,x) ∧ UniqueRef(c,j,x). NamedGround(c,i,j,k)에서 Dep를 두 유일 지시체에 적용한다. Lean 근거 Phase2E.Discourse, Phase2E.Denotes, Phase2E.EmptyExtension, Phase2E.Ambiguous, Phase2E.UniqueRef, Phase2E.CoRef, Phase2E.UniqueCoRef, Phase2E.OutsideNumeric, Phase2E.OutsideMember, Phase2E.TotalAt, Phase2E.NamedGround, Phase2E.no_ref_no_coref, Phase2E.coref_of_unique, Phase2E.unique_ref_transfer, Phase2E.named_ground_substitution.",
+      "quantifier_and_sorts": "맥락·이름·대상·의존 종류. 수적 동일성 비교는 유일 지시가 성립하는 국소 해석을 별도로 지정한다.",
+      "model_class": "부분·다중 지시를 허용하는 관계 모형.",
+      "explicit_premises": [
+        "Dep(k,x,y)는 x가 y에 의존하는 방향",
+        "동지시 치환 정리가 다루는 위치는 대상 관계의 두 논항"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [
+        "Outside를 수적 구별 또는 전체의 비소속으로 해석",
+        "공동 지시와 유일 공동 지시의 분리"
+      ],
+      "uses": [
+        "DEF-L-event@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "단일 맥락의 지시 관계, 기술 외연, 사용 허용을 별개로 두고, 공동 지시에는 존재 증인을 요구한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-E-denote@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "단일 맥락의 지시 관계, 기술 외연, 사용 허용을 별개로 두고, 공동 지시에는 존재 증인을 요구한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.Discourse",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "단일 맥락의 지시 관계, 기술 외연, 사용 허용을 별개로 두고, 공동 지시에는 존재 증인을 요구한다."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "CE-E-ground",
+      "revision": 1,
+      "kind": "CE",
+      "title": "공동 지시와 외부 의존의 실현",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "N과 G가 공동 지시하고 N이 수적으로 다른 H에 의존하는 모형이 있는지 검사한다.",
+      "pi_restatement": "외부 근거의 이름과 신 명칭을 동일시하는 해석을 대조한다.",
+      "formal_statement": "∃c n g h, uniqueRefs(c;N↦n,G↦g,H↦h) ∧ n=g ∧ n≠h ∧ Dep(k,n,h). 기준 모형의 같은 관계에서 ∀x, ¬Dep(k,x,x)도 성립한다. Lean 근거 Phase2E.ground_witness, Phase2E.localDiscourse, Phase2E.localDep.",
+      "quantifier_and_sorts": "각 이름의 지시와 고정된 같은 종류 k의 Dep에 대한 존재 모형.",
+      "model_class": "실제 지시체가 있는 국소 담론.",
+      "explicit_premises": [
+        "Outside의 첫 판본은 수적 비동일",
+        "우주 전체의 외부 소속을 따로 가정하지 않음"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [
+        "실재자 전체로서의 N에서 H가 구성원인 해석"
+      ],
+      "uses": [
+        "DEF-E-denote@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "두 대상에서 N과 G가 같은 대상을 유일하게 지시하고 그 대상이 수적으로 다른 H에 의존한다. 같은 의존 관계를 비반사적으로 실현했다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-ground@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "두 대상에서 N과 G가 같은 대상을 유일하게 지시하고 그 대상이 수적으로 다른 H에 의존한다. 같은 의존 관계를 비반사적으로 실현했다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.ground_witness",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "두 대상에서 N과 G가 같은 대상을 유일하게 지시하고 그 대상이 수적으로 다른 H에 의존한다. 같은 의존 관계를 비반사적으로 실현했다."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "THM-E-same-ground",
+      "revision": 1,
+      "kind": "THM",
+      "title": "자기 의존·지시 일치의 충돌 범위",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "동일한 지시체에 귀속한 동일 종류의 의존과 그 종류의 비반사성이 언제 충돌하는지 검사한다.",
+      "pi_restatement": "수적 구별을 이미 전제한 모순, 비반사성을 써야 얻는 모순, 다른 근거 H로 남는 경우를 나눈다.",
+      "formal_statement": "n=g ∧ Dep(k,n,g) ∧ (∀x, ¬Dep(k,x,x)) → False. 수적 비동일까지 주장하는 경우 n=g와 n≠g만으로 충돌한다. Lean 근거 Phase2E.same_ground_irreflexive, Phase2E.same_ground_local, Phase2E.numeric_same_ground, Phase2E.self_ground_witness.",
+      "quantifier_and_sorts": "유일하게 지시된 n,g 및 고정 k. 비반사성 적용 영역을 더 약하게 할 수 있는지도 점검한다.",
+      "model_class": "지시체를 고정한 관계 모형.",
+      "explicit_premises": [
+        "동일한 대상·의존 종류",
+        "공동 지시와 국소적 자기 의존 배제를 따로 표기"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [
+        "비반사성을 두지 않은 의존 해석"
+      ],
+      "uses": [
+        "DEF-E-denote@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "n=g로 같은 종류의 의존을 자기 의존으로 옮긴 뒤 비반사성에 적용한다. 관계가 자기 의존을 허용하면 N=G인 증인이 생긴다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-same-ground@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "n=g로 같은 종류의 의존을 자기 의존으로 옮긴 뒤 비반사성에 적용한다. 관계가 자기 의존을 허용하면 N=G인 증인이 생긴다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.same_ground_irreflexive",
+        "local_hypotheses": [
+          "identity : n = g",
+          "edge : dep k n g",
+          "irreflexive : ∀ x, ¬dep k x x"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "n=g로 같은 종류의 의존을 자기 의존으로 옮긴 뒤 비반사성에 적용한다. 관계가 자기 의존을 허용하면 N=G인 증인이 생긴다."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "DEF-E-power",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "권능 보유·행사·결과의 비교 실행",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "부여와 행사 지원이 갈리는 대조 실행과 주어진 결정을 고정한 대안 실행을 다른 관계로 둔다.",
+      "pi_restatement": "실제 행위자의 능력 보유, 행사, 개별 선택 및 산출 결과를 별도 읽는다. 실제 실행에서 능력을 가지고 행사하며, 부여를 제거한 적격 비교에서는 능력을 잃고, 부여·보유를 유지하고 행사 지원만 제거한 적격 비교에서는 행사하지 않는지를 각각 묻는다. 이 독해는 지원의 필요성에 대한 국소 시험이다.",
+      "formal_statement": "Possess(r,i,p), Exercise(r,i,p), Ch(r,i), Y(r); ContrastGrant(r,r′), ContrastEnable(r,r′), AltFix(r,r′). AltFix(r,s) := Feasible(r) ∧ Feasible(s) ∧ (r=s ∨ Access(r,s)) ∧ D(s)=D(r) ∧ B(s)=B(r). FixedChoice와 FixedOutcome은 AltFix(r,r)를 포함한다. Lean 근거 Phase2E.RunModel, Phase2E.ContrastGrant, Phase2E.ContrastEnable, Phase2E.AltFix, Phase2E.DepPoss, Phase2E.DepAct, Phase2E.FixedChoice, Phase2E.FixedOutcome, Phase2E.actual_in_altFix.",
+      "quantifier_and_sorts": "지정 실제 실행 r과 인물 i·능력 p; 각 비교에서 고정할 결정과 배경을 먼저 명시한다.",
+      "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
+      "explicit_premises": [
+        "비교 대상·시간·행위자 대응 명시",
+        "실제와 대조 양쪽의 실행 가능성",
+        "제거 비교는 배경을 유지하고 다른 지원을 보존",
+        "두 지원 의존의 기본 판본은 비공허 비교족 전체에서 해당 값이 사라져야 성립"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [
+        "형이상학적 근거 관계와 실행 안의 인과적 지원을 별도로 해석",
+        "지원의 필요성을 지정 비교족 전체에 요구하는 강한 독해와 한 대조 실행의 차이만 요구하는 약한 독해"
+      ],
+      "uses": [
+        "DEF-E-denote@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "지원 제거 대조 두 종류와 동일 결정·배경의 적격 대안을 따로 정의하고, 적격 실제 실행을 AltFix에 포함한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "DEF-E-power@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "지원 제거 대조 두 종류와 동일 결정·배경의 적격 대안을 따로 정의하고, 적격 실제 실행을 AltFix에 포함한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.RunModel",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "지원 제거 대조 두 종류와 동일 결정·배경의 적격 대안을 따로 정의하고, 적격 실제 실행을 AltFix에 포함한다."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": "definition_check"
+    },
+    {
+      "id": "HYP-E-suff",
+      "revision": 1,
+      "kind": "HYP",
+      "title": "두 지원 의존이 개별 결과까지 결정하는가",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "능력 보유와 실제 행사 각각에 지원 의존이 있을 때 고정한 결정과 배경 아래 개별 결과까지 유일한지 묻는다.",
+      "pi_restatement": "근거·부여·행사·충분결정 간 함축이 성립하는 모형족과 실패하는 모형족을 따로 찾는다.",
+      "formal_statement": "∀r,i,p, DepPoss(r,i,p) ∧ DepAct(r,i,p) → ∀r′∈AltFix(r), Y(r′)=Y(r). 검증의 대표 선언은 ¬SupportSuffices(trial true true true). 같은 서명의 일부 모형에서는 SupportSuffices 자체도 실현된다. Lean 근거 Phase2E.support_sufficiency_refuted, Phase2E.SupportSuffices, Phase2E.fork_refutes_sufficiency, Phase2E.fork_witness, Phase2E.support_sufficiency_realized.",
+      "quantifier_and_sorts": "r은 실제 실행. DepPoss·DepAct에는 각각 실제 보유·행사 및 관련 지원 제거 시 변하는 실현 대조를 요구한다.",
+      "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
+      "explicit_premises": [
+        "대조에서 바꾸는 지원과 AltFix에서 고정한 결정·배경 분리",
+        "고정 조건 안에 개별 결과를 포함하지 않음",
+        "첫 판본 DepPoss·DepAct는 두 제거 비교족이 각각 비공이고 그 안의 모든 실행에서 보유·행사가 각각 사라짐을 요구"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "전칭 가설의 참을 전제하지 않고 부정을 Lean에서 증명했다. 두 비교족은 비공허하고 전칭 손실을 충족한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "HYP-E-suff@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "Seed의 전칭문을 그대로 SupportSuffices로 정의했다. 허용 모형 전체에 대한 보편 주장은 구체적인 네 실행 모형에서 거짓이다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.support_sufficiency_refuted",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "전칭 가설의 참을 전제하지 않고 부정을 Lean에서 증명했다. 두 비교족은 비공허하고 전칭 손실을 충족한다."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "refuted_universal_claim",
+      "non_triviality_tag": "substantive_result"
+    },
+    {
+      "id": "CE-E-fork",
+      "revision": 1,
+      "kind": "CE",
+      "title": "두 의존과 결과 분기의 양립",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "실제 능력 보유와 행사 의존을 모두 실현하면서 같은 고정 결정의 적격 실행들이 다른 개별 결과를 내는 모형을 탐색한다.",
+      "pi_restatement": "지원이 제거된 비교는 실제로 가능해야 하고, 결과를 가르는 대안은 같은 고정 결정·실제 보유·행사를 유지해야 한다.",
+      "formal_statement": "∃r,s,i,p, DepPoss(r,i,p) ∧ DepAct(r,i,p) ∧ AltFix(r,s) ∧ Possess(s,i,p) ∧ Exercise(s,i,p) ∧ Y(s)≠Y(r). 같은 사람·능력·시간창·결정값·배경에 대해 AltFix의 대안에서 물리적 부상 유무가 갈린다. Lean 근거 Phase2E.fork_witness, Phase2E.SupportedFork, Phase2E.trial_supports, Phase2E.trial_alternative.",
+      "quantifier_and_sorts": "같은 실제 r에 대한 복수 비교 관계에서 각기 다른 증인을 허용한다.",
+      "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
+      "explicit_premises": [
+        "비공인 지원 제거 대조와 결정 고정 대안",
+        "결과 차이가 단순 명칭 치환이 아님",
+        "두 지원 의존은 HYP-E-suff@1과 동일한 전칭·비공 조건. HYP 내용의 참은 가정하지 않음"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "HYP-E-suff@1"
+      ],
+      "relations": {
+        "refutes": [
+          {
+            "target": "HYP-E-suff@1",
+            "note": "전칭·비공허 두 지원 의존을 동시에 만족하며 고정 대안에서 Y가 다르다."
+          }
+        ],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "HYP-E-suff@1",
+            "note": "uses는 공격하는 가설과 같은 술어를 쓴다는 뜻이다."
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "두 지원 의존은 HYP의 비공허·전칭 정의와 동일하다. HYP의 참을 Lean 전제로 사용하지 않았다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-fork@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "지정 실제 실행에는 보유·행사의 지원 의존이 있고, 결정 고정 대안에서도 두 능력 상태가 유지되면서 부상 유무가 달라진다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.fork_witness",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "두 지원 의존은 HYP의 비공허·전칭 정의와 동일하다. HYP의 참을 Lean 전제로 사용하지 않았다."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "THM-E-account",
+      "revision": 1,
+      "kind": "THM",
+      "title": "개별 선택 충분결정과 책임 규범",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "달리 선택할 수 있어야 책임이 있다는 규범과 같은 결정 아래 선택의 유일성이 주어졌을 때 해당 행위에 대한 책임 귀속을 검사한다.",
+      "pi_restatement": "선택과 결과가 다를 수 있으므로 결과 유일성만 준 판본, 다른 규범·다른 책임 주체도 별도 대조한다.",
+      "formal_statement": "FixedChoice(r,i) ∧ (Resp(r,i,norm) → ∃s, AltFix(r,s) ∧ Ch(s,i)≠Ch(r,i)) → ¬Resp(r,i,norm). R, i뿐 아니라 act와 norm을 동일하게 고정한 국소 결론이다. Lean 근거 Phase2E.account_excluded, Phase2E.AlternativeNorm, Phase2E.CanChooseOtherwise.",
+      "quantifier_and_sorts": "고정된 r,i,norm과 바로 그 AltFix. 결과 Y로 바꾸려면 Y와 Ch 사이의 추가 연결이 필요하다.",
+      "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
+      "explicit_premises": [
+        "실제 실행과 접근 가능한 대안 영역 명시",
+        "특정 책임 귀속에만 적용하는 지역 규범"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [
+        "이유·의도에 따른 책임 및 허용한 결정자의 책임"
+      ],
+      "uses": [
+        "DEF-E-power@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        },
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "특정 행위 귀속에 적용한 동일 AltFix 대안 규범은 책임을 가정할 때 선택의 유일성과 충돌한다.",
+          "prev_status": "planned",
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-account@1"
+          ]
+        }
+      ],
+      "verification": {
+        "argument_summary": "특정 행위 귀속에 적용한 동일 AltFix 대안 규범은 책임을 가정할 때 선택의 유일성과 충돌한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.account_excluded",
+        "local_hypotheses": [
+          "fixed : FixedChoice m r a",
+          "rule : AlternativeNorm resp (AltFix m) m.choice r a act norm"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "특정 행위 귀속에 적용한 동일 AltFix 대안 규범은 책임을 가정할 때 선택의 유일성과 충돌한다."
+      },
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "auxiliary_lemma"
+    },
+    {
+      "id": "THM-E-local-ground",
+      "revision": 1,
+      "kind": "THM",
+      "title": "자기 의존 금지의 정확한 국소 범위",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "지시체를 하나로 정렬한 뒤, 그 대상에서만 자기 의존을 금지해도 같은 근거 모형과 충돌한다.",
+      "pi_restatement": "같은 근거 충돌은 지정 대상 x·종류 k의 한 칸만 사용한다. 두 번째 대상의 자기 의존을 허용하는 증인이 국소 금지의 엄밀한 약화를 보여 준다.",
+      "formal_statement": "UniqueRef(N,x) ∧ UniqueRef(G,x) ∧ UniqueCoRef(G,H) ∧ NamedGround(N,H,k) ∧ ¬Dep(k,x,x) → False. 별도 증인에서는 ¬Dep(k,x,x) ∧ Dep(k,h,h) ∧ Dep(k,x,h)이다. Lean 근거 Phase2E.named_same_ground_local, Phase2E.local_ban_strictly_weaker, Phase2E.unique_ref_transfer.",
+      "quantifier_and_sorts": "맥락 c, 이름 N·G·H, 지정 지시체 x와 의존 종류 k.",
+      "model_class": "유일 지시로 정렬한 부분 관계 모형.",
+      "explicit_premises": [
+        "유일 지시와 신·근거의 유일 공동 지시",
+        "같은 의존 종류의 실제 의존 간선",
+        "x에서만 자기 의존 금지"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-denote@1",
+        "THM-E-same-ground@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "같은 근거 충돌은 지정 대상 x·종류 k의 한 칸만 사용한다. 두 번째 대상의 자기 의존을 허용하는 증인이 국소 금지의 엄밀한 약화를 보여 준다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-local-ground@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result",
+      "verification": {
+        "argument_summary": "같은 근거 충돌은 지정 대상 x·종류 k의 한 칸만 사용한다. 두 번째 대상의 자기 의존을 허용하는 증인이 국소 금지의 엄밀한 약화를 보여 준다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.named_same_ground_local",
+        "local_hypotheses": [
+          "natural, god : UniqueRef d c n x, UniqueRef d c g x",
+          "ground : UniqueCoRef d c g h",
+          "edge : NamedGround d dep c n h k",
+          "noSelf : ¬dep k x x"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "같은 근거 충돌은 지정 대상 x·종류 k의 한 칸만 사용한다. 두 번째 대상의 자기 의존을 허용하는 증인이 국소 금지의 엄밀한 약화를 보여 준다."
+      }
+    },
+    {
+      "id": "CE-E-outside-readings",
+      "revision": 1,
+      "kind": "CE",
+      "title": "수적 외부와 전체의 비소속이 갈리는 대조",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "수적 비동일과 비소속은 각각 다른 쪽의 부정과 양립한다.",
+      "pi_restatement": "구성원 관계에 자기 소속을 가정하지 않은 모형에서 두 외부 판정이 양방향으로 갈린다.",
+      "formal_statement": "(N≠H ∧ In(H,N))와 (N=H ∧ ¬In(H,N))를 각각 실현한다. ∀x, In(x,N)이면 ¬In(H,N)은 모순이다. Lean 근거 Phase2E.outside_readings_split, Phase2E.total_excludes_outside_member, Phase2E.ground_witness.",
+      "quantifier_and_sorts": "객체 정렬 X에서 자연 전체 N과 상대 H를 선택한다.",
+      "model_class": "소속 관계에 별도 제약이 없는 모형.",
+      "explicit_premises": [
+        "전체성 판정에서는 모든 실재자가 객체 정렬에 포함된다는 해석"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-denote@1",
+        "CE-E-ground@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "구성원 관계에 자기 소속을 가정하지 않은 모형에서 두 외부 판정이 양방향으로 갈린다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-outside-readings@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "구성원 관계에 자기 소속을 가정하지 않은 모형에서 두 외부 판정이 양방향으로 갈린다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.outside_readings_split",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "구성원 관계에 자기 소속을 가정하지 않은 모형에서 두 외부 판정이 양방향으로 갈린다."
+      }
+    },
+    {
+      "id": "CE-E-ref-overlap",
+      "revision": 1,
+      "kind": "CE",
+      "title": "외연이 빈 이름과 겹치는 다중 지시",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "빈 외연을 공유한 이름은 공동 지시를 보장하지 않고, 지시체 하나를 공유한 이름은 유일 동일성을 보장하지 않는다.",
+      "pi_restatement": "사용 가능한 빈 표현과 실패한 이름의 동일한 빈 외연을 실현했다. 다중 지시 P는 N과 지시체 하나를 공유한다.",
+      "formal_statement": "EmptyExtension(i) ∧ EmptyExtension(j) ∧ ¬CoRef(i,j), 그리고 CoRef(N,P) ∧ Ambiguous(P) ∧ ¬UniqueCoRef(N,P). Lean 근거 Phase2E.blank_extension_and_ambiguity, Phase2E.no_ref_no_coref, Phase2E.named_ground_substitution.",
+      "quantifier_and_sorts": "하나의 맥락, 일곱 이름, 두 대상.",
+      "model_class": "사용 허용·외연·지시가 분리된 모형.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-denote@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "사용 가능한 빈 표현과 실패한 이름의 동일한 빈 외연을 실현했다. 다중 지시 P는 N과 지시체 하나를 공유한다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-ref-overlap@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "사용 가능한 빈 표현과 실패한 이름의 동일한 빈 외연을 실현했다. 다중 지시 P는 N과 지시체 하나를 공유한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/reference.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.blank_extension_and_ambiguity",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "사용 가능한 빈 표현과 실패한 이름의 동일한 빈 외연을 실현했다. 다중 지시 P는 N과 지시체 하나를 공유한다."
+      }
+    },
+    {
+      "id": "THM-E-four-runs",
+      "revision": 1,
+      "kind": "THM",
+      "title": "지원 의존과 결과 분기를 증언하는 최소 실행 수",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "이 판본의 양쪽 지원 의존과 결과 분기를 함께 실현하려면 서로 다른 실행이 적어도 넷 필요하다.",
+      "pi_restatement": "보유를 잃는 대조와 보유를 유지하면서 행사만 막힌 대조는 다르다. 실제 및 분기 대안은 보유·행사를 함께 유지하고 결과가 서로 다르다.",
+      "formal_statement": "SupportedFork(r,s,a,p) → ∃g e, ContrastGrant(r,g,a,p) ∧ ContrastEnable(r,e,a,p) ∧ pairwiseDistinct(r,s,g,e). 네 생성자로 실현. Lean 근거 Phase2E.supported_fork_four_distinct, Phase2E.fork_witness, Phase2E.TrialRun.",
+      "quantifier_and_sorts": "임의 실행 정렬 R, 실제 r과 대안 s, 같은 인물 a·능력 p.",
+      "model_class": "지정 실행과 세 비교 관계를 가진 모형.",
+      "explicit_premises": [
+        "비공허·전칭 두 의존",
+        "행사 제거 대조가 보유를 유지",
+        "결과 분기 대안이 보유·행사를 유지"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "CE-E-fork@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "보유를 잃는 대조와 보유를 유지하면서 행사만 막힌 대조는 다르다. 실제 및 분기 대안은 보유·행사를 함께 유지하고 결과가 서로 다르다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "THM-E-four-runs@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": "substantive_result",
+      "verification": {
+        "argument_summary": "보유를 잃는 대조와 보유를 유지하면서 행사만 막힌 대조는 다르다. 실제 및 분기 대안은 보유·행사를 함께 유지하고 결과가 서로 다르다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.supported_fork_four_distinct",
+        "local_hypotheses": [
+          "fork : SupportedFork m r s a p"
+        ],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "보유를 잃는 대조와 보유를 유지하면서 행사만 막힌 대조는 다르다. 실제 및 분기 대안은 보유·행사를 함께 유지하고 결과가 서로 다르다."
+      }
+    },
+    {
+      "id": "CE-E-choice-outcome",
+      "revision": 1,
+      "kind": "CE",
+      "title": "선택 고정과 물리 결과 고정의 양방향 분리",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "결과가 고정되어도 선택이 갈릴 수 있고, 선택이 고정되어도 결과가 갈릴 수 있다.",
+      "pi_restatement": "실제와 같은 국소 대안의 선택·결과를 별도로 바꿨다. 고정 판정을 옮기려면 각각 대응하는 국소 보존 조건이 필요하다.",
+      "formal_statement": "FixedOutcome ∧ ¬FixedChoice와 FixedChoice ∧ ¬FixedOutcome를 동일 서명에서 각각 실현한다. Lean 근거 Phase2E.fixed_outcome_choice_branches, Phase2E.fixed_choice_outcome_branches, Phase2E.choice_fixed_of_outcome_fixed, Phase2E.outcome_fixed_of_choice_fixed, Phase2E.fixed_outcome_alt_account.",
+      "quantifier_and_sorts": "지정 실행 r, 특정 행위자 i, 같은 AltFix.",
+      "model_class": "선택과 산출 결과를 별개 값으로 갖는 실행 관계 모형.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "THM-E-account@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "실제와 같은 국소 대안의 선택·결과를 별도로 바꿨다. 고정 판정을 옮기려면 각각 대응하는 국소 보존 조건이 필요하다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-choice-outcome@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "실제와 같은 국소 대안의 선택·결과를 별도로 바꿨다. 고정 판정을 옮기려면 각각 대응하는 국소 보존 조건이 필요하다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.fixed_outcome_choice_branches",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "실제와 같은 국소 대안의 선택·결과를 별도로 바꿨다. 고정 판정을 옮기려면 각각 대응하는 국소 보존 조건이 필요하다."
+      }
+    },
+    {
+      "id": "CE-E-broader-account",
+      "revision": 1,
+      "kind": "CE",
+      "title": "규범과 충분결정이 사용하는 대안 집합의 범위 차이",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "좁은 결정 고정 비교에서는 선택이 유일해도 별도 규범이 허용하는 대안에서 다른 선택이 가능할 수 있다.",
+      "pi_restatement": "같은 원시 실행과 선택에서 대안 접근 간선만 하나 차이 나는 두 범위를 비교한다. 넓은 범위 규범에서는 책임 귀속이 좁은 범위의 선택 고정과 양립한다.",
+      "formal_statement": "FixedChoice(AltFix) ∧ Resp ∧ (Resp→∃s, Broad(r,s) ∧ Ch(s)≠Ch(r))의 실현. 셋이 참이면 Broad에 속하고 AltFix 밖인 선택 변경 대안이 있다. Lean 근거 Phase2E.broader_alternative_norm_realized, Phase2E.account_needs_outside_altfix, Phase2E.access_restriction_hides_branch, Phase2E.fixed_choice_under_restriction.",
+      "quantifier_and_sorts": "지정 실행 r, 같은 행위자·행위·규범, 별도 접근 관계 Broad.",
+      "model_class": "동일 원시 실행과 서로 다른 적격 대안을 갖는 관계 모형.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "THM-E-account@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "같은 원시 실행과 선택에서 대안 접근 간선만 하나 차이 나는 두 범위를 비교한다. 넓은 범위 규범에서는 책임 귀속이 좁은 범위의 선택 고정과 양립한다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-broader-account@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "같은 원시 실행과 선택에서 대안 접근 간선만 하나 차이 나는 두 범위를 비교한다. 넓은 범위 규범에서는 책임 귀속이 좁은 범위의 선택 고정과 양립한다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.broader_alternative_norm_realized",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "같은 원시 실행과 선택에서 대안 접근 간선만 하나 차이 나는 두 범위를 비교한다. 넓은 범위 규범에서는 책임 귀속이 좁은 범위의 선택 고정과 양립한다."
+      }
+    },
+    {
+      "id": "CE-E-norms",
+      "revision": 1,
+      "kind": "CE",
+      "title": "대안 규범·자기 이유 규범·허용자의 책임",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "실행과 선택이 고정되어도 대안 규범, 자기 이유와 의도 규범, 허용자 귀속은 다른 판정을 낼 수 있다.",
+      "pi_restatement": "동일 실행의 조작자는 자기 이유·의도 규범에 의해 귀속되고, 별도 주체는 허용자로 귀속된다. 대안 필요 규범을 없애면 같은 선택 고정에서 해당 귀속 명제도 모형상 참일 수 있다.",
+      "formal_statement": "FixedChoice ∧ AlternativeNorm ∧ ¬Resp(actor, act, AP) ∧ OwnReasons ∧ Intentional ∧ Resp(actor, act, reasons) ∧ Permits(authority, permitAct) ∧ Resp(authority, permitAct, authorityNorm). Lean 근거 Phase2E.fixed_choice_other_norms, Phase2E.account_without_alternative_norm, Phase2E.ReasonsNorm, Phase2E.DeciderNorm, Phase2E.gateOwnReasons, Phase2E.gateIntentional, Phase2E.gatePermits, Phase2E.gateResponsibility.",
+      "quantifier_and_sorts": "하나의 지정 실행, 조작자와 허용자, 서로 다른 행위 토큰 및 규범 항목.",
+      "model_class": "책임을 행위자·행위·규범별 관계로 갖는 유한 관계 모형.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json",
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "THM-E-account@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "동일 실행의 조작자는 자기 이유·의도 규범에 의해 귀속되고, 별도 주체는 허용자로 귀속된다. 대안 필요 규범을 없애면 같은 선택 고정에서 해당 귀속 명제도 모형상 참일 수 있다.",
+          "prev_status": null,
+          "new_status": "kernel_verified",
+          "affected_ids": [
+            "CE-E-norms@1"
+          ]
+        }
+      ],
+      "formal_status": "kernel_verified",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": "counterexample_witness",
+      "verification": {
+        "argument_summary": "동일 실행의 조작자는 자기 이유·의도 규범에 의해 귀속되고, 별도 주체는 허용자로 귀속된다. 대안 필요 규범을 없애면 같은 선택 고정에서 해당 귀속 명제도 모형상 참일 수 있다.",
+        "witness_files": [
+          "research/nature-god-anomaly/formal-logic/tracks/track-e/witnesses/execution.json"
+        ],
+        "track": "track-e",
+        "lean_decl": "Phase2E.fixed_choice_other_norms",
+        "local_hypotheses": [],
+        "transitive_axioms": [],
+        "uses_classical": false,
+        "source_fingerprint": "390a50a522682db9ac1d46480f715da411ef2d37491f998828cb9a8a3b21675d",
+        "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+        "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/audit.py",
+        "cwd": "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\build\\tmp\\e-sol\\clean-smqxv3bq\\lean",
+        "exit_code": 0,
+        "log_path": "research/nature-god-anomaly/formal-logic/tracks/track-e/evidence/track-e-390a50a52268-26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b.json",
+        "log_sha256": "26a95899a54f17e95f9d9a5158c4e7dd94fc4898db2452e5479e61b97d854b9b",
+        "verified_by": "Phase 2 Sol E (자체 Lean 커널 검사 및 Python 관계표 재판독)",
+        "verdict_reason": "동일 실행의 조작자는 자기 이유·의도 규범에 의해 귀속되고, 별도 주체는 허용자로 귀속된다. 대안 필요 규범을 없애면 같은 선택 고정에서 해당 귀속 명제도 모형상 참일 수 있다."
+      }
+    },
+    {
+      "id": "OPEN-E-access",
+      "revision": 1,
+      "kind": "OPEN",
+      "title": "책임과 결정의 물리적으로 적격한 대안",
+      "source_anchor": "pi/phase2-plan.md §3–4 · tracks/track-e/report.md",
+      "attribution": "Phase 2 Sol E · 독립 모형의 후속 시험",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "책임 규범의 접근 관계와 고정 배경의 좌표를 어떤 상황에서 정당화할 수 있는가?",
+      "pi_restatement": "유한 모형은 서로 다른 대안 집합이 판정을 바꿀 수 있음을 보인다. 실제 신학·작품에서 어느 집합을 채택할지 미결이다.",
+      "formal_statement": "어떤 상황에서 Broad와 AltFix가 일치하는가? 선택·결과를 전제하지 않고 AltFix의 적격성을 어떻게 정하는가?",
+      "quantifier_and_sorts": "사건·행위자·시간창, 물리적 상태, 비교할 결정과 배경.",
+      "model_class": "독립 실행 모형의 해석을 실제 사례에 연결하는 과제.",
+      "explicit_premises": [],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "CE-E-broader-account@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05T23:27:59+09:00",
+          "actor": "Phase 2 Sol E",
+          "reason": "유한 모형은 서로 다른 대안 집합이 판정을 바꿀 수 있음을 보인다. 실제 신학·작품에서 어느 집합을 채택할지 미결이다.",
+          "prev_status": null,
+          "new_status": "manual_draft",
+          "affected_ids": [
+            "OPEN-E-access@1"
+          ]
+        }
+      ],
+      "formal_status": "manual_draft",
+      "review_status": "unreviewed",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": "open_item",
+      "verification": null
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "track": "track-d-nature",
+  "source_fingerprint": "eec43add2ed242c1f268fa54ae32e0132557e18d1bd2565a971a3e5e5a83f728",
+  "sources": [
+    {
+      "path": "Phase2Nature.lean",
+      "bytes": 62,
+      "sha256": "783a9a22b47e802f96ff069a87ec2088beb727b152cd1902118274a29ce73f4b"
+    },
+    {
+      "path": "Phase2Nature/Convention.lean",
+      "bytes": 4912,
+      "sha256": "92bcb2744a74646dd0fff9a0ade23cf58e0379d5dc0c296877f5a99149d6e2a6"
+    },
+    {
+      "path": "Phase2Nature/Invariance.lean",
+      "bytes": 3903,
+      "sha256": "017c2db84ceec388c0287d6dcf67c2188ebcb4f5f36d29a96ed2e7480c6415b8"
+    },
+    {
+      "path": "lake-manifest.json",
+      "bytes": 146,
+      "sha256": "3541acc51afe34731165ac6e8a1c0f8dbd2e9aef4809c254decf4832b6070ffd"
+    },
+    {
+      "path": "lakefile.toml",
+      "bytes": 134,
+      "sha256": "b80de980d53cef265e449d07c1b269f6b76a8bde91c57ae1f2b9e21eab1552ac"
+    },
+    {
+      "path": "lean-toolchain",
+      "bytes": 25,
+      "sha256": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a"
+    }
+  ],
+  "toolchain": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release); Lake version 5.0.0-src+611c117 (Lean version 4.36.0)",
+  "exit_code": 0,
+  "command": "python -B research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/replay.py track-d-nature",
+  "cwd": "build/tmp/d-nature",
+  "declarations": {
+    "Phase2Nature.TestedPath": [],
+    "Phase2Nature.TestedPath.transport": [],
+    "Phase2Nature.tested_generators_compose": [],
+    "Phase2Nature.cross_support_faithfulness_recovers_support": [],
+    "Phase2Nature.fixed_trial_composes": [],
+    "Phase2Nature.restoration_masks_failed_edge": [],
+    "Phase2Nature.ConventionFamily": [],
+    "Phase2Nature.ConventionFamily.Comparable": [],
+    "Phase2Nature.image": [],
+    "Phase2Nature.SameSupport": [],
+    "Phase2Nature.ConventionFamily.PhysicalSame": [],
+    "Phase2Nature.ConventionFamily.PublicSame": [],
+    "Phase2Nature.Visit": [],
+    "Phase2Nature.Change": [],
+    "Phase2Nature.Fixture": [],
+    "Phase2Nature.Outcome": [],
+    "Phase2Nature.gateAuthorization": [],
+    "Phase2Nature.trialFamily": [],
+    "Phase2Nature.initialFixture": [],
+    "Phase2Nature.revisedFixture": [],
+    "Phase2Nature.trial_comparable": [],
+    "Phase2Nature.replacement_is_outside_trial": [],
+    "Phase2Nature.responsive_gate_masked": [],
+    "Phase2Nature.fixed_gate_readout_changed": [],
+    "Phase2Nature.fixed_gate_passes": []
+  },
+  "declaration_discovery": "Owned source top-level public written names; excludes private, namespace commands, structure projections and generated names.",
+  "forbidden_tokens": [],
+  "audit_input_sha256": "c86ed25c4a3d313eb301b2e31a9782c52975ad60900acdaefead69a3fc07b01a",
+  "witness_replay": {
+    "trial": {
+      "fixed": [
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ]
+      ],
+      "responsive": [
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            0,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ]
+      ],
+      "reclassified": [
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          1
+        ],
+        [
+          [
+            1,
+            0
+          ],
+          0
+        ]
+      ]
+    },
+    "finite": {
+      "candidates": 432,
+      "passing_edges": 48,
+      "one_omission_counterexamples": {
+        "1": 48,
+        "2": 96
+      },
+      "reversed_transport_counterexamples": 18,
+      "cancellation_examples": 48,
+      "comparability_omissions": [
+        "target_map",
+        "identity",
+        "source_included",
+        "target_included",
+        "source_result",
+        "target_result"
+      ]
+    },
+    "python": "3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]",
+    "sha256": "5761f72be3530981900eb3b9623445447f2113afb2ad6c10d26ba7eece0b31d0"
+  },
+  "runs": {
+    "lean_version": {
+      "command": [
+        "lean",
+        "--version"
+      ],
+      "cwd": "build/tmp/d-nature",
+      "exit_code": 0,
+      "stdout": "Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)\n",
+      "stderr": ""
+    },
+    "lake_version": {
+      "command": [
+        "lake",
+        "--version"
+      ],
+      "cwd": "build/tmp/d-nature",
+      "exit_code": 0,
+      "stdout": "Lake version 5.0.0-src+611c117 (Lean version 4.36.0)\n",
+      "stderr": ""
+    },
+    "clean": {
+      "command": [
+        "lake",
+        "clean"
+      ],
+      "cwd": "build/tmp/d-nature",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "build": {
+      "command": [
+        "lake",
+        "build"
+      ],
+      "cwd": "build/tmp/d-nature",
+      "exit_code": 0,
+      "stdout": "✔ [2/8] Built Phase2Nature.Convention (950ms)\n✔ [4/8] Built Phase2Nature.Invariance (984ms)\n✔ [6/8] Built Phase2Nature (910ms)\nBuild completed successfully (8 jobs).\n",
+      "stderr": ""
+    },
+    "audit": {
+      "command": [
+        "lake",
+        "env",
+        "lean",
+        "-DwarningAsError=true",
+        "AuditD.lean"
+      ],
+      "cwd": "build/tmp/d-nature",
+      "exit_code": 0,
+      "stdout": "Phase2Nature.TestedPath {X Y : Type} (generator : X → X → (Y → Y) → Prop) : X → X → Type\ninductive Phase2Nature.TestedPath : {X Y : Type} → (X → X → (Y → Y) → Prop) → X → X → Type\nnumber of parameters: 3\nconstructors:\nPhase2Nature.TestedPath.nil : {X Y : Type} →\n  {generator : X → X → (Y → Y) → Prop} → (x : X) → Phase2Nature.TestedPath generator x x\nPhase2Nature.TestedPath.cons : {X Y : Type} →\n  {generator : X → X → (Y → Y) → Prop} →\n    {x mid last : X} →\n      {transfer : Y → Y} →\n        generator x mid transfer → Phase2Nature.TestedPath generator mid last → Phase2Nature.TestedPath generator x last\n'Phase2Nature.TestedPath' does not depend on any axioms\nPhase2Nature.TestedPath.transport {X Y : Type} {g : X → X → (Y → Y) → Prop} {x z : X} :\n  Phase2Nature.TestedPath g x z → Y → Y\ndef Phase2Nature.TestedPath.transport : {X Y : Type} →\n  {g : X → X → (Y → Y) → Prop} → {x z : X} → Phase2Nature.TestedPath g x z → Y → Y :=\nfun {X Y} {g} {x z} x_1 =>\n  Phase2Nature.TestedPath.brecOn (motive := fun {x z} x_2 => Y → Y) x_1 (@Phase2Nature.TestedPath.transport._f X Y g)\n'Phase2Nature.TestedPath.transport' does not depend on any axioms\nPhase2Nature.tested_generators_compose {X Y : Type} {g : X → X → (Y → Y) → Prop} (law : X → Y → Prop)\n  (each :\n    ∀ (x mid : X) (send : Y → Y), g x mid send → Phase2Nature.SameSupport (Phase2Nature.image send (law x)) (law mid))\n  {x z : X} (path : Phase2Nature.TestedPath g x z) :\n  Phase2Nature.SameSupport (Phase2Nature.image path.transport (law x)) (law z)\ntheorem Phase2Nature.tested_generators_compose : ∀ {X Y : Type} {g : X → X → (Y → Y) → Prop} (law : X → Y → Prop),\n  (∀ (x mid : X) (send : Y → Y), g x mid send → Phase2Nature.SameSupport (Phase2Nature.image send (law x)) (law mid)) →\n    ∀ {x z : X} (path : Phase2Nature.TestedPath g x z),\n      Phase2Nature.SameSupport (Phase2Nature.image path.transport (law x)) (law z) :=\nfun {X Y} {g} law each {x z} path =>\n  Phase2Nature.TestedPath.rec\n    (fun x y =>\n      {\n        mp := fun x_1 =>\n          match x_1 with\n          | Exists.intro a ⟨ha, eq⟩ => eq ▸ ha,\n        mpr := fun h => Exists.intro y ⟨h, rfl⟩ })\n    (fun {x mid z} {send} edge tail ih y =>\n      {\n        mp := fun a =>\n          Exists.casesOn a fun a h =>\n            And.casesOn h fun ha eq =>\n              (ih y).mp (Exists.intro (send a) ⟨(each x mid send edge (send a)).mp (Exists.intro a ⟨ha, rfl⟩), eq⟩),\n        mpr := fun hy =>\n          Exists.casesOn ((ih y).mpr hy) fun b h =>\n            And.casesOn h fun hb eq =>\n              Exists.casesOn ((each x mid send edge b).mpr hb) fun a h =>\n                And.casesOn h fun ha right =>\n                  Eq.ndrec (motive := fun b =>\n                    law mid b →\n                      tail.transport b = y →\n                        Phase2Nature.image (Phase2Nature.TestedPath.cons edge tail).transport (law x) y)\n                    (fun hb eq => Exists.intro a ⟨ha, eq⟩) right hb eq })\n    path\n'Phase2Nature.tested_generators_compose' does not depend on any axioms\nPhase2Nature.cross_support_faithfulness_recovers_support {Y Z : Type} (read : Y → Z) {left right : Y → Prop}\n  (faithful : ∀ (x y : Y), left x → right y → read x = read y → x = y)\n  (publicSame : Phase2Nature.SameSupport (Phase2Nature.image read left) (Phase2Nature.image read right)) :\n  Phase2Nature.SameSupport left right\ntheorem Phase2Nature.cross_support_faithfulness_recovers_support : ∀ {Y Z : Type} (read : Y → Z)\n  {left right : Y → Prop},\n  (∀ (x y : Y), left x → right y → read x = read y → x = y) →\n    Phase2Nature.SameSupport (Phase2Nature.image read left) (Phase2Nature.image read right) →\n      Phase2Nature.SameSupport left right :=\nfun {Y Z} read {left right} faithful publicSame y =>\n  {\n    mp := fun hy =>\n      Exists.casesOn ((publicSame (read y)).mp (Exists.intro y ⟨hy, rfl⟩)) fun z h =>\n        And.casesOn h fun hz eq => Eq.symm (faithful y z hy hz (Eq.symm eq)) ▸ hz,\n    mpr := fun hy =>\n      Exists.casesOn ((publicSame (read y)).mpr (Exists.intro y ⟨hy, rfl⟩)) fun z h =>\n        And.casesOn h fun hz eq => faithful z y hz hy eq ▸ hz }\n'Phase2Nature.cross_support_faithfulness_recovers_support' does not depend on any axioms\nPhase2Nature.fixed_trial_composes :\n  ∃ path,\n    Phase2Nature.SameSupport\n      (Phase2Nature.image path.transport\n        (Phase2Nature.trialLaw✝ false (Phase2Nature.Visit.initial, Phase2Nature.initialFixture)))\n      (Phase2Nature.trialLaw✝ false (Phase2Nature.Visit.restored, Phase2Nature.initialFixture))\ntheorem Phase2Nature.fixed_trial_composes : ∃ path,\n  Phase2Nature.SameSupport\n    (Phase2Nature.image path.transport\n      (Phase2Nature.trialLaw✝ false (Phase2Nature.Visit.initial, Phase2Nature.initialFixture)))\n    (Phase2Nature.trialLaw✝ false (Phase2Nature.Visit.restored, Phase2Nature.initialFixture)) :=\nlet path :=\n  Phase2Nature.TestedPath.cons\n    (Exists.intro Phase2Nature.Change.revise ⟨rfl, ⟨rfl, ⟨(Phase2Nature.trial_comparable false false).left, rfl⟩⟩⟩)\n    (Phase2Nature.TestedPath.cons\n      (Exists.intro Phase2Nature.Change.restore ⟨rfl, ⟨rfl, ⟨(Phase2Nature.trial_comparable false false).right, rfl⟩⟩⟩)\n      (Phase2Nature.TestedPath.nil (Phase2Nature.Visit.restored, Phase2Nature.initialFixture)));\nExists.intro path\n  (Phase2Nature.tested_generators_compose (Phase2Nature.trialLaw✝ false)\n    (fun x mid send a =>\n      Exists.casesOn a fun g h =>\n        And.casesOn h fun left right =>\n          And.casesOn right fun left right =>\n            And.casesOn right fun left hsend y =>\n              Eq.symm hsend ▸\n                id\n                  {\n                    mp := fun x =>\n                      match x with\n                      | Exists.intro w ⟨ha, hy⟩ => hy ▸ ha,\n                    mpr := fun h => Exists.intro y ⟨h, rfl⟩ })\n    path)\n'Phase2Nature.fixed_trial_composes' does not depend on any axioms\nPhase2Nature.restoration_masks_failed_edge :\n  Phase2Nature.SameSupport (Phase2Nature.trialLaw✝ true (Phase2Nature.Visit.initial, Phase2Nature.initialFixture))\n      (Phase2Nature.trialLaw✝ true (Phase2Nature.Visit.restored, Phase2Nature.initialFixture)) ∧\n    ¬(Phase2Nature.trialFamily true false).PhysicalSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n        Phase2Nature.revisedFixture\ntheorem Phase2Nature.restoration_masks_failed_edge : Phase2Nature.SameSupport\n    (Phase2Nature.trialLaw✝ true (Phase2Nature.Visit.initial, Phase2Nature.initialFixture))\n    (Phase2Nature.trialLaw✝ true (Phase2Nature.Visit.restored, Phase2Nature.initialFixture)) ∧\n  ¬(Phase2Nature.trialFamily true false).PhysicalSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n      Phase2Nature.revisedFixture :=\n⟨fun x => Iff.rfl, Phase2Nature.responsive_gate_masked.left⟩\n'Phase2Nature.restoration_masks_failed_edge' does not depend on any axioms\nPhase2Nature.ConventionFamily (Context Object Output Reading Change : Type) : Type\nstructure Phase2Nature.ConventionFamily (Context Object Output Reading Change : Type) : Type\nnumber of parameters: 5\nfields:\n  Phase2Nature.ConventionFamily.source : Change → Context\n  Phase2Nature.ConventionFamily.destination : Change → Context\n  Phase2Nature.ConventionFamily.target : Change → Object → Option Object\n  Phase2Nature.ConventionFamily.included : Context → Object → Prop\n  Phase2Nature.ConventionFamily.sameObject : Object → Object → Prop\n  Phase2Nature.ConventionFamily.law : Context → Object → Output → Prop\n  Phase2Nature.ConventionFamily.transport : Change → Output → Output\n  Phase2Nature.ConventionFamily.read : Context → Output → Reading\nconstructor:\n  Phase2Nature.ConventionFamily.mk {Context Object Output Reading Change : Type} (source destination : Change → Context)\n    (target : Change → Object → Option Object) (included : Context → Object → Prop)\n    (sameObject : Object → Object → Prop) (law : Context → Object → Output → Prop)\n    (transport : Change → Output → Output) (read : Context → Output → Reading) :\n    Phase2Nature.ConventionFamily Context Object Output Reading Change\n'Phase2Nature.ConventionFamily' does not depend on any axioms\nPhase2Nature.ConventionFamily.Comparable {C X Y R G : Type} (f : Phase2Nature.ConventionFamily C X Y R G) (g : G)\n  (x x' : X) : Prop\ndef Phase2Nature.ConventionFamily.Comparable : {C X Y R G : Type} →\n  Phase2Nature.ConventionFamily C X Y R G → G → X → X → Prop :=\nfun {C X Y R G} f g x x' =>\n  f.target g x = some x' ∧\n    f.sameObject x x' ∧\n      f.included (f.source g) x ∧\n        f.included (f.destination g) x' ∧ (∃ y, f.law (f.source g) x y) ∧ ∃ y, f.law (f.destination g) x' y\n'Phase2Nature.ConventionFamily.Comparable' does not depend on any axioms\nPhase2Nature.image {A B : Type} (send : A → B) (source : A → Prop) (b : B) : Prop\ndef Phase2Nature.image : {A B : Type} → (A → B) → (A → Prop) → B → Prop :=\nfun {A B} send source b => ∃ a, source a ∧ send a = b\n'Phase2Nature.image' does not depend on any axioms\nPhase2Nature.SameSupport {Y : Type} (left right : Y → Prop) : Prop\ndef Phase2Nature.SameSupport : {Y : Type} → (Y → Prop) → (Y → Prop) → Prop :=\nfun {Y} left right => ∀ (y : Y), left y ↔ right y\n'Phase2Nature.SameSupport' does not depend on any axioms\nPhase2Nature.ConventionFamily.PhysicalSame {C X Y R G : Type} (f : Phase2Nature.ConventionFamily C X Y R G) (g : G)\n  (x x' : X) : Prop\ndef Phase2Nature.ConventionFamily.PhysicalSame : {C X Y R G : Type} →\n  Phase2Nature.ConventionFamily C X Y R G → G → X → X → Prop :=\nfun {C X Y R G} f g x x' =>\n  Phase2Nature.SameSupport (Phase2Nature.image (f.transport g) (f.law (f.source g) x)) (f.law (f.destination g) x')\n'Phase2Nature.ConventionFamily.PhysicalSame' does not depend on any axioms\nPhase2Nature.ConventionFamily.PublicSame {C X Y R G : Type} (f : Phase2Nature.ConventionFamily C X Y R G) (g : G)\n  (x x' : X) : Prop\ndef Phase2Nature.ConventionFamily.PublicSame : {C X Y R G : Type} →\n  Phase2Nature.ConventionFamily C X Y R G → G → X → X → Prop :=\nfun {C X Y R G} f g x x' =>\n  Phase2Nature.SameSupport (Phase2Nature.image (f.read (f.source g)) (f.law (f.source g) x))\n    (Phase2Nature.image (f.read (f.destination g)) (f.law (f.destination g) x'))\n'Phase2Nature.ConventionFamily.PublicSame' does not depend on any axioms\nPhase2Nature.Visit : Type\ninductive Phase2Nature.Visit : Type\nnumber of parameters: 0\nconstructors:\nPhase2Nature.Visit.initial : Phase2Nature.Visit\nPhase2Nature.Visit.revised : Phase2Nature.Visit\nPhase2Nature.Visit.restored : Phase2Nature.Visit\n'Phase2Nature.Visit' does not depend on any axioms\nPhase2Nature.Change : Type\ninductive Phase2Nature.Change : Type\nnumber of parameters: 0\nconstructors:\nPhase2Nature.Change.revise : Phase2Nature.Change\nPhase2Nature.Change.restore : Phase2Nature.Change\n'Phase2Nature.Change' does not depend on any axioms\nPhase2Nature.Fixture : Type\nstructure Phase2Nature.Fixture : Type\nnumber of parameters: 0\nfields:\n  Phase2Nature.Fixture.serial : Nat\n  Phase2Nature.Fixture.label : Bool\nconstructor:\n  Phase2Nature.Fixture.mk (serial : Nat) (label : Bool) : Phase2Nature.Fixture\n'Phase2Nature.Fixture' does not depend on any axioms\nPhase2Nature.Outcome : Type\nstructure Phase2Nature.Outcome : Type\nnumber of parameters: 0\nfields:\n  Phase2Nature.Outcome.gateOpen : Bool\n  Phase2Nature.Outcome.harmed : Bool\nconstructor:\n  Phase2Nature.Outcome.mk (gateOpen harmed : Bool) : Phase2Nature.Outcome\n'Phase2Nature.Outcome' does not depend on any axioms\nPhase2Nature.gateAuthorization : Phase2Nature.Visit → Bool\ndef Phase2Nature.gateAuthorization : Phase2Nature.Visit → Bool :=\nfun x =>\n  match x with\n  | Phase2Nature.Visit.initial => true\n  | Phase2Nature.Visit.restored => true\n  | Phase2Nature.Visit.revised => false\n'Phase2Nature.gateAuthorization' does not depend on any axioms\nPhase2Nature.trialFamily (responsive changeReadout : Bool) :\n  Phase2Nature.ConventionFamily Phase2Nature.Visit Phase2Nature.Fixture Phase2Nature.Outcome Bool Phase2Nature.Change\ndef Phase2Nature.trialFamily : Bool →\n  Bool →\n    Phase2Nature.ConventionFamily Phase2Nature.Visit Phase2Nature.Fixture Phase2Nature.Outcome Bool\n      Phase2Nature.Change :=\nfun responsive changeReadout =>\n  {\n    source := fun x =>\n      match x with\n      | Phase2Nature.Change.revise => Phase2Nature.Visit.initial\n      | Phase2Nature.Change.restore => Phase2Nature.Visit.revised,\n    destination := fun x =>\n      match x with\n      | Phase2Nature.Change.revise => Phase2Nature.Visit.revised\n      | Phase2Nature.Change.restore => Phase2Nature.Visit.restored,\n    target := fun x x_1 => if x_1.serial = 7 then some { serial := x_1.serial, label := !x_1.label } else none,\n    included := fun x x_1 => x_1.serial = 7, sameObject := fun x x' => x.serial = x'.serial,\n    law := fun visit x y =>\n      y = { gateOpen := if responsive = true then Phase2Nature.gateAuthorization visit else true, harmed := false },\n    transport := fun x => id,\n    read := fun visit y => y.harmed != (changeReadout && !Phase2Nature.gateAuthorization visit) }\n'Phase2Nature.trialFamily' does not depend on any axioms\nPhase2Nature.initialFixture : Phase2Nature.Fixture\ndef Phase2Nature.initialFixture : Phase2Nature.Fixture :=\n{ serial := 7, label := false }\n'Phase2Nature.initialFixture' does not depend on any axioms\nPhase2Nature.revisedFixture : Phase2Nature.Fixture\ndef Phase2Nature.revisedFixture : Phase2Nature.Fixture :=\n{ serial := 7, label := true }\n'Phase2Nature.revisedFixture' does not depend on any axioms\nPhase2Nature.trial_comparable (responsive changed : Bool) :\n  (Phase2Nature.trialFamily responsive changed).Comparable Phase2Nature.Change.revise Phase2Nature.initialFixture\n      Phase2Nature.revisedFixture ∧\n    (Phase2Nature.trialFamily responsive changed).Comparable Phase2Nature.Change.restore Phase2Nature.revisedFixture\n      Phase2Nature.initialFixture\ntheorem Phase2Nature.trial_comparable : ∀ (responsive changed : Bool),\n  (Phase2Nature.trialFamily responsive changed).Comparable Phase2Nature.Change.revise Phase2Nature.initialFixture\n      Phase2Nature.revisedFixture ∧\n    (Phase2Nature.trialFamily responsive changed).Comparable Phase2Nature.Change.restore Phase2Nature.revisedFixture\n      Phase2Nature.initialFixture :=\nfun responsive changed =>\n  ⟨⟨rfl,\n      ⟨rfl,\n        ⟨rfl,\n          ⟨rfl,\n            ⟨Exists.intro\n                {\n                  gateOpen :=\n                    if responsive = true then\n                      Phase2Nature.gateAuthorization\n                        ((Phase2Nature.trialFamily responsive changed).source Phase2Nature.Change.revise)\n                    else true,\n                  harmed := false }\n                rfl,\n              Exists.intro\n                {\n                  gateOpen :=\n                    if responsive = true then\n                      Phase2Nature.gateAuthorization\n                        ((Phase2Nature.trialFamily responsive changed).destination Phase2Nature.Change.revise)\n                    else true,\n                  harmed := false }\n                rfl⟩⟩⟩⟩⟩,\n    ⟨rfl,\n      ⟨rfl,\n        ⟨rfl,\n          ⟨rfl,\n            ⟨Exists.intro\n                {\n                  gateOpen :=\n                    if responsive = true then\n                      Phase2Nature.gateAuthorization\n                        ((Phase2Nature.trialFamily responsive changed).source Phase2Nature.Change.restore)\n                    else true,\n                  harmed := false }\n                rfl,\n              Exists.intro\n                {\n                  gateOpen :=\n                    if responsive = true then\n                      Phase2Nature.gateAuthorization\n                        ((Phase2Nature.trialFamily responsive changed).destination Phase2Nature.Change.restore)\n                    else true,\n                  harmed := false }\n                rfl⟩⟩⟩⟩⟩⟩\n'Phase2Nature.trial_comparable' does not depend on any axioms\nPhase2Nature.replacement_is_outside_trial (responsive changed : Bool) :\n  ¬(Phase2Nature.trialFamily responsive changed).Comparable Phase2Nature.Change.revise Phase2Nature.initialFixture\n      { serial := 8, label := true }\ntheorem Phase2Nature.replacement_is_outside_trial : ∀ (responsive changed : Bool),\n  ¬(Phase2Nature.trialFamily responsive changed).Comparable Phase2Nature.Change.revise Phase2Nature.initialFixture\n      { serial := 8, label := true } :=\nfun responsive changed h => of_decide_eq_true (id (Eq.refl true)) h.right.left\n'Phase2Nature.replacement_is_outside_trial' does not depend on any axioms\nPhase2Nature.responsive_gate_masked :\n  ¬(Phase2Nature.trialFamily true false).PhysicalSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n        Phase2Nature.revisedFixture ∧\n    (Phase2Nature.trialFamily true false).PublicSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n      Phase2Nature.revisedFixture\ntheorem Phase2Nature.responsive_gate_masked : ¬(Phase2Nature.trialFamily true false).PhysicalSame\n      Phase2Nature.Change.revise Phase2Nature.initialFixture Phase2Nature.revisedFixture ∧\n  (Phase2Nature.trialFamily true false).PublicSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n    Phase2Nature.revisedFixture :=\n⟨fun same =>\n  have wrong :=\n    (same { gateOpen := true, harmed := false }).mp (Exists.intro { gateOpen := true, harmed := false } ⟨rfl, rfl⟩);\n  of_decide_eq_true (id (Eq.refl true)) wrong,\n  fun b =>\n  {\n    mp := fun a =>\n      Exists.casesOn a fun y h =>\n        And.casesOn h fun hy read =>\n          id\n            (fun hy =>\n              Eq.ndrec (motive := fun y =>\n                (Phase2Nature.trialFamily true false).read\n                      ((Phase2Nature.trialFamily true false).source Phase2Nature.Change.revise) y =\n                    b →\n                  Phase2Nature.image\n                    ((Phase2Nature.trialFamily true false).read\n                      ((Phase2Nature.trialFamily true false).destination Phase2Nature.Change.revise))\n                    ((Phase2Nature.trialFamily true false).law\n                      ((Phase2Nature.trialFamily true false).destination Phase2Nature.Change.revise)\n                      Phase2Nature.revisedFixture)\n                    b)\n                (fun read => Exists.intro { gateOpen := false, harmed := false } ⟨rfl, read⟩) (Eq.symm hy) read)\n            hy,\n    mpr := fun a =>\n      Exists.casesOn a fun y h =>\n        And.casesOn h fun hy read =>\n          id\n            (fun hy =>\n              Eq.ndrec (motive := fun y =>\n                (Phase2Nature.trialFamily true false).read\n                      ((Phase2Nature.trialFamily true false).destination Phase2Nature.Change.revise) y =\n                    b →\n                  Phase2Nature.image\n                    ((Phase2Nature.trialFamily true false).read\n                      ((Phase2Nature.trialFamily true false).source Phase2Nature.Change.revise))\n                    ((Phase2Nature.trialFamily true false).law\n                      ((Phase2Nature.trialFamily true false).source Phase2Nature.Change.revise)\n                      Phase2Nature.initialFixture)\n                    b)\n                (fun read => Exists.intro { gateOpen := true, harmed := false } ⟨rfl, read⟩) (Eq.symm hy) read)\n            hy }⟩\n'Phase2Nature.responsive_gate_masked' does not depend on any axioms\nPhase2Nature.fixed_gate_readout_changed :\n  (Phase2Nature.trialFamily false true).PhysicalSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n      Phase2Nature.revisedFixture ∧\n    ¬(Phase2Nature.trialFamily false true).PublicSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n        Phase2Nature.revisedFixture\ntheorem Phase2Nature.fixed_gate_readout_changed : (Phase2Nature.trialFamily false true).PhysicalSame\n    Phase2Nature.Change.revise Phase2Nature.initialFixture Phase2Nature.revisedFixture ∧\n  ¬(Phase2Nature.trialFamily false true).PublicSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n      Phase2Nature.revisedFixture :=\n⟨fun y =>\n  { mp := fun a => Exists.casesOn a fun z h => And.casesOn h fun hz eq => id (fun eq => eq ▸ hz) eq,\n    mpr := fun h => Exists.intro y ⟨h, rfl⟩ },\n  fun h =>\n  Exists.casesOn ((h false).mp (Exists.intro { gateOpen := true, harmed := false } ⟨rfl, rfl⟩)) fun y h =>\n    And.casesOn h fun hy read =>\n      id\n        (fun hy =>\n          Eq.ndrec (motive := fun y =>\n            (Phase2Nature.trialFamily false true).read\n                  ((Phase2Nature.trialFamily false true).destination Phase2Nature.Change.revise) y =\n                false →\n              False)\n            (fun read => Bool.noConfusion read) (Eq.symm hy) read)\n        hy⟩\n'Phase2Nature.fixed_gate_readout_changed' does not depend on any axioms\nPhase2Nature.fixed_gate_passes :\n  (Phase2Nature.trialFamily false false).PhysicalSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n      Phase2Nature.revisedFixture ∧\n    (Phase2Nature.trialFamily false false).PublicSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n      Phase2Nature.revisedFixture\ntheorem Phase2Nature.fixed_gate_passes : (Phase2Nature.trialFamily false false).PhysicalSame Phase2Nature.Change.revise\n    Phase2Nature.initialFixture Phase2Nature.revisedFixture ∧\n  (Phase2Nature.trialFamily false false).PublicSame Phase2Nature.Change.revise Phase2Nature.initialFixture\n    Phase2Nature.revisedFixture :=\n⟨Phase2Nature.fixed_gate_readout_changed.left, fun b => Iff.rfl⟩\n'Phase2Nature.fixed_gate_passes' does not depend on any axioms\n",
+      "stderr": ""
+    },
+    "witness": {
+      "command": [
+        "C:\\Python314\\python.exe",
+        "-B",
+        "C:\\MyProject\\미연시 만들기\\build\\wt\\nature-god-anomaly\\research\\nature-god-anomaly\\formal-logic\\tracks\\track-d-nature\\check_witnesses.py"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "{\n  \"trial\": {\n    \"fixed\": [\n      [\n        [\n          1,\n          0\n        ],\n        0\n      ],\n      [\n        [\n          1,\n          0\n        ],\n        0\n      ],\n      [\n        [\n          1,\n          0\n        ],\n        0\n      ]\n    ],\n    \"responsive\": [\n      [\n        [\n          1,\n          0\n        ],\n        0\n      ],\n      [\n        [\n          0,\n          0\n        ],\n        0\n      ],\n      [\n        [\n          1,\n          0\n        ],\n        0\n      ]\n    ],\n    \"reclassified\": [\n      [\n        [\n          1,\n          0\n        ],\n        0\n      ],\n      [\n        [\n          1,\n          0\n        ],\n        1\n      ],\n      [\n        [\n          1,\n          0\n        ],\n        0\n      ]\n    ]\n  },\n  \"finite\": {\n    \"candidates\": 432,\n    \"passing_edges\": 48,\n    \"one_omission_counterexamples\": {\n      \"1\": 48,\n      \"2\": 96\n    },\n    \"reversed_transport_counterexamples\": 18,\n    \"cancellation_examples\": 48,\n    \"comparability_omissions\": [\n      \"target_map\",\n      \"identity\",\n      \"source_included\",\n      \"target_included\",\n      \"source_result\",\n      \"target_result\"\n    ]\n  },\n  \"python\": \"3.14.6 (tags/v3.14.6:c63aec6, Jun 10 2026, 10:26:10) [MSC v.1944 64 bit (AMD64)]\",\n  \"sha256\": \"5761f72be3530981900eb3b9623445447f2113afb2ad6c10d26ba7eece0b31d0\"\n}\n",
+      "stderr": ""
+    }
+  }
+}

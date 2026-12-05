@@ -24,7 +24,11 @@ TRACK_CONFIG = {
     "track-e": {"lib": "Phase2E", "phase": 2},
     "track-d-nature": {"lib": "Phase2Nature", "phase": 2},
 }
-DECL_RE = re.compile(r"^\s*((?:private\s+|protected\s+|noncomputable\s+)*)(?:theorem|lemma)\s+([A-Za-z_][A-Za-z0-9_']*)\b")
+DECL_RE = re.compile(
+    r"^((?:(?:private|protected|noncomputable|unsafe|partial|meta|scoped|local|@[A-Za-z0-9_.\[\], ]+)\s+)*)"
+    r"(?:theorem|lemma|def|abbrev|structure|inductive|class|opaque|instance)\s+"
+    r"([A-Za-z_][A-Za-z0-9_.']*)\b"
+)
 NS_PUSH_RE = re.compile(r"^\s*namespace\s+([A-Za-z_][A-Za-z0-9_.']*)\b")
 SECTION_PUSH_RE = re.compile(r"^\s*section(?:\s+([A-Za-z_][A-Za-z0-9_.']*))?\b")
 END_RE = re.compile(r"^\s*end(?:\s+([A-Za-z_][A-Za-z0-9_.']*))?\b")
@@ -130,6 +134,8 @@ def discover_declarations(lean_dir: pathlib.Path) -> list[str]:
         # Stack of (kind, segment_count_or_0)
         scope_stack: list[tuple[str, list[str]]] = []
         for line in cleaned.splitlines():
+            if line.startswith((" ", "\t")):
+                continue
             m_ns = NS_PUSH_RE.match(line)
             if m_ns:
                 parts = m_ns.group(1).split(".")
@@ -146,7 +152,7 @@ def discover_declarations(lean_dir: pathlib.Path) -> list[str]:
             m_decl = DECL_RE.match(line)
             if m_decl:
                 modifiers = m_decl.group(1) or ""
-                if "private" in modifiers.split():
+                if re.search(r"\bprivate\b", modifiers):
                     continue
                 prefix: list[str] = []
                 for kind, parts in scope_stack:
@@ -266,13 +272,18 @@ def verify_track(
         build_res = run_cmd(["lake", "build"], work_lean_dir, env)
         build_ok = build_res.returncode == 0 and not static_errors
 
+        discovered_decls = discover_declarations(work_lean_dir)
+        unlisted_source_declarations: list[str] = []
+        extra_manifest_declarations: list[str] = []
         if decls_override is not None:
             target_decls = decls_override
         elif (track_dir / "declarations.json").is_file():
             loaded = json.loads((track_dir / "declarations.json").read_text(encoding="utf-8"))
             target_decls = loaded["declarations"] if isinstance(loaded, dict) else loaded
+            unlisted_source_declarations = sorted(set(discovered_decls) - set(target_decls))
+            extra_manifest_declarations = sorted(set(target_decls) - set(discovered_decls))
         else:
-            target_decls = discover_declarations(work_lean_dir)
+            target_decls = discovered_decls
 
         audit_file = work_build_root / f"audit_{track}.lean"
         audit_lines = [f"import {lib_name}", ""]
@@ -301,7 +312,13 @@ def verify_track(
                         forbidden_by_decl[d] = bad
                     uses_classical_by_decl[d] = "Classical.choice" in axs
 
-        audit_ok = (audit_res is None or audit_res.returncode == 0) and not missing_decls and not forbidden_by_decl
+        manifest_ok = not unlisted_source_declarations and not extra_manifest_declarations
+        audit_ok = (
+            (audit_res is None or audit_res.returncode == 0)
+            and not missing_decls
+            and not forbidden_by_decl
+            and manifest_ok
+        )
         overall_ok = build_ok and audit_ok
         src_fp, src_files = compute_source_fingerprint(lean_dir)
 
@@ -327,6 +344,9 @@ def verify_track(
             "audit_stderr": audit_res.stderr if audit_res else "",
             "static_errors": static_errors,
             "target_declarations": target_decls,
+            "discovered_declarations": discovered_decls,
+            "unlisted_source_declarations": unlisted_source_declarations,
+            "extra_manifest_declarations": extra_manifest_declarations,
             "axioms_by_declaration": parsed_axioms,
             "uses_classical_by_declaration": uses_classical_by_decl,
             "missing_declarations": missing_decls,
@@ -358,6 +378,10 @@ def verify_track(
                 print(f"  STATIC_ERR: {e}", file=sys.stderr)
         if record["missing_declarations"]:
             print(f"  MISSING_DECLS: {record['missing_declarations']}", file=sys.stderr)
+        if record["unlisted_source_declarations"]:
+            print(f"  UNLISTED_SOURCE_DECLS: {record['unlisted_source_declarations']}", file=sys.stderr)
+        if record["extra_manifest_declarations"]:
+            print(f"  EXTRA_MANIFEST_DECLS: {record['extra_manifest_declarations']}", file=sys.stderr)
         if record["forbidden_axioms_by_declaration"]:
             print(f"  FORBIDDEN_AXIOMS: {record['forbidden_axioms_by_declaration']}", file=sys.stderr)
         if record["build_exit_code"] != 0:

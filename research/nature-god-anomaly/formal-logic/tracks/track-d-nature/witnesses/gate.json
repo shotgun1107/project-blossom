@@ -1,0 +1,20 @@
+{
+  "scope": "one trial rig in an unnamed polis",
+  "signal": 1,
+  "site": "screened rig",
+  "observer": "damage-ledger reader",
+  "visits": [
+    {"stage": "initial", "serial": 7, "label": 0, "authorization": 1},
+    {"stage": "revised", "serial": 7, "label": 1, "authorization": 0},
+    {"stage": "restored", "serial": 7, "label": 0, "authorization": 1}
+  ],
+  "edges": [[0, 1], [1, 2]],
+  "includedSerials": [7],
+  "transport": {"fieldOrder": ["gateOpen", "harmed"], "map": [0, 1]},
+  "replacement": {"stage": "revised", "serial": 8, "label": 1, "authorization": 0, "presetGate": 0},
+  "cases": {
+    "fixed": {"presetGate": 1, "followAuthorization": false, "meterFlipOnRevised": false},
+    "responsive": {"presetGate": 1, "followAuthorization": true, "meterFlipOnRevised": false},
+    "reclassified": {"presetGate": 1, "followAuthorization": false, "meterFlipOnRevised": true}
+  }
+}

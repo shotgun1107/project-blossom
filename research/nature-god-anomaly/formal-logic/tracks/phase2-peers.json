@@ -1,0 +1,55 @@
+{
+  "phase": "Phase 2",
+  "note": "Horizontal research & peer exchange directory. Independent verifier is strictly excluded.",
+  "pi_astra": {
+    "agent_id": "e3b3caa3-190b-4654-b830-e806305a1e79",
+    "provider_model": "codex/gpt-6.2-astra",
+    "write_boundary": "research/nature-god-anomaly/formal-logic/pi/"
+  },
+  "sol_c": {
+    "agent_id": "bf71d510-5397-4c28-8539-84682bcd3468",
+    "provider_model": "codex/gpt-6.2-sol",
+    "track": "track-cd",
+    "write_boundary": [
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/lean/Phase2CD/Trace.lean",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/lean/Phase2CD/Memory.lean",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/lean/Phase2CD/Policy.lean",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/lean/Phase2CD/Joint.lean",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/lean/Phase2CD.lean",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/c-*",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/check_witnesses_c.py",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/declarations-c.json",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/propositions-submission-c.json",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/report-c.md",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/checkpoint-c.md",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/exchange/c-to-d/",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-c/"
+    ]
+  },
+  "sol_d": {
+    "agent_id": "c5235f61-00df-42c6-b682-80b856112667",
+    "provider_model": "codex/gpt-6.2-sol",
+    "track": "track-cd + track-d-nature",
+    "write_boundary": [
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/lean/Phase2CD/Speech.lean",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/lean/Phase2CD/Intervention.lean",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/witnesses/d-*",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/check_witnesses_d.py",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/declarations-d.json",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/propositions-submission-d.json",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/report-d.md",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/checkpoint-d.md",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/exchange/d-to-c/",
+      "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-d/",
+      "research/nature-god-anomaly/formal-logic/tracks/track-d-nature/"
+    ]
+  },
+  "sol_e": {
+    "agent_id": "a450c05a-226f-4940-9c07-612b59de0399",
+    "provider_model": "codex/gpt-6.2-sol",
+    "track": "track-e",
+    "write_boundary": [
+      "research/nature-god-anomaly/formal-logic/tracks/track-e/"
+    ]
+  }
+}

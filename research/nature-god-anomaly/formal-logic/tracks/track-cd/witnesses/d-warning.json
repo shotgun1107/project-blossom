@@ -1,0 +1,81 @@
+{
+  "observer": "protection officer",
+  "fields": [
+    "form",
+    "meaning",
+    "action"
+  ],
+  "runs": {
+    "passive": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "meaningShift": [
+      [
+        1,
+        0,
+        1
+      ]
+    ],
+    "naturalMeaningShift": [
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    "formShift": [
+      [
+        0,
+        1,
+        1
+      ]
+    ],
+    "unsampled": []
+  },
+  "reader": "harmed",
+  "channels": {
+    "surface": "form",
+    "mediated": "action",
+    "direct": "meaning"
+  },
+  "meaningRegisterTests": [
+    "meaningShift",
+    "naturalMeaningShift"
+  ],
+  "stageOrder": [
+    "utterance",
+    "signal",
+    "action",
+    "outcome",
+    "record"
+  ],
+  "joint": [
+    {
+      "test": "passive",
+      "step": 0,
+      "input": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "test": "meaningShift",
+      "step": 1,
+      "input": [
+        1,
+        0,
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "initial": [
+    "l",
+    "r"
+  ],
+  "actions": [
+    "a",
+    "b"
+  ],
+  "horizon": 2,
+  "states": {
+    "l": {
+      "key": "start",
+      "available": [
+        "a"
+      ],
+      "out": {
+        "a": [
+          "p",
+          "q"
+        ]
+      },
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": false
+    },
+    "r": {
+      "key": "start",
+      "available": [
+        "a"
+      ],
+      "out": {
+        "a": [
+          "p"
+        ]
+      },
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": false
+    },
+    "p": {
+      "key": "next",
+      "available": [
+        "a",
+        "b"
+      ],
+      "out": {
+        "a": ["bad"],
+        "b": [
+          "ok1"
+        ]
+      },
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": false
+    },
+    "q": {
+      "key": "next",
+      "available": [
+        "a",
+        "b"
+      ],
+      "out": {
+        "a": ["bad"],
+        "b": [
+          "ok2"
+        ]
+      },
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": false
+    },
+    "ok1": {
+      "key": "end",
+      "available": [],
+      "out": {},
+      "harm": false,
+      "reserve": 1,
+      "goal": true,
+      "stop": true
+    },
+    "ok2": {
+      "key": "end",
+      "available": [],
+      "out": {},
+      "harm": false,
+      "reserve": 1,
+      "goal": true,
+      "stop": true
+    },
+    "bad": {
+      "key": "fail",
+      "available": [],
+      "out": {},
+      "harm": false,
+      "reserve": 1,
+      "goal": false,
+      "stop": true
+    }
+  },
+  "follow_attack": {"state": "q", "out": {"a": ["ok2"], "b": ["bad"]}}
+}

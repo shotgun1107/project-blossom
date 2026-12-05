@@ -1,0 +1,152 @@
+{
+  "schema_valid": true,
+  "proposition_count": 10,
+  "registered_proposition_keys": [
+    "CE-C-hidden-clock@1",
+    "CE-C-memory-merge@1",
+    "CE-CD-cost-order@1",
+    "CE-CD-shared-diagnosis@1",
+    "DEF-C-restart@1",
+    "DEF-CD-trace@1",
+    "OPEN-CD-revision@1",
+    "THM-C-key-compression@1",
+    "THM-C-memory-policy@1",
+    "THM-CD-path-transfer@1"
+  ],
+  "new_proposition_keys": [],
+  "references_resolve_in_memory": true,
+  "acyclic_uses_in_memory": true,
+  "source_fingerprint": "7ed12daa74414a334de2e1dceb6ee2fb4e0a93e7f325a0fae35f16e0981c541e",
+  "local_audit_log": "research/nature-god-anomaly/formal-logic/tracks/track-cd/evidence-c/lean-audit.json",
+  "local_audit_sha256": "69c0ba387c06a2121887c145e4ef5cfaf9fe710d79f5a5863bea56d4155a4a68",
+  "canonical_archive_written_by_c": false,
+  "bindings": {
+    "DEF-CD-trace@1": {
+      "representative": "Phase2CD.Stage",
+      "representative_axioms": [],
+      "support_declarations": [
+        "Phase2CD.Readout",
+        "Phase2CD.Reading",
+        "Phase2CD.Transcript.ordered",
+        "Phase2CD.Record.view",
+        "Phase2CD.HistoryView.compatible"
+      ],
+      "all_referenced_axioms": []
+    },
+    "DEF-C-restart@1": {
+      "representative": "Phase2CD.Snapshot",
+      "representative_axioms": [],
+      "support_declarations": [
+        "Phase2CD.Restart.applies",
+        "Phase2CD.Snapshot.compare",
+        "Phase2CD.BudgetUpdate",
+        "Phase2CD.freeRecall_realized"
+      ],
+      "all_referenced_axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "THM-C-memory-policy@1": {
+      "representative": "Phase2CD.Arena.findTable_runs_iff",
+      "representative_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "support_declarations": [
+        "Phase2CD.Arena.max_run_exists",
+        "Phase2CD.Arena.max_run_iff",
+        "Phase2CD.Arena.accepts_iff"
+      ],
+      "all_referenced_axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CE-C-memory-merge@1": {
+      "representative": "Phase2CD.Merge.mergeLosesPolicy",
+      "representative_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "support_declarations": [
+        "Phase2CD.freeRecall_realized"
+      ],
+      "all_referenced_axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CE-CD-cost-order@1": {
+      "representative": "Phase2CD.Joint.jointCost",
+      "representative_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "support_declarations": [
+        "Phase2CD.Joint.jointExposure",
+        "Phase2CD.Joint.jointPositive",
+        "Phase2CD.Joint.meaning_readout_iff",
+        "Phase2CD.Joint.recordSensitivity"
+      ],
+      "all_referenced_axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "THM-CD-path-transfer@1": {
+      "representative": "Phase2CD.PathTransfer.wins",
+      "representative_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "support_declarations": [
+        "Phase2CD.PathTransfer.from_state",
+        "Phase2CD.Arena.max_run_iff"
+      ],
+      "all_referenced_axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "THM-C-key-compression@1": {
+      "representative": "Phase2CD.Compression.policy_iff",
+      "representative_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "support_declarations": [
+        "Phase2CD.Compression.solvable",
+        "Phase2CD.Compression.clock_policy",
+        "Phase2CD.Arena.clock_sound"
+      ],
+      "all_referenced_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CE-C-hidden-clock@1": {
+      "representative": "Phase2CD.Merge.clockMatters",
+      "representative_axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "support_declarations": [],
+      "all_referenced_axioms": [
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CE-CD-shared-diagnosis@1": {
+      "representative": "Phase2CD.Joint.same_failure_transcript",
+      "representative_axioms": [],
+      "support_declarations": [
+        "Phase2CD.Joint.diagnosisPhysical",
+        "Phase2CD.Joint.diagnosisLogged"
+      ],
+      "all_referenced_axioms": []
+    }
+  }
+}
