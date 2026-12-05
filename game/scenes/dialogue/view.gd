@@ -14,6 +14,9 @@ const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
 const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
+const Parts = preload("res://scenes/dialogue/view.parts.gd")
+const Restore = preload("res://scenes/dialogue/view.restore.gd")
+const Confirm = preload("res://scenes/common/confirm.gd")
 const WaitPoint = preload("res://scenes/dialogue/wait_point.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
@@ -52,6 +55,7 @@ var _waiting_for_clue_retry := false
 
 @onready var parts: Array[Part] = [$Stage, $Dialogue]
 @onready var status: Label = $Status
+@onready var _confirm: Confirm = $Confirm
 @onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 @onready var _skip: Button = $Dialogue/PlaybackControls/Skip
 
@@ -83,13 +87,16 @@ func _ready() -> void:
 	$Settings.setting_changed.connect(_change_setting)
 	$HistoryControls/OpenSettings.pressed.connect(_open_settings)
 	$HistoryControls/OpenSlots.pressed.connect($Slots.open)
-	$Slots.save_requested.connect(_save_slot)
-	$Slots.load_requested.connect(_load_slot)
-	$Slots.visibility_changed.connect(_on_slots_visibility_changed)
+	$Slots.save_requested.connect(_save_slot.bind(true))
+	$Slots.load_requested.connect(_load_slot.bind(true))
+	$Slots.visibility_changed.connect(_on_menu_visibility_changed.bind($Slots))
+	_confirm.visibility_changed.connect(_on_menu_visibility_changed.bind(_confirm))
 	$HistoryControls/Rewind.pressed.connect(rewind)
 	$HistoryControls/OpenBacklog.pressed.connect(_open_backlog)
 	$Backlog/Layout/Close.pressed.connect(_close_backlog)
-	$HistoryControls/ReturnToTitle.pressed.connect(_return_to_title)
+	$HistoryControls/ReturnToTitle.pressed.connect(
+		_ask_confirmation.bind(Confirm.RETURN_TO_TITLE, _return_to_title)
+	)
 	_update_history_controls()
 	if not _history.current.is_empty():
 		$Dialogue.characters = _program["characters"]
@@ -101,8 +108,6 @@ func _ready() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not _can_quick_access():
-		return
 	if event.is_action_pressed(&"quick_save"):
 		_quick_save()
 	elif event.is_action_pressed(&"quick_load"):
@@ -124,6 +129,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		or $Slots.visible
 		or $Settings.visible
 		or $Backlog.visible
+		or _confirm.visible
+		or event.is_action(&"quick_save")
+		or event.is_action(&"quick_load")
 		or not _module_is_live(call)
 		or not call.scene.has_method(&"handle_play_input")
 	):
@@ -184,7 +192,7 @@ func _skip_read_segment(segment: Playback.Segment) -> bool:
 
 
 func _on_skip_toggled(enabled: bool) -> void:
-	if not enabled or _leaving or _restoring or _module_call != null:
+	if not enabled or _confirm.visible or _leaving or _restoring or _module_call != null:
 		return
 	if _skipping(Playback.SkipMode.ALL_LINES):
 		$Stage.finish_effects()
@@ -199,6 +207,11 @@ func _return_to_title() -> void:
 		if _module_call == null:
 			$Dialogue.stop_playback()
 		return
+	_stop_progress()
+	title_requested.emit()
+
+
+func _stop_progress() -> void:
 	_leaving = true
 	var point: WaitPoint = _cancel_module()
 	if point == null:
@@ -208,7 +221,6 @@ func _return_to_title() -> void:
 	$Stage.cancel_effects()
 	if point != null:
 		point.complete()
-	title_requested.emit()
 
 
 func _exit_tree() -> void:
@@ -265,7 +277,7 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 
 
 func rewind() -> bool:
-	if _clue_store == null or _restoring or _waiting_for_clue_retry:
+	if _clue_store == null or _restoring or _waiting_for_clue_retry or _confirm.visible:
 		return false
 	var use_current := _module_call != null or _history.current.has("module")
 	if not use_current and _history.previous.is_empty():
@@ -287,6 +299,29 @@ func rewind() -> bool:
 		_history.rewind()
 	_restore_current()
 	return true
+
+
+func request_quit() -> void:
+	_ask_confirmation(Confirm.QUIT, _quit_game)
+
+
+func _quit_game() -> void:
+	_stop_progress()
+	get_tree().quit()
+
+
+func _ask_confirmation(question: StringName, accept: Callable) -> void:
+	var host: Node = self
+	if $Slots.visible:
+		host = $Slots
+	elif $Settings.visible:
+		host = $Settings
+	elif _module_owns_input():
+		# 창이 닫혀도 이전 메뉴 버튼이 모듈의 첫 Enter를 받지 않게 한다.
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus != null:
+			focus.release_focus()
+	_confirm.ask(question, accept, host)
 
 
 func _save_block_reason() -> String:
@@ -322,35 +357,56 @@ func _write_slot(slot: int) -> String:
 	)
 
 
-func _save_slot(slot: int) -> void:
-	if not _can_use_slots():
+func _save_slot(slot: int, ask := false) -> void:
+	if _can_use_slots():
+		_request_write(slot, $Slots.show_message, ask)
+
+
+func _request_write(slot: int, report: Callable, ask: bool) -> void:
+	if _confirm.visible:
 		return
-	var error := _write_slot(slot)
-	$Slots.show_message("슬롯 %d에 저장했습니다." % slot if error.is_empty() else error)
+	if not ask or not SlotStore.has_slot(slots_path, slot):
+		Restore.report_save(slot, _write_slot(slot), report)
+		return
+	var reason := _save_block_reason()
+	var save := (
+		Restore.freeze_save(_history, _module_call) if reason.is_empty() else {"error": reason}
+	)
+	if save.has("error"):
+		report.call(save["error"])
+	else:
+		var write := Restore.write_frozen.bind(_slot_store, slot, save["history"], report)
+		_ask_confirmation(Confirm.OVERWRITE, write)
 
 
-func _load_slot(slot: int) -> void:
+func _load_slot(slot: int, ask := false) -> void:
 	if not _can_use_slots() or (_module_owns_input() and slot in [SlotStore.AUTO, SlotStore.QUICK]):
 		return
-	var error := _restore_slot(slot)
-	if error.is_empty():
-		$Slots.hide()
-	else:
-		$Slots.show_message(error)
+	_read_slot(slot, $Slots.show_message, ask)
 
 
-func _restore_slot(slot: int) -> String:
-	var result := ModuleCheckpoint.load_slot(_slot_store, _program, slot)
+func _read_slot(slot: int, show_error: Callable, ask: bool) -> void:
+	if _confirm.visible:
+		return
+	var result := Restore.read_slot(slot, _slot_store, _program, _clues)
 	if result.has("error"):
-		return result["error"]
-	var history: History = result["history"]
-	var error := SlotRestore.refresh_choice(_program, history.current, _clues)
-	if not error.is_empty():
-		return "%s · %s" % [SlotStore.slot_label(slot), error]
+		show_error.call(result["error"])
+		return
+	if ask:
+		result.erase("prepared")
+		var apply := Restore.commit_load.bind(
+			result["history"], _program, slot, show_error, _apply_loaded_slot
+		)
+		_ask_confirmation(Confirm.LOAD, apply)
+	else:
+		_apply_loaded_slot(result)
+
+
+func _apply_loaded_slot(result: Dictionary) -> void:
 	_prepared_module = result.get("prepared")
-	_history = history
+	_history = result["history"]
 	_restore_current()
-	return ""
+	$Slots.hide()
 
 
 func _slots_available() -> bool:
@@ -371,20 +427,18 @@ func _can_quick_access() -> bool:
 	return (
 		_can_use_slots()
 		and is_visible_in_tree()
-		and not ($Slots.visible or $Settings.visible or $Backlog.visible)
+		and not ($Slots.visible or $Settings.visible or $Backlog.visible or _confirm.visible)
 	)
 
 
 func _quick_save() -> void:
-	if not _can_quick_access():
-		return
-	var error := _write_slot(SlotStore.QUICK)
-	$SaveMessage.text = "빠른 저장을 마쳤습니다." if error.is_empty() else error
+	if _can_quick_access():
+		_request_write(SlotStore.QUICK, $SaveMessage.set_text, true)
 
 
 func _quick_load() -> void:
 	if _can_quick_access():
-		$SaveMessage.text = _restore_slot(SlotStore.QUICK)
+		_read_slot(SlotStore.QUICK, $SaveMessage.set_text, true)
 
 
 func _save_auto_slot() -> bool:
@@ -394,18 +448,22 @@ func _save_auto_slot() -> bool:
 	return error.is_empty()
 
 
-func _on_slots_visibility_changed() -> void:
-	$Dialogue.set_process(not $Slots.visible and $Dialogue/Line.visible)
-	if $Slots.visible:
+func _on_menu_visibility_changed(window: Window) -> void:
+	$Dialogue.playback_blocked = $Slots.visible or _confirm.visible
+	# 무대에 묶인 Tween도 멈춰 확인 중 대본이 다음 명령으로 넘어가지 않게 한다.
+	$Stage.process_mode = (
+		Node.PROCESS_MODE_DISABLED if _confirm.visible else Node.PROCESS_MODE_INHERIT
+	)
+	if window.visible:
 		if _module_call != null:
 			_module_call.input_presses.clear()
-	elif _module_owns_input():
+	elif window == $Slots and _module_owns_input():
 		# 닫기 직후의 새 Enter는 슬롯 열기 버튼이 아니라 모듈에 전달한다.
 		for viewport: Viewport in [get_viewport(), $Slots]:
 			var focus := viewport.gui_get_focus_owner()
 			if focus != null:
 				focus.release_focus()
-	elif not $Dialogue.focus_current():
+	elif window == $Slots and not _confirm.visible and not $Dialogue.focus_current():
 		$HistoryControls/OpenSlots.grab_focus()
 
 
@@ -459,7 +517,7 @@ func _run(error: String, restored := false) -> Dictionary:
 		var choice_key: Variant = null
 		if event["op"] == "대사":
 			event["restored"] = restored
-			await _run_line(event, point)
+			await Parts.run_line(parts, event, point)
 		else:
 			var options: Array = event["options"]
 			var choice := await _run_options(options, point)
@@ -649,11 +707,14 @@ func _on_module_lines_requested(id: String, call: ModuleCall, allowed: Array) ->
 	if lines.is_empty():
 		status.text = "대사 조각에 표시할 줄이 없습니다: %s" % id
 		return
-	status.text = ""
+	# 요청 순서와 모듈 정지는 유지하고 표시와 백로그만 보류한다.
 	call.lines_playing = true
 	call.input_presses.clear()
 	scene.call(&"pause_for_lines")
+	if _confirm.visible:
+		await _confirm.dismissed
 	if _module_is_live(call):
+		status.text = ""
 		_play_module_lines(lines, call)
 
 
@@ -677,13 +738,12 @@ func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 		var point := WaitPoint.new(parts.size())
 		call.line_wait = point
 		_update_history_controls()
-		await _run_line(line, point)
+		await Parts.run_line(parts, line, point)
 		if not _module_is_live(call) or point.invalidated:
 			return
 	call.line_wait = null
 	$Dialogue.stop_playback()
 	_update_history_controls()
-	# 마지막 입력 이벤트의 처리 중에는 모듈 입력을 열지 않는다.
 	_resume_module_after_lines.call_deferred(call)
 
 
@@ -725,7 +785,8 @@ func _on_module_finished(bundle: Variant, call: ModuleCall, waiting_step: Dictio
 	if _module_call != call or call.invalidated or call.answered:
 		return
 	if call.lines_playing:
-		status.text = "대사 조각 재생 중에는 플레이 모듈 결과를 반환할 수 없습니다."
+		if not _confirm.visible:
+			status.text = "대사 조각 재생 중에는 플레이 모듈 결과를 반환할 수 없습니다."
 		return
 	call.answered = true
 	_update_history_controls()
@@ -748,6 +809,8 @@ func _module_is_live(call: ModuleCall) -> bool:
 
 
 func _apply_module_result(bundle: Variant, call: ModuleCall, waiting_step: Dictionary) -> void:
+	if _confirm.visible:
+		await _confirm.dismissed
 	if not _module_is_live(call):
 		return
 	if not bundle is Dictionary:
@@ -839,6 +902,8 @@ func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> bool:
 
 
 func _on_effect_completed(point: WaitPoint) -> void:
+	if _confirm.visible:
+		await _confirm.dismissed
 	if _effect_wait == point and not point.invalidated:
 		point.complete()
 
@@ -929,57 +994,5 @@ func _close_backlog(restore_focus := true) -> void:
 			$HistoryControls/OpenBacklog.grab_focus()
 
 
-func _run_line(line: Dictionary, point: WaitPoint) -> void:
-	for part in parts:
-		_show_line(part, line, point)
-	if $Slots.visible:
-		$Dialogue.set_process(false)
-	if not point.done and point.pending > 0:
-		await point.completed
-
-
-func _show_line(part: Part, line: Dictionary, point: WaitPoint) -> void:
-	await part.run_line(line)
-	if point.invalidated:
-		return
-	point.pending -= 1
-	if point.pending == 0:
-		point.complete()
-
-
 func _run_options(options: Array, point: WaitPoint = null) -> int:
-	if point == null:
-		point = WaitPoint.new(parts.size())
-	point.is_options = true
-	for part in parts:
-		_ask_part(part, options, point)
-	point.dispatching = false
-	_finish_options(point)
-	if not point.done:
-		await point.completed
-	return point.choice
-
-
-func _ask_part(part: Part, options: Array, point: WaitPoint) -> void:
-	# 부품 구현에 따라 즉시 반환하거나 입력을 기다린다.
-	var choice: int = await part.call(&"run_options", options)
-	if point.invalidated or point.done or point.winner != null:
-		return
-	point.pending -= 1
-	if choice >= 0 and choice < options.size():
-		point.choice = choice
-		point.winner = part
-	_finish_options(point)
-
-
-func _finish_options(point: WaitPoint) -> void:
-	if point.invalidated or point.dispatching or point.done:
-		return
-	if point.winner == null and point.pending > 0:
-		return
-	if point.winner != null:
-		# 취소가 동기 응답을 내도 먼저 확정한 응답만 사용한다.
-		for part in parts:
-			if part != point.winner:
-				part.cancel_options()
-	point.complete()
+	return await Parts.run_options(parts, options, point)

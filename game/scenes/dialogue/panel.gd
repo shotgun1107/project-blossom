@@ -10,6 +10,7 @@ const Format = preload("res://dialogue/format.gd")
 const Playback = preload("res://dialogue/playback.gd")
 
 var characters: Dictionary
+var playback_blocked := false
 var instant_text: bool:
 	get:
 		return _settings.instant_text
@@ -88,7 +89,11 @@ func run_line(line: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	if not $Line.is_visible_in_tree() or _last_click_frame == Engine.get_process_frames():
+	if (
+		playback_blocked
+		or not $Line.is_visible_in_tree()
+		or _last_click_frame == Engine.get_process_frames()
+	):
 		return
 	if _skip.button_pressed:
 		if _read_history.has_read(_line_key) or _settings.skip_mode == Playback.SkipMode.ALL_LINES:
@@ -114,7 +119,7 @@ func _on_line_input(event: InputEvent) -> void:
 
 func _on_advance() -> void:
 	var frame := Engine.get_process_frames()
-	if not $Line.is_visible_in_tree() or frame == _last_click_frame:
+	if playback_blocked or not $Line.is_visible_in_tree() or frame == _last_click_frame:
 		return
 	_last_click_frame = frame
 	if _body.visible_characters != -1:
@@ -176,7 +181,9 @@ func cancel_options() -> void:
 
 
 func _finish_options(index: int, choices: VBoxContainer) -> void:
-	if choices != _choices or (index >= 0 and not $Options.is_visible_in_tree()):
+	if choices != _choices:
+		return
+	if index >= 0 and (playback_blocked or not $Options.is_visible_in_tree()):
 		return
 	_choices = null
 	$Options.hide()

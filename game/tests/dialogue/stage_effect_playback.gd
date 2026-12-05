@@ -242,6 +242,7 @@ func _read_only_before_module() -> void:
 		_skip.button_pressed = true
 		_check(pending.is_valid() and not _line.visible, "플레이 응답 전에는 읽은 대사로 앞당기지 않는다")
 		_view.get_node("HistoryControls/ReturnToTitle").pressed.emit()
+		_view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 		wait.completed.emit()
 		_check(
 			(
@@ -290,6 +291,7 @@ func _read_only_clue_order() -> void:
 		if wait != null:
 			if cancel:
 				_view.get_node("HistoryControls/ReturnToTitle").pressed.emit()
+				_view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 				wait.completed.emit()
 				_check(
 					(
@@ -367,6 +369,7 @@ func _restore_and_leave() -> void:
 			if last != null:
 				pending = last.tween
 				_view.get_node("HistoryControls/ReturnToTitle").pressed.emit()
+				_view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 				last.completed.emit()
 				_check(
 					not pending.is_valid() and _at(1) and not _line.visible,

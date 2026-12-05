@@ -65,7 +65,8 @@ func _round_trip() -> bool:
 	view._change_setting("instant_text", true)
 	view.play_file(FIXTURE)
 	var intro: Dictionary = view._history.current
-	_slot_button(view, 1, "Save")
+	_slot_button(view, 1, "Save", false)
+	_check(not view._confirm.visible, "빈 슬롯에 처음 저장할 때는 확인하지 않는다")
 	var first: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(1)))
 	_check(
 		first["save_version"] == 1 and first["script_hash"] == FileAccess.get_sha256(FIXTURE),
@@ -131,6 +132,20 @@ func _round_trip() -> bool:
 	var stale_button := _choice(view, 0)
 	var stale_reply := probe.requests.back() as Reply
 	view.playback_settings.auto_advance = true
+	var before_load := view._history.current
+	var history_before_load := view._history.previous.duplicate()
+	_slot_button(view, 2, "Load", false)
+	_check(view._confirm.visible, "게임 중 불러오기 전에 확인한다")
+	view._confirm.get_node("Layout/Buttons/No").pressed.emit()
+	_check(
+		(
+			view.get_node("Slots").visible
+			and view._history.current == before_load
+			and view._history.previous == history_before_load
+			and view.playback_settings.auto_advance
+		),
+		"불러오기를 취소하면 슬롯 창, 대사 상태, 이력과 자동 진행 설정을 유지한다"
+	)
 	_slot_button(view, 2, "Load")
 	stale_button.pressed.emit()
 	stale_reply.sent.emit(0)
@@ -237,6 +252,9 @@ func _special_slots() -> void:
 	var options_snapshot := view._history.current
 	var previous := view._history.previous.duplicate()
 	view.get_node("Dialogue/QuickControls/Save").pressed.emit()
+	_check(view._confirm.visible, "기존 빠른 슬롯을 덮어쓰기 전에 확인한다")
+	_check(FileAccess.get_file_as_string(quick_path) == initial_auto, "확인 전에는 빠른 슬롯을 유지한다")
+	view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 	var quick_contents := FileAccess.get_file_as_string(quick_path)
 	choice.pressed.emit()
 	var branch := view._history.current
@@ -255,7 +273,26 @@ func _special_slots() -> void:
 	var skip: Button = view.get_node("Dialogue/PlaybackControls/Skip")
 	skip.button_pressed = true
 	view.playback_settings.auto_advance = true
+	var branch_history := view._history.previous.duplicate(true)
 	_press_key(KEY_F9)
+	_check(view._confirm.visible, "F9는 진행을 교체하기 전에 확인한다")
+	_check(view._history.current == branch, "빠른 불러오기는 확인 전에 진행을 바꾸지 않는다")
+	view._confirm.get_node("Layout/Buttons/No").pressed.emit()
+	_check(
+		(
+			not view._confirm.visible
+			and view._history.current == branch
+			and view._history.previous == branch_history
+			and view.playback_settings.auto_advance
+			and skip.button_pressed
+			and FileAccess.get_file_as_string(quick_path) == quick_contents
+			and FileAccess.get_file_as_string(auto_path) == branch_auto
+		),
+		"F9 취소는 현재 대사·이력·재생 설정과 두 슬롯을 보존한다"
+	)
+	view.get_node("Dialogue/QuickControls/Load").pressed.emit()
+	_check(view._confirm.visible, "빠른 불러오기 버튼도 같은 확인 창을 연다")
+	view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 	_check(
 		(
 			_same_snapshot(view._history.current, options_snapshot)
@@ -264,7 +301,7 @@ func _special_slots() -> void:
 			and not view.playback_settings.auto_advance
 			and not skip.button_pressed
 		),
-		"F9로 선택지와 이력을 복원하고 스킵·자동 진행을 끈다"
+		"빠른 불러오기를 확인하면 선택지와 이력을 복원하고 스킵·자동 진행을 끈다"
 	)
 	_check(FileAccess.get_file_as_string(auto_path) == branch_auto, "불러오기로 자동 저장을 덮어쓰지 않는다")
 	var restored := view._history.current
@@ -295,10 +332,11 @@ func _special_slots() -> void:
 
 
 func _press_key(key: Key) -> void:
-	var event := InputEventKey.new()
-	event.physical_keycode = key
-	event.pressed = true
-	root.push_input(event)
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.pressed = pressed
+		root.push_input(event, true)
 
 
 func _restore_in_new_process() -> bool:
@@ -357,11 +395,54 @@ func _corruption_cases(view: View) -> void:
 		_check(FileAccess.file_exists(backup), "교체 중단에서 복원한 원본을 보존한다")
 		_check(DirAccess.rename_absolute(backup, _slot_path(1)) == OK, "시험 슬롯 파일 배치를 복구한다")
 		_slot_button(view, 3, "Load")
-	_slot_button(view, 2, "Save")
+	_check_overwrite(view)
+
+
+func _check_overwrite(view: View) -> void:
+	var slot := _slot_path(2)
+	var original := FileAccess.get_file_as_string(slot)
+	var backup := slot + ".bak"
+	if not _check(DirAccess.rename_absolute(slot, backup) == OK, "백업만 남은 저장 슬롯을 만든다"):
+		return
+	_slot_button(view, 2, "Save", false)
+	_check(view._confirm.visible, "백업만 남은 슬롯도 덮어쓰기 전에 확인한다")
+	view._confirm.get_node("Layout/Buttons/No").pressed.emit()
+	_check(
+		(
+			not FileAccess.file_exists(slot)
+			and FileAccess.get_file_as_string(backup) == original
+			and view.get_node("Slots").visible
+		),
+		"덮어쓰기를 취소하면 백업 원본과 슬롯 창을 유지한다"
+	)
+	if not _check(DirAccess.rename_absolute(backup, slot) == OK, "일반 저장 슬롯으로 되돌린다"):
+		return
+
+	_slot_button(view, 2, "Save", false)
+	_check(
+		view._confirm.visible and FileAccess.get_file_as_string(slot) == original,
+		"일반 슬롯에서도 덮어쓰기 확인 전에는 원래 바이트를 유지한다"
+	)
+	var ending := view._history.current
+	var history := view._history.previous.duplicate()
+	view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
+	_check(
+		FileAccess.file_exists(slot) and FileAccess.get_file_as_string(slot) != original,
+		"예를 누르면 일반 슬롯 파일을 교체한다"
+	)
 	_check(DirAccess.get_files_at(slot.get_base_dir()).size() == 3, "기존 슬롯을 교체한 뒤 임시 파일을 남기지 않는다")
 	_close_slots(view)
+	_slot_button(view, 1, "Load")
+	_check(view._history.current["event"].get("글") == "history_intro", "복원 시험 전에 다른 대사로 이동한다")
 	_slot_button(view, 2, "Load")
 	_check(view.status.text == "엔딩 · 우회", "교체된 슬롯을 다시 읽을 수 있다")
+	_check(
+		(
+			_same_snapshot(view._history.current, ending)
+			and _same_snapshot(view._history.previous, history)
+		),
+		"교체된 슬롯에서 엔딩 스냅샷과 이력을 복원한다"
+	)
 
 
 func _bad_load(view: View, path: String, contents: String, cause: String) -> void:
@@ -389,9 +470,12 @@ func _slot_path(slot: int) -> String:
 	return _path.path_join("saves/%d.json" % slot)
 
 
-func _slot_button(view: View, slot: int, action: String) -> void:
-	view.get_node("HistoryControls/OpenSlots").pressed.emit()
+func _slot_button(view: View, slot: int, action: String, accept := true) -> void:
+	if not view.get_node("Slots").visible:
+		view.get_node("HistoryControls/OpenSlots").pressed.emit()
 	view.get_node("Slots/Margin/Layout/Slot%d/%s" % [slot, action]).pressed.emit()
+	if accept and view._confirm.visible:
+		view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 
 
 func _close_slots(view: View) -> void:
