@@ -178,6 +178,8 @@ def compile_play(
     value: YamlValue,
     modules: dict[str, Module],
     variables: dict[str, Variable],
+    *,
+    investigation_numbers: dict[str, int | None],
 ) -> dict[str, object]:
     record = _record(doc, field, value, ("모듈", "인자", "받기"))
     module_field = (*field, "모듈")
@@ -237,11 +239,23 @@ def compile_play(
             for row in module["결과"]:
                 _check_assignment(doc, location, variable, row[key])
         bindings[key] = {op: state}
+    compiled_args = {
+        arg: _literal(doc, (*args_field, arg), args[arg], kind)
+        for arg, kind in module["인자형"].items()
+    }
+    if name in investigation_numbers:
+        number = investigation_numbers[name]
+        location = doc.location((*args_field, "현장") if "현장" in args else args_field)
+        if number is None:
+            raise DialogueError(
+                location, f"{name!r} 모듈의 정의가 없습니다. 현장조사.yml에 추가하세요."
+            )
+        if compiled_args["현장"] != number:
+            raise DialogueError(
+                location, f"{name!r} 모듈의 현장 번호는 {number}입니다."
+            )
     return {
         "모듈": name,
-        "인자": {
-            arg: _literal(doc, (*args_field, arg), args[arg], kind)
-            for arg, kind in module["인자형"].items()
-        },
+        "인자": compiled_args,
         "받기": bindings,
     }
