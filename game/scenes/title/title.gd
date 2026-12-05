@@ -4,6 +4,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
+const SlotStore = preload("res://dialogue/slots.gd")
 const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
 
 var program_path := View.PROGRAM_PATH
@@ -36,9 +37,9 @@ func _show_menu() -> void:
 	$Title.show()
 	_menu.show()
 	_continue.disabled = true
-	for slot in range(1, SlotsWindow.COUNT + 1):
-		var path := data_directory.path_join("saves/%d.json" % slot)
-		if FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak"):
+	var directory := data_directory.path_join("saves")
+	for slot: int in [SlotStore.AUTO, SlotStore.QUICK] + range(1, SlotsWindow.COUNT + 1):
+		if SlotStore.has_slot(directory, slot):
 			_continue.disabled = false
 			break
 	_new_game.grab_focus()
@@ -63,6 +64,8 @@ func _new_view() -> View:
 	view.read_path = data_directory.path_join("read.json")
 	view.settings_path = data_directory.path_join("settings.json")
 	view.slots_path = data_directory.path_join("saves")
+	view.clues_path = data_directory.path_join("clues.json")
+	view.autosave_enabled = true
 	return view
 
 
@@ -80,11 +83,13 @@ func _load_game(slot: int) -> void:
 func _show_dialogue(view: View) -> void:
 	$Title.hide()
 	_menu.hide()
-	view.title_requested.connect(_return_to_title.bind(view), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	view.title_requested.connect(_return_to_title.bind(view), CONNECT_DEFERRED)
 	add_child(view)
 
 
 func _return_to_title(view: View) -> void:
+	if view.get_parent() != self:
+		return
 	remove_child(view)
 	view.queue_free()
 	_show_menu()

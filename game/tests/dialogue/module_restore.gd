@@ -1,0 +1,505 @@
+extends SceneTree
+
+const View = preload("res://scenes/dialogue/view.gd")
+const Title = preload("res://scenes/title/title.gd")
+const TitleScene = preload("res://scenes/title/title.tscn")
+const SlotStore = preload("res://dialogue/slots.gd")
+const Stage = preload("res://scenes/dialogue/stage.gd")
+const Duel = preload("res://tests/dialogue/fixtures/module_restore/duel.gd")
+const DUEL_SCENE := "res://tests/dialogue/fixtures/module_restore/duel.tscn"
+const INITIAL := {"호감": 0, "승패": "미정"}
+
+var _directory := "user://module-restore-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_check(DirAccess.make_dir_recursive_absolute(_directory) == OK, "시험 경로를 만든다")
+	for across_scene: bool in [false, true]:
+		var title := TitleScene.instantiate() as Title
+		title.data_directory = _directory
+		title.program_path = _directory.path_join("program.json")
+		if _write(title.program_path, _program(across_scene)):
+			root.add_child(title)
+			if across_scene:
+				await _scene_autosave(title)
+			else:
+				title.get_node("Menu/Buttons/NewGame").pressed.emit()
+				await _exercise(title)
+		title.free()
+	for name in [
+		"saves/1.json",
+		"saves/2.json",
+		"saves/3.json",
+		"saves/quick.json",
+		"saves/auto.json",
+		"saves",
+		"read.json",
+		"program.json",
+		""
+	]:
+		var path := _directory.path_join(name)
+		if FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path):
+			_check(DirAccess.remove_absolute(path) == OK, "시험 파일을 정리한다: " + name)
+	if _failures == 0:
+		print("플레이 모듈 저장·복원 검사 통과")
+	quit(0 if _failures == 0 else 1)
+
+
+func _exercise(title: Title) -> void:
+	var view := title.get_node_or_null("DialogueView") as View
+	if not _check(view != null, "타이틀에서 새 게임을 시작한다"):
+		return
+	view.playback_settings.instant_text = true
+	view.get_node("Dialogue").sync_playback_controls()
+	var anchor := view._history.current.duplicate(true)
+	# 슬롯은 JSON의 정수 상태를 int로 정규화한다.
+	anchor["state"] = INITIAL
+	_advance(view)
+	var duel := _duel(view)
+	if not _check(duel != null and duel.starts == 1, "새 진입에서만 start를 호출한다"):
+		return
+	var save: Button = view.get_node("Slots/Margin/Layout/Slot1/Save")
+	_check(save.disabled and not duel.can_save(), "저장할 수 없는 진입 사본도 보관한다")
+	duel.set_phase("between", 4)
+	_check(not save.disabled, "현재 호출의 신호로 수동 저장 버튼을 연다")
+	duel.request_lines.emit("안내")
+	_check(save.disabled, "저장을 허용한 턴이라도 조각 중 저장 버튼을 막는다")
+	view._save_slot(1)
+	_check(not FileAccess.file_exists(_slot("1")), "조각 중에는 슬롯을 생성하지 않는다")
+	await process_frame
+	await process_frame
+	_advance(view)
+	for frame in range(4):
+		await physics_frame
+		await process_frame
+	if not _check(duel.resumed_lines == 1 and not save.disabled, "조각 뒤 저장 상태를 되살린다"):
+		return
+	duel.progress["rng"] = 4321
+	save.pressed.emit()
+	_key(KEY_F5)
+	_check(view._save_auto_slot(), "같은 턴에서 자동 저장도 허용한다")
+	_check_integer_round_trip(view, duel)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_slot("1")))
+	if not _check(saved is Dictionary and saved["current"].has("module"), "모듈 대기점이 슬롯에 있다"):
+		return
+	var point: Dictionary = saved["current"]
+	var module: Dictionary = point["module"]
+	_check(
+		(
+			module["entry"]["turn"] == 1
+			and module["entry"]["phase"] == "entry"
+			and module["current"]["turn"] == 4
+			and module["current"]["phase"] == "between"
+			and module["entry_backlog"] == anchor["backlog"]
+			and point["backlog"].back()["text_key"] == "조각"
+		),
+		"진입 사본·백로그와 현재 사본·백로그를 나누어 고정한다"
+	)
+	_invalid_module_ids(view, saved)
+	_key(KEY_F5)
+	_blocked_saves(view, duel)
+	_invalid_loads(view, saved)
+
+	view.playback_settings.auto_advance = true
+	view.get_node("Dialogue/PlaybackControls/Skip").set_pressed_no_signal(true)
+	_key(KEY_F9)
+	var resumed := _duel(view)
+	if not _check(
+		resumed != null and resumed != duel,
+		"F9로 검증된 새 모듈을 장착한다: " + view.get_node("SaveMessage").text
+	):
+		return
+	_check(
+		(
+			duel.cancellations == 1
+			and resumed.starts == 0
+			and resumed.restores == 1
+			and resumed.progress == {"turn": 4, "phase": "between", "rng": 4321}
+			and not save.disabled
+			and view._module_call.backlog == point["backlog"]
+			and resumed.resumed_lines == 0
+			and not view.get_node("Dialogue/Line").visible
+			and not view.playback_settings.auto_advance
+			and not view.get_node("Dialogue/PlaybackControls/Skip").button_pressed
+		),
+		"턴 사이와 백로그를 복원하고 진입·조각·스킵·자동 진행을 재실행하지 않는다"
+	)
+	resumed.set_phase("timing", 5)
+	duel.save_allowed_changed.emit(true)
+	_check(save.disabled, "취소한 호출의 늦은 저장 허가를 무시한다")
+	_check(view.rewind() and view._history.current == anchor, "모듈 안에서 직전 대본 대기점까지 되감는다")
+	view._load_slot(1)
+	resumed = _duel(view)
+	if not _check(resumed != null and resumed.progress["turn"] == 4, "수동 슬롯도 같은 턴을 복원한다"):
+		return
+	await _finish_and_rewind(view, resumed)
+	await _title_round_trip(title)
+
+
+func _check_integer_round_trip(view: View, duel: Duel) -> void:
+	var before := _slot_bytes()
+	duel.progress["rng"] = 9007199254740993
+	_key(KEY_F5)
+	_check(
+		"원래 값" in view.get_node("SaveMessage").text and before == _slot_bytes(),
+		"왕복할 수 없는 64비트 정수는 성공으로 표시하지 않고 기존 슬롯을 보존한다"
+	)
+	duel.progress["rng"] = 4321
+	_key(KEY_F5)
+
+
+func _blocked_saves(view: View, duel: Duel) -> void:
+	var before := _slot_bytes()
+	_check(
+		not before[0].is_empty() and before[0] == before[1] and before[0] == before[2],
+		"수동·빠른·자동 슬롯에 같은 사본을 쓴다"
+	)
+	# 신호가 아직 도착하지 않았어도 요청 시에는 실제 상태를 판단한다.
+	duel.progress["phase"] = "timing"
+	view._save_slot(1)
+	var message: Label = view.get_node("Slots/Margin/Layout/Message")
+	_check("저장 가능한 단계" in message.text, "수동 저장이 타이밍 입력 중인 원인을 알린다")
+	_key(KEY_F5)
+	_check("저장 가능한 단계" in view.get_node("SaveMessage").text, "F5도 타이밍 저장을 거절한다")
+	view._return_to_title()
+	_check(not view._leaving and before == _slot_bytes(), "자동 저장 거절과 세 슬롯의 바이트 보존")
+
+
+func _invalid_loads(view: View, saved: Dictionary) -> void:
+	var before := view._history.current.duplicate(true)
+	var past := view._history.previous.duplicate(true)
+	var call := view._module_call
+	var duel := _duel(view)
+	for key in [
+		"id", "version", "entry", "current", "phase", "cursor", "hash", "no_scene", "volume"
+	]:
+		var damaged := saved.duplicate(true)
+		var point: Dictionary = damaged["current"]
+		var module: Dictionary = point["module"]
+		var reason: String
+		match key:
+			"id":
+				module["id"] = "다른모듈"
+				reason = "모듈 ID"
+			"version":
+				module["version"] = 2
+				reason = "저장판"
+			"entry":
+				module["entry"]["turn"] = "하나"
+				reason = "진입 사본"
+			"current":
+				module["current"] = []
+				reason = "현재 사본"
+			"phase":
+				module["current"]["phase"] = "timing"
+				reason = "저장 가능한 단계"
+			"cursor":
+				point["cursor"]["index"] = 9
+				reason = "커서"
+			"hash":
+				damaged["script_hash"] = "다른 해시"
+				reason = "해시"
+			"no_scene":
+				module["current"]["discard"] = true
+				reason = "복원 씬을 준비"
+			"volume":
+				point["stage"]["music_volume"] = 101
+				reason = "music_volume"
+		if not _write(_slot("2"), damaged):
+			return
+		var bytes := FileAccess.get_file_as_bytes(_slot("2"))
+		view._load_slot(2)
+		var message: Label = view.get_node("Slots/Margin/Layout/Message")
+		_check(
+			(
+				"슬롯 2" in message.text
+				and reason in message.text
+				and view._history.current == before
+				and view._history.previous == past
+				and view._module_call == call
+				and duel.cancellations == 0
+				and bytes == FileAccess.get_file_as_bytes(_slot("2"))
+			),
+			"로드 실패는 원인을 알리고 진행·호출·슬롯을 보존한다: %s · %s" % [key, message.text]
+		)
+
+
+func _invalid_module_ids(view: View, saved: Dictionary, index := -1) -> void:
+	var is_current := index == -1
+	var path := _slot("quick" if is_current else "2")
+	var location := "빠른 · current" if is_current else "슬롯 2 · history[%d]" % index
+	var history := view._history
+	var before := history.current.duplicate(true)
+	var past := history.previous.duplicate(true)
+	var call := view._module_call
+	var duel := _duel(view)
+	for id: Variant in [3, true, {}, [], null, "다른모듈"]:
+		var damaged := saved.duplicate(true)
+		var point: Dictionary = damaged["current"] if is_current else damaged["history"][index]
+		point["module"]["id"] = id
+		if not _write(path, damaged):
+			return
+		var bytes := FileAccess.get_file_as_bytes(path)
+		var message: String
+		if is_current:
+			_key(KEY_F9)
+			message = view.get_node("SaveMessage").text
+		else:
+			view._load_slot(2)
+			message = view.get_node("Slots/Margin/Layout/Message").text
+		if not _check(
+			(
+				location in message
+				and "모듈 ID" in message
+				and view._history == history
+				and history.current == before
+				and history.previous == past
+				and view._module_call == call
+				and duel.cancellations == 0
+				and bytes == FileAccess.get_file_as_bytes(path)
+			),
+			"손상된 모듈 ID에서도 슬롯·호출·이력을 보존한다: %s · %s · %s" % [location, str(id), message]
+		):
+			return
+
+
+func _finish_and_rewind(view: View, duel: Duel) -> void:
+	var auto_before := FileAccess.get_file_as_bytes(_slot("auto"))
+	var window: Window = view.get_node("Slots")
+	view.get_node("HistoryControls/OpenSlots").pressed.emit()
+	await process_frame
+	var close: Button = window.get_node("Margin/Layout/Close")
+	close.grab_focus()
+	_key(KEY_ENTER, window)
+	_check(
+		not window.visible and duel.play_events == 0 and _duel(view) == duel,
+		"복원한 모듈은 슬롯 닫기 입력을 받지 않는다"
+	)
+	_key(KEY_ENTER)
+	var played := duel.play_events
+	await process_frame
+	_check(
+		played == 2 and view._history.current["state"] == Duel.WIN,
+		"슬롯을 닫자마자 별도로 누른 Enter만 연결자를 거쳐 첫 결과 묶음을 적용한다"
+	)
+	_check(
+		auto_before == FileAccess.get_file_as_bytes(_slot("auto")),
+		"이미 대사를 본 같은 장면에서는 모듈 복원 뒤에도 자동 저장하지 않는다"
+	)
+	var history := view._history.previous
+	_check(
+		history.size() == 2 and history.back()["module"]["entry"]["turn"] == 1,
+		"결과 직전 상태와 진입 사본을 한 번만 이력에 둔다"
+	)
+	view._save_slot(3)
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_slot("3")))
+	view._load_slot(3)
+	_check(view._history.current["state"] == Duel.WIN, "이력이 있는 후속 대기점을 재대입 없이 불러온다")
+	if not _check(view.rewind(), "로드한 이력에서도 모듈 진입으로 되감는다"):
+		return
+	var replay := _duel(view)
+	if not _check(
+		(
+			replay != null
+			and replay.starts == 0
+			and replay.progress == {"turn": 1, "phase": "entry"}
+			and view._module_call.entry["state"] == INITIAL
+			and view._module_call.backlog.size() == 1
+		),
+		"되감기는 저장 불가능한 초기 단계와 진입 당시 백로그를 복원한다"
+	):
+		return
+	if _check(saved is Dictionary, "이력이 있는 슬롯을 손상 시험의 바탕으로 읽는다"):
+		_invalid_module_ids(view, saved, 1)
+	replay.finished.emit(Duel.LOSE)
+	await process_frame
+	_check(view._history.current["state"] == Duel.LOSE, "되감은 호출에서 다른 결과를 받는다")
+
+
+func _title_round_trip(title: Title) -> void:
+	var view := title.get_node_or_null("DialogueView") as View
+	view._load_slot(1)
+	var duel := _duel(view)
+	if not _check(duel != null, "자동 저장을 위해 모듈을 다시 연다"):
+		return
+	duel.set_phase("between", 7)
+	view._return_to_title()
+	await process_frame
+	_check(title.get_node_or_null("DialogueView") == null, "턴 사이에서는 복귀 직전 자동 저장을 허용한다")
+	title._load_game(SlotStore.AUTO)
+	view = title.get_node_or_null("DialogueView") as View
+	duel = _duel(view) if view != null else null
+	_check(
+		duel != null and duel.starts == 0 and duel.progress["turn"] == 7,
+		"타이틀의 자동 슬롯도 모듈을 같은 턴에서 연다"
+	)
+
+
+func _scene_autosave(title: Title) -> void:
+	var new_game: Button = title.get_node("Menu/Buttons/NewGame")
+	var first_auto: PackedByteArray
+	var result_auto: Dictionary
+	for restored: bool in [false, true]:
+		new_game.pressed.emit()
+		var view := title.get_node_or_null("DialogueView") as View
+		if not _check(view != null, "장면 전환 확인용 새 게임을 시작한다"):
+			return
+		var auto := _slot("auto")
+		if restored:
+			_check(FileAccess.get_file_as_bytes(auto) == first_auto, "새 게임은 이전 장면부터 저장한다")
+			_key(KEY_F9)
+			_check(FileAccess.get_file_as_bytes(auto) == first_auto, "모듈 로드 자체는 자동 저장하지 않는다")
+		else:
+			first_auto = FileAccess.get_file_as_bytes(auto)
+			view.playback_settings.instant_text = true
+			view.get_node("Dialogue").sync_playback_controls()
+			_advance(view)
+		var duel := _duel(view)
+		if not _check(duel != null, "첫 대사를 보기 전의 경기장 모듈을 연다"):
+			return
+		var stage: Stage = view.get_node("Stage")
+		var music: AudioStreamPlayer = stage.get_node("Music")
+		if restored:
+			_check(
+				stage._effects.is_empty() and is_equal_approx(music.volume_linear, 0.37),
+				"모듈 복원은 페이드를 다시 재생하지 않고 끝 음량을 즉시 적용한다"
+			)
+		else:
+			_check(
+				stage._effects.has("music") and music.volume_linear > 0.37, "병행 음량 연출 중 모듈을 저장한다"
+			)
+			duel.set_phase("between", 3)
+			_key(KEY_F5)
+			var quick := view._slot_store.load_slot(SlotStore.QUICK)
+			_check(
+				quick.has("history") and quick["history"].current["stage"]["music_volume"] == 37,
+				"모듈 슬롯에는 페이드 중간값이 아니라 목표 음량을 쓴다"
+			)
+		duel.finished.emit(Duel.WIN)
+		await process_frame
+		var slot := view._slot_store.load_slot(SlotStore.AUTO)
+		if not _check(slot.has("history"), "자동 슬롯을 읽는다: " + slot.get("error", "")):
+			return
+		var current: Dictionary = slot["history"].current
+		if restored:
+			_check(current == result_auto, "복원한 턴에서 결과를 내도 새 장면 첫 대사를 자동 저장한다")
+		else:
+			result_auto = current
+			_check(
+				(
+					current["cursor"]["scene"] == "경기장"
+					and current["event"].get("글") == "복귀"
+					and current["state"] == Duel.WIN
+				),
+				"복원하지 않고 진행해도 경기장 첫 대사를 자동 저장한다"
+			)
+		view._return_to_title()
+		await process_frame
+
+
+func _program(across_scene: bool) -> Dictionary:
+	var program := {
+		"entry": "시작",
+		"characters": {},
+		"assets": {},
+		"variables":
+		{
+			"호감": {"타입": "정수", "최소": 0, "최대": 10, "기본값": 0},
+			"승패": {"타입": "문자열열거", "허용값": ["미정", "승리", "패배"], "기본값": "미정"},
+		},
+		"modules":
+		{
+			"비무":
+			{
+				"씬": DUEL_SCENE,
+				"인자형": {"층": "정수"},
+				"대사조각": ["안내"],
+				"결과": [Duel.WIN, Duel.LOSE],
+				"저장판": 1,
+			}
+		},
+		"scenes":
+		{
+			"시작":
+			[
+				{"op": "대사", "인물": null, "글": "진입"},
+				{
+					"op": "플레이",
+					"값":
+					{
+						"모듈": "비무",
+						"인자": {"층": 2},
+						"받기": {"호감": {"더함": "호감"}, "승패": {"설정": "승패"}},
+					}
+				},
+				{"op": "대사", "인물": null, "글": "복귀"},
+				{"op": "엔딩", "값": "끝"},
+			],
+			"안내": [{"op": "대사", "인물": null, "글": "조각"}]
+		},
+	}
+	if across_scene:
+		var scenes: Dictionary = program["scenes"]
+		var first: Array = scenes["시작"]
+		scenes["경기장"] = (
+			[
+				{
+					"op": "무대 연출",
+					"값": {"종류": "음량", "목표": 37, "시간": 30000, "기다림": false},
+				}
+			]
+			+ first.slice(1)
+		)
+		scenes["시작"] = [first.front(), {"op": "이동", "값": "경기장"}]
+	return program
+
+
+func _duel(view: View) -> Duel:
+	return view._module_call.scene as Duel if view._module_call != null else null
+
+
+func _advance(view: View) -> void:
+	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+
+
+func _key(key: Key, window: Window = null) -> void:
+	var viewport := root if window == null else window
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		viewport.push_input(event, true)
+
+
+func _slot(name: String) -> String:
+	return _directory.path_join("saves/%s.json" % name)
+
+
+func _slot_bytes() -> Array:
+	return [
+		FileAccess.get_file_as_bytes(_slot("1")),
+		FileAccess.get_file_as_bytes(_slot("quick")),
+		FileAccess.get_file_as_bytes(_slot("auto"))
+	]
+
+
+func _write(path: String, data: Dictionary) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not _check(file != null, "시험 파일을 연다: " + path):
+		return false
+	var written := file.store_string(JSON.stringify(data))
+	file.close()
+	return _check(written, "시험 파일을 쓴다: " + path)
+
+
+func _check(condition: bool, message: String) -> bool:
+	if not condition:
+		_failures += 1
+		push_error(message)
+	return condition

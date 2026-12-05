@@ -14,6 +14,7 @@ var _auto: CheckBox
 var _delay: LineEdit
 var _skip: OptionButton
 var _fullscreen: OptionButton
+var _reduce_shake_flash: CheckBox
 var _volumes: Dictionary[String, HSlider] = {}
 var _volume_labels: Dictionary[String, Label] = {}
 var _error := Label.new()
@@ -54,6 +55,11 @@ func _ready() -> void:
 		func(index: int) -> void: _change_system("fullscreen", index == 1)
 	)
 	_add_field("화면 모드", _fullscreen)
+	_reduce_shake_flash = CheckBox.new()
+	_reduce_shake_flash.toggled.connect(
+		func(enabled: bool) -> void: _change_system("reduce_shake_flash", enabled)
+	)
+	_add_field("흔들림·번쩍임 줄이기", _reduce_shake_flash)
 	_system_settings.settings_changed.connect(_sync_system_controls)
 	_system_settings.settings_error.connect(_sync_error)
 	_sync_error(_system_settings.error_message)
@@ -70,7 +76,7 @@ func _ready() -> void:
 func open(settings: Playback.Settings) -> void:
 	_settings = settings
 	sync_controls()
-	popup_centered(Vector2i(460, 430))
+	popup_centered(Vector2i(460, 460))
 	_speed.grab_focus()
 
 
@@ -105,6 +111,7 @@ func _sync_system_controls() -> void:
 		_volumes[key].set_value_no_signal(value)
 		_volume_labels[key].text = "%d%%" % value
 	_fullscreen.select(1 if _system_settings.value("fullscreen") else 0)
+	_reduce_shake_flash.set_pressed_no_signal(_system_settings.value("reduce_shake_flash"))
 
 
 func _add_volume(caption: String, key: String) -> void:
