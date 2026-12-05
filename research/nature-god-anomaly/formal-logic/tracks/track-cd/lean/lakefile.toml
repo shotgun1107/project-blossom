@@ -1,0 +1,6 @@
+name = "track_cd"
+defaultTargets = ["Phase2CD"]
+
+[[lean_lib]]
+name = "Phase2CD"
+leanOptions = { warningAsError = true }

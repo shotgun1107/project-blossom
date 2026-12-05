@@ -1,0 +1,6 @@
+name = "track_d_nature"
+defaultTargets = ["Phase2Nature"]
+
+[[lean_lib]]
+name = "Phase2Nature"
+leanOptions = { warningAsError = true }

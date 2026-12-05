@@ -17,9 +17,12 @@ import sys
 
 ALLOWED_AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
 TRACK_CONFIG = {
-    "track-a": {"lib": "TrackA"},
-    "track-b": {"lib": "TrackB"},
-    "track-c": {"lib": "TrackC"},
+    "track-a": {"lib": "TrackA", "phase": 1},
+    "track-b": {"lib": "TrackB", "phase": 1},
+    "track-c": {"lib": "TrackC", "phase": 1},
+    "track-cd": {"lib": "Phase2CD", "phase": 2},
+    "track-e": {"lib": "Phase2E", "phase": 2},
+    "track-d-nature": {"lib": "Phase2Nature", "phase": 2},
 }
 DECL_RE = re.compile(r"^\s*((?:private\s+|protected\s+|noncomputable\s+)*)(?:theorem|lemma)\s+([A-Za-z_][A-Za-z0-9_']*)\b")
 NS_PUSH_RE = re.compile(r"^\s*namespace\s+([A-Za-z_][A-Za-z0-9_.']*)\b")
@@ -107,8 +110,12 @@ def scan_forbidden_source_tokens(lean_dir: pathlib.Path) -> list[str]:
         for lineno, line in enumerate(cleaned.splitlines(), 1):
             if re.search(r"\bsorry\b", line):
                 findings.append(f"{path.relative_to(lean_dir).as_posix()}:{lineno}: forbidden token 'sorry'")
+            if re.search(r"\bsorryAx\b", line):
+                findings.append(f"{path.relative_to(lean_dir).as_posix()}:{lineno}: forbidden token 'sorryAx'")
             if re.search(r"\badmit\b", line):
                 findings.append(f"{path.relative_to(lean_dir).as_posix()}:{lineno}: forbidden token 'admit'")
+            if re.search(r"\bnative_decide\b", line):
+                findings.append(f"{path.relative_to(lean_dir).as_posix()}:{lineno}: forbidden token 'native_decide'")
             if re.match(r"^\s*(?:private\s+|protected\s+|local\s+)?axiom\b", line):
                 findings.append(f"{path.relative_to(lean_dir).as_posix()}:{lineno}: forbidden global 'axiom' declaration")
     return findings
@@ -363,7 +370,11 @@ def verify_track(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify Lean 4 formal-logic tracks and audit axioms.")
-    parser.add_argument("--track", required=True, choices=["track-a", "track-b", "track-c", "all"])
+    parser.add_argument(
+        "--track",
+        required=True,
+        choices=["track-a", "track-b", "track-c", "track-cd", "track-e", "track-d-nature", "phase1", "phase2", "all"],
+    )
     parser.add_argument("--clean", action="store_true")
     parser.add_argument("--decls-file", type=pathlib.Path, default=None)
     parser.add_argument("--use-subst", action="store_true")
@@ -375,7 +386,14 @@ def main() -> int:
         loaded = json.loads(args.decls_file.read_text(encoding="utf-8"))
         decls_override = loaded["declarations"] if isinstance(loaded, dict) else loaded
 
-    tracks = list(TRACK_CONFIG.keys()) if args.track == "all" else [args.track]
+    if args.track == "phase1":
+        tracks = [k for k, v in TRACK_CONFIG.items() if v["phase"] == 1]
+    elif args.track == "phase2":
+        tracks = [k for k, v in TRACK_CONFIG.items() if v["phase"] == 2]
+    elif args.track == "all":
+        tracks = list(TRACK_CONFIG.keys())
+    else:
+        tracks = [args.track]
     all_ok = True
     for t in tracks:
         ok, _ = verify_track(t, repo_root, formal_dir, args.clean, decls_override, args.use_subst)

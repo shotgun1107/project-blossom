@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "updated_at": "2026-12-05T22:09:52+09:00",
+  "updated_at": "2026-12-05T23:11:19+09:00",
   "propositions": [
     {
       "id": "DEF-O-base",
@@ -6147,6 +6147,1364 @@
       "review_status": "independent_pass",
       "epistemic_class": "relatively_possible_model",
       "non_triviality_tag": "counterexample_witness"
+    },
+    {
+      "id": "DEF-CD-trace",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "실행·전사·현재 정보의 경계",
+      "source_anchor": "pi/phase2-plan.md §2 · pi/phase1-synthesis.md §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "가능 이력, 실제 지정 이력, 공개 전사, 보존 기억을 각각 둔다.",
+      "pi_restatement": "같은 실행에서 판독된 순서와 선택 시점까지 보이는 정보의 출처를 추적한다.",
+      "formal_statement": "transcript : Hist → List (Test × Reading); memory : Agent → Hist → Mem; Kπ,i(m,s) := ∃h, reachableπ(h) ∧ memory(i,h)=m ∧ last(h)=s.",
+      "quantifier_and_sorts": "공통 모형·관찰자 i·정책 π를 먼저 고정하고 도달 이력 h를 존재 양화한다. 각 Reading은 값·침묵·미실시·유실 중 하나다.",
+      "model_class": "유한 수평선의 명제값 전이계. 공개 단계·자원 여부는 개별 지정.",
+      "explicit_premises": [
+        "조회 시점과 관찰자 지정"
+      ],
+      "hidden_struct_fields": [
+        "실제 이력 존재는 적용 시 증인으로 요구"
+      ],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "완전 기억 또는 부분 기억"
+      ],
+      "uses": [
+        "DEF-C-profile-record@2",
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "DEF-D-utterance",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "화행·조건부 내용·구속 대상",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "발화 사건의 성립, 보장 내용의 충족, 청원 수행, 규범적 구속을 다른 관계로 둔다.",
+      "pi_restatement": "같은 기호와 같은 결과를 보고도 발화자·수신자·권한·시간 조건을 다시 확인할 수 있게 한다.",
+      "formal_statement": "Speech(u,t,speaker,hearer,F,M,force,cond,content); Binds(u,i,rule); Fulfilled(u,h).",
+      "quantifier_and_sorts": "u는 사건 토큰, i는 행위자, h는 실행, F와 M은 다른 정렬이다.",
+      "model_class": "역할과 관습이 지정된 발화 이력.",
+      "explicit_premises": [
+        "보장 또는 청원의 성립 기준을 비교 단위별로 선언"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "복수 해석이 존속하는 발화"
+      ],
+      "uses": [
+        "DEF-CD-trace@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "DEF-D-regime",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "허용 개입과 실현 가능한 결과 지지집합",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "구문·뜻·행동 및 배경의 어떤 변형을 허용하는지, 그 체제에서 무엇을 공개 결과로 읽는지 정의한다.",
+      "pi_restatement": "개입이 정의되지 않은 경우를 가능 결과가 빈 실험과 구별한다.",
+      "formal_statement": "Enabled(w,b,j); Supp(w,b,j)={q(h) | Runs(w,b,j,h)}; j₀ denotes passive regime.",
+      "quantifier_and_sorts": "w,b,j와 사영 q를 지정한 뒤 허용 실행 h를 양화한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "개입에서 유지되는 배경·매개와 판독 시점 지정"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "결정적 반응 또는 비결정적 지지집합"
+      ],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-D-utterance@1",
+        "CE-B-int@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "HYP-D-form",
+      "revision": 1,
+      "kind": "HYP",
+      "title": "표면 형식으로의 인수분해",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "지정한 비교족의 개입 결과가 배경과 표면 형식만으로 정해지는지 묻는다.",
+      "pi_restatement": "형식을 측정하는 장치와 의미를 읽는 기제를 공통 코드 번호로 합치지 않는다.",
+      "formal_statement": "∃g, ∀i∈J*, Supp(i)=g(b(i),F(i)).",
+      "quantifier_and_sorts": "J*의 체제 실현을 먼저 정하고 같은 g가 모든 비교 입력을 담당한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "고정한 판독·공통 배경 대응",
+        "비공인 허용 입력족"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "형식과 뜻이 함께 변하면 두 독해가 관측에서 겹칠 수 있음"
+      ],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [
+          {
+            "target": "HYP-D-direct@1",
+            "note": "같은 형식과 배경에서 뜻의 차이만 남기는 비교에 한정해 경쟁"
+          }
+        ],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "HYP-D-mediated",
+      "revision": 1,
+      "kind": "HYP",
+      "title": "행동을 매개로 한 의미 효과",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "뜻을 바꾸면 행위가 달라질 수 있으나 동일한 배경·형식·행동을 유지한 적격 개입에서는 뜻 차이로 결과 지지가 달라지지 않는 가설이다.",
+      "pi_restatement": "행동의 변화를 통한 총효과와 통제한 매개 이후에 남는 효과를 가른다. 불변식에는 뜻과 무관한 상수 기제도 들어가므로, 실질적 매개 효과를 보고하려면 행동의 변화와 결과의 변화를 실현하는 별도 대조를 낸다.",
+      "formal_statement": "∀i,j∈J*, match(b,F,A;i,j) → Supp(i)=Supp(j). J* compares regimes of a single mechanism; seek a separate realized total-effect contrast.",
+      "quantifier_and_sorts": "동일 모형 안의 모든 공통 실현 개입쌍. A는 지정한 매개 묶음이다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "비자명한 행동 매개 사례와 뜻이 다른 적격 비교의 실현 여부를 별도 시험"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "미측정 매개를 추가한 독해"
+      ],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [
+          {
+            "target": "HYP-D-direct@1",
+            "note": "동일한 매개·판독·허용 비교족에서 대조"
+          }
+        ],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "HYP-D-direct",
+      "revision": 1,
+      "kind": "HYP",
+      "title": "행동 통제 뒤 남는 의미 차이",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "지정 매개를 통제한 허용 비교에서 뜻에 따른 결과 지지의 차이가 남을 수 있는지 묻는다.",
+      "pi_restatement": "고정한 매개 목록에 상대적인 효과로 읽고 원격 행위자나 초자연적 기제를 귀속하지 않는다.",
+      "formal_statement": "∃i,j∈J*, match(b,F,A;i,j) ∧ M(i)≠M(j) ∧ Supp(i)≠Supp(j).",
+      "quantifier_and_sorts": "적격 개입 둘에 공통 배경·형식·행동과 독립 판독을 요구한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "두 체제에 실제 실행 있음",
+        "외생 혼란·감지기 변경을 비교 조건에서 통제"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "허용되지 않는 의미 변경은 실험 증거에서 제외"
+      ],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [
+          {
+            "target": "HYP-D-mediated@1",
+            "note": "같은 배경·형식·행동에서의 통제 효과"
+          }
+        ],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "CE-D-channel",
+      "revision": 1,
+      "kind": "CE",
+      "title": "수동 동등 기제의 개입 분리",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "수동 기록은 일치하지만 허용 개입에서 기제들이 다른 응답을 내는 모형 쌍을 찾는다.",
+      "pi_restatement": "유일한 공개 언어를 유지하고, 실현 불가능한 개입을 제거한 대조군에도 같은 결론인지 묻는다.",
+      "formal_statement": "∃w₁ w₂ b j, Supp(w₁,b,j₀)=Supp(w₂,b,j₀) ∧ enabledBoth(j) ∧ Supp(w₁,b,j)≠Supp(w₂,b,j).",
+      "quantifier_and_sorts": "w₁,w₂에 동일한 j₀,j,b,q를 적용한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "두 기제 모두에서 비교 배경과 처치가 실현됨"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1",
+        "CE-B-int@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "CE-B-int@1",
+            "note": "평상 외연·개입 기제를 언어성 경고로 옮겨 시험"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "THM-D-one-test",
+      "revision": 1,
+      "kind": "THM",
+      "title": "한 시험으로 두 기제를 보장 판별하는 조건",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "공통으로 실행할 수 있는 시험 하나를 먼저 고를 때, 모든 허용 출력에 맞는 기제 판정기의 정확한 존재 조건을 검사한다.",
+      "pi_restatement": "지지집합의 비동일과 한 번의 판독에 의한 보장 식별을 구분한다.",
+      "formal_statement": "(∃j∈Jshared, ∃d:Out→{L,R}, ∀k,y∈Supp(k,j), d(y)=k) ↔ ∃j∈Jshared, Disjoint(Supp(L,j),Supp(R,j)).",
+      "quantifier_and_sorts": "같은 비적응 시험 j를 먼저 선택하고 양쪽 후보와 모든 관찰값을 양화한다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "구별되는 후보 둘",
+        "두 후보에서 가능한 결과 비공",
+        "지지 소속 결정 가능 또는 고전 판본 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "CE-D-attribution",
+      "revision": 1,
+      "kind": "CE",
+      "title": "주체를 지운 보호 기록과 약속 귀속",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "공개 기록은 같고 특정 주관자의 보호 보장 실패 여부는 다른 이력을 구성한다.",
+      "pi_restatement": "보장의 조건 충족과 피해 발생을 실제로 확인하고 참여자의 청원 성립도 평가한다.",
+      "formal_statement": "∃h h′ i, redact(h)=redact(h′) ∧ FailedGuarantee(i,h) ∧ ¬FailedGuarantee(i,h′).",
+      "quantifier_and_sorts": "공통 i 및 동일 관습·내용 조건을 먼저 고정한다. 기록 삭제는 두 실행에 같은 함수다.",
+      "model_class": "적격 발화 주체가 있는 유한 의례 이력.",
+      "explicit_premises": [
+        "발화 사건, 권한·구속 관계, 시간창 및 청원의 성립 기준 제시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-utterance@1",
+        "DEF-CD-trace@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "OPEN-CD-revision",
+      "revision": 1,
+      "kind": "OPEN",
+      "title": "기기·의미 해석·기제 변화의 진단",
+      "source_anchor": "pi/phase2-plan.md §2 · 5차 §4.1–4.3, §5.7 · 7차 A–D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "같은 예측 실패에 관해 어떤 추가 자료나 개입이 계기 오류·의미 배정 오류·기제 변화를 가르는지 묻는다.",
+      "pi_restatement": "원래 기록 외의 보정원까지 동일 편향을 공유하거나 유실된 경우에는 판별 가능성과 자료 확보를 구분한다.",
+      "formal_statement": "Given observation map and admissible probes, which fault attribution is identifiable on the candidate family?",
+      "quantifier_and_sorts": "후보족과 실패 범위를 고정하고 허용 판별 절차의 존재를 묻는다.",
+      "model_class": "시간순 구조 모형. 제한된 수동/개입 체제와 공개 결과 언어.",
+      "explicit_premises": [
+        "기기·기제·화행 해석은 따로 바꿀 수 있는 후보로 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-utterance@1",
+        "DEF-D-regime@1",
+        "CE-B-diagnosis@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "OPEN-B-revise@2",
+            "note": "일반 수정 문제의 결론을 전제로 쓰지 않고 언어적 사례를 추가"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "DEF-C-restart",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "재시작의 성분별 보존과 비용",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "회귀를 이전 시점의 표지로 돌아가는 관계로 두고 기제·외생 조건·기억·자원에 대한 보존 여부를 별도로 표시한다.",
+      "pi_restatement": "리셋을 관계로 주되 양립 정보는 새 실제 상태와 현재 기억으로 재생한다.",
+      "formal_statement": "Reset(h,h′); Preserve_k(h,h′) for k in {exogenous,mechanism,state,memory,resource}; cost(h,h′).",
+      "quantifier_and_sorts": "각 허용 재시작 쌍에 성분별 비교. 중간 피해는 이력의 속성이다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "비용 단위, 누적 피해, 중단과 비도달의 의미 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-C-action@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "AX-D-reset@1",
+            "note": "외생 조건·기제 보존을 국소적으로 켜고 끄는 해석"
+          },
+          {
+            "target": "OPEN-C-loop@2",
+            "note": "정적 트리를 넘어서는 전이 의미론"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "THM-C-memory-policy",
+      "revision": 1,
+      "kind": "THM",
+      "title": "기억이 합쳐지는 유한 실행의 정책 존재",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "기억에만 의존하는 보장 정책의 존재를 유한 정책표 탐색이 보존하고 반영하는지 검사한다.",
+      "pi_restatement": "전사가 다른 도달 분기에서도 같은 정책 입력이면 행동이 호환되어야 한다. 선택한 정책 아래의 도달 범위를 새로 평가한다.",
+      "formal_statement": "findTable ≠ none ↔ ∃π:ObsKey→Move, ∀h∈MaxRun(π), goodPrefixes(h) ∧ goal(h).",
+      "quantifier_and_sorts": "하나의 π를 먼저 정하고 모든 허용 초기 상태와 최대 실행을 양화한다. ObsKey에 시각을 넣는 판본은 공개 시각을 전제한다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "키·행동·분기·초기 상태의 완전한 유한 표현과 판정기",
+        "수평선 명시, 도달 중단의 성공/실패 규정, 초기 실행 비공",
+        "도달 밖 기본값 또는 부분 정책 의미론 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "결정적 기억 정책, 완전 기억 정책과의 비교"
+      ],
+      "uses": [
+        "DEF-C-restart@1",
+        "THM-C-finite@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "CE-C-memory-merge",
+      "revision": 1,
+      "kind": "CE",
+      "title": "기억 유실로 양립 이력이 합쳐지는 경계",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C",
+      "statement_ko": "기제와 자원, 검사 가능성을 유지하면서 과거 판독 보존 여부만 달라져 보호 정책 존재가 갈리는 모형을 찾는다.",
+      "pi_restatement": "도중 비용을 제거한 대조군으로 기억 손실 효과를 따로 시험한다.",
+      "formal_statement": "∃T, mem₁,mem₂, SameExternalRuns(T) ∧ Win(T,mem₁) ∧ ¬Win(T,mem₂).",
+      "quantifier_and_sorts": "같은 T·목표·행동족에서 각 기억의 정책 전체를 비교한다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "유실된 성분을 재획득하는 허용 시험과 남은 예산을 명시",
+        "도달 이력과 가능한 결과 비공"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-restart@1",
+        "CE-C-policy@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "CE-CD-cost-order",
+      "revision": 1,
+      "kind": "CE",
+      "title": "식별과 보호의 동시 달성",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "어떤 정책은 원인을 식별하고 다른 정책은 사람을 보호하지만 한 정책이 두 목표를 모두 보장할 수 없는 경고·회귀 사례를 찾는다.",
+      "pi_restatement": "상태나 매개를 바꾸는 시험에 대하여 결과를 알아낼 수 있는 시점과 행동할 수 있는 시점을 같은 경로에서 평가한다.",
+      "formal_statement": "∃T, (∃π IdAll(T,π)) ∧ (∃σ SafeAll(T,σ)) ∧ ¬∃ρ (IdAll(T,ρ) ∧ SafeAll(T,ρ)).",
+      "quantifier_and_sorts": "세 전략은 같은 공개 정보·초기 후보·비용·예산을 사용한다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "식별은 말단 답, 보호는 경로 목표로 평가",
+        "실제로 실행할 수 있는 시험과 비용을 양쪽 모형에 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-C-restart@1",
+        "DEF-D-regime@1",
+        "CE-C-cost@2"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "OPEN-C-loop@2",
+            "note": "기제 식별 목표와 경로 보호를 같은 실행에서 비교"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "THM-CD-path-transfer",
+      "revision": 1,
+      "kind": "THM",
+      "title": "검사 전후 경로 보장의 전달",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 중간 검토 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol C · Sol D",
+      "statement_ko": "기록 사영에 따른 정책 합성이 실행 가능성과 경로 보호를 유지할 수 있는 원시 충분조건을 찾는다.",
+      "pi_restatement": "예산·도중 피해를 포함한 상태 대응에서 새 경로 하나의 모든 접두부가 일관된 옛 경로로 대응해야 한다.",
+      "formal_statement": "InitCover ∧ ObsCompat ∧ MoveSim ∧ PrefixGoal ∧ StopGoal → (WinsOld(π) → WinsNew(π∘q)).",
+      "quantifier_and_sorts": "지정한 π와 관측 사영 q에 대해 모든 도달 분기·새 후속 상태를 검사한다.",
+      "model_class": "유한 수평선·명시적 단계의 전이계. 정책의 입력은 보존된 정보.",
+      "explicit_premises": [
+        "실현 초기 상태·같은 수평선 또는 명시적 단계 대응",
+        "가용성 전달과 비공 새 후속",
+        "모든 허용 새 후속을 현재 대응하는 옛 상태에서 허용된 후속으로 연결",
+        "도중 피해·말단 목표 대응 및 중단 조건 보존",
+        "동일 공개 정책 입력으로의 사영 q, 일관된 초기·후속 상태 대응, 실패 가능한 조기 종료의 대응"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "길이가 다른 검사는 단계 사상을 둔 별도 명제"
+      ],
+      "uses": [
+        "DEF-CD-trace@1",
+        "DEF-C-restart@1",
+        "THM-C-transport-primitive@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "THM-C-transport-primitive@1",
+            "note": "말단 전달을 이력·목표의 단계별 전달로 확장하는 후보"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "DEF-E-denote",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "부분 지시·수적 동일성과 외부성",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "자연 전체·신·외부 근거라는 이름과 대상, 의존 및 전체의 소속을 다른 정렬과 관계로 둔다.",
+      "pi_restatement": "두 이름이 같은 대상을 지시한다는 명제에는 실제 지시 증인을 요구한다.",
+      "formal_statement": "Ref(c,name,x); CoRef(c,i,j):=∃x, Ref(c,i,x) ∧ Ref(c,j,x); Dep(kind,x,y); In(x,n).",
+      "quantifier_and_sorts": "맥락·이름·대상·의존 종류. 수적 동일성 비교는 유일 지시가 성립하는 국소 해석을 별도로 지정한다.",
+      "model_class": "부분·다중 지시를 허용하는 관계 모형.",
+      "explicit_premises": [
+        "Dep(k,x,y)는 x가 y에 의존하는 방향"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "Outside를 수적 구별 또는 전체의 비소속으로 해석"
+      ],
+      "uses": [
+        "DEF-L-event@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "CE-E-ground",
+      "revision": 1,
+      "kind": "CE",
+      "title": "공동 지시와 외부 의존의 실현",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "N과 G가 공동 지시하고 N이 수적으로 다른 H에 의존하는 모형이 있는지 검사한다.",
+      "pi_restatement": "외부 근거의 이름과 신 명칭을 동일시하는 해석을 대조한다.",
+      "formal_statement": "∃c n g h, uniqueRefs(c;N↦n,G↦g,H↦h) ∧ n=g ∧ n≠h ∧ Dep(k,n,h).",
+      "quantifier_and_sorts": "각 이름의 지시와 고정된 같은 종류 k의 Dep에 대한 존재 모형.",
+      "model_class": "실제 지시체가 있는 국소 담론.",
+      "explicit_premises": [
+        "Outside의 첫 판본은 수적 비동일",
+        "우주 전체의 외부 소속을 따로 가정하지 않음"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-denote@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "THM-E-same-ground",
+      "revision": 1,
+      "kind": "THM",
+      "title": "자기 의존·지시 일치의 충돌 범위",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "동일한 지시체에 귀속한 동일 종류의 의존과 그 종류의 비반사성이 언제 충돌하는지 검사한다.",
+      "pi_restatement": "수적 구별을 이미 전제한 모순, 비반사성을 써야 얻는 모순, 다른 근거 H로 남는 경우를 나눈다.",
+      "formal_statement": "n=g ∧ Dep(k,n,g) ∧ (∀x, ¬Dep(k,x,x)) → False.",
+      "quantifier_and_sorts": "유일하게 지시된 n,g 및 고정 k. 비반사성 적용 영역을 더 약하게 할 수 있는지도 점검한다.",
+      "model_class": "지시체를 고정한 관계 모형.",
+      "explicit_premises": [
+        "동일한 대상·의존 종류",
+        "공동 지시와 국소적 자기 의존 배제를 따로 표기"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "비반사성을 두지 않은 의존 해석"
+      ],
+      "uses": [
+        "DEF-E-denote@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "DEF-E-power",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "권능 보유·행사·결과의 비교 실행",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "부여와 행사 지원이 갈리는 대조 실행과 주어진 결정을 고정한 대안 실행을 다른 관계로 둔다.",
+      "pi_restatement": "실제 행위자의 능력 보유, 행사, 개별 선택 및 산출 결과를 별도 읽는다. 실제 실행에서 능력을 가지고 행사하며, 부여를 제거한 적격 비교에서는 능력을 잃고, 부여·보유를 유지하고 행사 지원만 제거한 적격 비교에서는 행사하지 않는지를 각각 묻는다. 이 독해는 지원의 필요성에 대한 국소 시험이다.",
+      "formal_statement": "Possess(r,i,p), Exercise(r,i,p), Ch(r,i), Y(r); ContrastGrant(r,r′), ContrastEnable(r,r′), AltFix(r,r′).",
+      "quantifier_and_sorts": "지정 실제 실행 r과 인물 i·능력 p; 각 비교에서 고정할 결정과 배경을 먼저 명시한다.",
+      "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
+      "explicit_premises": [
+        "비교 대상·시간·행위자 대응 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "형이상학적 근거 관계와 실행 안의 인과적 지원을 별도로 해석",
+        "지원의 필요성을 지정 비교족 전체에 요구하는 강한 독해와 한 대조 실행의 차이만 요구하는 약한 독해"
+      ],
+      "uses": [
+        "DEF-E-denote@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "HYP-E-suff",
+      "revision": 1,
+      "kind": "HYP",
+      "title": "두 지원 의존이 개별 결과까지 결정하는가",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "능력 보유와 실제 행사 각각에 지원 의존이 있을 때 고정한 결정과 배경 아래 개별 결과까지 유일한지 묻는다.",
+      "pi_restatement": "근거·부여·행사·충분결정 간 함축이 성립하는 모형족과 실패하는 모형족을 따로 찾는다.",
+      "formal_statement": "∀r,i,p, DepPoss(r,i,p) ∧ DepAct(r,i,p) → ∀r′∈AltFix(r), Y(r′)=Y(r).",
+      "quantifier_and_sorts": "r은 실제 실행. DepPoss·DepAct에는 각각 실제 보유·행사 및 관련 지원 제거 시 변하는 실현 대조를 요구한다.",
+      "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
+      "explicit_premises": [
+        "대조에서 바꾸는 지원과 AltFix에서 고정한 결정·배경 분리",
+        "고정 조건 안에 개별 결과를 포함하지 않음",
+        "첫 판본 DepPoss·DepAct는 두 제거 비교족이 각각 비공이고 그 안의 모든 실행에서 보유·행사가 각각 사라짐을 요구"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "CE-E-fork",
+      "revision": 1,
+      "kind": "CE",
+      "title": "두 의존과 결과 분기의 양립",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "실제 능력 보유와 행사 의존을 모두 실현하면서 같은 고정 결정의 적격 실행들이 다른 개별 결과를 내는 모형을 탐색한다.",
+      "pi_restatement": "지원이 제거된 비교는 실제로 가능해야 하고, 결과를 가르는 대안은 같은 고정 결정·실제 보유·행사를 유지해야 한다.",
+      "formal_statement": "∃r,s,i,p, DepPoss(r,i,p) ∧ DepAct(r,i,p) ∧ AltFix(r,s) ∧ Possess(s,i,p) ∧ Exercise(s,i,p) ∧ Y(s)≠Y(r).",
+      "quantifier_and_sorts": "같은 실제 r에 대한 복수 비교 관계에서 각기 다른 증인을 허용한다.",
+      "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
+      "explicit_premises": [
+        "비공인 지원 제거 대조와 결정 고정 대안",
+        "결과 차이가 단순 명칭 치환이 아님",
+        "두 지원 의존은 HYP-E-suff@1과 동일한 전칭·비공 조건. HYP 내용의 참은 가정하지 않음"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-E-power@1",
+        "HYP-E-suff@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "HYP-E-suff@1",
+            "note": "반박 후보. 실현 후 정확한 보편문에 refutes를 제안"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "THM-E-account",
+      "revision": 1,
+      "kind": "THM",
+      "title": "개별 선택 충분결정과 책임 규범",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §3.2, §3.4",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol E",
+      "statement_ko": "달리 선택할 수 있어야 책임이 있다는 규범과 같은 결정 아래 선택의 유일성이 주어졌을 때 해당 행위에 대한 책임 귀속을 검사한다.",
+      "pi_restatement": "선택과 결과가 다를 수 있으므로 결과 유일성만 준 판본, 다른 규범·다른 책임 주체도 별도 대조한다.",
+      "formal_statement": "FixedChoice(r,i) ∧ (Resp(r,i,norm) → ∃s, AltFix(r,s) ∧ Ch(s,i)≠Ch(r,i)) → ¬Resp(r,i,norm).",
+      "quantifier_and_sorts": "고정된 r,i,norm과 바로 그 AltFix. 결과 Y로 바꾸려면 Y와 Ch 사이의 추가 연결이 필요하다.",
+      "model_class": "지정 실제 실행과 접근 관계를 갖는 다종 양상 모형.",
+      "explicit_premises": [
+        "실제 실행과 접근 가능한 대안 영역 명시",
+        "특정 책임 귀속에만 적용하는 지역 규범"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [
+        "이유·의도에 따른 책임 및 허용한 결정자의 책임"
+      ],
+      "uses": [
+        "DEF-E-power@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "DEF-D-convention",
+      "revision": 1,
+      "kind": "DEF",
+      "title": "관습 변환과 관측 대응",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6 · 7차 C·D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "같은 대상의 허용 상태·결과 관계를 관습 변화 전후에 비교할 대응을 지정한다.",
+      "pi_restatement": "실제 대우의 변경, 표지 재명명, 표본 탈락, 판독 해상도는 독립 입력으로 둔다.",
+      "formal_statement": "g:c⇀c′; T_g:X_c⇀X_c′; U_g:Y_c→Y_c′; q_c:Y_c→Z_c; Law(c,x)⊆Y_c.",
+      "quantifier_and_sorts": "처음 c·대상 x와 허용 변환을 지정하며 변환 정의역에서만 결과를 평가한다.",
+      "model_class": "부분 변환과 결과 수송을 갖는 관습별 모형족.",
+      "explicit_premises": [
+        "시점·대상·관측자의 비교 대응을 명시"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-regime@1",
+        "THM-A-coarsen@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "base_theory_necessary",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "THM-D-invariant-tests",
+      "revision": 1,
+      "kind": "THM",
+      "title": "생성 변환에서 합성까지의 불변성",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6 · 7차 C·D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "지정한 생성 관습 변환에서 결과 집합이 대응하면, 정의된 합성의 전 구간에서도 그 대응이 성립하는 조건을 찾는다.",
+      "pi_restatement": "중간 대상과 출력 수송의 합성이 보존되는지 검사한다. 단일 관습의 공허한 통과를 판별 사례로 세지 않는다.",
+      "formal_statement": "If Law(c′,T_g x)=U_g[Law(c,x)] on each generator, the same equality holds along each composable finite word with coherent transport.",
+      "quantifier_and_sorts": "모든 허용 생성자와 정의역의 x를 먼저 검사한 뒤 합성 가능한 유한 경로에 양화한다.",
+      "model_class": "정의역 내 합성과 출력 수송을 갖는 유한/일반 모형.",
+      "explicit_premises": [
+        "각 단계의 대상 정의역과 실현 경로",
+        "항등 및 합성에 대한 대상·출력 대응 일관성"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "conditional_on_extra_premises",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "CE-D-nature-mask",
+      "revision": 1,
+      "kind": "CE",
+      "title": "공개 불변과 기제 변화의 대조",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6 · 7차 C·D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "abstract_model",
+      "owner": "Sol D",
+      "statement_ko": "기제의 허용 결과는 변하지만 거친 공개 판독은 불변인 모형과, 같은 기제가 관측 방식 변경으로 다르게 보이는 모형을 비교한다.",
+      "pi_restatement": "비항등 관습 변화·동일 추적 대상에서 실제 결과와 장부상 표기의 판별력을 따로 시험한다.",
+      "formal_statement": "∃family,g,x, PhysDiff(g,x) ∧ PublicSame(g,x); separately seek PhysSame ∧ PublicDiff under changed readout.",
+      "quantifier_and_sorts": "각 대조의 c,g,x, 출력 대응과 관측 q를 지정한다.",
+      "model_class": "관습별 상태와 서로 다른 관찰 사영을 갖는 관계 모형.",
+      "explicit_premises": [
+        "비공인 정렬과 비교 가능 상태",
+        "측정 통로의 변경 여부 공개"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "relatively_possible_model",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "OPEN-D-nature-use",
+      "revision": 1,
+      "kind": "OPEN",
+      "title": "자연이라는 말의 국소 판별력",
+      "source_anchor": "pi/phase2-plan.md §3 · 5차 §5.6 · 7차 C·D",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "reality_discussion",
+      "owner": "Sol D",
+      "statement_ko": "어떤 관습 불변 판정이 포괄적인 자연 호칭을 넘어 구체적 두 과정을 경험적으로 가르는지 묻는다.",
+      "pi_restatement": "한 폴리스의 판정을 본세계 전체로 옮길 때 필요한 비교족과 범위 조건을 분리한다.",
+      "formal_statement": "For which declared transformation/observation families does invariance distinguish realized processes, and what warrants using this as a meaning of nature?",
+      "quantifier_and_sorts": "관찰자·지역·사건 범위와 실현된 적격 변환을 고정한다.",
+      "model_class": "현실 철학적 질문의 국소 관계 모형 해석.",
+      "explicit_premises": [
+        "성공·실패 사례 및 비교 언어, 철학적 사용 이유를 분리"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [
+        "DEF-D-convention@1"
+      ],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": []
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "open_question",
+      "non_triviality_tag": null
+    },
+    {
+      "id": "DES-CD-resolution",
+      "revision": 1,
+      "kind": "DES",
+      "title": "한 장면의 목표와 공개 범위",
+      "source_anchor": "pi/phase2-plan.md §2 · Phase 1 장면 선택",
+      "attribution": "Phase 2 PI · 승인 범위 안 연구 제안",
+      "domain": "author_decision",
+      "owner": "작가 · 짚짱 검토",
+      "statement_ko": "보호·원인 규명·파훼 중 작품이 어떤 목표를 보장하고 어떤 기억·기제·비용을 공개할지 선택한다.",
+      "pi_restatement": "대조 모형이 성립하는 조건을 제시하고 작가의 채택 여부를 분리해 기록한다.",
+      "formal_statement": "Choice(scene, goal, availableEvidence, cost, memoryRules); no selection asserted.",
+      "quantifier_and_sorts": "특정 장면·인물·시점에 한정된 선택.",
+      "model_class": "가상 장면의 선택지.",
+      "explicit_premises": [
+        "도시·시대·주체 한정"
+      ],
+      "hidden_struct_fields": [],
+      "realization_witness": null,
+      "alternative_semantics": [],
+      "uses": [],
+      "relations": {
+        "refutes": [],
+        "competes_with": [],
+        "motivates": [],
+        "supersedes": [],
+        "interprets": [
+          {
+            "target": "DES-C-scene@2",
+            "note": "작가 판단의 적용 지점을 회귀·경고 사례로 확장"
+          }
+        ]
+      },
+      "history": [
+        {
+          "date": "2026-12-05",
+          "actor": "Phase 2 PI",
+          "reason": "중간 검토 뒤 제출한 초기 연구 질문. 증거 및 최종 지위는 후속 검증 대상.",
+          "prev_status": null,
+          "new_status": "planned",
+          "affected_ids": []
+        }
+      ],
+      "verification": null,
+      "formal_status": "planned",
+      "review_status": "unreviewed",
+      "epistemic_class": "author_choice",
+      "non_triviality_tag": null
     }
   ]
 }

@@ -1,0 +1,6 @@
+name = "track_e"
+defaultTargets = ["Phase2E"]
+
+[[lean_lib]]
+name = "Phase2E"
+leanOptions = { warningAsError = true }

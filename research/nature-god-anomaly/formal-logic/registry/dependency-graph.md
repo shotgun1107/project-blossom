@@ -1,12 +1,12 @@
 # 명제 의존성 그래프 (자동 생성 — 수동 편집 금지)
 
 - **Schema Version**: `1.0.0`
-- **Updated At**: `2026-12-05T22:09:52+09:00`
-- **Total Propositions**: `67`
-- **By Kind**: `AX`=2, `CE`=23, `DEF`=9, `DES`=2, `HYP`=6, `OPEN`=4, `THM`=21
-- **By Formal Status**: `finite_search`=1, `kernel_verified`=52, `planned`=11, `unverified`=3
-- **By Review Status**: `independent_pass`=54, `unreviewed`=13
-- **By Epistemic Class**: `author_choice`=4, `base_theory_necessary`=14, `conditional_on_extra_premises`=17, `open_question`=4, `refuted_universal_claim`=1, `relatively_possible_model`=27
+- **Updated At**: `2026-12-05T23:11:19+09:00`
+- **Total Propositions**: `94`
+- **By Kind**: `AX`=2, `CE`=30, `DEF`=16, `DES`=3, `HYP`=10, `OPEN`=6, `THM`=27
+- **By Formal Status**: `finite_search`=1, `kernel_verified`=52, `planned`=38, `unverified`=3
+- **By Review Status**: `independent_pass`=54, `unreviewed`=40
+- **By Epistemic Class**: `author_choice`=5, `base_theory_necessary`=21, `conditional_on_extra_premises`=23, `open_question`=7, `refuted_universal_claim`=1, `relatively_possible_model`=37
 
 ## 명제 목록 및 의존 관계
 
@@ -79,6 +79,33 @@
 | `THM-C-transport-primitive@1` | `THM` | Sol C | `kernel_verified` | `independent_pass` | `conditional_on_extra_premises` | `DEF-C-action@2`, `THM-C-transport@1` | - |
 | `DEF-C-profile-record@2` | `DEF` | Sol C | `kernel_verified` | `independent_pass` | `base_theory_necessary` | `DEF-C-action@2` | supersedes: `DEF-C-profile-record@1` |
 | `CE-C-profile-joint@2` | `CE` | Sol C | `kernel_verified` | `independent_pass` | `relatively_possible_model` | `DEF-C-profile-record@2` | supersedes: `CE-C-profile-joint@1` |
+| `DEF-CD-trace@1` | `DEF` | Sol C · Sol D | `planned` | `unreviewed` | `base_theory_necessary` | `DEF-C-profile-record@2`, `DEF-C-action@2` | - |
+| `DEF-D-utterance@1` | `DEF` | Sol D | `planned` | `unreviewed` | `base_theory_necessary` | `DEF-CD-trace@1` | - |
+| `DEF-D-regime@1` | `DEF` | Sol D | `planned` | `unreviewed` | `base_theory_necessary` | `DEF-CD-trace@1`, `DEF-D-utterance@1`, `CE-B-int@1` | - |
+| `HYP-D-form@1` | `HYP` | Sol D | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-D-regime@1` | competes_with: `HYP-D-direct@1` |
+| `HYP-D-mediated@1` | `HYP` | Sol D | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-D-regime@1` | competes_with: `HYP-D-direct@1` |
+| `HYP-D-direct@1` | `HYP` | Sol D | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-D-regime@1` | competes_with: `HYP-D-mediated@1` |
+| `CE-D-channel@1` | `CE` | Sol D | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-D-regime@1`, `CE-B-int@1` | interprets: `CE-B-int@1` |
+| `THM-D-one-test@1` | `THM` | Sol D | `planned` | `unreviewed` | `conditional_on_extra_premises` | `DEF-D-regime@1` | - |
+| `CE-D-attribution@1` | `CE` | Sol D | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-D-utterance@1`, `DEF-CD-trace@1` | - |
+| `OPEN-CD-revision@1` | `OPEN` | Sol C · Sol D | `planned` | `unreviewed` | `open_question` | `DEF-D-utterance@1`, `DEF-D-regime@1`, `CE-B-diagnosis@1` | interprets: `OPEN-B-revise@2` |
+| `DEF-C-restart@1` | `DEF` | Sol C | `planned` | `unreviewed` | `base_theory_necessary` | `DEF-CD-trace@1`, `DEF-C-action@2` | interprets: `AX-D-reset@1`; interprets: `OPEN-C-loop@2` |
+| `THM-C-memory-policy@1` | `THM` | Sol C | `planned` | `unreviewed` | `conditional_on_extra_premises` | `DEF-C-restart@1`, `THM-C-finite@1` | - |
+| `CE-C-memory-merge@1` | `CE` | Sol C | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-C-restart@1`, `CE-C-policy@2` | - |
+| `CE-CD-cost-order@1` | `CE` | Sol C · Sol D | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-C-restart@1`, `DEF-D-regime@1`, `CE-C-cost@2` | interprets: `OPEN-C-loop@2` |
+| `THM-CD-path-transfer@1` | `THM` | Sol C · Sol D | `planned` | `unreviewed` | `conditional_on_extra_premises` | `DEF-CD-trace@1`, `DEF-C-restart@1`, `THM-C-transport-primitive@1` | interprets: `THM-C-transport-primitive@1` |
+| `DEF-E-denote@1` | `DEF` | Sol E | `planned` | `unreviewed` | `base_theory_necessary` | `DEF-L-event@1` | - |
+| `CE-E-ground@1` | `CE` | Sol E | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-E-denote@1` | - |
+| `THM-E-same-ground@1` | `THM` | Sol E | `planned` | `unreviewed` | `conditional_on_extra_premises` | `DEF-E-denote@1` | - |
+| `DEF-E-power@1` | `DEF` | Sol E | `planned` | `unreviewed` | `base_theory_necessary` | `DEF-E-denote@1` | - |
+| `HYP-E-suff@1` | `HYP` | Sol E | `planned` | `unreviewed` | `open_question` | `DEF-E-power@1` | - |
+| `CE-E-fork@1` | `CE` | Sol E | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-E-power@1`, `HYP-E-suff@1` | interprets: `HYP-E-suff@1` |
+| `THM-E-account@1` | `THM` | Sol E | `planned` | `unreviewed` | `conditional_on_extra_premises` | `DEF-E-power@1` | - |
+| `DEF-D-convention@1` | `DEF` | Sol D | `planned` | `unreviewed` | `base_theory_necessary` | `DEF-D-regime@1`, `THM-A-coarsen@1` | - |
+| `THM-D-invariant-tests@1` | `THM` | Sol D | `planned` | `unreviewed` | `conditional_on_extra_premises` | `DEF-D-convention@1` | - |
+| `CE-D-nature-mask@1` | `CE` | Sol D | `planned` | `unreviewed` | `relatively_possible_model` | `DEF-D-convention@1` | - |
+| `OPEN-D-nature-use@1` | `OPEN` | Sol D | `planned` | `unreviewed` | `open_question` | `DEF-D-convention@1` | - |
+| `DES-CD-resolution@1` | `DES` | 작가 · 짚짱 검토 | `planned` | `unreviewed` | `author_choice` | - | interprets: `DES-C-scene@2` |
 
 ## 의존성 DAG (Mermaid)
 
@@ -151,6 +178,33 @@ flowchart TD
   THM_C_transport_primitive_1["THM-C-transport-primitive@1 (kernel_verified)"]
   DEF_C_profile_record_2["DEF-C-profile-record@2 (kernel_verified)"]
   CE_C_profile_joint_2["CE-C-profile-joint@2 (kernel_verified)"]
+  DEF_CD_trace_1["DEF-CD-trace@1 (planned)"]
+  DEF_D_utterance_1["DEF-D-utterance@1 (planned)"]
+  DEF_D_regime_1["DEF-D-regime@1 (planned)"]
+  HYP_D_form_1["HYP-D-form@1 (planned)"]
+  HYP_D_mediated_1["HYP-D-mediated@1 (planned)"]
+  HYP_D_direct_1["HYP-D-direct@1 (planned)"]
+  CE_D_channel_1["CE-D-channel@1 (planned)"]
+  THM_D_one_test_1["THM-D-one-test@1 (planned)"]
+  CE_D_attribution_1["CE-D-attribution@1 (planned)"]
+  OPEN_CD_revision_1["OPEN-CD-revision@1 (planned)"]
+  DEF_C_restart_1["DEF-C-restart@1 (planned)"]
+  THM_C_memory_policy_1["THM-C-memory-policy@1 (planned)"]
+  CE_C_memory_merge_1["CE-C-memory-merge@1 (planned)"]
+  CE_CD_cost_order_1["CE-CD-cost-order@1 (planned)"]
+  THM_CD_path_transfer_1["THM-CD-path-transfer@1 (planned)"]
+  DEF_E_denote_1["DEF-E-denote@1 (planned)"]
+  CE_E_ground_1["CE-E-ground@1 (planned)"]
+  THM_E_same_ground_1["THM-E-same-ground@1 (planned)"]
+  DEF_E_power_1["DEF-E-power@1 (planned)"]
+  HYP_E_suff_1["HYP-E-suff@1 (planned)"]
+  CE_E_fork_1["CE-E-fork@1 (planned)"]
+  THM_E_account_1["THM-E-account@1 (planned)"]
+  DEF_D_convention_1["DEF-D-convention@1 (planned)"]
+  THM_D_invariant_tests_1["THM-D-invariant-tests@1 (planned)"]
+  CE_D_nature_mask_1["CE-D-nature-mask@1 (planned)"]
+  OPEN_D_nature_use_1["OPEN-D-nature-use@1 (planned)"]
+  DES_CD_resolution_1["DES-CD-resolution@1 (planned)"]
   DEF_O_base_1 --> DEF_O_profile_1
   DEF_L_event_1 --> DEF_L_law_1
   DEF_L_event_1 --> DEF_L_fit_1
@@ -286,4 +340,57 @@ flowchart TD
   DEF_C_profile_record_2 -. supersedes .-> DEF_C_profile_record_1
   DEF_C_profile_record_2 --> CE_C_profile_joint_2
   CE_C_profile_joint_2 -. supersedes .-> CE_C_profile_joint_1
+  DEF_C_profile_record_2 --> DEF_CD_trace_1
+  DEF_C_action_2 --> DEF_CD_trace_1
+  DEF_CD_trace_1 --> DEF_D_utterance_1
+  DEF_CD_trace_1 --> DEF_D_regime_1
+  DEF_D_utterance_1 --> DEF_D_regime_1
+  CE_B_int_1 --> DEF_D_regime_1
+  DEF_D_regime_1 --> HYP_D_form_1
+  HYP_D_form_1 -. competes_with .-> HYP_D_direct_1
+  DEF_D_regime_1 --> HYP_D_mediated_1
+  HYP_D_mediated_1 -. competes_with .-> HYP_D_direct_1
+  DEF_D_regime_1 --> HYP_D_direct_1
+  HYP_D_direct_1 -. competes_with .-> HYP_D_mediated_1
+  DEF_D_regime_1 --> CE_D_channel_1
+  CE_B_int_1 --> CE_D_channel_1
+  CE_D_channel_1 -. interprets .-> CE_B_int_1
+  DEF_D_regime_1 --> THM_D_one_test_1
+  DEF_D_utterance_1 --> CE_D_attribution_1
+  DEF_CD_trace_1 --> CE_D_attribution_1
+  DEF_D_utterance_1 --> OPEN_CD_revision_1
+  DEF_D_regime_1 --> OPEN_CD_revision_1
+  CE_B_diagnosis_1 --> OPEN_CD_revision_1
+  OPEN_CD_revision_1 -. interprets .-> OPEN_B_revise_2
+  DEF_CD_trace_1 --> DEF_C_restart_1
+  DEF_C_action_2 --> DEF_C_restart_1
+  DEF_C_restart_1 -. interprets .-> AX_D_reset_1
+  DEF_C_restart_1 -. interprets .-> OPEN_C_loop_2
+  DEF_C_restart_1 --> THM_C_memory_policy_1
+  THM_C_finite_1 --> THM_C_memory_policy_1
+  DEF_C_restart_1 --> CE_C_memory_merge_1
+  CE_C_policy_2 --> CE_C_memory_merge_1
+  DEF_C_restart_1 --> CE_CD_cost_order_1
+  DEF_D_regime_1 --> CE_CD_cost_order_1
+  CE_C_cost_2 --> CE_CD_cost_order_1
+  CE_CD_cost_order_1 -. interprets .-> OPEN_C_loop_2
+  DEF_CD_trace_1 --> THM_CD_path_transfer_1
+  DEF_C_restart_1 --> THM_CD_path_transfer_1
+  THM_C_transport_primitive_1 --> THM_CD_path_transfer_1
+  THM_CD_path_transfer_1 -. interprets .-> THM_C_transport_primitive_1
+  DEF_L_event_1 --> DEF_E_denote_1
+  DEF_E_denote_1 --> CE_E_ground_1
+  DEF_E_denote_1 --> THM_E_same_ground_1
+  DEF_E_denote_1 --> DEF_E_power_1
+  DEF_E_power_1 --> HYP_E_suff_1
+  DEF_E_power_1 --> CE_E_fork_1
+  HYP_E_suff_1 --> CE_E_fork_1
+  CE_E_fork_1 -. interprets .-> HYP_E_suff_1
+  DEF_E_power_1 --> THM_E_account_1
+  DEF_D_regime_1 --> DEF_D_convention_1
+  THM_A_coarsen_1 --> DEF_D_convention_1
+  DEF_D_convention_1 --> THM_D_invariant_tests_1
+  DEF_D_convention_1 --> CE_D_nature_mask_1
+  DEF_D_convention_1 --> OPEN_D_nature_use_1
+  DES_CD_resolution_1 -. interprets .-> DES_C_scene_2
 ```
