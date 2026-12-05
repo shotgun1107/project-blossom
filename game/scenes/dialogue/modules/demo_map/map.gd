@@ -20,6 +20,8 @@ var _mouse_pressed_on: Button
 
 func _ready() -> void:
 	_sync_controls()
+	# 이전 화면의 버튼 대신 지도에서 Tab을 시작하되, Enter는 플레이 콜백으로 보낸다.
+	grab_focus()
 
 
 func start(_args: Dictionary) -> void:
@@ -65,6 +67,7 @@ func pause_for_lines() -> void:
 
 func resume_after_lines() -> void:
 	_set_phase(ROUTES)
+	grab_focus()
 
 
 func can_save() -> bool:

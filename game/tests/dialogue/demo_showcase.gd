@@ -27,7 +27,7 @@ func _run() -> void:
 	var title := TitleScene.instantiate()
 	title.data_directory = directory
 	root.add_child(title)
-	title.get_node("Menu/Buttons/NewGame").pressed.emit()
+	_tap_key(KEY_ENTER)
 	var view := title.get_node_or_null("DialogueView") as View
 	var passed := await _play_showcase(view)
 	title.free()
@@ -61,9 +61,14 @@ func _play_showcase(view: View) -> bool:
 func _play_stage(view: View) -> bool:
 	view.playback_settings.instant_text = true
 	view.get_node("Dialogue").sync_playback_controls()
-	_advance(view)
-	if not _choose(view, 2, "시연용 견본 길로 들어간다."):
+	_tap_key(KEY_ENTER)
+	var choices := _choices(view)
+	if not _check(
+		choices.size() == 3 and choices[2].text == "시연용 견본 길로 들어간다." and _tab_to(choices[2]),
+		"타이틀에서 키보드로 시작하고 Tab으로 시연용 견본을 고른다"
+	):
 		return false
+	_tap_key(KEY_ENTER)
 	var stage := view.get_node("Stage") as Stage
 	if not _check(
 		(
@@ -87,7 +92,7 @@ func _play_stage(view: View) -> bool:
 		"새 배경과 인물이 표시되고 대사와 음악 페이드가 병행된다"
 	):
 		return false
-	_advance(view)
+	_tap_key(KEY_ENTER)
 	if not _check(
 		(
 			_line_is(view, "시연_지도열기")
@@ -105,16 +110,16 @@ func _play_stage(view: View) -> bool:
 
 
 func _read_map(view: View) -> bool:
-	_advance(view)
+	_tap_key(KEY_ENTER)
 	var map := view.get_node_or_null(MAP)
-	if not _check(map != null and not map.can_save(), "지도 모듈에서 안내를 기다린다"):
+	if not _check(map != null and map.has_focus() and not map.can_save(), "키보드로 들어온 지도가 포커스를 받는다"):
 		return false
 	if not await _save_notice(view, map, "플레이 모듈 진행 중") or not await _open_briefing(view, map):
 		return false
 	if not await _save_notice(view, map, "대사 조각 재생 중"):
 		return false
 	_advance(view)
-	if not _check(await _until(map.can_save), "조각을 읽고 같은 지도의 길 선택으로 돌아온다"):
+	if not _check(await _until(map.can_save) and map.has_focus(), "조각을 읽고 지도와 키보드 포커스를 되찾는다"):
 		return false
 	return await _save_map(view, map)
 
@@ -165,7 +170,7 @@ func _play_trail(view: View) -> bool:
 
 
 func _play_ferry(view: View) -> bool:
-	if not await _load_map_and_go_to_ferry(view):
+	if not await _load_map_and_go_to_ferry(view) or not await _rewind_map_and_quick_load(view):
 		return false
 	_advance(view)
 	if not _check(_choices(view).size() == 2, "표식을 얻은 뒤 갈림길에 선택지가 하나 늘어난다"):
@@ -196,8 +201,41 @@ func _load_map_and_go_to_ferry(view: View) -> bool:
 		"불러오기 Enter는 슬롯 창만 닫고 조각 없는 지도 선택을 복원한다"
 	):
 		return false
+	return await _confirm_ferry(view, restored)
+
+
+func _rewind_map_and_quick_load(view: View) -> bool:
+	_click(view.get_node("HistoryControls/Rewind"))
+	await process_frame
+	var rewound := view.get_node_or_null(MAP)
+	if not _check(rewound != null and rewound.has_focus(), "되감기 버튼을 눌러도 복귀한 지도가 포커스를 받는다"):
+		return false
+	_tap_key(KEY_ENTER)
+	var body: Label = view.get_node(LINE + "/Margin/Text/Body")
+	if not _check(
+		body.is_visible_in_tree() and body.text.begins_with("왼쪽은 나루"),
+		"되감은 뒤 첫 Enter는 다시 되감지 않고 안내를 연다"
+	):
+		return false
+	_tap_key(KEY_F9)
+	var restored := view._module_call.scene if view._module_call != null else null
+	if not _check(
+		(
+			restored != null
+			and restored != rewound
+			and restored.can_save()
+			and restored.has_focus()
+			and not body.is_visible_in_tree()
+		),
+		"빠른 불러오기는 길 선택 상태와 키보드 포커스를 복원한다"
+	):
+		return false
+	return await _confirm_ferry(view, restored)
+
+
+func _confirm_ferry(view: View, map: Node) -> bool:
 	var results: Array[Dictionary] = []
-	restored.finished.connect(func(bundle: Dictionary) -> void: results.append(bundle))
+	map.finished.connect(func(bundle: Dictionary) -> void: results.append(bundle))
 	_tap_key(KEY_ENTER)
 	var arrived := await _until(func() -> bool: return _line_is(view, "시연_표식획득"))
 	return _check(arrived and results == [{"노드": "나루"}], "불러온 뒤 첫 별도 Enter가 기본 경로를 한 번 고른다")
@@ -227,8 +265,12 @@ func _open_slots(view: View) -> Window:
 
 
 func _close_slots_with_enter(view: View) -> bool:
-	var window := await _open_slots(view)
-	if window == null:
+	if not _check(_tab_to(view.get_node("HistoryControls/OpenSlots")), "지도에서 Tab으로 세이브 슬롯에 간다"):
+		return false
+	_tap_key(KEY_ENTER)
+	await process_frame
+	var window: Window = view.get_node("Slots")
+	if not _check(window.visible, "지도에서 키보드로 슬롯 창을 연다"):
 		return false
 	window.get_node(SLOT_LAYOUT + "Slot3/Load").grab_focus()
 	_tap_key(KEY_TAB)
@@ -238,6 +280,14 @@ func _close_slots_with_enter(view: View) -> bool:
 	return _check(
 		not window.visible and root.gui_get_focus_owner() == null, "Enter로 슬롯 창만 닫고 포커스를 놓는다"
 	)
+
+
+func _tab_to(control: Control) -> bool:
+	for press in range(16):
+		if control.has_focus():
+			return true
+		_tap_key(KEY_TAB)
+	return control.has_focus()
 
 
 func _tap_key(code: Key) -> void:

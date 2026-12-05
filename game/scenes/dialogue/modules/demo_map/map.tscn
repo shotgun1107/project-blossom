@@ -9,6 +9,7 @@ offset_left = -240.0
 offset_top = 110.0
 offset_right = 240.0
 offset_bottom = 366.0
+focus_mode = 2
 mouse_filter = 2
 script = ExtResource("1")
 
