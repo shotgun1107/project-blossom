@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_check_inputs()
+	_check_boundaries()
 	await _keyboard_route(false)
 	await _keyboard_route(true)
 	if _failures == 0:
@@ -89,6 +90,30 @@ func _check_inputs() -> void:
 		"취소한 조각의 늦은 복귀를 무시한다"
 	)
 	scene.free()
+
+
+func _check_boundaries() -> void:
+	var cases := {
+		Vector2(119, 232): ["필수조각"],
+		Vector2(120, 232): ["선택조각"],
+		Vector2(121, 232): ["선택조각"],
+		Vector2(599, 232): ["선택조각"],
+		Vector2(600, 232): [],
+		Vector2(601, 232): [],
+		Vector2(120, 399): ["선택조각"],
+		Vector2(120, 400): [],
+	}
+	for point: Vector2 in cases:
+		var scene: Investigation = TestScene.instantiate()
+		var requests: Array[String] = []
+		scene.request_lines.connect(requests.append)
+		root.add_child(scene)
+		scene.start({"현장": 7})
+		scene.set_background_rect(Rect2(0, 130, 600, 270))
+		scene.handle_play_input(_mouse(point, true))
+		scene.handle_play_input(_mouse(point, false))
+		_check(requests == cases[point], "%s의 요청: 기대 %s, 실제 %s" % [point, cases[point], requests])
+		scene.free()
 
 
 func _keyboard_route(with_optional: bool) -> void:

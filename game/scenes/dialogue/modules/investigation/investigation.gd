@@ -10,6 +10,7 @@ enum Phase { CLOSED, SELECTING, REQUESTED, READING }
 
 const Condition = preload("res://dialogue/condition.gd")
 const ProgramSource = preload("res://scenes/dialogue/slot_restore.gd")
+const AREA_UNITS := 1000.0
 
 @export_file("*.json") var program_path := "res://generated/dialogue/program.json"
 
@@ -79,10 +80,14 @@ func set_background_rect(rect: Rect2) -> void:
 
 func get_area_rect(id: String) -> Rect2:
 	var units: Array = _areas[id]["사각형"]
-	var scale_to_background := _background_rect.size / 1000.0
-	var offset := Vector2(units[0], units[1]) * scale_to_background
-	var extent := Vector2(units[2], units[3]) * scale_to_background
-	return Rect2(_background_rect.position + offset, extent)
+	var origin := _background_rect.position
+	var size_in_viewport := _background_rect.size
+	return Rect2(
+		origin.x + size_in_viewport.x * units[0] / AREA_UNITS,
+		origin.y + size_in_viewport.y * units[1] / AREA_UNITS,
+		size_in_viewport.x * units[2] / AREA_UNITS,
+		size_in_viewport.y * units[3] / AREA_UNITS
+	)
 
 
 func handle_play_input(event: InputEvent) -> void:
@@ -142,8 +147,21 @@ func cancel() -> void:
 
 
 func _area_at(point: Vector2) -> String:
+	if not _background_rect.has_point(point):
+		return ""
+	# 표시용 Rect2의 위치·크기를 따로 반올림하지 않고 같은 천분율 경계를 비교한다.
+	var x := (point.x - _background_rect.position.x) * AREA_UNITS
+	var y := (point.y - _background_rect.position.y) * AREA_UNITS
+	var width := _background_rect.size.x
+	var height := _background_rect.size.y
 	for id: String in _areas:
-		if get_area_rect(id).has_point(point):
+		var units: Array = _areas[id]["사각형"]
+		if (
+			x >= units[0] * width
+			and x < (units[0] + units[2]) * width
+			and y >= units[1] * height
+			and y < (units[1] + units[3]) * height
+		):
 			return id
 	return ""
 
