@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/dialogue/modules/investigation/investigation.tscn" id="1"]
+
+[node name="Investigation" instance=ExtResource("1")]
+program_path = "res://tests/dialogue/fixtures/investigation/program.json"
