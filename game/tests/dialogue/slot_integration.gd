@@ -406,8 +406,9 @@ func _restore_during_module() -> void:
 func _module_fragment_confirmation(accepted: bool) -> void:
 	var request := {"모듈": "시험", "인자": {"층": 2, "즉시": false, "타이머": false}, "받기": {}}
 	var scenes := {
-		"시작": [_say("first"), {"op": "플레이", "값": request}, {"op": "엔딩", "값": "끝"}],
+		"시작": [_say("first"), {"op": "플레이", "값": request}, {"op": "이동", "값": "다음"}],
 		"안내": [_say(FRAGMENT), _say("second module line")],
+		"다음": [{"op": "단서획득", "값": "표식"}, _say("found"), {"op": "엔딩", "값": "끝"}],
 	}
 	var modules := {
 		"시험":
@@ -418,7 +419,7 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 			"결과": [LinesStub.SUCCESS],
 		},
 	}
-	var title := _new_title("module-fragment-confirm-%s" % accepted, scenes, {}, modules)
+	var title := _new_title("module-fragment-confirm-%s" % accepted, scenes, {"표식": {}}, modules)
 	if title == null:
 		return
 	var view := _new_game(title)
@@ -435,6 +436,9 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 	var call := view._module_call
 	var backlog := call.backlog.duplicate(true)
 	var turn := stub.turn
+	var auto_path := view.slots_path.path_join("auto.json")
+	var before_auto := FileAccess.get_file_as_bytes(auto_path)
+	var result_timer := stub.schedule_result(0.15)
 	var timer := Timer.new()
 	timer.one_shot = true
 	stub.add_child(timer)
@@ -443,19 +447,23 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
 	await timer.timeout
-	await process_frame
+	await create_timer(0.20).timeout
 	var confirm := view._confirm
 	_check(
 		(
 			confirm.visible
 			and view._module_call == call
-			and not call.lines_playing
+			and not call.answered
 			and call.line_wait == null
 			and call.backlog == backlog
-			and stub.pauses == 0
+			and stub.pauses == 1
+			and result_timer.paused
+			and not result_timer.is_stopped()
+			and FileAccess.get_file_as_bytes(auto_path) == before_auto
+			and not FileAccess.file_exists(view.clues_path)
 			and not view.get_node("Dialogue/Line").visible
 		),
-		"확인 중에 모듈이 조각을 요청해도 조각과 백로그는 아직 시작하지 않는다"
+		"확인 중 먼저 요청한 조각이 결과 타이머를 멈추되 화면·백로그·파일은 바꾸지 않는다"
 	)
 	if accepted:
 		_confirm_yes(view)
@@ -464,7 +472,7 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 			(
 				turn.cancellations == 1
 				and view._module_call == null
-				and not call.lines_playing
+				and call.line_wait == null
 				and call.backlog == backlog
 				and view._history.current == first
 				and _at(view, "first")
@@ -488,6 +496,20 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 				and body.text == FRAGMENT
 			),
 			"아니요 뒤 같은 호출에서 조각의 첫 줄을 한 번만 표시하고 백로그에 넣는다"
+		)
+		_advance(view)
+		_check(body.text == "second module line" and result_timer.paused, "두 번째 줄 동안 결과도 기다린다")
+		await process_frame
+		_advance(view)
+		await create_timer(0.30).timeout
+		_check(
+			(
+				view._module_call == null
+				and _at(view, "found")
+				and FileAccess.get_file_as_bytes(auto_path) != before_auto
+				and view._clue_store.load_clues().get("clues") == {"표식": true}
+			),
+			"조각 두 줄 뒤에만 모듈 결과·단서·자동 저장을 확정한다"
 		)
 	_finish(title)
 

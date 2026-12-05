@@ -168,10 +168,15 @@ func _preserves_progress_when_empty(directory: String) -> void:
 		not view.rewind() and EMPTY_ERROR in view.get_node("SaveMessage").text,
 		"되감기 대상에 유효한 선택지가 없다는 오류를 표시한다"
 	)
-	_load(view, "Slot1")
+	view.get_node("HistoryControls/OpenSlots").pressed.emit()
+	view.get_node(SLOT_UI + "Slot1/Load").pressed.emit()
 	_check(
-		view.get_node("Slots").visible and EMPTY_ERROR in view.get_node(SLOT_UI + "Message").text,
-		"선택할 수 없는 옛 슬롯은 오류를 표시하고 슬롯 창을 유지한다"
+		(
+			not view._confirm.visible
+			and view.get_node("Slots").visible
+			and EMPTY_ERROR in view.get_node(SLOT_UI + "Message").text
+		),
+		"선택할 수 없는 옛 슬롯은 확인 대신 오류를 표시하고 슬롯 창을 유지한다"
 	)
 	view.get_node(SLOT_UI + "Close").pressed.emit()
 	view.get_node("Dialogue/QuickControls/Load").pressed.emit()
