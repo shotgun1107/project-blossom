@@ -4,6 +4,7 @@ const Condition = preload("res://dialogue/condition.gd")
 const History = preload("res://dialogue/history.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const VERSION := 1
+const LEGACY_MUSIC_VOLUME := 100
 const AUTO := -1
 const QUICK := -2
 
@@ -199,6 +200,11 @@ func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
 		return "표시 이벤트가 대기점과 일치하지 않습니다."
 	if not _valid_stage(snapshot["stage"]):
 		return "무대의 자원, 표정 또는 인물 순서가 잘못되었습니다."
+	var stage: Dictionary = snapshot["stage"]
+	var volume: Variant = stage.get("music_volume", LEGACY_MUSIC_VOLUME)
+	if not Condition.is_script_integer(volume) or volume < 0 or volume > 100:
+		return "무대 음악 목표 음량(music_volume)은 0~100 정수여야 합니다."
+	stage["music_volume"] = int(volume)
 	return _validate_snapshot_backlog(snapshot["backlog"], event)
 
 

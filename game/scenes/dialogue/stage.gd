@@ -196,13 +196,14 @@ func snapshot() -> Dictionary:
 	return {
 		"background": _background,
 		"music": _music,
+		"music_volume": _music_volume,
 		"expressions": expressions,
 		"order": _order.duplicate(),
 	}
 
 
 func restore(stage: Dictionary, characters: Dictionary) -> void:
-	_music_volume = LEGACY_MUSIC_VOLUME
+	_music_volume = int(stage.get("music_volume", LEGACY_MUSIC_VOLUME))
 	redraw(stage, characters)
 
 
