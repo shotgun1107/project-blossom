@@ -22,6 +22,7 @@ const CLUES_PATH := "user://clues.json"
 const SETTINGS_PATH := "user://settings.json"
 const SLOTS_PATH := "user://saves"
 const EFFECT_SAVE_ERROR := "무대 연출을 기다리는 동안에는 저장할 수 없습니다."
+const POPUP_SAVE_ERROR := PropPopup.SAVE_ERROR
 
 @export var autostart := true
 
@@ -301,7 +302,7 @@ func rewind() -> bool:
 
 func _save_block_reason() -> String:
 	if _stage_wait() != null:
-		return PropPopup.SAVE_ERROR if _popup.point != null else EFFECT_SAVE_ERROR
+		return POPUP_SAVE_ERROR if _popup.point != null else EFFECT_SAVE_ERROR
 	var call := _module_call
 	if call != null:
 		if call.lines_playing:
