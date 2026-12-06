@@ -340,15 +340,11 @@ func _load_slot(slot: int) -> void:
 
 
 func _restore_slot(slot: int) -> String:
-	var result := ModuleCheckpoint.load_slot(_slot_store, _program, slot)
+	var result := SlotRestore.load_resume(_slot_store, _program, slot, _clues)
 	if result.has("error"):
 		return result["error"]
-	var history: History = result["history"]
-	var error := SlotRestore.refresh_choice(_program, history.current, _clues)
-	if not error.is_empty():
-		return "%s · %s" % [SlotStore.slot_label(slot), error]
 	_prepared_module = result.get("prepared")
-	_history = history
+	_history = result["history"]
 	_restore_current()
 	return ""
 
@@ -409,7 +405,7 @@ func _on_slots_visibility_changed() -> void:
 		$HistoryControls/OpenSlots.grab_focus()
 
 
-func _restore_current() -> void:
+func _restore_current(in_run := false) -> void:
 	$SaveMessage.text = ""
 	_restoring = true
 	var point: WaitPoint = _cancel_module()
@@ -427,7 +423,7 @@ func _restore_current() -> void:
 	$Stage.restore(_history.current["stage"], _program["characters"])
 	if point != null:
 		point.complete()
-	else:
+	elif not in_run:
 		_run("", true)
 	_restoring = false
 
@@ -474,11 +470,9 @@ func _run(error: String, restored := false) -> Dictionary:
 			break
 		if not _leaving:
 			$SaveMessage.text = ""
-			var progress := await _step_to_wait(
-				current["next_cursor"], current["state"], choice_key
-			)
-			error = progress.get("error", "")
-			restored = progress.get("restored", false)
+			var step := await _step_to_wait(current["next_cursor"], current["state"], choice_key)
+			error = step.get("error", "")
+			restored = step.get("restored", false)
 
 	_running = false
 	if _leaving:
@@ -498,13 +492,23 @@ func _step_to_wait(
 		if resume.is_empty()
 		else resume["module"]["scene_autosave_pending"]
 	)
-	# 조각의 백로그는 다음 대본 대기점에만 넘긴다. 취소 시 이전 스냅샷은 그대로다.
 	var source := _history.current if resume.is_empty() else resume
 	var backlog: Array = source.get("backlog", []).duplicate()
+	var context := History.checkpoint_context(source)
+	var regress := SlotRestore.regress.bind(_program, _slot_store, context)
+	var initial_stage: Dictionary = $Stage.snapshot()
+	var pending := _history
+	var declaration := {}
+	var error := ""
 	while true:
-		var result := segment.take_step()
-		if not result["ok"]:
-			return {"error": result["error"]}
+		var result := segment.take_step(regress)
+		if result.has("history"):
+			_history = result["history"]
+			_restore_current(true)
+			return {"restored": true}
+		if not result.get("ok", false):
+			error = SlotRestore.wait_error(declaration, result["error"])
+			break
 		var next_clues: Dictionary = result["clues"]
 		if next_clues != _clues:
 			# 쓰기를 재시도하는 동안 이 전이의 커서와 상태를 그대로 둔다.
@@ -516,21 +520,29 @@ func _step_to_wait(
 				"대사", "선택", "엔딩":
 					if event["op"] == "대사":
 						_prepare_line(event)
-					if not _history.current.is_empty():
-						_history.remember_current()
-					_history.current = History.checkpoint_context(source)
-					_history.current["backlog"] = backlog
-					_history.arrive(
+					var next := SlotRestore.with_next(pending, context.duplicate(true))
+					next.current["backlog"] = backlog
+					next.arrive(
 						result["from"], result["cursor"], result["state"], $Stage.snapshot(), event
 					)
+					if not declaration.is_empty():
+						error = SlotRestore.capture_checkpoint(_slot_store, next, declaration)
+						if not error.is_empty():
+							break
+					_history = next
 					if autosave_enabled and entering_scene and event["op"] != "엔딩":
 						_save_auto_slot()
 					return {}
+				"복귀점":
+					declaration = result
 				"플레이":
+					_history = pending
 					var returned := await _play_module(result, backlog, resume, entering_scene)
 					resume = {}
 					if not returned.has("cursor"):
 						return returned
+					if returned.has("entry"):
+						pending = SlotRestore.with_next(_history, returned["entry"])
 					segment = Playback.Segment.new(
 						_program, returned["cursor"], returned["state"], null, _clues
 					)
@@ -540,7 +552,9 @@ func _step_to_wait(
 		# 이동·분기 뒤 연출이나 단서 재시도를 거쳐도 첫 입력 대기점에서만 저장한다.
 		var next: Variant = result["cursor"]
 		entering_scene = entering_scene or (next != null and next["index"] == 0)
-	return {"error": "대본이 엔딩 없이 끝났습니다."}
+	$Dialogue.stop_playback()
+	$Stage.restore(_history.current.get("stage", initial_stage), _program["characters"])
+	return {"error": error}
 
 
 func _prepare_line(line: Dictionary) -> void:
@@ -618,9 +632,7 @@ func _play_module(
 	_module_call = null
 	scene.queue_free()
 	if not call.entry.is_empty():
-		if not _history.current.is_empty():
-			_history.remember_current()
-		_history.current = call.entry
+		call.result["entry"] = call.entry
 	status.text = ""
 	playback_settings.auto_advance = call.resume_auto
 	$Dialogue.sync_playback_controls()
