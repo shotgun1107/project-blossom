@@ -23,10 +23,21 @@ class ZoneTests(unittest.TestCase):
                     "game/tests/title_screen_test.gd.uid",
                     "game/tests/fixtures/view/program.json",
                     "game/scenes/dialogue/view.tscn",
+                    "game/docs/design/chapter-module.md",
+                    "game/scenes/title/title.tscn",
+                    "game/docs/design/modules/map.md",
+                    "game/scenes/title/menu/settings.tscn",
                     "game/tests/title.png",
                 ],
             ),
-            (ART, ["game/title.png", "game/배경/밤 하늘.WEBP"]),
+            (
+                ART,
+                [
+                    "game/title.png",
+                    "game/배경/밤 하늘.WEBP",
+                    "game/scenes/title/배경.png",
+                ],
+            ),
         ]:
             with self.subTest(author=author):
                 self.assertIsNone(required_reviewer(author, paths, POLICY))
@@ -55,6 +66,7 @@ class ZoneTests(unittest.TestCase):
             "game/AGENTS.md",
             "game/docs/design/diagram.png",
             "game/docs/charter.md",
+            "game/docs/기획/게임-기획.md",
             "game/bgm.ogg",
             "game/소리/문.WAV",
             "game/곡.mp3",
