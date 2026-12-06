@@ -393,11 +393,13 @@ func _confirmation_boundaries(title: Title) -> void:
 	for quick: bool in [true, false]:
 		await _fresh_restore(view, quick, false)
 		await _fresh_restore(view, quick, true)
-	duel = _duel(view)
-	for quick: bool in [true, false]:
-		if not is_instance_valid(duel) or _duel(view) != duel:
-			return
-		await _failed_confirmed_restore(view, duel, quick)
+	for entry: bool in [false, true]:
+		for quick: bool in [true, false]:
+			duel = _duel(view)
+			if not _check(duel != null, "기존 비무를 둔 채 승인 실패를 시험한다"):
+				return
+			await _failed_confirmed_restore(view, duel, quick, entry)
+	await _failed_historical_entry(view)
 
 
 func _capture_before_overwrite(view: View, duel: Duel, quick: bool, accepted: bool) -> void:
@@ -446,7 +448,7 @@ func _capture_before_overwrite(view: View, duel: Duel, quick: bool, accepted: bo
 	view.get_node("Slots").hide()
 
 
-func _failed_confirmed_restore(view: View, duel: Duel, quick: bool) -> void:
+func _failed_confirmed_restore(view: View, duel: Duel, quick: bool, entry: bool) -> void:
 	var path := _slot("quick" if quick else "1")
 	var bytes := FileAccess.get_file_as_bytes(path)
 	duel.set_phase("between", 9)
@@ -457,13 +459,17 @@ func _failed_confirmed_restore(view: View, duel: Duel, quick: bool) -> void:
 	_slot_input(view, quick, "Load")
 	_check(view._confirm.visible and _duel(view) == duel, "준비된 슬롯은 확인 전까지 9턴을 유지한다")
 	await process_frame
-	Duel.reject_restore = true
+	Duel.reject_current_restore = not entry
+	Duel.reject_entry_restore = entry
 	_confirm_yes(view)
-	Duel.reject_restore = false
+	Duel.reject_current_restore = false
+	Duel.reject_entry_restore = false
+	var reason := "진입" if entry else "현재"
 	var message: Label = view.get_node("SaveMessage" if quick else SLOT_UI + "Message")
 	_check(
 		(
-			"현재 사본을 복원할 수 없습니다" in message.text
+			"current · " in message.text
+			and "%s 사본을 복원할 수 없습니다" % reason in message.text
 			and (quick or view.get_node("Slots").visible)
 			and _duel(view) == duel
 			and duel.progress["turn"] == 9
@@ -473,9 +479,56 @@ func _failed_confirmed_restore(view: View, duel: Duel, quick: bool) -> void:
 			and history.previous == previous
 			and FileAccess.get_file_as_bytes(path) == bytes
 		),
-		"예에서 새 복원이 실패하면 오류만 표시하고 진행·이력·슬롯과 번호 창을 보존한다"
+		"예에서 %s 복원이 실패하면 진행·이력·슬롯과 번호 창을 보존한다" % reason
 	)
 	view.get_node("Slots").hide()
+
+
+func _failed_historical_entry(view: View) -> void:
+	# 지연 조각이 없는 원래 슬롯에서 결과를 내어 되감기용 모듈 이력을 만든다.
+	view._load_slot(1)
+	var duel := _duel(view)
+	if not _check(duel != null and not view._module_call.lines_playing, "이력에 남길 비무를 연다"):
+		return
+	view.playback_settings.instant_text = true
+	duel.finished.emit(Duel.WIN)
+	await process_frame
+	if not _check(
+		view._history.previous.size() == 2 and view._history.previous[1].has("module"),
+		"복귀 대사 전 이력에 모듈 진입 사본을 남긴다"
+	):
+		return
+	for slot: int in [SlotStore.QUICK, 1]:
+		_check(view._write_slot(slot).is_empty(), "모듈 이력이 있는 복귀 대사를 저장한다")
+	for quick: bool in [true, false]:
+		await process_frame
+		_advance(view)
+		_check(view.status.text == "엔딩 · 끝", "복귀 대사가 아니라 엔딩에서 불러온다")
+		var history := view._history
+		var point := history.current.duplicate(true)
+		var previous := history.previous.duplicate(true)
+		var bytes := _slot_bytes()
+		_slot_input(view, quick, "Load")
+		if _check(view._confirm.visible, "유효한 모듈 이력을 먼저 확인한다"):
+			await process_frame
+			Duel.reject_entry_restore = true
+			_confirm_yes(view)
+			Duel.reject_entry_restore = false
+			var message: Label = view.get_node("SaveMessage" if quick else SLOT_UI + "Message")
+			_check(
+				(
+					"history[1]" in message.text
+					and "진입 사본을 복원할 수 없습니다" in message.text
+					and view.status.text == "엔딩 · 끝"
+					and view._history == history
+					and history.current == point
+					and history.previous == previous
+					and _slot_bytes() == bytes
+					and (quick or view.get_node("Slots").visible)
+				),
+				"예에서 이력의 진입 복원이 실패하면 엔딩·이력·파일과 번호 창을 보존한다"
+			)
+		view.get_node("Slots").hide()
 
 
 func _fresh_restore(view: View, quick: bool, with_lines: bool) -> void:

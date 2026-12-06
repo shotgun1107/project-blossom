@@ -410,7 +410,7 @@ func _restore_slot(slot: int, ask := false, show_error := Callable()) -> String:
 	if ask:
 		result.erase("prepared")
 		var apply := Restore.commit_load.bind(
-			result["history"], _program, slot, show_error, _apply_loaded_slot
+			result["history"], _program, _slot_store, slot, show_error, _apply_loaded_slot
 		)
 		_ask_confirmation(Confirm.LOAD, apply)
 	else:

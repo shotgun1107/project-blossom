@@ -7,7 +7,8 @@ signal request_lines(id: String)
 const WIN := {"호감": 1, "승패": "승리"}
 const LOSE := {"호감": 0, "승패": "패배"}
 
-static var reject_restore := false
+static var reject_current_restore := false
+static var reject_entry_restore := false
 
 var progress := {"turn": 1, "phase": "entry"}
 var starts := 0
@@ -67,7 +68,8 @@ func restore(args: Dictionary, point: Dictionary) -> bool:
 	var pending_line := is_same(point.get("pending_line"), true)
 	var optional := int(point.has("rng")) + int(discard) + int(remaining != -1) + int(pending_line)
 	if (
-		reject_restore
+		(reject_current_restore and point.get("phase") != "entry")
+		or (reject_entry_restore and point.get("phase") == "entry")
 		or not is_same(args.get("층"), 2)
 		or point.size() != 2 + optional
 		or (not turn is int and not turn is float)

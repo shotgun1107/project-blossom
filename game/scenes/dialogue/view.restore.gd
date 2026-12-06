@@ -7,19 +7,69 @@ const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
 
 
 static func commit_load(
-	history: History, program: Dictionary, slot: int, report: Callable, apply: Callable
+	history: History,
+	program: Dictionary,
+	store: SlotStore,
+	slot: int,
+	report: Callable,
+	apply: Callable
 ) -> void:
-	var result := {"history": history}
-	if history.current.has("module"):
-		# 사전 검사 씬을 쓰지 않고 질문을 열 때 읽은 사본으로 승인 시점에 복원한다.
-		var checked := ModuleCheckpoint.prepare(program, history.current, "current")
-		var prepared: Variant = checked.get("prepared")
-		if not ModuleCheckpoint.is_prepared(prepared) or prepared.scene.get_parent() != null:
-			var error: String = checked.get("error", ModuleCheckpoint.PREPARE_ERROR)
-			report.call("%s · current · %s" % [SlotStore.slot_label(slot), error])
-			return
-		result["prepared"] = prepared
-	apply.call(result)
+	var checked := _prepare_approved_load(history, program, store)
+	if checked.has("error"):
+		report.call("%s · %s" % [SlotStore.slot_label(slot), checked["error"]])
+		return
+	checked["history"] = history
+	apply.call(checked)
+
+
+static func _prepare_approved_load(
+	history: History, program: Dictionary, store: SlotStore
+) -> Dictionary:
+	# 편의 슬롯은 다시 읽지 않는다. 이미 읽은 사본이 의존하는 파일과 씬만 재검사한다.
+	var error := _validate_checkpoint_refs(history, store)
+	if error.is_empty():
+		error = ModuleCheckpoint.validate_history(program, history.previous)
+	if not error.is_empty():
+		return {"error": error}
+	if not history.current.has("module"):
+		return {}
+
+	var entry := ModuleCheckpoint.prepare(program, history.current, "entry")
+	if not ModuleCheckpoint.is_prepared(entry.get("prepared")):
+		return {"error": "current · " + entry.get("error", ModuleCheckpoint.PREPARE_ERROR)}
+	# 실제 장착 씬은 모든 진입 사본의 검증 뒤에 새로 복원한다.
+	var checked := ModuleCheckpoint.prepare(program, history.current, "current")
+	var prepared: Variant = checked.get("prepared")
+	if not ModuleCheckpoint.is_prepared(prepared) or prepared.scene.get_parent() != null:
+		return {"error": "current · " + checked.get("error", ModuleCheckpoint.PREPARE_ERROR)}
+	return checked
+
+
+static func _validate_checkpoint_refs(history: History, store: SlotStore) -> String:
+	var verified := {}
+	var error := _validate_point_refs(history.current, store, verified)
+	if not error.is_empty():
+		return "current · " + error
+	for index in range(history.previous.size()):
+		error = _validate_point_refs(history.previous[index], store, verified)
+		if not error.is_empty():
+			return "history[%d] · %s" % [index, error]
+	return ""
+
+
+static func _validate_point_refs(
+	point: Dictionary, store: SlotStore, verified: Dictionary
+) -> String:
+	var refs: Dictionary = point["checkpoint_refs"]
+	for id: String in refs:
+		var digest: String = refs[id]
+		if verified.get(digest) == id:
+			continue
+		var loaded := store.load_checkpoint(id, digest)
+		if loaded.has("error"):
+			return loaded["error"]
+		verified[digest] = id
+	return ""
 
 
 static func freeze_save(history: History, call: ModuleCall) -> Dictionary:

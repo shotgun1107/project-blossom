@@ -98,6 +98,7 @@ func _run() -> void:
 	for case_name: String in FAILURE_REASONS:
 		await _failure_path(case_name)
 	await _capture_failure()
+	await _confirm_checkpoint()
 	_remove_tree(_root)
 	if _failures == 0:
 		print("강제회귀 복원 검사 통과")
@@ -318,6 +319,94 @@ func _capture_failure() -> void:
 			"복귀점 쓰기에 실패하면 이전 진행과 기존 파일을 보존한다"
 		)
 	_view.free()
+
+
+func _confirm_checkpoint() -> void:
+	if not _new_game("confirm-checkpoint", PROGRAM):
+		return
+	_check(_view._write_slot(2).is_empty(), "복원 실패 때 머물 첫 대사를 저장한다")
+	await _advance()
+	_choose()
+	await _advance()
+	var point := _view._history.current
+	if not _check(point["cursor"] == B_WAIT, "불러올 B 복귀점에 도착한다"):
+		_view.free()
+		return
+	for slot: int in [Slots.QUICK, 1]:
+		_check(_view._write_slot(slot).is_empty(), "B의 복귀점 참조를 슬롯에 저장한다")
+	var paths := [_slot_directory().path_join("quick.json"), _slot_directory().path_join("1.json")]
+	var path := _checkpoint_directory().path_join(point["checkpoint_refs"]["B"] + ".json")
+	var original := FileAccess.get_file_as_bytes(path)
+	for quick: bool in [true, false]:
+		var slot_path: String = paths[0 if quick else 1]
+		for damage: String in ["missing", "hash", "repaired"]:
+			await _approve_checkpoint_load(quick, slot_path, path, original, damage)
+	_view.free()
+
+
+func _approve_checkpoint_load(
+	quick: bool, slot_path: String, path: String, original: PackedByteArray, damage: String
+) -> void:
+	_view._load_slot(2)
+	await process_frame
+	var history := _view._history
+	var point := history.current.duplicate(true)
+	var previous := history.previous.duplicate(true)
+	var slot := FileAccess.get_file_as_bytes(slot_path)
+	var window: Window = _view.get_node("Slots")
+	if quick:
+		_tap(root, KEY_F9)
+	else:
+		_view.get_node("HistoryControls/OpenSlots").pressed.emit()
+		window.get_node("Margin/Layout/Slot1/Load").grab_focus()
+		_tap(window, KEY_ENTER)
+	if not _check(_view._confirm.visible, "유효한 복귀점 참조는 먼저 확인한다"):
+		return
+	await process_frame
+	if damage == "missing":
+		_check(DirAccess.remove_absolute(path) == OK, "질문 중 참조 파일을 지운다")
+	else:
+		_check(_write(path, original + " ".to_utf8_buffer()), "질문 중 참조 파일의 해시를 바꾼다")
+	if damage == "repaired":
+		_check(_write(path, original), "승인 전에 정상 바이트를 돌려놓는다")
+	var checkpoint_bytes := _checkpoint_bytes()
+	_tap(_view._confirm, KEY_TAB)
+	_tap(_view._confirm, KEY_ENTER)
+	var message: Label = _view.get_node("SaveMessage" if quick else "Slots/Margin/Layout/Message")
+	if damage == "repaired":
+		_check(
+			_view._history.current["cursor"] == B_WAIT and not window.visible,
+			"승인 시 참조가 정상이라면 읽어 둔 B를 복원한다"
+		)
+	else:
+		var reason := "파일을 열 수 없습니다" if damage == "missing" else "해시"
+		_check(
+			(
+				Slots.slot_label(Slots.QUICK if quick else 1) in message.text
+				and "current · 복귀점 B" in message.text
+				and reason in message.text
+				and _view._history == history
+				and history.current == point
+				and history.previous == previous
+				and (quick or window.visible)
+			),
+			"승인 시 복귀점이 손상됐으면 위치·원인만 알리고 대기점·이력·번호 창을 유지한다"
+		)
+	_check(
+		FileAccess.get_file_as_bytes(slot_path) == slot and _checkpoint_bytes() == checkpoint_bytes,
+		"복원 검증은 슬롯과 복귀점 바이트를 변경하지 않는다"
+	)
+	_check(_write(path, original), "시험 뒤 복귀점 파일을 원복한다")
+	window.hide()
+
+
+func _tap(viewport: Viewport, code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = pressed
+		viewport.push_input(event, true)
 
 
 func _new_game(case_name: String, program: Dictionary) -> bool:
