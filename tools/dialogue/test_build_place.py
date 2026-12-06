@@ -103,8 +103,9 @@ class PlaceDialogueTests(unittest.TestCase):
 
     def test_keeps_backup_when_restoration_and_recovery_fail(self):
         self.lock_renames(publish=inf, restore=inf, recover=inf)
-        with self.assertRaisesRegex(PermissionError, "recover: locked"):
+        with self.assertRaisesRegex(PermissionError, "restore: locked") as raised:
             place_dialogue(self.bundle, self.game)
+        self.assertIn("recover: locked", "\n".join(raised.exception.__notes__))
         (backup,) = self.destination.parent.glob(".dialogue-*/previous")
         self.assert_contents(backup, self.old)
 

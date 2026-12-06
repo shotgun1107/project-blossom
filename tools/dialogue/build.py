@@ -56,11 +56,19 @@ def _rename_with_retry(source: Path, target: Path) -> None:
 def _restore_previous(previous: Path, destination: Path) -> None:
     try:
         _rename_with_retry(previous, destination)
-    except PermissionError:
+    except PermissionError as error:
         # 삭제 공유가 막힌 파일도 읽을 수 있으면 복사본을 배치한다.
         recovery = previous.with_name("recovery")
-        shutil.copytree(previous, recovery, symlinks=True)
-        _rename_with_retry(recovery, destination)
+        try:
+            shutil.copytree(previous, recovery, symlinks=True)
+            _rename_with_retry(recovery, destination)
+        except OSError as recovery_error:
+            error.add_note(
+                f"대본 복사본 복원 실패 · {recovery_error} · 백업: {previous}"
+            )
+        else:
+            return
+        raise
 
 
 def _remove_work(work: Path) -> None:
