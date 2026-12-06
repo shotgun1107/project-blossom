@@ -128,6 +128,10 @@ func _on_advance() -> void:
 	_finish_line(true)
 
 
+func reset_line_input() -> void:
+	_last_click_frame = -1
+
+
 func cancel_line() -> void:
 	_last_click_frame = Engine.get_process_frames()
 	if $Line.visible:

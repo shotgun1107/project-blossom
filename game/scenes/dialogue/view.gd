@@ -2,7 +2,6 @@ extends Control
 
 signal title_requested
 
-const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
@@ -14,9 +13,10 @@ const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
 const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
-const Parts = preload("res://scenes/dialogue/view.parts.gd")
 const Restore = preload("res://scenes/dialogue/view.restore.gd")
+const Progress = preload("res://scenes/dialogue/view.progress.gd")
 const Confirm = preload("res://scenes/common/confirm.gd")
+const PropPopup = preload("res://scenes/dialogue/prop_popup.gd")
 const WaitPoint = preload("res://scenes/dialogue/wait_point.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
@@ -24,6 +24,7 @@ const CLUES_PATH := "user://clues.json"
 const SETTINGS_PATH := "user://settings.json"
 const SLOTS_PATH := "user://saves"
 const EFFECT_SAVE_ERROR := "무대 연출을 기다리는 동안에는 저장할 수 없습니다."
+const POPUP_SAVE_ERROR := PropPopup.SAVE_ERROR
 
 @export var autostart := true
 
@@ -58,6 +59,7 @@ var _waiting_for_clue_retry := false
 @onready var _confirm: Confirm = $Confirm
 @onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 @onready var _skip: Button = $Dialogue/PlaybackControls/Skip
+@onready var _popup: PropPopup = $PropPopup
 
 
 func _ready() -> void:
@@ -192,6 +194,9 @@ func _skip_read_segment(segment: Playback.Segment) -> bool:
 
 
 func _on_skip_toggled(enabled: bool) -> void:
+	if _popup.point != null:
+		_skip.set_pressed_no_signal(false)
+		return
 	if not enabled or _confirm.visible or _leaving or _restoring or _module_call != null:
 		return
 	if _skipping(Playback.SkipMode.ALL_LINES):
@@ -215,7 +220,7 @@ func _stop_progress() -> void:
 	_leaving = true
 	var point: WaitPoint = _cancel_module()
 	if point == null:
-		point = _effect_wait
+		point = _stage_wait()
 	if point != null:
 		point.invalidated = true
 	$Stage.cancel_effects()
@@ -225,9 +230,12 @@ func _stop_progress() -> void:
 
 func _exit_tree() -> void:
 	_leaving = true
-	var call := _cancel_module()
-	if call != null:
-		call.complete()
+	var point: WaitPoint = _cancel_module()
+	if point == null and is_instance_valid(_popup):
+		point = _popup.point
+	if point != null:
+		point.invalidated = true
+		point.complete()
 
 
 func _show_settings_error(message: String) -> void:
@@ -272,14 +280,16 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 		state[id] = program["variables"][id]["기본값"]
 	var cursor := {"scene": program["entry"], "index": 0}
 	_running = true
-	var progress := await _step_to_wait(cursor, state)
+	var progress := await Progress.step_to_wait(self, cursor, state)
 	return await _run(progress.get("error", ""), progress.get("restored", false))
 
 
 func rewind() -> bool:
 	if _clue_store == null or _restoring or _waiting_for_clue_retry or _confirm.visible:
 		return false
-	var use_current := _module_call != null or _history.current.has("module")
+	var use_current := (
+		_module_call != null or _popup.point != null or _history.current.has("module")
+	)
 	if not use_current and _history.previous.is_empty():
 		return false
 	var target: Dictionary = _history.current if use_current else _history.previous.back()
@@ -325,8 +335,8 @@ func _ask_confirmation(question: StringName, accept: Callable) -> void:
 
 
 func _save_block_reason() -> String:
-	if _effect_wait != null:
-		return EFFECT_SAVE_ERROR
+	if _stage_wait() != null:
+		return POPUP_SAVE_ERROR if _popup.point != null else EFFECT_SAVE_ERROR
 	var call := _module_call
 	if call != null:
 		if call.lines_playing:
@@ -388,10 +398,15 @@ func _load_slot(slot: int, ask := false) -> void:
 func _read_slot(slot: int, show_error: Callable, ask: bool) -> void:
 	if _confirm.visible:
 		return
-	var result := Restore.read_slot(slot, _slot_store, _program, _clues)
+	var error := _restore_slot(slot, ask, show_error)
+	if not error.is_empty():
+		show_error.call(error)
+
+
+func _restore_slot(slot: int, ask := false, show_error := Callable()) -> String:
+	var result := SlotRestore.load_resume(_slot_store, _program, slot, _clues)
 	if result.has("error"):
-		show_error.call(result["error"])
-		return
+		return result["error"]
 	if ask:
 		result.erase("prepared")
 		var apply := Restore.commit_load.bind(
@@ -400,6 +415,7 @@ func _read_slot(slot: int, show_error: Callable, ask: bool) -> void:
 		_ask_confirmation(Confirm.LOAD, apply)
 	else:
 		_apply_loaded_slot(result)
+	return ""
 
 
 func _apply_loaded_slot(result: Dictionary) -> void:
@@ -437,7 +453,7 @@ func _quick_save() -> void:
 
 
 func _quick_load() -> void:
-	if _can_quick_access():
+	if _popup.point == null and _can_quick_access():
 		_read_slot(SlotStore.QUICK, $SaveMessage.set_text, true)
 
 
@@ -454,6 +470,8 @@ func _on_menu_visibility_changed(window: Window) -> void:
 	$Stage.process_mode = (
 		Node.PROCESS_MODE_DISABLED if _confirm.visible else Node.PROCESS_MODE_INHERIT
 	)
+	if _popup.point != null:
+		return
 	if window.visible:
 		if _module_call != null:
 			_module_call.input_presses.clear()
@@ -467,14 +485,16 @@ func _on_menu_visibility_changed(window: Window) -> void:
 		$HistoryControls/OpenSlots.grab_focus()
 
 
-func _restore_current() -> void:
+func _restore_current(in_run := false) -> void:
 	$SaveMessage.text = ""
 	_restoring = true
 	var point: WaitPoint = _cancel_module()
 	if point != null:
 		status.text = ""
 	else:
-		point = _effect_wait if _effect_wait != null else _wait
+		point = _stage_wait()
+		if point == null:
+			point = _wait
 	if point != null:
 		point.invalidated = true
 	_close_backlog()
@@ -485,7 +505,7 @@ func _restore_current() -> void:
 	$Stage.restore(_history.current["stage"], _program["characters"])
 	if point != null:
 		point.complete()
-	else:
+	elif not in_run:
 		_run("", true)
 	_restoring = false
 
@@ -507,7 +527,9 @@ func _run(error: String, restored := false) -> Dictionary:
 		if event["op"] == "플레이":
 			# 저장용 current와 달리, 진행 중에는 직전 대본 대기점을 되감기 앵커로 둔다.
 			_history.current = {} if _history.previous.is_empty() else _history.previous.pop_back()
-			var progress := await _step_to_wait(current["cursor"], current["state"], null, current)
+			var progress := await Progress.step_to_wait(
+				self, current["cursor"], current["state"], null, current
+			)
 			error = progress.get("error", "")
 			restored = progress.get("restored", false)
 			continue
@@ -517,7 +539,7 @@ func _run(error: String, restored := false) -> Dictionary:
 		var choice_key: Variant = null
 		if event["op"] == "대사":
 			event["restored"] = restored
-			await Parts.run_line(parts, event, point)
+			await _run_line(event, point)
 		else:
 			var options: Array = event["options"]
 			var choice := await _run_options(options, point)
@@ -532,11 +554,11 @@ func _run(error: String, restored := false) -> Dictionary:
 			break
 		if not _leaving:
 			$SaveMessage.text = ""
-			var progress := await _step_to_wait(
-				current["next_cursor"], current["state"], choice_key
+			var step := await Progress.step_to_wait(
+				self, current["next_cursor"], current["state"], choice_key
 			)
-			error = progress.get("error", "")
-			restored = progress.get("restored", false)
+			error = step.get("error", "")
+			restored = step.get("restored", false)
 
 	_running = false
 	if _leaving:
@@ -545,69 +567,6 @@ func _run(error: String, restored := false) -> Dictionary:
 	_update_history_controls()
 	status.text = error
 	return {"error": error}
-
-
-func _step_to_wait(
-	cursor: Variant, state: Dictionary, choice_key: Variant = null, resume: Dictionary = {}
-) -> Dictionary:
-	var segment := Playback.Segment.new(_program, cursor, state, choice_key, _clues)
-	var entering_scene: bool = (
-		_history.current.is_empty()
-		if resume.is_empty()
-		else resume["module"]["scene_autosave_pending"]
-	)
-	# 조각의 백로그는 다음 대본 대기점에만 넘긴다. 취소 시 이전 스냅샷은 그대로다.
-	var source := _history.current if resume.is_empty() else resume
-	var backlog: Array = source.get("backlog", []).duplicate()
-	while true:
-		var result := segment.take_step()
-		if not result["ok"]:
-			return {"error": result["error"]}
-		var next_clues: Dictionary = result["clues"]
-		if next_clues != _clues:
-			# 쓰기를 재시도하는 동안 이 전이의 커서와 상태를 그대로 둔다.
-			await _save_clues_with_retry(next_clues)
-			_clues = next_clues
-		var event: Variant = result["event"]
-		if event != null:
-			match event["op"]:
-				"대사", "선택", "엔딩":
-					if event["op"] == "대사":
-						_prepare_line(event)
-					if not _history.current.is_empty():
-						_history.remember_current()
-					_history.current = {"backlog": backlog}
-					_history.arrive(
-						result["from"], result["cursor"], result["state"], $Stage.snapshot(), event
-					)
-					if autosave_enabled and entering_scene and event["op"] != "엔딩":
-						_save_auto_slot()
-					return {}
-				"플레이":
-					var returned := await _play_module(result, backlog, resume, entering_scene)
-					resume = {}
-					if not returned.has("cursor"):
-						return returned
-					segment = Playback.Segment.new(
-						_program, returned["cursor"], returned["state"], null, _clues
-					)
-				"등장", "퇴장", "배경", "음악", "효과음", "무대 연출":
-					if not await _play_stage_change(event, segment):
-						return {"restored": not _leaving}
-		# 이동·분기 뒤 연출이나 단서 재시도를 거쳐도 첫 입력 대기점에서만 저장한다.
-		var next: Variant = result["cursor"]
-		entering_scene = entering_scene or (next != null and next["index"] == 0)
-	return {"error": "대본이 엔딩 없이 끝났습니다."}
-
-
-func _prepare_line(line: Dictionary) -> void:
-	var characters: Dictionary = _program["characters"]
-	var actor: Variant = line["인물"]
-	line["name_key"] = "" if actor == null else characters[actor]["이름"]
-	if not line.has("substitutions"):
-		var values := Format.capture(tr(line["글"]), characters, tr)
-		if not values.is_empty():
-			line["substitutions"] = values
 
 
 func _play_module(
@@ -657,6 +616,7 @@ func _play_module(
 					entry,
 					entering_scene
 				)
+				call.entry.merge(History.checkpoint_context(_history.current))
 		else:
 			call.entry = ModuleCheckpoint.entry_only(resume)
 		if _module_is_live(call):
@@ -674,9 +634,7 @@ func _play_module(
 	_module_call = null
 	scene.queue_free()
 	if not call.entry.is_empty():
-		if not _history.current.is_empty():
-			_history.remember_current()
-		_history.current = call.entry
+		call.result["entry"] = call.entry
 	status.text = ""
 	playback_settings.auto_advance = call.resume_auto
 	$Dialogue.sync_playback_controls()
@@ -721,7 +679,7 @@ func _on_module_lines_requested(id: String, call: ModuleCall, allowed: Array) ->
 func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 	for command: Dictionary in lines:
 		var line := command.duplicate(true)
-		_prepare_line(line)
+		Progress.prepare_line(line, _program["characters"], tr)
 		(
 			call
 			. backlog
@@ -738,7 +696,7 @@ func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 		var point := WaitPoint.new(parts.size())
 		call.line_wait = point
 		_update_history_controls()
-		await Parts.run_line(parts, line, point)
+		await _run_line(line, point)
 		if not _module_is_live(call) or point.invalidated:
 			return
 	call.line_wait = null
@@ -867,20 +825,44 @@ func _invalidate_module(call: ModuleCall) -> void:
 		call.scene.queue_free()
 
 
-func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> bool:
+func _stage_wait() -> WaitPoint:
+	return _popup.point if _popup.point != null else _effect_wait
+
+
+func _play_popup(id: String) -> Dictionary:
+	var error := _popup.open_prop(id, _program["assets"])
+	if not error.is_empty():
+		return {"error": error}
+	var resume_auto := playback_settings.auto_advance
+	$Dialogue.stop_playback()
+	$Slots.hide()
+	$Settings.hide()
+	_close_backlog(false)
+	_update_history_controls()
+	if not await _popup.wait_for_close():
+		return {"restored": not _leaving}
+	$Dialogue.reset_line_input()
+	playback_settings.auto_advance = resume_auto
+	$Dialogue.sync_playback_controls()
+	return {}
+
+
+func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> Dictionary:
 	var characters: Dictionary = _program["characters"]
 	if event["op"] != "무대 연출":
 		if event["op"] == "등장":
 			event["name_key"] = characters[event["값"]["인물"]]["이름"]
 		for part in parts:
 			part.run_stage(event)
-		return true
+		return {}
 
 	var effect: Dictionary = event["값"]
+	if Playback.Segment.is_popup(event):
+		return await _play_popup(effect["소품"])
 	var instant := _skipping(Playback.SkipMode.ALL_LINES) or _skip_read_segment(segment)
 	if instant or not (effect["종류"] == "대기" or effect["기다림"]):
 		$Stage.play_effect(effect, characters, Callable(), instant, segment.effect_group)
-		return true
+		return {}
 
 	var point := WaitPoint.new(1)
 	_effect_wait = point
@@ -898,7 +880,7 @@ func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> bool:
 		$Dialogue/PlaybackControls.hide()
 	_effect_wait = null
 	_effect_segment = null
-	return not point.invalidated
+	return {"restored": not _leaving} if point.invalidated else {}
 
 
 func _on_effect_completed(point: WaitPoint) -> void:
@@ -933,14 +915,14 @@ func _save_clues_with_retry(next: Dictionary) -> void:
 
 
 func _update_history_controls() -> void:
-	var blocked := _clue_store == null or _waiting_for_clue_retry
+	var blocked := _clue_store == null or _waiting_for_clue_retry or _popup.point != null
 	var in_module := _module_call != null
 	var use_current := in_module or _history.current.has("module")
 	$HistoryControls/Rewind.disabled = (
 		blocked or (_history.current.is_empty() if use_current else _history.previous.is_empty())
 	)
 	$HistoryControls/OpenBacklog.disabled = blocked or _visible_backlog().is_empty()
-	$HistoryControls/OpenSettings.disabled = in_module
+	$HistoryControls/OpenSettings.disabled = in_module or _popup.point != null
 	var slots_enabled := not blocked and _slots_available()
 	$HistoryControls/OpenSlots.disabled = not slots_enabled
 	$Dialogue.enable_quick_controls(slots_enabled)
@@ -994,5 +976,14 @@ func _close_backlog(restore_focus := true) -> void:
 			$HistoryControls/OpenBacklog.grab_focus()
 
 
+func _run_line(line: Dictionary, point: WaitPoint) -> void:
+	for part in parts:
+		point.show_line(part, line)
+	if not point.done and point.pending > 0:
+		await point.completed
+
+
 func _run_options(options: Array, point: WaitPoint = null) -> int:
-	return await Parts.run_options(parts, options, point)
+	if point == null:
+		point = WaitPoint.new(parts.size())
+	return await point.run_options(parts, options)

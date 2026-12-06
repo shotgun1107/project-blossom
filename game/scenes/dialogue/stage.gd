@@ -2,6 +2,7 @@ extends "res://scenes/dialogue/part.gd"
 
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const LEGACY_MUSIC_VOLUME := 100
+const FILTER_CHANNEL_PREFIX := "filter:"
 const CHANNELS := {
 	"전환": "background",
 	"대기": "wait",
@@ -30,6 +31,9 @@ var _music_volume := LEGACY_MUSIC_VOLUME
 var _actors: Dictionary = {}
 var _order: Array[String] = []
 var _effects: Dictionary[String, EffectPlayback] = {}
+# 삽입 순서는 아래층부터다. 화면에 남아 있는 해제 트윈은 이 목록에 넣지 않는다.
+var _filter_targets: Dictionary = {}
+var _filters: Control
 var _transition: ColorRect
 var _flash: ColorRect
 var _reduce_shake_flash := false
@@ -42,8 +46,14 @@ var _reduce_shake_flash := false
 
 
 func _ready() -> void:
-	_transition = _add_curtain(&"Transition")
-	_flash = _add_curtain(&"Flash")
+	# 내부 뒤쪽 자식은 나중에 들어오는 인물 위, 전환막과 번쩍임 아래에 그린다.
+	_filters = Control.new()
+	_filters.name = &"Filters"
+	_filters.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_filters, false, Node.INTERNAL_MODE_BACK)
+	_filters.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_transition = _add_curtain(&"Transition", self)
+	_flash = _add_curtain(&"Flash", self)
 	_system_settings.settings_changed.connect(_sync_effect_settings)
 	_sync_effect_settings()
 
@@ -90,15 +100,18 @@ func play_effect(
 	group: RefCounted = null
 ) -> void:
 	var kind: String = effect["종류"]
-	var channel: String = CHANNELS[kind]
+	var is_filter := kind == "필터" or kind == "필터 해제"
+	var channel: String = FILTER_CHANNEL_PREFIX + effect["층"] if is_filter else CHANNELS[kind]
 	_settle_effect(channel)
+	# 같은 층의 이전 해제를 끝내고 나서야 존재 여부와 그리기 순서가 정해진다.
+	var layer: ColorRect = _filters.get_node_or_null(NodePath(effect["층"])) if is_filter else null
 	var playback := EffectPlayback.new()
 	playback.group = group
 	if on_completed.is_valid():
 		playback.completed.connect(on_completed, CONNECT_ONE_SHOT)
 	_effects[channel] = playback
 	var seconds: float = 0.0 if instant else effect["시간"] / 1000.0
-	if kind == "퇴장" and not _actors.has(effect["인물"]):
+	if (kind == "퇴장" and not _actors.has(effect["인물"])) or (kind == "필터 해제" and layer == null):
 		seconds = 0.0
 	if seconds > 0.0:
 		playback.tween = create_tween()
@@ -130,6 +143,8 @@ func play_effect(
 			_play_actor(effect, characters, playback, seconds)
 		"music":
 			_play_music(effect, playback, seconds)
+		_:
+			_play_filter(effect, layer, playback, seconds)
 	if tween == null:
 		_complete_effect(channel, playback)
 	else:
@@ -186,7 +201,7 @@ func _apply_end(playback: EffectPlayback) -> void:
 func start_game(characters: Dictionary, defaults: Dictionary) -> void:
 	# 연출 기본값 파일 없이 컴파일한 v0 대본은 기존 음량을 유지한다.
 	_music_volume = int(defaults.get("music_volume", LEGACY_MUSIC_VOLUME))
-	redraw({}, characters)
+	_reset_stage({}, characters)
 
 
 func snapshot() -> Dictionary:
@@ -199,17 +214,36 @@ func snapshot() -> Dictionary:
 		"music_volume": _music_volume,
 		"expressions": expressions,
 		"order": _order.duplicate(),
+		"filters": _filter_targets.values().duplicate(true),
 	}
 
 
 func restore(stage: Dictionary, characters: Dictionary) -> void:
 	_music_volume = int(stage.get("music_volume", LEGACY_MUSIC_VOLUME))
-	redraw(stage, characters)
+	_reset_stage(stage, characters)
 
 
-# 단서 쓰기 재시도처럼 무대만 임시로 되그릴 때는 현재 목표 음량을 유지한다.
+# 단서 쓰기 재시도로 임시로 되그려도 목표 음량과 필터 재생은 유지한다.
 func redraw(stage: Dictionary, characters: Dictionary) -> void:
+	for channel: String in _effects.keys():
+		if not channel.begins_with(FILTER_CHANNEL_PREFIX):
+			_settle_effect(channel)
+	_draw_stage(stage, characters)
+
+
+func _reset_stage(stage: Dictionary, characters: Dictionary) -> void:
 	cancel_effects()
+	for layer: ColorRect in _filters.get_children():
+		_remove_filter(layer)
+	_filter_targets.clear()
+	for filter: Dictionary in stage.get("filters", []):
+		var id: String = filter["층"]
+		_filter_targets[id] = filter.duplicate()
+		_add_curtain(StringName(id), _filters).color = _filter_target_color(filter)
+	_draw_stage(stage, characters)
+
+
+func _draw_stage(stage: Dictionary, characters: Dictionary) -> void:
 	for id in _order:
 		var actor: Label = _actors[id]["label"]
 		remove_child(actor)
@@ -232,15 +266,47 @@ func redraw(stage: Dictionary, characters: Dictionary) -> void:
 	_update_stage_label()
 
 
-func _add_curtain(node_name: StringName) -> ColorRect:
+func _add_curtain(node_name: StringName, parent: Control) -> ColorRect:
 	var curtain := ColorRect.new()
 	curtain.name = node_name
 	curtain.color = Color.TRANSPARENT
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 인물보다 앞, 무대와 형제인 대사창과 버튼보다 뒤에 그린다.
-	add_child(curtain, false, Node.INTERNAL_MODE_BACK)
+	var mode := Node.INTERNAL_MODE_BACK if parent == self else Node.INTERNAL_MODE_DISABLED
+	parent.add_child(curtain, false, mode)
 	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return curtain
+
+
+func _play_filter(
+	effect: Dictionary, layer: ColorRect, playback: EffectPlayback, seconds: float
+) -> void:
+	var id: String = effect["층"]
+	var target: Color
+	if effect["종류"] == "필터 해제":
+		_filter_targets.erase(id)
+		if layer == null:
+			return
+		target = Color(layer.color, 0.0)
+		playback.settle = _remove_filter.bind(layer)
+	else:
+		var filter := {"층": id, "색": effect["색"], "농도": effect["농도"]}
+		_filter_targets[id] = filter
+		target = _filter_target_color(filter)
+		if layer == null:
+			layer = _add_curtain(StringName(id), _filters)
+			layer.color = Color(target, 0.0)
+		playback.settle = layer.set_color.bind(target)
+	if playback.tween != null:
+		playback.tween.tween_property(layer, "color", target, seconds)
+
+
+func _filter_target_color(filter: Dictionary) -> Color:
+	return Color(Color(filter["색"]), filter["농도"] / 100.0)
+
+
+func _remove_filter(layer: ColorRect) -> void:
+	_filters.remove_child(layer)
+	layer.queue_free()
 
 
 func _finish_transition(id: String) -> void:
@@ -276,7 +342,7 @@ func _shake(progress: float, width: float) -> void:
 	# 흔들리는 동안 배경의 가장자리를 채우고 막은 화면에 고정한다.
 	_backdrop.offset_left = minf(0.0, -offset)
 	_backdrop.offset_right = maxf(0.0, -offset)
-	for curtain in [_transition, _flash]:
+	for curtain in [_filters, _transition, _flash]:
 		curtain.offset_left = -offset
 		curtain.offset_right = -offset
 

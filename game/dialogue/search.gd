@@ -9,6 +9,8 @@ class SearchNode:
 	var cursor: Dictionary
 	var state: Dictionary
 	var clues: Dictionary
+	var current_checkpoint: Variant
+	var checkpoints: Dictionary
 	var parent: int
 	var choice: Variant
 	var predecessors: Array[int] = []
@@ -59,14 +61,15 @@ func _explore(
 	_entry = {"scene": program["entry"], "index": 0}
 	if node_limit <= 0:
 		return _incomplete(program, "nodes", 1, 0, [_path_entry(_entry, null)])
-	_register(_visit_key(_entry, _defaults, 0), _entry, _defaults, {})
+	var start := _start_point()
+	_register(_visit_key(start, 0), start)
 	var restore_limit := _queue_restored(program, restored_points, node_limit)
 	if not restore_limit.is_empty():
 		return restore_limit
 	var head := 0
 	while head < _nodes.size():
 		var node := _nodes[head]
-		var result := Runner.step(program, node.cursor, node.state, null, node.clues)
+		var result := _step(program, node)
 		var event: Variant = result.get("event")
 		var op: String = event["op"] if event != null else ""
 		if op == "엔딩":
@@ -95,7 +98,7 @@ func _explore(
 				_edges += 1
 				var next := result
 				if response != null:
-					next = Runner.step(program, node.cursor, node.state, response, node.clues)
+					next = _step(program, node, response)
 				if not next["ok"]:
 					_record_error(head, choice, next["error"])
 					continue
@@ -105,9 +108,9 @@ func _explore(
 						"cursor": node.cursor,
 						"index": index,
 					}
-				var next_clues: Dictionary = next["clues"]
-				var mask := _clue_mask(next_clues)
-				var key := _visit_key(next["cursor"], next["state"], mask)
+				_inherit_checkpoints(node, next)
+				var mask := _clue_mask(next["clues"])
+				var key := _visit_key(next, mask)
 				if not _visited.has(key):
 					if _nodes.size() >= node_limit:
 						return _incomplete(
@@ -117,10 +120,10 @@ func _explore(
 							_clue_mask(node.clues),
 							_path(head, choice)
 						)
-					_register(key, next["cursor"], next["state"], next_clues, head, choice)
+					_register(key, next, head, choice)
 				var target: int = _visited[key]
 				_nodes[target].predecessors.append(head)
-				# 화면에서 기다리는 무대 연출도 탐색에서는 자동으로 진행한다.
+				# 무대 연출과 강제회귀는 탐색에서는 입력 없는 자동 간선이다.
 				if op != "대사" and op != "선택" and op != "플레이":
 					node.automatic_next = target
 				if not _queue_new_game(mask, target, node_limit):
@@ -137,22 +140,45 @@ func _explore(
 	return _report(true)
 
 
+func _step(program: Dictionary, node: SearchNode, response: Variant = null) -> Dictionary:
+	return Runner.step(
+		program,
+		node.cursor,
+		node.state,
+		response,
+		node.clues,
+		node.current_checkpoint,
+		node.checkpoints
+	)
+
+
+func _inherit_checkpoints(node: SearchNode, next: Dictionary) -> void:
+	# 회귀에서는 현재 ID만 바뀐다. 선언을 지날 때만 경로의 맵을 복사해 해당 ID를 교체한다.
+	var checkpoints := node.checkpoints
+	var current: Variant = next.get("current_checkpoint", node.current_checkpoint)
+	var event: Variant = next["event"]
+	if event != null and event["op"] == "복귀점":
+		current = event["값"]
+		checkpoints = checkpoints.duplicate()
+		checkpoints[current] = {"cursor": next["cursor"], "state": next["state"]}
+	next["current_checkpoint"] = current
+	next["checkpoints"] = checkpoints
+
+
 func _queue_restored(program: Dictionary, points: Array[Dictionary], node_limit: int) -> Dictionary:
-	for point: Dictionary in points:
-		var cursor: Dictionary = point["cursor"].duplicate()
-		var state: Dictionary = point["state"].duplicate()
-		var clues: Dictionary = point["clues"].duplicate()
-		var mask := _clue_mask(clues)
-		var key := _visit_key(cursor, state, mask)
+	for restored: Dictionary in points:
+		var point := restored.duplicate(true)
+		var mask := _clue_mask(point["clues"])
+		var key := _visit_key(point, mask)
 		if _visited.has(key):
 			continue
-		var replay: Array[Dictionary] = point["path"].duplicate(true)
+		var replay: Array[Dictionary] = point["path"]
 		var target := _nodes.size()
 		if target >= node_limit:
-			replay.append(_path_entry(cursor, null))
+			replay.append(_path_entry(point["cursor"], null))
 			return _incomplete(program, "nodes", target, mask, replay)
 		_restored_paths[target] = replay
-		_register(key, cursor, state, clues)
+		_register(key, point)
 		if not _queue_new_game(mask, target, node_limit):
 			return _incomplete(program, "nodes", _nodes.size(), mask, _path(target, _restart(mask)))
 	return {}
@@ -161,32 +187,43 @@ func _queue_restored(program: Dictionary, points: Array[Dictionary], node_limit:
 func _queue_new_game(mask: int, parent: int, node_limit: int) -> bool:
 	if _started_masks.has(mask):
 		return true
-	var key := _visit_key(_entry, _defaults, mask)
+	var start := _start_point(_nodes[parent].clues)
+	var key := _visit_key(start, mask)
 	if not _visited.has(key):
 		if _nodes.size() >= node_limit:
 			return false
 		# 부모는 재현 경로에만 쓴다. 새 게임은 막다른 길의 탈출 간선이 아니다.
-		_register(
-			key,
-			_entry,
-			_defaults.duplicate(),
-			_nodes[parent].clues.duplicate(),
-			parent,
-			_restart(mask)
-		)
+		_register(key, start, parent, _restart(mask))
 	_started_masks[mask] = true
 	return true
+
+
+func _start_point(clues: Dictionary = {}) -> Dictionary:
+	return {"cursor": _entry, "state": _defaults, "clues": clues}
 
 
 func _restart(mask: int) -> Dictionary:
 	return {"restart": true, "clue_mask": mask}
 
 
-func _visit_key(cursor: Dictionary, state: Dictionary, mask: int) -> Array:
+func _visit_key(point: Dictionary, mask: int) -> Array:
+	var key := _snapshot_key(point)
+	key.append(mask)
+	key.append(point.get("current_checkpoint"))
+	var checkpoints: Dictionary = point.get("checkpoints", {})
+	var checkpoint_ids := checkpoints.keys()
+	checkpoint_ids.sort()
+	for id: String in checkpoint_ids:
+		key.append([id, _snapshot_key(checkpoints[id])])
+	return key
+
+
+func _snapshot_key(point: Dictionary) -> Array:
+	var cursor: Dictionary = point["cursor"]
+	var state: Dictionary = point["state"]
 	var key := [cursor["scene"], cursor["index"]]
 	for id: String in _ids:
 		key.append(state[id])
-	key.append(mask)
 	return key
 
 
@@ -198,22 +235,17 @@ func _clue_mask(clues: Dictionary) -> int:
 	return mask
 
 
-func _register(
-	key: Array,
-	cursor: Dictionary,
-	state: Dictionary,
-	clues: Dictionary,
-	parent: int = -1,
-	choice: Variant = null
-) -> void:
+func _register(key: Array, point: Dictionary, parent: int = -1, choice: Variant = null) -> void:
 	var node := SearchNode.new()
-	node.cursor = cursor
-	node.state = state
-	node.clues = clues
+	node.cursor = point["cursor"]
+	node.state = point["state"]
+	node.clues = point["clues"]
+	node.current_checkpoint = point.get("current_checkpoint")
+	node.checkpoints = point.get("checkpoints", {})
 	node.parent = parent
 	node.choice = choice
 	_visited[key] = _nodes.size()
-	_locations[[cursor["scene"], cursor["index"]]] = true
+	_locations[[node.cursor["scene"], node.cursor["index"]]] = true
 	_nodes.append(node)
 
 

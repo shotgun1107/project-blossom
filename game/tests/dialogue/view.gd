@@ -94,9 +94,13 @@ func _demo(index: int, ending: String) -> void:
 	await process_frame
 	advance.pressed.emit()
 	var options := _buttons(view)
-	if not _check(options != null and options.get_child_count() == 2, "두 선택지가 보인다"):
+	if not _check(options != null, "시작 선택창이 보인다"):
 		return
-	_check(options.get_child(0).text == "길을 물어본다.", "선택지에도 한국어 번역을 표시한다")
+	var labels := options.get_children().map(func(button: Button) -> String: return button.text)
+	if not _check(
+		labels == ["길을 물어본다.", "혼자 찾아본다.", "시연용 견본 길로 들어간다."], "기존 두 선택지 뒤에 시연 견본을 한국어로 표시한다"
+	):
+		return
 	options.get_child(index).pressed.emit()
 	_check(body.is_visible_in_tree() and view.status.text.is_empty(), "선택한 갈래의 대사를 표시한다")
 	await process_frame
