@@ -136,13 +136,20 @@ static func load_slot(store: SlotStore, program: Dictionary, slot: int) -> Dicti
 	return result
 
 
-static func _prepare_load(program: Dictionary, history: History) -> Dictionary:
-	for index in range(history.previous.size()):
-		var point := history.previous[index]
+static func validate_history(program: Dictionary, previous: Array[Dictionary]) -> String:
+	for index in range(previous.size()):
+		var point := previous[index]
 		if point["event"]["op"] == "플레이":
 			var result := prepare(program, point, "entry")
 			if not is_prepared(result.get("prepared")):
-				return {"error": "history[%d] · %s" % [index, result.get("error", PREPARE_ERROR)]}
+				return "history[%d] · %s" % [index, result.get("error", PREPARE_ERROR)]
+	return ""
+
+
+static func _prepare_load(program: Dictionary, history: History) -> Dictionary:
+	var error := validate_history(program, history.previous)
+	if not error.is_empty():
+		return {"error": error}
 	if history.current["event"]["op"] != "플레이":
 		return {"prepared": null}
 	var entry := prepare(program, history.current, "entry")
