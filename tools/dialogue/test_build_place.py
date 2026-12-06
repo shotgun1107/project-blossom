@@ -1,3 +1,4 @@
+import os
 import unittest
 from collections import Counter
 from math import inf
@@ -109,8 +110,22 @@ class PlaceDialogueTests(unittest.TestCase):
         (backup,) = self.destination.parent.glob(".dialogue-*/previous")
         self.assert_contents(backup, self.old)
 
-    def test_cleans_read_only_files_from_previous_bundle(self):
-        (self.destination / "imports/old.import").chmod(S_IREAD)
+    def assert_publishes_with_read_only_previous_entry(self, name):
+        (self.destination / name).chmod(S_IREAD)
         self.assertEqual(place_dialogue(self.bundle, self.game), self.destination)
         self.assert_contents(self.destination, self.new)
         self.assert_no_work_directory()
+
+    def test_cleans_read_only_files_from_previous_bundle(self):
+        self.assert_publishes_with_read_only_previous_entry("imports/old.import")
+
+    @unittest.skipUnless(os.name == "nt", "Windows read-only directory attribute")
+    def test_cleans_read_only_previous_bundle_directory(self):
+        self.assert_publishes_with_read_only_previous_entry(".")
+
+    @unittest.skipUnless(os.name == "nt", "Windows read-only directory attribute")
+    def test_cleans_read_only_nested_directories_from_previous_bundle(self):
+        empty = self.destination / "imports" / "empty"
+        empty.mkdir()
+        empty.chmod(S_IREAD)
+        self.assert_publishes_with_read_only_previous_entry("imports")

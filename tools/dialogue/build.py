@@ -76,12 +76,16 @@ def _remove_work(work: Path) -> None:
         error = exc_info[1]
         if (
             os.name == "nt"
-            and operation is os.unlink
+            and operation in (os.unlink, os.rmdir)
             and isinstance(error, PermissionError)
         ):
-            mode = os.lstat(path).st_mode
-            if stat.S_ISREG(mode) and not mode & stat.S_IWRITE:
-                os.chmod(path, mode | stat.S_IWRITE)
+            entry = os.lstat(path)
+            attrs = entry.st_file_attributes
+            if (
+                attrs & stat.FILE_ATTRIBUTE_READONLY
+                and not attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            ):
+                os.chmod(path, entry.st_mode | stat.S_IWRITE)
                 operation(path)
                 return
         raise error
