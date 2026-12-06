@@ -7,6 +7,7 @@ const SlotStore = preload("res://dialogue/slots.gd")
 const Stage = preload("res://scenes/dialogue/stage.gd")
 const Duel = preload("res://tests/dialogue/fixtures/module_restore/duel.gd")
 const DUEL_SCENE := "res://tests/dialogue/fixtures/module_restore/duel.tscn"
+const SLOT_UI := "Slots/Margin/Layout/"
 const INITIAL := {"호감": 0, "승패": "미정"}
 
 var _directory := "user://module-restore-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -102,6 +103,7 @@ func _exercise(title: Title) -> void:
 	)
 	_invalid_module_ids(view, saved)
 	_key(KEY_F5)
+	_confirm_yes(view)
 	_blocked_saves(view, duel)
 	_invalid_loads(view, saved)
 	var legacy_bytes := _write_legacy_quick(saved)
@@ -109,6 +111,11 @@ func _exercise(title: Title) -> void:
 	view.playback_settings.auto_advance = true
 	view.get_node("Dialogue/PlaybackControls/Skip").set_pressed_no_signal(true)
 	_key(KEY_F9)
+	_check(view._confirm.visible and _duel(view) == duel, "빠른 슬롯은 확인 전에 호출을 교체하지 않는다")
+	_key(KEY_ENTER, view._confirm)
+	_check(_duel(view) == duel and duel.cancellations == 0, "빠른 불러오기 취소는 호출을 유지한다")
+	_key(KEY_F9)
+	_confirm_yes(view)
 	var resumed := _duel(view)
 	if not _check(
 		resumed != null and resumed != duel,
@@ -145,12 +152,16 @@ func _exercise(title: Title) -> void:
 	duel.save_allowed_changed.emit(true)
 	_check(save.disabled, "취소한 호출의 늦은 저장 허가를 무시한다")
 	_check(view.rewind() and view._history.current == anchor, "모듈 안에서 직전 대본 대기점까지 되감는다")
-	view._load_slot(1)
+	view.get_node("HistoryControls/OpenSlots").pressed.emit()
+	view.get_node("Slots/Margin/Layout/Slot1/Load").pressed.emit()
+	_check(view._confirm.visible and _duel(view) == null, "번호 슬롯도 확인 전에 모듈을 붙이지 않는다")
+	_confirm_yes(view)
 	resumed = _duel(view)
 	if not _check(resumed != null and resumed.progress["turn"] == 4, "수동 슬롯도 같은 턴을 복원한다"):
 		return
 	await _finish_and_rewind(view, resumed)
 	await _title_round_trip(title)
+	await _confirmation_boundaries(title)
 
 
 func _write_legacy_quick(saved: Dictionary) -> PackedByteArray:
@@ -172,12 +183,14 @@ func _check_integer_round_trip(view: View, duel: Duel) -> void:
 	var before := _slot_bytes()
 	duel.progress["rng"] = 9007199254740993
 	_key(KEY_F5)
+	_confirm_yes(view)
 	_check(
 		"원래 값" in view.get_node("SaveMessage").text and before == _slot_bytes(),
 		"왕복할 수 없는 64비트 정수는 성공으로 표시하지 않고 기존 슬롯을 보존한다"
 	)
 	duel.progress["rng"] = 4321
 	_key(KEY_F5)
+	_confirm_yes(view)
 
 
 func _blocked_saves(view: View, duel: Duel) -> void:
@@ -240,11 +253,12 @@ func _invalid_loads(view: View, saved: Dictionary) -> void:
 		if not _write(_slot("2"), damaged):
 			return
 		var bytes := FileAccess.get_file_as_bytes(_slot("2"))
-		view._load_slot(2)
+		view._load_slot(2, true)
 		var message: Label = view.get_node("Slots/Margin/Layout/Message")
 		_check(
 			(
 				"슬롯 2" in message.text
+				and not view._confirm.visible
 				and reason in message.text
 				and view._history.current == before
 				and view._history.previous == past
@@ -277,11 +291,12 @@ func _invalid_module_ids(view: View, saved: Dictionary, index := -1) -> void:
 			_key(KEY_F9)
 			message = view.get_node("SaveMessage").text
 		else:
-			view._load_slot(2)
+			view._load_slot(2, true)
 			message = view.get_node("Slots/Margin/Layout/Message").text
 		if not _check(
 			(
 				location in message
+				and not view._confirm.visible
 				and "모듈 ID" in message
 				and view._history == history
 				and history.current == before
@@ -367,6 +382,220 @@ func _title_round_trip(title: Title) -> void:
 	)
 
 
+func _confirmation_boundaries(title: Title) -> void:
+	var view := title.get_node_or_null("DialogueView") as View
+	var duel := _duel(view) if view != null else null
+	if not _check(duel != null, "복원한 비무에서 확인 경계를 시험한다"):
+		return
+	for quick: bool in [true, false]:
+		for accepted: bool in [false, true]:
+			await _capture_before_overwrite(view, duel, quick, accepted)
+	for quick: bool in [true, false]:
+		await _fresh_restore(view, quick, false)
+		await _fresh_restore(view, quick, true)
+	for entry: bool in [false, true]:
+		for quick: bool in [true, false]:
+			duel = _duel(view)
+			if not _check(duel != null, "기존 비무를 둔 채 승인 실패를 시험한다"):
+				return
+			await _failed_confirmed_restore(view, duel, quick, entry)
+	await _failed_historical_entry(view)
+
+
+func _capture_before_overwrite(view: View, duel: Duel, quick: bool, accepted: bool) -> void:
+	var path := _slot("quick" if quick else "1")
+	var before := FileAccess.get_file_as_bytes(path)
+	duel.set_phase("between", 7)
+	var calls := duel.snapshot_calls
+	_slot_input(view, quick, "Save")
+	if not _check(
+		(
+			view._confirm.visible
+			and duel.snapshot_calls == calls + 1
+			and not before.is_empty()
+			and FileAccess.get_file_as_bytes(path) == before
+		),
+		"덮어쓰기 요청은 7턴 사본을 한 번 고정하되 파일은 바꾸지 않는다"
+	):
+		return
+	var timer := Timer.new()
+	timer.one_shot = true
+	duel.add_child(timer)
+	timer.timeout.connect(duel.set_phase.bind("between" if quick else "timing", 8))
+	timer.start(0.05)
+	await timer.timeout
+	timer.queue_free()
+	_check(
+		duel.progress["turn"] == 8 and FileAccess.get_file_as_bytes(path) == before,
+		"확인 중 턴이 바뀌어도 기존 슬롯은 그대로다"
+	)
+	if accepted:
+		_confirm_yes(view)
+		var written: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		_check(
+			(
+				written is Dictionary
+				and written["current"]["module"]["current"]["turn"] == 7
+				and written["current"]["module"]["current"]["phase"] == "between"
+				and duel.progress["turn"] == 8
+				and duel.snapshot_calls == calls + 1
+			),
+			"예에서 8턴이 아닌 요청 당시 7턴을 다시 캡처하지 않고 쓴다"
+		)
+	else:
+		_key(KEY_ENTER, view._confirm)
+		_check(FileAccess.get_file_as_bytes(path) == before, "아니요는 원래 슬롯 바이트를 보존한다")
+	view.get_node("Slots").hide()
+
+
+func _failed_confirmed_restore(view: View, duel: Duel, quick: bool, entry: bool) -> void:
+	var path := _slot("quick" if quick else "1")
+	var bytes := FileAccess.get_file_as_bytes(path)
+	duel.set_phase("between", 9)
+	var history := view._history
+	var anchor := history.current.duplicate(true)
+	var previous := history.previous.duplicate(true)
+	var cancellations := duel.cancellations
+	_slot_input(view, quick, "Load")
+	_check(view._confirm.visible and _duel(view) == duel, "준비된 슬롯은 확인 전까지 9턴을 유지한다")
+	await process_frame
+	Duel.reject_current_restore = not entry
+	Duel.reject_entry_restore = entry
+	_confirm_yes(view)
+	Duel.reject_current_restore = false
+	Duel.reject_entry_restore = false
+	var reason := "진입" if entry else "현재"
+	var message: Label = view.get_node("SaveMessage" if quick else SLOT_UI + "Message")
+	_check(
+		(
+			"current · " in message.text
+			and "%s 사본을 복원할 수 없습니다" % reason in message.text
+			and (quick or view.get_node("Slots").visible)
+			and _duel(view) == duel
+			and duel.progress["turn"] == 9
+			and duel.cancellations == cancellations
+			and view._history == history
+			and history.current == anchor
+			and history.previous == previous
+			and FileAccess.get_file_as_bytes(path) == bytes
+		),
+		"예에서 %s 복원이 실패하면 진행·이력·슬롯과 번호 창을 보존한다" % reason
+	)
+	view.get_node("Slots").hide()
+
+
+func _failed_historical_entry(view: View) -> void:
+	# 지연 조각이 없는 원래 슬롯에서 결과를 내어 되감기용 모듈 이력을 만든다.
+	view._load_slot(1)
+	var duel := _duel(view)
+	if not _check(duel != null and not view._module_call.lines_playing, "이력에 남길 비무를 연다"):
+		return
+	view.playback_settings.instant_text = true
+	duel.finished.emit(Duel.WIN)
+	await process_frame
+	if not _check(
+		view._history.previous.size() == 2 and view._history.previous[1].has("module"),
+		"복귀 대사 전 이력에 모듈 진입 사본을 남긴다"
+	):
+		return
+	for slot: int in [SlotStore.QUICK, 1]:
+		_check(view._write_slot(slot).is_empty(), "모듈 이력이 있는 복귀 대사를 저장한다")
+	for quick: bool in [true, false]:
+		await process_frame
+		_advance(view)
+		_check(view.status.text == "엔딩 · 끝", "복귀 대사가 아니라 엔딩에서 불러온다")
+		var history := view._history
+		var point := history.current.duplicate(true)
+		var previous := history.previous.duplicate(true)
+		var bytes := _slot_bytes()
+		_slot_input(view, quick, "Load")
+		if _check(view._confirm.visible, "유효한 모듈 이력을 먼저 확인한다"):
+			await process_frame
+			Duel.reject_entry_restore = true
+			_confirm_yes(view)
+			Duel.reject_entry_restore = false
+			var message: Label = view.get_node("SaveMessage" if quick else SLOT_UI + "Message")
+			_check(
+				(
+					"history[1]" in message.text
+					and "진입 사본을 복원할 수 없습니다" in message.text
+					and view.status.text == "엔딩 · 끝"
+					and view._history == history
+					and history.current == point
+					and history.previous == previous
+					and _slot_bytes() == bytes
+					and (quick or view.get_node("Slots").visible)
+				),
+				"예에서 이력의 진입 복원이 실패하면 엔딩·이력·파일과 번호 창을 보존한다"
+			)
+		view.get_node("Slots").hide()
+
+
+func _fresh_restore(view: View, quick: bool, with_lines: bool) -> void:
+	var old := _duel(view)
+	if not _check(old != null, "복원 전 비무를 얻는다"):
+		return
+	old.set_phase("between", 9)
+	var path := _slot("quick" if quick else "1")
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not _check(saved is Dictionary, "7턴 시험의 정상 슬롯을 읽는다"):
+		return
+	var requested: Dictionary = saved.duplicate(true)
+	var current: Dictionary = requested["current"]["module"]["current"]
+	if with_lines:
+		current["pending_line"] = true
+	else:
+		current["remaining_ms"] = 500
+	if not _write(path, requested):
+		return
+	_slot_input(view, quick, "Load")
+	if not _check(view._confirm.visible, "슬롯을 먼저 검증하고 확인 창을 연다"):
+		return
+	await create_timer(0.05 if with_lines else 0.70).timeout
+	_check(_duel(view) == old and old.progress["turn"] == 9, "질문 중에는 기존 9턴을 유지한다")
+	if with_lines and not quick:
+		# 응답은 파일을 다시 읽지 않고 질문을 연 시점의 사본을 사용한다.
+		current["turn"] = 11
+		current.erase("pending_line")
+		_write(path, requested)
+	var bytes := FileAccess.get_file_as_bytes(path)
+	_confirm_yes(view)
+	var restored := _duel(view)
+	if _check(restored != null and restored != old, "예에서 새 비무를 장착한다"):
+		await physics_frame
+		await process_frame
+		_check(restored.progress["turn"] == 7 and restored.can_save(), "예에서 7턴 사이 상태로 연다")
+		if with_lines:
+			var keys: Array = view._module_call.backlog.map(
+				func(line: Dictionary) -> String: return line["text_key"]
+			)
+			var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
+			_check(
+				(
+					restored.restore_line_requests == 1
+					and restored.paused_lines == 1
+					and keys.count("새 조각") == 1
+					and body.is_visible_in_tree()
+					and body.text == "새 조각"
+				),
+				"새 복원의 지연된 첫 조각 요청을 받아 화면과 백로그에 한 번 표시한다"
+			)
+		else:
+			_check(restored.remaining_on_attach > 0, "확인 대기가 저장된 남은 시간을 줄이지 않는다")
+	_check(FileAccess.get_file_as_bytes(path) == bytes, "복원은 현재 파일을 다시 쓰지 않는다")
+	_write(path, saved)
+
+
+func _slot_input(view: View, quick: bool, action: String) -> void:
+	if quick:
+		_key(KEY_F5 if action == "Save" else KEY_F9)
+	else:
+		view.get_node("HistoryControls/OpenSlots").pressed.emit()
+		var button: Button = view.get_node(SLOT_UI + "Slot1/" + action)
+		button.grab_focus()
+		_key(KEY_ENTER, view.get_node("Slots"))
+
+
 func _scene_autosave(title: Title) -> void:
 	var new_game: Button = title.get_node("Menu/Buttons/NewGame")
 	var first_auto: PackedByteArray
@@ -380,6 +609,7 @@ func _scene_autosave(title: Title) -> void:
 		if restored:
 			_check(FileAccess.get_file_as_bytes(auto) == first_auto, "새 게임은 이전 장면부터 저장한다")
 			_key(KEY_F9)
+			_confirm_yes(view)
 			_check(FileAccess.get_file_as_bytes(auto) == first_auto, "모듈 로드 자체는 자동 저장하지 않는다")
 		else:
 			first_auto = FileAccess.get_file_as_bytes(auto)
@@ -402,6 +632,7 @@ func _scene_autosave(title: Title) -> void:
 			)
 			duel.set_phase("between", 3)
 			_key(KEY_F5)
+			_confirm_yes(view)
 			var quick := view._slot_store.load_slot(SlotStore.QUICK)
 			_check(
 				quick.has("history") and quick["history"].current["stage"]["music_volume"] == 37,
@@ -445,7 +676,7 @@ func _program(across_scene: bool) -> Dictionary:
 			{
 				"씬": DUEL_SCENE,
 				"인자형": {"층": "정수"},
-				"대사조각": ["안내"],
+				"대사조각": ["안내", "새안내"],
 				"결과": [Duel.WIN, Duel.LOSE],
 				"저장판": 1,
 			}
@@ -467,7 +698,8 @@ func _program(across_scene: bool) -> Dictionary:
 				{"op": "대사", "인물": null, "글": "복귀"},
 				{"op": "엔딩", "값": "끝"},
 			],
-			"안내": [{"op": "대사", "인물": null, "글": "조각"}]
+			"안내": [{"op": "대사", "인물": null, "글": "조각"}],
+			"새안내": [{"op": "대사", "인물": null, "글": "새 조각"}]
 		},
 	}
 	if across_scene:
@@ -502,6 +734,12 @@ func _key(key: Key, window: Window = null) -> void:
 		event.physical_keycode = key
 		event.pressed = pressed
 		viewport.push_input(event, true)
+
+
+func _confirm_yes(view: View) -> void:
+	if _check(view._confirm.visible, "슬롯을 교체하거나 복원하기 전에 확인한다"):
+		_key(KEY_TAB, view._confirm)
+		_key(KEY_ENTER, view._confirm)
 
 
 func _slot(name: String) -> String:

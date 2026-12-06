@@ -53,6 +53,12 @@ func _round_trip(mode: Playback.SkipMode) -> void:
 	_start()
 	_view._save_slot(1)
 	_view._quick_save()
+	# 두 번째 스킵 모드는 첫 번째에서 만든 빠른 슬롯을 덮어쓴다.
+	var overwrite := mode == Playback.SkipMode.ALL_LINES
+	if _check(_view._confirm.visible == overwrite, "기존 빠른 슬롯에만 덮어쓰기를 확인한다") and overwrite:
+		_window_key(KEY_TAB)
+		_window_key(KEY_ENTER)
+		_check(not _view._confirm.visible, "빠른 슬롯 덮어쓰기를 승인한다")
 	var before_bytes := _slot_bytes()
 	await process_frame
 	_enter_popup(mode)
@@ -76,6 +82,15 @@ func _round_trip(mode: Playback.SkipMode) -> void:
 	var notice: Label = _view.get_node("PropPopup/SaveError")
 	var save_message: Label = _view.get_node("SaveMessage")
 	_check(not notice.is_visible_in_tree(), "새 팝업은 저장 거절 안내 없이 열린다")
+	_view.request_quit()
+	if _check(_view._confirm.visible, "팝업 위에서 종료를 확인한다"):
+		_window_key(KEY_F5)
+		_check(not notice.is_visible_in_tree(), "확인 중 키는 뒤쪽 팝업에 전달되지 않는다")
+		_window_key(KEY_ESCAPE)
+		_check(
+			not _view._confirm.visible and point == _view._popup.point and _close.has_focus(),
+			"종료를 취소하면 같은 팝업의 닫기 포커스로 돌아간다"
+		)
 	_key(KEY_F5, true)
 	_key(KEY_F5, false)
 	_check(
@@ -282,6 +297,16 @@ func _slot_bytes() -> Array:
 		_check(not bytes.is_empty(), "비교할 슬롯이 있다: " + slot)
 		result.append(bytes)
 	return result
+
+
+func _window_key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 
 
 func _key(code: Key, pressed: bool, echo := false) -> void:

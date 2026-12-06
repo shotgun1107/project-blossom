@@ -1,0 +1,98 @@
+extends RefCounted
+
+const Format = preload("res://dialogue/format.gd")
+const History = preload("res://dialogue/history.gd")
+const Playback = preload("res://dialogue/playback.gd")
+const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
+
+
+static func step_to_wait(
+	view: Control,
+	cursor: Variant,
+	state: Dictionary,
+	choice_key: Variant = null,
+	resume: Dictionary = {}
+) -> Dictionary:
+	var stage: Node = view.get_node("Stage")
+	var dialogue: Node = view.get_node("Dialogue")
+	var segment := Playback.Segment.new(view._program, cursor, state, choice_key, view._clues)
+	var entering_scene: bool = (
+		view._history.current.is_empty()
+		if resume.is_empty()
+		else resume["module"]["scene_autosave_pending"]
+	)
+	var source: Dictionary = view._history.current if resume.is_empty() else resume
+	var backlog: Array = source.get("backlog", []).duplicate()
+	var context := History.checkpoint_context(source)
+	var regress := SlotRestore.regress.bind(view._program, view._slot_store, context)
+	var initial_stage: Dictionary = stage.snapshot()
+	var pending: History = view._history
+	var declaration := {}
+	var error := ""
+	while true:
+		var result := segment.take_step(regress)
+		if result.has("history"):
+			view._history = result["history"]
+			view._restore_current(true)
+			return {"restored": true}
+		if not result.get("ok", false):
+			error = SlotRestore.wait_error(declaration, result["error"])
+			break
+		var next_clues: Dictionary = result["clues"]
+		if next_clues != view._clues:
+			# 쓰기를 재시도하는 동안 이 전이의 커서와 상태를 그대로 둔다.
+			await view._save_clues_with_retry(next_clues)
+			view._clues = next_clues
+		var event: Variant = result["event"]
+		if event != null:
+			match event["op"]:
+				"대사", "선택", "엔딩":
+					if event["op"] == "대사":
+						prepare_line(event, view._program["characters"], view.tr)
+					var next := SlotRestore.with_next(pending, context.duplicate(true))
+					next.current["backlog"] = backlog
+					next.arrive(
+						result["from"], result["cursor"], result["state"], stage.snapshot(), event
+					)
+					if not declaration.is_empty():
+						error = SlotRestore.capture_checkpoint(view._slot_store, next, declaration)
+						if not error.is_empty():
+							break
+					view._history = next
+					if view.autosave_enabled and entering_scene and event["op"] != "엔딩":
+						view._save_auto_slot()
+					return {}
+				"복귀점":
+					declaration = result
+				"플레이":
+					view._history = pending
+					var returned: Dictionary = await view._play_module(
+						result, backlog, resume, entering_scene
+					)
+					resume = {}
+					if not returned.has("cursor"):
+						return returned
+					if returned.has("entry"):
+						pending = SlotRestore.with_next(view._history, returned["entry"])
+					segment = Playback.Segment.new(
+						view._program, returned["cursor"], returned["state"], null, view._clues
+					)
+				"등장", "퇴장", "배경", "음악", "효과음", "무대 연출":
+					var interrupted: Dictionary = await view._play_stage_change(event, segment)
+					if not interrupted.is_empty():
+						return interrupted
+		# 이동·분기 뒤 연출이나 단서 재시도를 거쳐도 첫 입력 대기점에서만 저장한다.
+		var next: Variant = result["cursor"]
+		entering_scene = entering_scene or (next != null and next["index"] == 0)
+	dialogue.stop_playback()
+	stage.restore(view._history.current.get("stage", initial_stage), view._program["characters"])
+	return {"error": error}
+
+
+static func prepare_line(line: Dictionary, characters: Dictionary, translate: Callable) -> void:
+	var actor: Variant = line["인물"]
+	line["name_key"] = "" if actor == null else characters[actor]["이름"]
+	if not line.has("substitutions"):
+		var values := Format.capture(translate.call(line["글"]), characters, translate)
+		if not values.is_empty():
+			line["substitutions"] = values
