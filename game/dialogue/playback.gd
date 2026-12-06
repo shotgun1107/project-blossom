@@ -48,11 +48,23 @@ class Segment:
 		_checkpoints = checkpoints
 
 	func take_step(regress := Callable()) -> Dictionary:
+		var result: Dictionary
 		if not _ahead.is_empty():
-			return _ahead.pop_back()
-		if regress.is_valid() and _at_regression():
+			result = _ahead.pop_back()
+		elif regress.is_valid() and _at_regression():
 			return regress.call(_cursor, _state, _clues)
-		return _step()
+		else:
+			result = _step()
+		var event: Variant = result.get("event")
+		if event != null and is_popup(event):
+			# 닫기 다음의 선조회와 연출 그룹은 팝업 앞 구간과 분리한다.
+			_planned = false
+			_line_key = ""
+			effect_group = RefCounted.new()
+		return result
+
+	static func is_popup(event: Dictionary) -> bool:
+		return event["op"] == "무대 연출" and event["값"]["종류"] == "팝업"
 
 	func next_line_key() -> String:
 		if _planned:
@@ -71,7 +83,7 @@ class Segment:
 			if event["op"] == "대사":
 				_line_key = event["글"]
 				break
-			if event["op"] in ["선택", "플레이", "엔딩"]:
+			if event["op"] in ["선택", "플레이", "엔딩"] or is_popup(event):
 				break
 		_ahead.reverse()
 		return _line_key
