@@ -15,6 +15,8 @@ const SELECTING_SNAPSHOT := "selecting"
 const SNAPSHOT_FIELDS := ["site", "phase", "checked", "focus"]
 
 @export_file("*.json") var program_path := "res://generated/dialogue/program.json"
+# 표시 씬은 이 모듈의 자식으로 붙고, 상태를 읽은 뒤 배경의 뷰포트 사각형을 전달한다.
+@export var display_scene: PackedScene
 
 var _phase := Phase.CLOSED
 var _areas: Dictionary[String, Dictionary] = {}
@@ -27,10 +29,13 @@ var _pending_id := ""
 var _pressed_id := ""
 var _background_path := ""
 var _background_rect := Rect2()
+var _background_to_viewport: Callable
+var _last_background_transform := Transform2D.IDENTITY
 
 
 func _ready() -> void:
 	grab_focus()
+	_attach_display()
 
 
 func start(args: Dictionary) -> void:
@@ -39,6 +44,12 @@ func start(args: Dictionary) -> void:
 		push_error(data["error"])
 		return
 	_open_site(data, [], data["areas"].keys()[0])
+
+
+func _attach_display() -> void:
+	# 트리 밖에서 상태를 준비한 씬은 _ready에서 붙인다.
+	if display_scene != null and not _background_path.is_empty():
+		add_child(display_scene.instantiate())
 
 
 func get_background_path() -> String:
@@ -57,23 +68,33 @@ func get_checked_ids() -> Array[String]:
 	return _checked_ids.duplicate()
 
 
-# 표시 층은 실제로 그린 배경의 뷰포트 좌표만 전달한다.
-func set_background_rect(rect: Rect2) -> void:
-	if rect != _background_rect:
+# 표시 층은 뷰포트 사각형이나, 실제 그린 로컬 사각형과 그 좌표계를 전달한다.
+func set_background_rect(rect: Rect2, source: CanvasItem = null) -> void:
+	var to_viewport := Callable()
+	if source != null:
+		to_viewport = source.get_global_transform_with_canvas
+	if rect != _background_rect or to_viewport != _background_to_viewport:
 		_pressed_id = ""
 		_background_rect = rect
+		_background_to_viewport = to_viewport
 
 
-func get_area_rect(id: String) -> Rect2:
+func get_area_rect(id: String, in_viewport := true) -> Rect2:
 	var units: Array = _areas[id]["사각형"]
 	var origin := _background_rect.position
-	var size_in_viewport := _background_rect.size
-	return Rect2(
-		origin.x + size_in_viewport.x * units[0] / AREA_UNITS,
-		origin.y + size_in_viewport.y * units[1] / AREA_UNITS,
-		size_in_viewport.x * units[2] / AREA_UNITS,
-		size_in_viewport.y * units[3] / AREA_UNITS
+	var extent := _background_rect.size
+	var rect := Rect2(
+		origin.x + extent.x * units[0] / AREA_UNITS,
+		origin.y + extent.y * units[1] / AREA_UNITS,
+		extent.x * units[2] / AREA_UNITS,
+		extent.y * units[3] / AREA_UNITS
 	)
+	if in_viewport and not _background_to_viewport.is_null():
+		if not _background_to_viewport.is_valid():
+			return Rect2()
+		var transform: Transform2D = _background_to_viewport.call()
+		return transform * rect
+	return rect
 
 
 func handle_play_input(event: InputEvent) -> void:
@@ -205,17 +226,40 @@ func _open_site(data: Dictionary, checked: Array[String], focus: String) -> void
 	_checked_ids = checked
 	_pending_id = ""
 	_set_focus(focus)
+	if is_node_ready():
+		_attach_display()
 	_set_phase(Phase.SELECTING)
 
 
 func _area_at(point: Vector2) -> String:
-	if not _background_rect.has_point(point):
+	var bounds := _background_rect
+	if not _background_to_viewport.is_null():
+		if not _background_to_viewport.is_valid():
+			return ""
+		# 캔버스만 움직여도 입력 시점에 그리기와 같은 변환을 쓴다.
+		var transform: Transform2D = _background_to_viewport.call()
+		if transform != _last_background_transform:
+			_pressed_id = ""
+			_last_background_transform = transform
+		if (
+			transform.x.y == 0.0
+			and transform.y.x == 0.0
+			and transform.x.x > 0.0
+			and transform.y.y > 0.0
+		):
+			# 축에 평행한 확대에서는 그려진 경계를 역행렬 오차 없이 뷰포트에서 비교한다.
+			bounds = transform * bounds
+		elif is_zero_approx(transform.determinant()):
+			return ""
+		else:
+			point = transform.affine_inverse() * point
+	if not bounds.has_point(point):
 		return ""
 	# 표시용 Rect2의 위치·크기를 따로 반올림하지 않고 같은 천분율 경계를 비교한다.
-	var x := (point.x - _background_rect.position.x) * AREA_UNITS
-	var y := (point.y - _background_rect.position.y) * AREA_UNITS
-	var width := _background_rect.size.x
-	var height := _background_rect.size.y
+	var x := (point.x - bounds.position.x) * AREA_UNITS
+	var y := (point.y - bounds.position.y) * AREA_UNITS
+	var width := bounds.size.x
+	var height := bounds.size.y
 	for id: String in _areas:
 		var units: Array = _areas[id]["사각형"]
 		if (
