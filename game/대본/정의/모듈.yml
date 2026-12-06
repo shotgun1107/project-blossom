@@ -8,3 +8,13 @@
     - {노드: 나루}
     - {노드: 오솔길}
   저장판: 1
+
+시연수문조사:
+  씬: res://scenes/dialogue/modules/investigation/investigation.tscn
+  인자형: {현장: 정수}
+  대사조각: [시연안내판, 시연손잡이]
+  결과형:
+    확인: {타입: 논리, 허용값: [true]}
+  결과:
+    - {확인: true}
+  저장판: 1

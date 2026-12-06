@@ -181,7 +181,7 @@ func _play_ferry(view: View) -> bool:
 		return false
 	await process_frame
 	_advance(view)
-	return _ending(view, "시연표식길")
+	return _choose(view, 1, "숨은 길에서 견본을 마친다.") and _ending(view, "시연표식길")
 
 
 func _load_map_and_go_to_ferry(view: View) -> bool:
