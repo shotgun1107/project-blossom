@@ -2,7 +2,9 @@
 
 import argparse
 import csv
+import os
 import shutil
+import stat
 import sys
 from pathlib import Path
 from tempfile import mkdtemp
@@ -51,6 +53,34 @@ def _rename_with_retry(source: Path, target: Path) -> None:
     source.rename(target)
 
 
+def _restore_previous(previous: Path, destination: Path) -> None:
+    try:
+        _rename_with_retry(previous, destination)
+    except PermissionError:
+        # 삭제 공유가 막힌 파일도 읽을 수 있으면 복사본을 배치한다.
+        recovery = previous.with_name("recovery")
+        shutil.copytree(previous, recovery, symlinks=True)
+        _rename_with_retry(recovery, destination)
+
+
+def _remove_work(work: Path) -> None:
+    def remove_read_only(operation, path, exc_info):
+        error = exc_info[1]
+        if (
+            os.name == "nt"
+            and operation is os.unlink
+            and isinstance(error, PermissionError)
+        ):
+            mode = os.lstat(path).st_mode
+            if stat.S_ISREG(mode) and not mode & stat.S_IWRITE:
+                os.chmod(path, mode | stat.S_IWRITE)
+                operation(path)
+                return
+        raise error
+
+    shutil.rmtree(work, onerror=remove_read_only)
+
+
 def place_dialogue(bundle: Path, game_dir: Path) -> Path:
     destination = game_dir / GENERATED
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -66,12 +96,16 @@ def place_dialogue(bundle: Path, game_dir: Path) -> Path:
             _rename_with_retry(destination, previous)
             needs_restore = True
         _rename_with_retry(staged, destination)
-        needs_restore = False
-    finally:
+    except BaseException as error:
         if needs_restore:
             # 복원까지 실패하면 정리하지 않고 이전 묶음을 남긴다.
-            _rename_with_retry(previous, destination)
-        shutil.rmtree(work)
+            _restore_previous(previous, destination)
+        try:
+            _remove_work(work)
+        except OSError as cleanup_error:
+            error.add_note(f"대본 임시 폴더 정리 실패 · {cleanup_error}")
+        raise
+    _remove_work(work)
     return destination
 
 
@@ -84,7 +118,7 @@ def main() -> None:
         bundle = build_dialogue(args.game, args.output)
         destination = place_dialogue(bundle, args.game)
     except (OSError, ValueError) as error:
-        sys.exit(str(error))
+        sys.exit("\n".join([str(error), *getattr(error, "__notes__", [])]))
     print(f"대본 산출물 · {bundle}")
     print(f"대본 배치 · {destination}")
 

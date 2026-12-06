@@ -2,6 +2,7 @@ import unittest
 from collections import Counter
 from math import inf
 from pathlib import Path
+from stat import S_IREAD
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -17,11 +18,16 @@ class PlaceDialogueTests(unittest.TestCase):
         self.bundle = work / "bundle"
         self.destination = self.game / GENERATED
         self.new = {PROGRAM: b"new program", TEXTS: b"new texts"}
-        self.old = {PROGRAM: b"old program", TEXTS: b"old texts", "old.import": b"old"}
+        self.old = {
+            PROGRAM: b"old program",
+            TEXTS: b"old texts",
+            "imports/old.import": b"old import",
+        }
         for directory, files in ((self.bundle, self.new), (self.destination, self.old)):
-            directory.mkdir(parents=True)
             for name, data in files.items():
-                (directory / name).write_bytes(data)
+                path = directory / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
 
     def lock_renames(self, **failures):
         rename = Path.rename
@@ -32,6 +38,8 @@ class PlaceDialogueTests(unittest.TestCase):
                 step = "backup"
             elif source.name == "previous":
                 step = "restore"
+            elif source.name == "recovery":
+                step = "recover"
             else:
                 step = "publish"
             calls[step] += 1
@@ -47,7 +55,12 @@ class PlaceDialogueTests(unittest.TestCase):
 
     def assert_contents(self, directory, expected):
         self.assertEqual(
-            {file.name: file.read_bytes() for file in directory.iterdir()}, expected
+            {
+                file.relative_to(directory).as_posix(): file.read_bytes()
+                for file in directory.rglob("*")
+                if file.is_file()
+            },
+            expected,
         )
 
     def assert_no_work_directory(self):
@@ -79,10 +92,24 @@ class PlaceDialogueTests(unittest.TestCase):
         self.assert_contents(self.destination, self.old)
         self.assert_no_work_directory()
 
-    def test_keeps_backup_when_restoration_also_stays_locked(self):
+    def test_restores_a_copy_when_previous_cannot_be_renamed(self):
         calls = self.lock_renames(publish=inf, restore=inf)
-        with self.assertRaisesRegex(PermissionError, "restore: locked"):
+        with self.assertRaisesRegex(PermissionError, "publish: locked"):
             place_dialogue(self.bundle, self.game)
         self.assertGreater(calls["restore"], 1)
+        self.assertEqual(calls["recover"], 1)
+        self.assert_contents(self.destination, self.old)
+        self.assert_no_work_directory()
+
+    def test_keeps_backup_when_restoration_and_recovery_fail(self):
+        self.lock_renames(publish=inf, restore=inf, recover=inf)
+        with self.assertRaisesRegex(PermissionError, "recover: locked"):
+            place_dialogue(self.bundle, self.game)
         (backup,) = self.destination.parent.glob(".dialogue-*/previous")
         self.assert_contents(backup, self.old)
+
+    def test_cleans_read_only_files_from_previous_bundle(self):
+        (self.destination / "imports/old.import").chmod(S_IREAD)
+        self.assertEqual(place_dialogue(self.bundle, self.game), self.destination)
+        self.assert_contents(self.destination, self.new)
+        self.assert_no_work_directory()
