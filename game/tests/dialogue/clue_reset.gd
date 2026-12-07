@@ -12,9 +12,8 @@ const KEPT_FILES := [
 	"saves/1.json", "saves/auto.json", "saves/quick.json", "read.json", "settings.json"
 ]
 
-var _directory := ProjectSettings.globalize_path("res://../build/tmp").path_join(
-	"clue-reset-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
-)
+# 실제 화면처럼 user://로 표시하고, 시험 파일은 매 실행마다 별도 폴더에 둔다.
+var _directory := "user://clue-reset-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var _path := _directory.path_join("clues.json")
 var _failures := 0
 
@@ -211,21 +210,34 @@ func _closes_with_both_errors() -> void:
 		if button.text == "닫기":
 			close = button
 			break
-	_check(
-		(
-			"진행 설정 파일의 버전이 잘못되었습니다" in settings._error.text
-			and shown.encloses(settings._error.get_global_rect())
-			and _shows_error(title, "복구본이 남아")
-			and shown.encloses(title._clue_reset_message.get_global_rect())
-		),
-		"두 오류 전체가 설정 창 안에 표시된다"
-	)
+	_check("진행 설정 파일의 버전이 잘못되었습니다" in settings._error.text, "진행 설정의 읽기 실패 원인을 표시한다")
+	_check(_shows_error(title, "복구본이 남아"), "단서 초기화 실패 원인과 경로를 표시한다")
+	_check_full_label(settings._error, shown, "진행 설정 오류")
+	_check_full_label(title._clue_reset_message, shown, "단서 초기화 오류")
 	if _check(close != null and close.is_visible_in_tree(), "기존 닫기 버튼을 표시한다"):
 		var rect := close.get_global_rect()
 		_check(shown.encloses(rect), "닫기 버튼 전체가 설정 창 안에 있다: %s (창 %s)" % [rect, shown])
 		_click(Vector2(settings.position) + rect.get_center())
 		_check(not settings.visible, "마우스로 닫기 버튼을 누르면 설정에서 나온다")
 	title.free()
+
+
+func _check_full_label(label: Label, window_rect: Rect2, description: String) -> void:
+	var rect := label.get_global_rect()
+	var lines := label.get_line_count()
+	var visible_lines := label.get_visible_line_count()
+	_check(
+		(
+			label.is_visible_in_tree()
+			and window_rect.encloses(rect)
+			and lines > 0
+			and visible_lines == lines
+		),
+		(
+			"%s 전체가 설정 창 안에 표시된다: %s (창 %s, 줄 %d/%d)"
+			% [description, rect, window_rect, visible_lines, lines]
+		)
+	)
 
 
 func _click(point: Vector2) -> void:
