@@ -10,6 +10,45 @@ from unittest.mock import call, patch
 from tools.dialogue.build import GENERATED, PROGRAM, ROOT, TEXTS, place_dialogue
 
 
+class PlaceDialogueRetryTests(unittest.TestCase):
+    def test_retries_both_renames_before_publishing(self):
+        game = Path("game")
+        bundle = Path("bundle")
+        destination = game / GENERATED
+        work = destination.parent / ".dialogue-test"
+        backup = work / "previous"
+        staged = work / "dialogue"
+
+        # 횟수 시험에서는 발행 대기 파일을 만들거나 지우지 않는다.
+        with (
+            patch.object(Path, "mkdir", autospec=True),
+            patch.object(Path, "exists", autospec=True, return_value=True),
+            patch("tools.dialogue.build.mkdtemp", return_value=str(work)),
+            patch("tools.dialogue.build.shutil.copyfile"),
+            patch("tools.dialogue.build.shutil.rmtree"),
+            patch.object(
+                Path,
+                "rename",
+                autospec=True,
+                side_effect=[
+                    PermissionError("backup: locked"),
+                    PermissionError("backup: locked"),
+                    None,
+                    PermissionError("publish: locked"),
+                    None,
+                ],
+            ) as rename,
+            patch("tools.dialogue.build.sleep") as sleep,
+        ):
+            self.assertEqual(place_dialogue(bundle, game), destination)
+
+        self.assertEqual(
+            rename.call_args_list,
+            [call(destination, backup)] * 3 + [call(staged, destination)] * 2,
+        )
+        self.assertEqual(sleep.call_count, 3)
+
+
 class PlaceDialogueTests(unittest.TestCase):
     def setUp(self):
         tmp = ROOT / "build" / "tmp"
@@ -66,35 +105,6 @@ class PlaceDialogueTests(unittest.TestCase):
 
     def assert_no_work_directory(self):
         self.assertEqual(set(self.destination.parent.iterdir()), {self.destination})
-
-    def test_retries_both_renames_before_publishing(self):
-        # 재시도 횟수에는 실제 파일 잠금을 섞지 않는다.
-        with (
-            patch.object(
-                Path,
-                "rename",
-                autospec=True,
-                side_effect=[
-                    PermissionError("backup: locked"),
-                    PermissionError("backup: locked"),
-                    None,
-                    PermissionError("publish: locked"),
-                    None,
-                ],
-            ) as rename,
-            patch("tools.dialogue.build.sleep") as sleep,
-        ):
-            self.assertEqual(place_dialogue(self.bundle, self.game), self.destination)
-
-        backup = rename.call_args_list[0].args[1]
-        self.assertEqual(backup.name, "previous")
-        self.assertEqual(backup.parent.parent, self.destination.parent)
-        self.assertEqual(
-            rename.call_args_list,
-            [call(self.destination, backup)] * 3
-            + [call(backup.with_name("dialogue"), self.destination)] * 2,
-        )
-        self.assertEqual(sleep.call_count, 3)
 
     def test_replaces_previous_bundle_and_cleans_work_directory(self):
         self.assertEqual(place_dialogue(self.bundle, self.game), self.destination)
