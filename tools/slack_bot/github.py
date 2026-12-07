@@ -20,7 +20,7 @@ class GitHub:
         }
 
     def call(self, path, query=None, *, array=False):
-        url = f"{BASE}/repos/{self.repository}/pulls{path}"
+        url = f"{BASE}/repos/{self.repository}{path}"
         if query:
             url += "?" + urlencode(query)
         return self.http.request(
@@ -35,10 +35,15 @@ class GitHub:
     def pull(self, number):
         if not re.fullmatch(r"[1-9][0-9]{0,9}", str(number)):
             raise BotError("github_invalid_pr_number")
-        pull = self.call(f"/{number}")
+        pull = self.call(f"/pulls/{number}")
         if pull["number"] != int(number) or not self.is_own_pull(pull):
             raise BotError("github_wrong_pull_request")
         return pull
+
+    def commit_pulls(self, sha):
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            raise BotError("github_invalid_merge_sha")
+        return self.call(f"/commits/{sha}/pulls", array=True)
 
     def is_own_pull(self, pull):
         repo = self.repository.casefold()
@@ -55,7 +60,7 @@ class GitHub:
         previous_update = None
         while True:
             batch = self.call(
-                "",
+                "/pulls",
                 {
                     "state": "all",
                     "sort": "updated",

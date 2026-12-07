@@ -72,9 +72,16 @@ def run_job(args, at):
     http = Http()
     if args.feature in ("pr-prepare", "pr-sync"):
         github = GitHub(http, required("GITHUB_TOKEN"), required("GITHUB_REPOSITORY"))
-        synced = pr_sync.prepare(github, args.number)
+        merge_sha = args.merge_sha if args.feature == "pr-prepare" else None
+        number = (
+            pr_sync.number_for_merge(github, merge_sha)
+            if merge_sha is not None
+            else args.number
+        )
+        synced = pr_sync.prepare(github, number, merge_sha=merge_sha)
         if args.feature == "pr-prepare":
             github_output(
+                number=str(number),
                 card=pr_sync.card_key(synced.page_id) if synced.page_id else "",
                 at=synced.merged_at.isoformat(),
             )
@@ -133,8 +140,12 @@ def parser():
     for name in ("pr-prepare", "pr-sync"):
         action = commands.add_parser(name)
         action.add_argument("--at")
-        action.add_argument("--number", required=True)
-        if name == "pr-sync":
+        if name == "pr-prepare":
+            source = action.add_mutually_exclusive_group(required=True)
+            source.add_argument("--number")
+            source.add_argument("--merge-sha")
+        else:
+            action.add_argument("--number", required=True)
             action.add_argument("--expected", required=True)
     for name in ("morning", "alert", "evening"):
         commands.add_parser(name).add_argument("--at")

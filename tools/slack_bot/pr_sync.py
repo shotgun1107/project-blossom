@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from urllib.parse import urlsplit
 
+from .http import poll
 from .model import BotError, https_url, instant, uuid
 
 HEADING = re.compile(r"^##[ \t]+노션 작업 카드[ \t]*$")
@@ -73,14 +74,40 @@ class Sync:
     merged_at: datetime
 
 
-def prepare(github, number):
+def merged_to_main(pull):
+    return (
+        pull["base"]["ref"] == "main"
+        and bool(pull.get("merged_at"))
+        and pull["state"] == "closed"
+    )
+
+
+def number_for_merge(github, sha):
+    def read():
+        numbers = [
+            pull["number"]
+            for pull in github.commit_pulls(sha)
+            if github.is_own_pull(pull)
+            and merged_to_main(pull)
+            and pull["merge_commit_sha"] == sha
+        ]
+        if len(numbers) > 1:
+            raise BotError("github_merge_pr_ambiguous")
+        return numbers[0] if numbers else None
+
+    # The push may arrive before the merged PR is visible through the API.
+    number = poll(read, wait=github.http.wait)
+    if number is None:
+        raise BotError("github_merge_pr_not_found")
+    return number
+
+
+def prepare(github, number, *, merge_sha=None):
     pull = github.pull(number)
-    if (
-        pull["base"]["ref"] != "main"
-        or not pull.get("merged_at")
-        or pull["state"] != "closed"
-    ):
+    if not merged_to_main(pull):
         raise BotError("github_pr_not_merged_to_main")
+    if merge_sha is not None and pull["merge_commit_sha"] != merge_sha:
+        raise BotError("github_wrong_merge_sha")
     return Sync(
         card_id(field(pull["body"])), pull["html_url"], instant(pull["merged_at"])
     )
