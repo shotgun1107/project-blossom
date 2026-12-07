@@ -41,9 +41,11 @@ func _run() -> void:
 		var before := _snapshot()
 		_check(before.size() == KEPT_FILES.size() + 1, "단서와 별도로 보존할 파일을 준비한다")
 		_check(_continue_with("Slot1", KNOWN), "초기화 전 옛 슬롯에는 현재 단서가 적용된다")
+		_translated_question()
 		_cancel(before)
 		_failed_reset(before)
 		_confirm_reset(before)
+		await _closes_with_both_errors()
 	_cleanup(_directory)
 	if _failures == 0:
 		print("시연 단서 초기화 검사 통과")
@@ -81,6 +83,29 @@ func _seed_files() -> bool:
 	for relative: String in KEPT_FILES:
 		_check(FileAccess.file_exists(_directory.path_join(relative)), "보존 시험 파일: " + relative)
 	return gained
+
+
+func _translated_question() -> void:
+	var old_locale := TranslationServer.get_locale()
+	var translation := Translation.new()
+	translation.locale = "ko"
+	translation.add_message(&"confirm.reset_demo_clues", "시험용 초기화 질문")
+	translation.add_message(&"confirm.no", "시험용 취소")
+	TranslationServer.add_translation(translation)
+	TranslationServer.set_locale("ko")
+	var title := _open_settings()
+	var confirm := _ask_reset(title)
+	_check(
+		(
+			confirm.get_node("Layout/Question").text == "시험용 초기화 질문"
+			and confirm.get_node("Layout/Buttons/No").text == "시험용 취소"
+		),
+		"초기화 질문과 공용 버튼 모두 등록한 글 키를 우선한다"
+	)
+	_key(confirm, KEY_ENTER)
+	title.free()
+	TranslationServer.remove_translation(translation)
+	TranslationServer.set_locale(old_locale)
 
 
 func _cancel(before: Dictionary) -> void:
@@ -155,6 +180,63 @@ func _confirm_reset(before: Dictionary) -> void:
 		"새 프로세스가 옛 슬롯을 단서 없이 읽는다 (코드 %d)\n%s" % [code, log]
 	)
 	_check(_snapshot() == expected, "옛 슬롯을 불러온 뒤에도 단서가 복구되거나 다른 파일이 바뀌지 않는다")
+
+
+func _closes_with_both_errors() -> void:
+	# 헤드리스 기본 창이 아닌 게임 기본 크기에서 표시 영역을 확인한다.
+	root.size = Vector2i(
+		ProjectSettings.get_setting("display/window/size/viewport_width"),
+		ProjectSettings.get_setting("display/window/size/viewport_height"),
+	)
+	await process_frame
+	var setup := {
+		"settings.json": '{"version":9}', "clues.json.bak": '{"version":1,"clues":["표식"]}'
+	}
+	for name: String in setup:
+		var file := FileAccess.open(_directory.path_join(name), FileAccess.WRITE)
+		if not _check(file != null and file.store_string(setup[name]), "두 오류의 시험 파일을 만든다"):
+			return
+		file.close()
+	var title := _open_settings()
+	var settings := title._settings_window
+	# 헤드리스 DisplayServer가 줄인 팝업을 요청한 설정 크기로 돌린다.
+	settings.size = Vector2i(460, 460)
+	settings.move_to_center()
+	_accept(_ask_reset(title))
+	await process_frame
+	await process_frame
+	var shown := Rect2(Vector2.ZERO, Vector2(settings.size))
+	var close: Button
+	for button: Button in settings.find_children("*", "Button", true, false):
+		if button.text == "닫기":
+			close = button
+			break
+	_check(
+		(
+			"진행 설정 파일의 버전이 잘못되었습니다" in settings._error.text
+			and shown.encloses(settings._error.get_global_rect())
+			and _shows_error(title, "복구본이 남아")
+			and shown.encloses(title._clue_reset_message.get_global_rect())
+		),
+		"두 오류 전체가 설정 창 안에 표시된다"
+	)
+	if _check(close != null and close.is_visible_in_tree(), "기존 닫기 버튼을 표시한다"):
+		var rect := close.get_global_rect()
+		_check(shown.encloses(rect), "닫기 버튼 전체가 설정 창 안에 있다: %s (창 %s)" % [rect, shown])
+		_click(Vector2(settings.position) + rect.get_center())
+		_check(not settings.visible, "마우스로 닫기 버튼을 누르면 설정에서 나온다")
+	title.free()
+
+
+func _click(point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = point
+	event.global_position = point
+	event.pressed = true
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
 
 
 func _open_title() -> Title:

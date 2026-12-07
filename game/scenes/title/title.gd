@@ -40,12 +40,26 @@ func _ready() -> void:
 	_settings_store = Settings.new(data_directory.path_join("settings.json"))
 	_settings_store.settings_error.connect(_settings_window.show_error)
 	_settings_window.setting_changed.connect(_change_setting)
-	# 공용 설정 화면의 배치를 쓰되 이 항목은 타이틀 인스턴스에만 넣는다.
+	_add_clue_reset_controls()
+	_show_menu()
+
+
+func _add_clue_reset_controls() -> void:
 	var layout := _settings_window._error.get_parent()
+	# 설정 항목만 스크롤하고 두 안내와 기존 닫기 버튼은 아래에 남긴다.
+	var fields := _settings_window._fields
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	layout.add_child(scroll)
+	layout.move_child(scroll, fields.get_index())
+	fields.reparent(scroll, false)
+	fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
 	_clue_reset.reparent(layout, false)
 	layout.move_child(_clue_reset, _settings_window._error.get_index())
 	_clue_reset.get_node("Reset").pressed.connect(_ask_clue_reset)
-	_show_menu()
 
 
 func _show_menu() -> void:

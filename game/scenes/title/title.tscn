@@ -11,6 +11,9 @@ script/source = "extends \"res://scenes/common/confirm.gd\"
 
 func _text(key: StringName) -> String:
 	if key == &\"confirm.reset_demo_clues\":
+		var translated := tr(key)
+		if translated != key:
+			return translated
 		return \"모든 전역 단서를 지울까요? 세이브 슬롯·읽음 기록·설정은 유지됩니다.\"
 	return super(key)
 "
