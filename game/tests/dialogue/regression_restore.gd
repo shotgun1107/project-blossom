@@ -4,6 +4,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Stage = preload("res://scenes/dialogue/stage.gd")
 const Slots = preload("res://dialogue/slots.gd")
+const History = preload("res://dialogue/history.gd")
 const Duel = preload("res://tests/dialogue/fixtures/module_restore/duel.gd")
 const A_WAIT := {"scene": "시작", "index": 2}
 const B_WAIT := {"scene": "둘째", "index": 2}
@@ -80,6 +81,25 @@ const PROGRAM := {
 		"끝": [{"op": "엔딩", "값": "끝"}],
 	},
 }
+
+
+class CountingSlots:
+	extends Slots
+	var checkpoint_reads: Array[String] = []
+	var slot_reads := 0
+
+	func _checkpoint_text(path: String, digest: String) -> Dictionary:
+		checkpoint_reads.append(digest)
+		return super._checkpoint_text(path, digest)
+
+	func load_slot(slot: int) -> Dictionary:
+		slot_reads += 1
+		return super.load_slot(slot)
+
+	func reset_reads() -> void:
+		checkpoint_reads.clear()
+		slot_reads = 0
+
 
 var _root := "user://regression-restore-%s-%s" % [OS.get_process_id(), Time.get_ticks_usec()]
 var _directory: String
@@ -324,36 +344,76 @@ func _capture_failure() -> void:
 func _confirm_checkpoint() -> void:
 	if not _new_game("confirm-checkpoint", PROGRAM):
 		return
+	var store := CountingSlots.new(
+		_slot_directory(), PROGRAM, JSON.stringify(PROGRAM).sha256_text()
+	)
+	_view._slot_store = store
 	_check(_view._write_slot(2).is_empty(), "복원 실패 때 머물 첫 대사를 저장한다")
 	await _advance()
 	_choose()
 	await _advance()
-	var point := _view._history.current
-	if not _check(point["cursor"] == B_WAIT, "불러올 B 복귀점에 도착한다"):
+	var saved := _view._history
+	if not _check(saved.current["cursor"] == B_WAIT, "불러올 B 복귀점에 도착한다"):
 		_view.free()
 		return
-	for slot: int in [Slots.QUICK, 1]:
-		_check(_view._write_slot(slot).is_empty(), "B의 복귀점 참조를 슬롯에 저장한다")
-	var paths := [_slot_directory().path_join("quick.json"), _slot_directory().path_join("1.json")]
-	var path := _checkpoint_directory().path_join(point["checkpoint_refs"]["B"] + ".json")
-	var original := FileAccess.get_file_as_bytes(path)
-	for quick: bool in [true, false]:
-		var slot_path: String = paths[0 if quick else 1]
-		for damage: String in ["missing", "hash", "repaired"]:
-			await _approve_checkpoint_load(quick, slot_path, path, original, damage)
+	var refs: Dictionary = saved.current["checkpoint_refs"]
+	var a: String = refs["A"]
+	var b: String = refs["B"]
+	await _confirm_checkpoint_cases(
+		saved, b, "current · 복귀점 B", [a, b], ["missing", "hash", "repaired"]
+	)
+
+	var indirect := History.new()
+	indirect.current = saved.current.duplicate(true)
+	indirect.current["checkpoint_refs"] = {"B": b}
+	await _confirm_checkpoint_cases(indirect, a, "current · 복귀점 A", [a, b], ["hash", "repaired"])
+
+	var loaded := store.load_checkpoint("A", a)
+	if _check(not loaded.has("error"), "A의 옛 사본을 읽는다"):
+		var history: History = loaded["history"]
+		var old := history.current.duplicate(true)
+		history.current["state"]["부상"] = 1
+		var checkpoint := store.save_checkpoint("A", history)
+		if _check(checkpoint.has("hash") and checkpoint["hash"] != a, "같은 ID의 다른 사본을 만든다"):
+			var newer: String = checkpoint["hash"]
+			history.current["checkpoint_refs"] = {"A": newer}
+			history.previous.append(old)
+			await _confirm_checkpoint_cases(
+				history, a, "history[1] · 복귀점 A", [a, newer], ["missing", "repaired"]
+			)
 	_view.free()
 
 
-func _approve_checkpoint_load(
-	quick: bool, slot_path: String, path: String, original: PackedByteArray, damage: String
+func _confirm_checkpoint_cases(
+	history: History, digest: String, location: String, hashes: Array[String], cases: Array[String]
 ) -> void:
+	for slot: int in [Slots.QUICK, 1]:
+		_check(_view._slot_store.save_slot(slot, history).is_empty(), "시험 참조를 슬롯에 저장한다")
+	var path := _checkpoint_directory().path_join(digest + ".json")
+	var fixture := {
+		"cursor": history.current["cursor"],
+		"path": path,
+		"digest": digest,
+		"original": FileAccess.get_file_as_bytes(path),
+		"location": location,
+		"hashes": hashes,
+	}
+	for quick: bool in [true, false]:
+		for damage: String in cases:
+			await _approve_checkpoint_load(quick, fixture, damage)
+
+
+func _approve_checkpoint_load(quick: bool, fixture: Dictionary, damage: String) -> void:
 	_view._load_slot(2)
 	await process_frame
 	var history := _view._history
 	var point := history.current.duplicate(true)
 	var previous := history.previous.duplicate(true)
+	var slot_path := _slot_directory().path_join("quick.json" if quick else "1.json")
 	var slot := FileAccess.get_file_as_bytes(slot_path)
 	var window: Window = _view.get_node("Slots")
+	var store := _view._slot_store as CountingSlots
+	store.reset_reads()
 	if quick:
 		_tap(root, KEY_F9)
 	else:
@@ -362,7 +422,15 @@ func _approve_checkpoint_load(
 		_tap(window, KEY_ENTER)
 	if not _check(_view._confirm.visible, "유효한 복귀점 참조는 먼저 확인한다"):
 		return
+	var hashes: Array[String] = fixture["hashes"]
+	_check(
+		store.slot_reads == 1 and _read_once_each(store.checkpoint_reads, hashes),
+		"확인 전 별도 검사에서 슬롯과 참조 파일을 각각 한 번 읽는다"
+	)
 	await process_frame
+	store.reset_reads()
+	var path: String = fixture["path"]
+	var original: PackedByteArray = fixture["original"]
 	if damage == "missing":
 		_check(DirAccess.remove_absolute(path) == OK, "질문 중 참조 파일을 지운다")
 	else:
@@ -372,25 +440,41 @@ func _approve_checkpoint_load(
 	var checkpoint_bytes := _checkpoint_bytes()
 	_tap(_view._confirm, KEY_TAB)
 	_tap(_view._confirm, KEY_ENTER)
+	_check(store.slot_reads == 0, "승인 시 편의 슬롯을 다시 읽지 않는다")
 	var message: Label = _view.get_node("SaveMessage" if quick else "Slots/Margin/Layout/Message")
 	if damage == "repaired":
 		_check(
-			_view._history.current["cursor"] == B_WAIT and not window.visible,
-			"승인 시 참조가 정상이라면 읽어 둔 B를 복원한다"
+			_view._history.current["cursor"] == fixture["cursor"] and not window.visible,
+			"승인 시 참조가 정상이라면 읽어 둔 대기점을 복원한다"
+		)
+		_check(
+			_read_once_each(store.checkpoint_reads, hashes),
+			(
+				"승인 한 번에 참조 사본 %d개를 각각 한 번만 읽는다 (실제 %d회)"
+				% [hashes.size(), store.checkpoint_reads.size()]
+			)
 		)
 	else:
 		var reason := "파일을 열 수 없습니다" if damage == "missing" else "해시"
 		_check(
 			(
 				Slots.slot_label(Slots.QUICK if quick else 1) in message.text
-				and "current · 복귀점 B" in message.text
+				and fixture["location"] in message.text
 				and reason in message.text
 				and _view._history == history
 				and history.current == point
 				and history.previous == previous
 				and (quick or window.visible)
 			),
-			"승인 시 복귀점이 손상됐으면 위치·원인만 알리고 대기점·이력·번호 창을 유지한다"
+			"승인 시 참조 손상은 정확한 위치를 알리고 대기점·이력·번호 창을 유지한다"
+		)
+		var read := store.checkpoint_reads
+		_check(
+			(
+				read.count(fixture["digest"]) == 1
+				and read.all(func(digest: String) -> bool: return read.count(digest) == 1)
+			),
+			"오류가 난 참조까지 파일을 중복해서 읽지 않는다"
 		)
 	_check(
 		FileAccess.get_file_as_bytes(slot_path) == slot and _checkpoint_bytes() == checkpoint_bytes,
@@ -398,6 +482,13 @@ func _approve_checkpoint_load(
 	)
 	_check(_write(path, original), "시험 뒤 복귀점 파일을 원복한다")
 	window.hide()
+
+
+func _read_once_each(reads: Array[String], hashes: Array[String]) -> bool:
+	return (
+		reads.size() == hashes.size()
+		and hashes.all(func(digest: String) -> bool: return reads.count(digest) == 1)
+	)
 
 
 func _tap(viewport: Viewport, code: Key) -> void:

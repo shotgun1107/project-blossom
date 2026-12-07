@@ -26,7 +26,7 @@ static func _prepare_approved_load(
 	history: History, program: Dictionary, store: SlotStore
 ) -> Dictionary:
 	# 편의 슬롯은 다시 읽지 않는다. 이미 읽은 사본이 의존하는 파일과 씬만 재검사한다.
-	var error := _validate_checkpoint_refs(history, store)
+	var error := store.validate_checkpoint_refs(history)
 	if error.is_empty():
 		error = ModuleCheckpoint.validate_history(program, history.previous)
 	if not error.is_empty():
@@ -43,33 +43,6 @@ static func _prepare_approved_load(
 	if not ModuleCheckpoint.is_prepared(prepared) or prepared.scene.get_parent() != null:
 		return {"error": "current · " + checked.get("error", ModuleCheckpoint.PREPARE_ERROR)}
 	return checked
-
-
-static func _validate_checkpoint_refs(history: History, store: SlotStore) -> String:
-	var verified := {}
-	var error := _validate_point_refs(history.current, store, verified)
-	if not error.is_empty():
-		return "current · " + error
-	for index in range(history.previous.size()):
-		error = _validate_point_refs(history.previous[index], store, verified)
-		if not error.is_empty():
-			return "history[%d] · %s" % [index, error]
-	return ""
-
-
-static func _validate_point_refs(
-	point: Dictionary, store: SlotStore, verified: Dictionary
-) -> String:
-	var refs: Dictionary = point["checkpoint_refs"]
-	for id: String in refs:
-		var digest: String = refs[id]
-		if verified.get(digest) == id:
-			continue
-		var loaded := store.load_checkpoint(id, digest)
-		if loaded.has("error"):
-			return loaded["error"]
-		verified[digest] = id
-	return ""
 
 
 static func freeze_save(history: History, call: ModuleCall) -> Dictionary:
