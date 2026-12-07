@@ -5,7 +5,7 @@ from math import inf
 from pathlib import Path
 from stat import S_IREAD
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from tools.dialogue.build import GENERATED, PROGRAM, ROOT, TEXTS, place_dialogue
 
@@ -51,7 +51,7 @@ class PlaceDialogueTests(unittest.TestCase):
         self.enterContext(
             patch.object(Path, "rename", autospec=True, side_effect=rename_with_locks)
         )
-        self.sleep = self.enterContext(patch("tools.dialogue.build.sleep"))
+        self.enterContext(patch("tools.dialogue.build.sleep"))
         return calls
 
     def assert_contents(self, directory, expected):
@@ -68,10 +68,36 @@ class PlaceDialogueTests(unittest.TestCase):
         self.assertEqual(set(self.destination.parent.iterdir()), {self.destination})
 
     def test_retries_both_renames_before_publishing(self):
-        calls = self.lock_renames(backup=2, publish=1)
+        # 재시도 횟수에는 실제 파일 잠금을 섞지 않는다.
+        with (
+            patch.object(
+                Path,
+                "rename",
+                autospec=True,
+                side_effect=[
+                    PermissionError("backup: locked"),
+                    PermissionError("backup: locked"),
+                    None,
+                    PermissionError("publish: locked"),
+                    None,
+                ],
+            ) as rename,
+            patch("tools.dialogue.build.sleep") as sleep,
+        ):
+            self.assertEqual(place_dialogue(self.bundle, self.game), self.destination)
+
+        backup = rename.call_args_list[0].args[1]
+        self.assertEqual(backup.name, "previous")
+        self.assertEqual(backup.parent.parent, self.destination.parent)
+        self.assertEqual(
+            rename.call_args_list,
+            [call(self.destination, backup)] * 3
+            + [call(backup.with_name("dialogue"), self.destination)] * 2,
+        )
+        self.assertEqual(sleep.call_count, 3)
+
+    def test_replaces_previous_bundle_and_cleans_work_directory(self):
         self.assertEqual(place_dialogue(self.bundle, self.game), self.destination)
-        self.assertEqual(calls, {"backup": 3, "publish": 2})
-        self.assertEqual(self.sleep.call_count, 3)
         self.assert_contents(self.destination, self.new)
         self.assert_no_work_directory()
 
