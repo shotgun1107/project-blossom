@@ -21,6 +21,7 @@
 | 모든 작업 | 이 문서, 해당 이슈 본문과 댓글(`gh issue view N --comments`) |
 | 게임의 방향·범위 판단 | `game/docs/charter.md`, `game/docs/concept.md` |
 | 판단이 갈릴 때 무엇을 우선할지(창작 기원·상위 방향성) | `game/docs/direction.md` |
+| 두 근본 연구를 지나 도달한 창작적 사유(0~3축 에세이). 설정·지침·확정 철학이 아니다. 동의·반대·다른 가능성 모두 열려 있다 | `game/docs/essays.md` |
 | 대사 엔진·대본 | `game/docs/design/dialogue-engine.md` |
 | 대본의 화면·소리 연출 | `game/docs/design/stage-effects.md` |
 | 장별 게임성 모듈과 대본 연결 | `game/docs/design/chapter-module.md` |
