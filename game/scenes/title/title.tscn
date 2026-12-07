@@ -1,9 +1,19 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/title/title.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/settings.gd" id="2"]
 [ext_resource type="Script" path="res://scenes/dialogue/slots.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/common/confirm.tscn" id="confirm"]
+
+[sub_resource type="GDScript" id="GDScript_title_confirm"]
+script/source = "extends \"res://scenes/common/confirm.gd\"
+
+
+func _text(key: StringName) -> String:
+	if key == &\"confirm.reset_demo_clues\":
+		return \"모든 전역 단서를 지울까요? 세이브 슬롯·읽음 기록·설정은 유지됩니다.\"
+	return super(key)
+"
 
 [node name="TitleScreen" type="Control"]
 anchor_right = 1.0
@@ -57,6 +67,18 @@ exclusive = true
 unresizable = true
 script = ExtResource("2")
 
+[node name="ClueReset" type="VBoxContainer" parent="Settings"]
+
+[node name="Reset" type="Button" parent="Settings/ClueReset"]
+layout_mode = 2
+size_flags_horizontal = 0
+text = "시연 단서 초기화"
+
+[node name="Message" type="Label" parent="Settings/ClueReset"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+
 [node name="Slots" type="Window" parent="."]
 title = "세이브 슬롯"
 visible = false
@@ -66,3 +88,4 @@ unresizable = true
 script = ExtResource("3")
 
 [node name="Confirm" parent="." instance=ExtResource("confirm")]
+script = SubResource("GDScript_title_confirm")

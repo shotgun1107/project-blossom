@@ -4,9 +4,12 @@ const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
+const SettingsWindow = preload("res://scenes/dialogue/settings.gd")
+const ClueStore = preload("res://dialogue/clues.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
 const Confirm = preload("res://scenes/common/confirm.gd")
+const RESET_CLUES := &"confirm.reset_demo_clues"
 
 var program_path := View.PROGRAM_PATH
 var data_directory := "user://"
@@ -18,6 +21,9 @@ var _settings_store: Settings
 @onready var _continue: Button = $Menu/Buttons/Continue
 @onready var _slots: SlotsWindow = $Slots
 @onready var _confirm: Confirm = $Confirm
+@onready var _settings_window: SettingsWindow = $Settings
+@onready var _clue_reset: VBoxContainer = $Settings/ClueReset
+@onready var _clue_reset_message: Label = $Settings/ClueReset/Message
 
 
 func _ready() -> void:
@@ -32,8 +38,13 @@ func _ready() -> void:
 		_slots.get_node("Margin/Layout/Slot%d/Save" % slot).hide()
 
 	_settings_store = Settings.new(data_directory.path_join("settings.json"))
-	_settings_store.settings_error.connect($Settings.show_error)
-	$Settings.setting_changed.connect(_change_setting)
+	_settings_store.settings_error.connect(_settings_window.show_error)
+	_settings_window.setting_changed.connect(_change_setting)
+	# 공용 설정 화면의 배치를 쓰되 이 항목은 타이틀 인스턴스에만 넣는다.
+	var layout := _settings_window._error.get_parent()
+	_clue_reset.reparent(layout, false)
+	layout.move_child(_clue_reset, _settings_window._error.get_index())
+	_clue_reset.get_node("Reset").pressed.connect(_ask_clue_reset)
 	_show_menu()
 
 
@@ -64,15 +75,28 @@ func _request_quit() -> void:
 
 func _open_settings() -> void:
 	_settings = Playback.Settings.new()
-	$Settings.show_error("")
+	_settings_window.show_error("")
+	_clue_reset_message.hide()
 	_settings_store.load_into(_settings)
-	$Settings.open(_settings)
+	_settings_window.open(_settings)
+
+
+func _ask_clue_reset() -> void:
+	_confirm.ask(RESET_CLUES, _reset_clues, _settings_window)
+
+
+func _reset_clues() -> void:
+	# 타이틀에는 재생 중인 단서 집합이 없다. 다음 화면은 저장소를 다시 읽는다.
+	var store := ClueStore.new(data_directory.path_join("clues.json"), {})
+	var error := store.remove_clues()
+	_clue_reset_message.text = "시연 단서를 초기화했습니다." if error.is_empty() else error
+	_clue_reset_message.show()
 
 
 func _change_setting(key: String, value: Variant) -> void:
 	if _settings_store.change(_settings, key, value):
-		$Settings.show_error("")
-	$Settings.sync_controls()
+		_settings_window.show_error("")
+	_settings_window.sync_controls()
 
 
 func _new_view() -> View:
