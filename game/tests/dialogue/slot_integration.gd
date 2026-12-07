@@ -33,10 +33,21 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# 헤드리스 기본 64×64 창에서는 확인 버튼의 마우스 좌표를 쓸 수 없다.
+	root.size = Vector2i(
+		ProjectSettings.get_setting("display/window/size/viewport_width"),
+		ProjectSettings.get_setting("display/window/size/viewport_height"),
+	)
+	create_timer(10).timeout.connect(quit.bind(2))
 	await _restore_during_effects()
+	for mode: String in ["F9 취소", "F9 확인", "복귀 취소", "복귀 확인"]:
+		await _effect_confirmation(mode)
 	await _restore_during_module()
-	await _module_input_ownership(false)
-	await _module_input_ownership(true)
+	for accepted: bool in [false, true]:
+		await _module_fragment_confirmation(accepted)
+	for use_enter: bool in [false, true]:
+		await _module_input_ownership(use_enter, false)
+		await _module_input_ownership(use_enter, true)
 	await _autosave_and_clues(false)
 	await _autosave_and_clues(true)
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
@@ -101,13 +112,16 @@ func _restore_during_effects() -> void:
 				"연출을 기다리는 동안 F5로 빠른 슬롯을 덮어쓸 수 없다"
 			)
 			_press_key(KEY_F9)
+			_confirm_yes(view)
 		elif mode == "자동":
 			view.get_node("HistoryControls/OpenSlots").pressed.emit()
 			view.get_node(SLOT_UI + "Auto/Load").pressed.emit()
+			_confirm_yes(view)
 			_check(not view.get_node("Slots").visible, "게임 중 자동 슬롯 불러오기가 성공한다")
 		else:
 			var history := view._history.previous.duplicate()
 			view.get_node(RETURN).pressed.emit()
+			_confirm_yes(view)
 			await process_frame
 			if not _check(is_instance_valid(view), "연출 대기 중 자동 저장을 거절하고 게임에 남는다"):
 				break
@@ -130,6 +144,7 @@ func _restore_during_effects() -> void:
 			if not _block_auto(auto_path):
 				break
 			view.get_node(RETURN).pressed.emit()
+			_confirm_yes(view)
 			await process_frame
 			if not _check(is_instance_valid(view), "자동 저장 실패 때 대사 화면을 유지한다"):
 				break
@@ -144,6 +159,7 @@ func _restore_during_effects() -> void:
 			)
 			_check(DirAccess.remove_absolute(auto_path) == OK, "자동 슬롯에 다시 쓸 수 있게 한다")
 			view.get_node(RETURN).pressed.emit()
+			_confirm_yes(view)
 			_check(not pending.is_valid() and not parallel.is_valid(), "복귀 성공 즉시 모든 연출을 취소한다")
 			fade.completed.emit()
 			flash.completed.emit()
@@ -180,6 +196,96 @@ func _restore_during_effects() -> void:
 				and FileAccess.get_file_as_string(auto_path) == initial_auto
 			),
 			"%s 복원은 재생을 버리고 늦은 완료와 자동 저장을 발생시키지 않는다" % mode
+		)
+	_finish(title)
+
+
+func _effect_confirmation(mode: String) -> void:
+	var scenes := {
+		"시작":
+		[
+			_say("first"),
+			_say("checkpoint"),
+			_effect({"종류": "대기", "시간": 200}),
+			{"op": "이동", "값": "다음"},
+		],
+		"다음": [{"op": "단서획득", "값": "표식"}, _say("found"), {"op": "엔딩", "값": "끝"}],
+	}
+	var title := _new_title("effect-confirm-" + mode, scenes, {"표식": {}})
+	if title == null:
+		return
+	var view := _new_game(title)
+	if view == null:
+		_finish(title)
+		return
+	var f9 := mode.begins_with("F9")
+	var auto_path := view.slots_path.path_join("auto.json")
+	var clue_path := view.clues_path
+	var first_auto := FileAccess.get_file_as_bytes(auto_path)
+	var first := view._history.current.duplicate(true)
+	_press_key(KEY_F5)
+	_advance(view)
+	await process_frame
+	_advance(view)
+	var checkpoint := view._history.current.duplicate(true)
+	var point := view._effect_wait
+	if not _check(point != null, "확인 전 무대 대기에 들어간다: " + mode):
+		_finish(title)
+		return
+	if f9:
+		_press_key(KEY_F9)
+	else:
+		view.get_node(RETURN).pressed.emit()
+	# 연출 전체 시간보다 길게 기다려도 대본과 파일은 움직이지 않는다.
+	await create_timer(0.30).timeout
+	var confirm := view._confirm
+	_check(
+		(
+			confirm.visible
+			and view._effect_wait == point
+			and view._history.current == checkpoint
+			and not FileAccess.file_exists(clue_path)
+			and FileAccess.get_file_as_bytes(auto_path) == first_auto
+		),
+		"응답 전에는 대기·진행·단서·자동 슬롯을 보존한다: " + mode
+	)
+	if mode.ends_with("취소") or not f9:
+		if mode.ends_with("취소"):
+			if confirm.visible:
+				_tap_window_key(confirm, KEY_ENTER)
+		else:
+			_confirm_yes(view)
+			_check(
+				(
+					title.has_node("DialogueView")
+					and "무대 연출" in view.get_node("SaveMessage").text
+					and not FileAccess.file_exists(clue_path)
+					and FileAccess.get_file_as_bytes(auto_path) == first_auto
+				),
+				"승인해도 대기 중 복귀 자동 저장은 거절하고 파일을 보존한다"
+			)
+		_check(
+			not confirm.visible and view._effect_wait == point, "취소 또는 거절 뒤 같은 대기에서 재개한다: " + mode
+		)
+		await create_timer(0.30).timeout
+		_check(
+			(
+				_at(view, "found")
+				and view._clue_store.load_clues().get("clues") == {"표식": true}
+				and FileAccess.get_file_as_bytes(auto_path) != first_auto
+			),
+			"재개해 대기를 마친 뒤에만 단서와 새 자동 저장을 확정한다: " + mode
+		)
+	else:
+		_confirm_yes(view)
+		await create_timer(0.30).timeout
+		_check(not FileAccess.file_exists(clue_path), "예는 옛 대기 뒤의 단서를 획득하지 않는다: " + mode)
+		_check(
+			(
+				view._history.current == first
+				and FileAccess.get_file_as_bytes(auto_path) == first_auto
+			),
+			"F9 확인은 대기를 취소해 첫 대사를 복원하고 자동 슬롯을 보존한다"
 		)
 	_finish(title)
 
@@ -258,6 +364,7 @@ func _restore_during_module() -> void:
 			var center := button.get_global_rect().get_center()
 			_push_click(center, true)
 			_push_click(center, false)
+			_confirm_yes(view)
 		else:
 			# 버튼이 숨겨져 있어도 복귀 요청 자체의 저장 규칙은 유지한다.
 			view._return_to_title()
@@ -276,6 +383,7 @@ func _restore_during_module() -> void:
 			"자동 저장 거절은 슬롯·대기점·호출·재생을 바꾸지 않는다: " + reason
 		)
 		_press_key(KEY_F9)
+		_confirm_yes(view)
 		late.release.emit()
 		stub.emit_late()
 		_check(stub.turn.cancellations == 1 and stub.resumes == 0, "F9는 모듈을 한 번만 취소한다")
@@ -295,7 +403,118 @@ func _restore_during_module() -> void:
 	_finish(title)
 
 
-func _module_input_ownership(use_enter: bool) -> void:
+func _module_fragment_confirmation(accepted: bool) -> void:
+	var request := {"모듈": "시험", "인자": {"층": 2, "즉시": false, "타이머": false}, "받기": {}}
+	var scenes := {
+		"시작": [_say("first"), {"op": "플레이", "값": request}, {"op": "이동", "값": "다음"}],
+		"안내": [_say(FRAGMENT), _say("second module line")],
+		"다음": [{"op": "단서획득", "값": "표식"}, _say("found"), {"op": "엔딩", "값": "끝"}],
+	}
+	var modules := {
+		"시험":
+		{
+			"씬": LINES_SCENE,
+			"인자형": {"층": "정수", "즉시": "논리", "타이머": "논리"},
+			"대사조각": ["안내"],
+			"결과": [LinesStub.SUCCESS],
+		},
+	}
+	var title := _new_title("module-fragment-confirm-%s" % accepted, scenes, {"표식": {}}, modules)
+	if title == null:
+		return
+	var view := _new_game(title)
+	if view == null:
+		_finish(title)
+		return
+	_press_key(KEY_F5)
+	var first := view._history.current.duplicate(true)
+	_advance(view)
+	var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
+	if not _check(stub != null, "타이머가 있는 모듈을 연다"):
+		_finish(title)
+		return
+	var call := view._module_call
+	var backlog := call.backlog.duplicate(true)
+	var turn := stub.turn
+	var auto_path := view.slots_path.path_join("auto.json")
+	var before_auto := FileAccess.get_file_as_bytes(auto_path)
+	var result_timer := stub.schedule_result(0.15)
+	var timer := Timer.new()
+	timer.one_shot = true
+	stub.add_child(timer)
+	timer.timeout.connect(stub.request_lines.emit.bind("안내"))
+	timer.start(0.05)
+	_parse_key(KEY_F9, true)
+	_parse_key(KEY_F9, false)
+	await timer.timeout
+	await create_timer(0.20).timeout
+	var confirm := view._confirm
+	_check(
+		(
+			confirm.visible
+			and view._module_call == call
+			and not call.answered
+			and call.line_wait == null
+			and call.backlog == backlog
+			and stub.pauses == 1
+			and result_timer.paused
+			and not result_timer.is_stopped()
+			and FileAccess.get_file_as_bytes(auto_path) == before_auto
+			and not FileAccess.file_exists(view.clues_path)
+			and not view.get_node("Dialogue/Line").visible
+		),
+		"확인 중 먼저 요청한 조각이 결과 타이머를 멈추되 화면·백로그·파일은 바꾸지 않는다"
+	)
+	if accepted:
+		_confirm_yes(view)
+		await process_frame
+		_check(
+			(
+				turn.cancellations == 1
+				and view._module_call == null
+				and call.line_wait == null
+				and call.backlog == backlog
+				and view._history.current == first
+				and _at(view, "first")
+			),
+			"예는 옛 호출을 한 번 취소하고 대기 중이던 조각을 표시하지 않는다"
+		)
+	else:
+		_tap_window_key(confirm, KEY_ENTER)
+		await process_frame
+		var expected := backlog + [{"name_key": "", "text_key": FRAGMENT, "substitutions": {}}]
+		var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
+		_check(
+			(
+				not confirm.visible
+				and view._module_call == call
+				and turn.cancellations == 0
+				and stub.pauses == 1
+				and call.lines_playing
+				and call.backlog == expected
+				and body.is_visible_in_tree()
+				and body.text == FRAGMENT
+			),
+			"아니요 뒤 같은 호출에서 조각의 첫 줄을 한 번만 표시하고 백로그에 넣는다"
+		)
+		_advance(view)
+		_check(body.text == "second module line" and result_timer.paused, "두 번째 줄 동안 결과도 기다린다")
+		await process_frame
+		_advance(view)
+		await create_timer(0.30).timeout
+		_check(
+			(
+				view._module_call == null
+				and _at(view, "found")
+				and FileAccess.get_file_as_bytes(auto_path) != before_auto
+				and view._clue_store.load_clues().get("clues") == {"표식": true}
+			),
+			"조각 두 줄 뒤에만 모듈 결과·단서·자동 저장을 확정한다"
+		)
+	_finish(title)
+
+
+func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 	var request := {
 		"모듈": "시험",
 		"인자": {"층": 2, "즉시": false, "타이머": false},
@@ -314,7 +533,8 @@ func _module_input_ownership(use_enter: bool) -> void:
 		},
 	}
 	var variables := {"호감": {"타입": "정수", "최소": 0, "최대": 10, "기본값": 0}}
-	var title := _new_title("module-input-%s" % use_enter, scenes, {"표식": {}}, modules, variables)
+	var label := "module-input-%s-%s" % [use_enter, use_confirmation]
+	var title := _new_title(label, scenes, {"표식": {}}, modules, variables)
 	if title == null:
 		return
 	var view := _new_game(title)
@@ -352,6 +572,7 @@ func _module_input_ownership(use_enter: bool) -> void:
 		),
 		"지도에 F9를 눌러 빠른 파일이 없으면 안내만 표시한다"
 	)
+	_check(stub.quick_key_events == 0, "빠른 슬롯이 없어도 F9 누름·해제를 모듈에 넘기지 않는다")
 	await _walk_slot_rows(view, false, use_enter)
 	if not _check(view._module_call == call, "슬롯 창을 닫아도 같은 모듈 입력을 기다린다"):
 		_finish(title)
@@ -371,19 +592,27 @@ func _module_input_ownership(use_enter: bool) -> void:
 		),
 		"메뉴 열기·저장 클릭·Tab·Enter는 모듈 입력과 진행·슬롯·단서를 바꾸지 않는다"
 	)
-	var map_center := root.get_visible_rect().get_center()
-	# 닫기 Enter를 놓자마자 다음 플레이 입력을 보낸다. 프레임을 기다리지 않는다.
-	if use_enter:
-		_parse_key(KEY_ENTER, true)
-		_check(stub.accept.presses == 1 and stub.accept.releases == 0, "첫 지도 Enter 누름을 받는다")
-		_parse_key(KEY_ENTER, false)
-		_check(stub.accept.releases == 1, "첫 지도 Enter 해제도 한 번만 받는다")
-	else:
-		_push_click(map_center, true)
-		_check(stub.inputs == 1 and stub.releases == 0, "첫 지도 클릭 누름을 받는다")
-		await process_frame
-		_push_click(map_center, false)
-		_check(stub.releases == 1, "첫 지도 클릭 해제도 한 번만 받는다")
+	if use_confirmation:
+		if not _write(quick_path, auto.get_string_from_utf8()):
+			_finish(title)
+			return
+		await _cancel_quick_load_during_module(view, stub, use_enter)
+		if not _check(view._module_call == call, "확인 창을 취소해도 같은 모듈을 유지한다"):
+			_finish(title)
+			return
+		_check(
+			(
+				view._history.current == first
+				and view._history.previous.is_empty()
+				and stub.turn.cancellations == 0
+				and FileAccess.get_file_as_bytes(auto_path) == auto
+				and FileAccess.get_file_as_bytes(quick_path) == auto
+				and not FileAccess.file_exists(view.clues_path)
+			),
+			"빠른 불러오기 취소는 모듈·진행·슬롯·단서를 바꾸지 않는다"
+		)
+	# 슬롯 창 또는 확인 창을 막 닫았을 때 프레임을 기다리지 않고 새 누름을 보낸다.
+	await _first_play_input(stub, use_enter)
 	await process_frame
 	_check(
 		(
@@ -398,6 +627,8 @@ func _module_input_ownership(use_enter: bool) -> void:
 	)
 	_check(_slot_buttons_visible(view), "모듈을 정상 종료하면 버튼을 다시 표시한다")
 	await process_frame
+	if use_confirmation:
+		_check(DirAccess.remove_absolute(quick_path) == OK, "정상 복귀 뒤 빠른 저장을 시험할 칸을 비운다")
 	var save_button: Button = view.get_node("Dialogue/QuickControls/Save")
 	var center := save_button.get_global_rect().get_center()
 	_push_click(center, true)
@@ -405,6 +636,64 @@ func _module_input_ownership(use_enter: bool) -> void:
 	_check(FileAccess.file_exists(quick_path), "복귀한 대사 화면에서 빠른 저장 버튼이 동작한다")
 	await _walk_slot_rows(view, true)
 	_finish(title)
+
+
+func _first_play_input(stub: LinesStub, use_enter: bool) -> void:
+	if use_enter:
+		_parse_key(KEY_ENTER, true)
+		_check(stub.accept.presses == 1 and stub.accept.releases == 0, "첫 지도 Enter 누름을 받는다")
+		_parse_key(KEY_ENTER, false)
+		_check(stub.accept.releases == 1, "첫 지도 Enter 해제도 한 번만 받는다")
+	else:
+		var center := root.get_visible_rect().get_center()
+		_push_click(center, true)
+		_check(stub.inputs == 1 and stub.releases == 0, "첫 지도 클릭 누름을 받는다")
+		await process_frame
+		_push_click(center, false)
+		_check(stub.releases == 1, "첫 지도 클릭 해제도 한 번만 받는다")
+
+
+func _cancel_quick_load_during_module(view: View, stub: LinesStub, use_enter: bool) -> void:
+	# 모듈에 전달한 키가 남아 있다가 확인 창 뒤에서 끝나도 전달하지 않는다.
+	_parse_key(KEY_A, true)
+	var call := view._module_call
+	_check(not call.input_presses.is_empty(), "확인 직전에는 모듈 누름을 기록한다")
+	_parse_key(KEY_F9, true)
+	var confirm := view._confirm
+	_parse_key(KEY_F9, false)
+	if not _check(confirm.visible and call.input_presses.is_empty(), "F9 확인은 이전 모듈 누름을 비운다"):
+		_parse_key(KEY_A, false)
+		return
+	if use_enter:
+		_parse_key(KEY_ENTER, true)
+		await process_frame
+		_check(confirm.visible, "아니요에 Enter를 누른 채 기다려도 모듈에 돌아가지 않는다")
+		_parse_key(KEY_ENTER, false)
+	else:
+		# 헤드리스 DisplayServer가 화면 크기로 줄인 팝업을 다시 펼친다.
+		confirm.size = Vector2i(440, 144)
+		confirm.move_to_center()
+		await process_frame
+		var no: Button = confirm.get_node("Layout/Buttons/No")
+		var center := Vector2(confirm.position) + no.get_global_rect().get_center()
+		_push_click(center, true)
+		_check(confirm.visible, "마우스를 누른 채로는 아니요를 확정하지 않는다")
+		_push_click(center, false)
+	_check(not confirm.visible, "아니요를 놓은 즉시 확인 창을 닫는다")
+	_parse_key(KEY_A, false)
+	_parse_key(KEY_ENTER, true, true)
+	_parse_key(KEY_ENTER, false)
+	_push_click(root.get_visible_rect().get_center(), false)
+	_check(
+		(
+			stub.quick_key_events == 0
+			and stub.accept.presses == 0
+			and stub.accept.releases == 0
+			and stub.inputs == 0
+			and stub.releases == 0
+		),
+		"단축키·확인 창·닫힌 뒤의 짝 없는 해제나 반복은 모듈 입력으로 새지 않는다"
+	)
 
 
 func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> void:
@@ -678,10 +967,13 @@ func _advance(view: View) -> void:
 
 
 func _press_key(key: Key) -> void:
-	var event := InputEventKey.new()
-	event.physical_keycode = key
-	event.pressed = true
-	root.push_input(event)
+	_tap_window_key(root, key)
+
+
+func _confirm_yes(view: View) -> void:
+	if _check(view._confirm.visible, "진행을 바꾸기 전에 확인 창을 연다"):
+		_tap_window_key(view._confirm, KEY_TAB)
+		_tap_window_key(view._confirm, KEY_ENTER)
 
 
 func _check(condition: bool, message: String) -> bool:

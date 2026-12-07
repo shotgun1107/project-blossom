@@ -49,7 +49,7 @@ func save_slot(slot: int, history: History) -> String:
 	var pending: Array[Array] = []
 	reason = _restore_history_refs(history, false, pending)
 	if reason.is_empty():
-		reason = _verify_references(pending)
+		reason = _verify_references(pending, {})
 	if not reason.is_empty():
 		return _error(slot, reason)
 	var contents := _encode(history.current, history.previous, RESUME)
@@ -216,12 +216,33 @@ func load_slot(slot: int) -> Dictionary:
 	return result
 
 
+# 편의 슬롯을 다시 읽지 않고 이미 복원한 이력의 참조만 새로 검사한다.
+func validate_checkpoint_refs(history: History) -> String:
+	# 이번 승인에서만 현재와 이력이 방문 목록을 공유한다.
+	var verified := {}
+	var reason := _verify_point_refs(history.current, verified)
+	if not reason.is_empty():
+		return "current · " + reason
+	for index in range(history.previous.size()):
+		reason = _verify_point_refs(history.previous[index], verified)
+		if not reason.is_empty():
+			return "history[%d] · %s" % [index, reason]
+	return ""
+
+
+func _verify_point_refs(point: Dictionary, verified: Dictionary) -> String:
+	var pending: Array[Array] = []
+	# 이미 읽은 편의 슬롯이므로 구판·자기 참조의 정규화 없이 수집한다.
+	var reason := _restore_references(point, false, pending)
+	return _verify_references(pending, verified) if reason.is_empty() else reason
+
+
 func _read(contents: String, kind: String, id := "", digest := "") -> Dictionary:
 	var pending: Array[Array] = []
 	var result := _decode(contents, kind, id, digest, pending)
 	if result.has("error"):
 		return result
-	var reason := _verify_references(pending)
+	var reason := _verify_references(pending, {})
 	return result if reason.is_empty() else {"error": reason}
 
 
@@ -333,9 +354,8 @@ func _restore_references(
 	return ""
 
 
-func _verify_references(pending: Array[Array]) -> String:
+func _verify_references(pending: Array[Array], verified: Dictionary) -> String:
 	# 경로마다 예전 사본도 참조한다. 같은 파일은 한 번만 검증하고 재귀 깊이에 기대지 않는다.
-	var verified: Dictionary = {}
 	var index := 0
 	while index < pending.size():
 		var id: String = pending[index][0]

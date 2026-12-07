@@ -2,6 +2,7 @@ extends SceneTree
 
 const Title = preload("res://scenes/title/title.gd")
 const View = preload("res://scenes/dialogue/view.gd")
+const Playback = preload("res://dialogue/playback.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const FIXTURE := "res://tests/dialogue/fixtures/slots/program.json"
 const BUTTONS := "Menu/Buttons/"
@@ -16,15 +17,21 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	create_timer(8).timeout.connect(quit.bind(2))
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 2 and args[0] == "--quit-confirmation":
+		await _exercise_quit(args[1])
+		return
 	var base := ProjectSettings.globalize_path("res://../build/tmp")
 	var directory := base.path_join("title-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	if _check(DirAccess.make_dir_recursive_absolute(directory) == OK, "시험 전용 경로를 만든다"):
 		await _exercise_menu(directory)
+		_check_quit_process(directory)
 		_cleanup(directory)
 	# 오디오 서버가 효과음 재생 종료를 처리할 시간을 준다.
 	await create_timer(0.3).timeout
 	if _failures == 0:
-		print("타이틀 메뉴 검사 통과")
+		print("Title menu and confirmation checks passed")
 	quit(0 if _failures == 0 else 1)
 
 
@@ -57,6 +64,9 @@ func _exercise_menu(directory: String) -> void:
 	)
 	var auto_path := directory.path_join("saves/auto.json")
 	_check(FileAccess.file_exists(auto_path), "새 게임의 첫 입력 대기점에서 자동 저장한다")
+	var auto_before := FileAccess.get_file_as_bytes(auto_path)
+	await _check_return_cancel(view)
+	_check(FileAccess.get_file_as_bytes(auto_path) == auto_before, "복귀 취소는 자동 슬롯을 보존한다")
 	_advance(view)
 	_choose_first(view)
 	var slot_path := directory.path_join("saves/1.json")
@@ -68,7 +78,7 @@ func _exercise_menu(directory: String) -> void:
 	_advance(view)
 	_choose_first(view)
 	_check(view.status.text == "엔딩 · 우회", "새 게임에서 엔딩에 도착한다")
-	view.get_node(RETURN_BUTTON).pressed.emit()
+	_confirm_return(view)
 	await process_frame
 	_check(
 		resume.is_visible_in_tree() and not resume.disabled and not title.has_node("DialogueView"),
@@ -116,7 +126,7 @@ func _exercise_menu(directory: String) -> void:
 		"백업 슬롯의 장면·상태·이력을 복원한다"
 	)
 
-	view.get_node(RETURN_BUTTON).pressed.emit()
+	_confirm_return(view)
 	await process_frame
 	title.get_node(BUTTONS + "NewGame").pressed.emit()
 	view = title.get_node_or_null("DialogueView") as View
@@ -143,7 +153,7 @@ func _exercise_menu(directory: String) -> void:
 		_check(view._history.current["event"]["op"] == "선택", "타이틀에서 자동 슬롯의 선택 대기점을 복원한다")
 		view.get_node("Dialogue/QuickControls/Save").pressed.emit()
 		_choose_first(view)
-		view.get_node(RETURN_BUTTON).pressed.emit()
+		_confirm_return(view)
 		await process_frame
 		_check(DirAccess.remove_absolute(auto_path) == OK, "빠른 슬롯만 남긴다")
 		title.queue_free()
@@ -159,6 +169,116 @@ func _exercise_menu(directory: String) -> void:
 	await process_frame
 
 
+func _check_return_cancel(view: View) -> void:
+	var before := view._history.current
+	var skip: Button = view.get_node("Dialogue/PlaybackControls/Skip")
+	view.get_node(RETURN_BUTTON).pressed.emit()
+	var confirm := view._confirm
+	_check(confirm.visible, "타이틀로 돌아가기 전에 확인 창을 연다")
+	var settings := view.playback_settings
+	settings.auto_delay = 0.0
+	settings.auto_advance = true
+	_advance(view)
+	await process_frame
+	await process_frame
+	_check(view._history.current == before, "확인 중에는 수동 및 자동 진행을 멈춘다")
+	settings.skip_mode = Playback.SkipMode.ALL_LINES
+	skip.set_pressed_no_signal(true)
+	await process_frame
+	await process_frame
+	_check(view._history.current == before, "확인 중에는 스킵도 멈춘다")
+	_check(confirm.get_node("Layout/Buttons/No").has_focus(), "확인 창은 아니요에 기본 포커스를 둔다")
+	_key(confirm, KEY_ENTER)
+	_check(
+		(
+			not confirm.visible
+			and view.is_inside_tree()
+			and view._history.current == before
+			and settings.auto_advance
+			and skip.button_pressed
+		),
+		"아니요에 포커스된 Enter는 대사와 진행 모드를 유지한다"
+	)
+	settings.auto_advance = false
+	skip.set_pressed_no_signal(false)
+
+
+func _confirm_return(view: View) -> void:
+	view.get_node(RETURN_BUTTON).pressed.emit()
+	_accept_with_enter(view._confirm)
+
+
+func _accept_with_enter(confirm: Window) -> void:
+	_key(confirm, KEY_TAB)
+	_check(confirm.get_node("Layout/Buttons/Yes").has_focus(), "Tab으로 예 버튼에 포커스를 옮긴다")
+	_key(confirm, KEY_ENTER)
+
+
+func _check_quit_process(directory: String) -> void:
+	var output: Array = []
+	var code := (
+		OS
+		. execute(
+			OS.get_executable_path(),
+			[
+				"--headless",
+				"--path",
+				ProjectSettings.globalize_path("res://"),
+				"--script",
+				"res://tests/title/title.gd",
+				"--",
+				"--quit-confirmation",
+				directory,
+			],
+			output,
+			true
+		)
+	)
+	var log := str(output.front()) if not output.is_empty() else ""
+	_check(
+		code == 0 and "Quit cancellation passed" in log and "ERROR:" not in log,
+		"종료 취소 후 확인하면 실제로 종료된다 (코드 %d)\n%s" % [code, log]
+	)
+
+
+func _exercise_quit(directory: String) -> void:
+	await process_frame
+	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	var title := (load(main_scene) as PackedScene).instantiate() as Title
+	title.program_path = FIXTURE
+	title.data_directory = directory
+	root.add_child(title)
+	var quit_button: Button = title.get_node(BUTTONS + "Quit")
+	quit_button.pressed.emit()
+	var confirm := title._confirm
+	_check(confirm.visible, "타이틀 종료 버튼에서 확인한다")
+	confirm.get_node("Layout/Buttons/No").pressed.emit()
+	_check(not confirm.visible and quit_button.is_visible_in_tree(), "종료를 취소하면 타이틀에 남는다")
+	title.get_node(BUTTONS + "NewGame").pressed.emit()
+	var view := title.get_node("DialogueView") as View
+	root.close_requested.emit()
+	_check(view._confirm.visible, "게임 화면에서 창을 닫으려 해도 확인한다")
+	_key(view._confirm, KEY_ESCAPE)
+	_check(not view._confirm.visible and view.is_inside_tree(), "창 닫기를 취소하면 게임에 남는다")
+	root.close_requested.emit()
+	if _failures != 0:
+		quit(1)
+		return
+	print("Quit cancellation passed")
+	_accept_with_enter(view._confirm)
+	if _failures != 0:
+		quit(1)
+
+
+func _key(window: Window, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	window.push_input(event, true)
+	event.pressed = false
+	window.push_input(event, true)
+
+
 func _retry_title_after_save_error(title: Title, view: View, auto_path: String) -> bool:
 	var backup := auto_path + ".bak"
 	var contents := FileAccess.get_file_as_string(auto_path)
@@ -172,8 +292,7 @@ func _retry_title_after_save_error(title: Title, view: View, auto_path: String) 
 		return false
 	var current := view._history.current.duplicate(true)
 	var previous := view._history.previous.duplicate(true)
-	var return_button: Button = view.get_node(RETURN_BUTTON)
-	return_button.pressed.emit()
+	_confirm_return(view)
 	await process_frame
 	if not _check(is_instance_valid(view) and view.get_parent() == title, "저장 실패 때 대사 화면을 유지한다"):
 		return false
@@ -200,7 +319,7 @@ func _retry_title_after_save_error(title: Title, view: View, auto_path: String) 
 		"자동 슬롯을 다시 쓸 수 있게 복구한다"
 	):
 		return false
-	return_button.pressed.emit()
+	_confirm_return(view)
 	await process_frame
 	return _check(not title.has_node("DialogueView"), "복구한 뒤 같은 버튼으로 타이틀에 돌아간다")
 

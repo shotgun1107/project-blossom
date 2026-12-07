@@ -85,6 +85,7 @@ func _follows_current_clues(directory: String) -> void:
 	_pick(view, 1)
 	_check(view.status.text == "엔딩 · 기억", "복원으로 열린 버튼을 실제로 선택할 수 있다")
 	view.get_node("Dialogue/QuickControls/Load").pressed.emit()
+	_confirm_load(view)
 	_check_restored(view, checkpoint, "빠른 불러오기")
 	_load(view, "Auto")
 	_check_restored(view, checkpoint, "자동 불러오기")
@@ -157,6 +158,7 @@ func _preserves_progress_when_empty(directory: String) -> void:
 	_pick(view, 1)
 	_check(_options(view) == ["복원_유일"], "획득 전에는 유효한 선택지가 하나 있다")
 	_save(view, "Slot1")
+	view.get_node("Dialogue/QuickControls/Save").pressed.emit()
 	_pick(view, 0)
 	_check(view.status.text == "엔딩 · 실패" and view._clues.has("표식"), "실패 뒤에는 옛 선택지가 모두 닫힌다")
 	var current := view._history.current.duplicate(true)
@@ -166,10 +168,21 @@ func _preserves_progress_when_empty(directory: String) -> void:
 		not view.rewind() and EMPTY_ERROR in view.get_node("SaveMessage").text,
 		"되감기 대상에 유효한 선택지가 없다는 오류를 표시한다"
 	)
-	_load(view, "Slot1")
+	view.get_node("HistoryControls/OpenSlots").pressed.emit()
+	view.get_node(SLOT_UI + "Slot1/Load").pressed.emit()
 	_check(
-		view.get_node("Slots").visible and EMPTY_ERROR in view.get_node(SLOT_UI + "Message").text,
-		"선택할 수 없는 옛 슬롯은 오류를 표시하고 슬롯 창을 유지한다"
+		(
+			not view._confirm.visible
+			and view.get_node("Slots").visible
+			and EMPTY_ERROR in view.get_node(SLOT_UI + "Message").text
+		),
+		"선택할 수 없는 옛 슬롯은 확인 대신 오류를 표시하고 슬롯 창을 유지한다"
+	)
+	view.get_node(SLOT_UI + "Close").pressed.emit()
+	view.get_node("Dialogue/QuickControls/Load").pressed.emit()
+	_check(
+		not view._confirm.visible and EMPTY_ERROR in view.get_node("SaveMessage").text,
+		"유효한 선택지가 없는 빠른 슬롯은 복원할 수 없어 확인 창 대신 오류만 표시한다"
 	)
 	_check(
 		(
@@ -262,6 +275,12 @@ func _save(view: View, row: String) -> void:
 func _load(view: View, row: String) -> void:
 	view.get_node("HistoryControls/OpenSlots").pressed.emit()
 	view.get_node(SLOT_UI + row + "/Load").pressed.emit()
+	_confirm_load(view)
+
+
+func _confirm_load(view: View) -> void:
+	if _check(view._confirm.visible, "게임 중 복원 전에 확인한다"):
+		view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 
 
 func _slot_contents(directory: String) -> Dictionary:

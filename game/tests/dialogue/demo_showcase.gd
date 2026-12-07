@@ -190,6 +190,10 @@ func _load_map_and_go_to_ferry(view: View) -> bool:
 		return false
 	window.get_node(SLOT_LAYOUT + "Slot1/Load").grab_focus()
 	_tap_key(KEY_ENTER)
+	if not _check(window.visible and view.get_node_or_null(MAP) == null, "승인 전에는 슬롯 창과 진행을 유지한다"):
+		return false
+	if not _approve_load(view):
+		return false
 	var restored := view.get_node_or_null(MAP)
 	if not _check(
 		(
@@ -198,7 +202,7 @@ func _load_map_and_go_to_ferry(view: View) -> bool:
 			and restored.can_save()
 			and not view.get_node(LINE).visible
 		),
-		"불러오기 Enter는 슬롯 창만 닫고 조각 없는 지도 선택을 복원한다"
+		"승인 Enter는 슬롯 창만 닫고 조각 없는 지도 선택을 복원한다"
 	):
 		return false
 	return await _confirm_ferry(view, restored)
@@ -218,6 +222,10 @@ func _rewind_map_and_quick_load(view: View) -> bool:
 	):
 		return false
 	_tap_key(KEY_F9)
+	if not _check(body.is_visible_in_tree(), "빠른 불러오기를 승인하기 전에는 안내를 유지한다"):
+		return false
+	if not _approve_load(view):
+		return false
 	var restored := view._module_call.scene if view._module_call != null else null
 	if not _check(
 		(
@@ -231,6 +239,14 @@ func _rewind_map_and_quick_load(view: View) -> bool:
 	):
 		return false
 	return await _confirm_ferry(view, restored)
+
+
+func _approve_load(view: View) -> bool:
+	var yes: Button = view._confirm.get_node("Layout/Buttons/Yes")
+	if not _check(view._confirm.visible and _tab_to(yes), "확인 창에서 Tab으로 예를 고른다"):
+		return false
+	_tap_key(KEY_ENTER)
+	return _check(not view._confirm.visible, "Enter로 불러오기를 승인한다")
 
 
 func _confirm_ferry(view: View, map: Node) -> bool:
