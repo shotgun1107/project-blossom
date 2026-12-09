@@ -71,15 +71,18 @@ func _finish_story() -> bool:
 		or not await _lines("점검", ["셋", "둘", "작업계속"], ["지정점검등"])
 	):
 		return false
-	if not await _lines("폐기", ["소설", "내기첫줄", "내기답글", "양식"], []) or not await _pick("감정서_폐기_폐기도장"):
+	if (
+		not await _lines("폐기", ["소설", "여백", "내기첫줄", "다른필체", "내기답글", "양식"], [])
+		or not await _pick("감정서_폐기_폐기도장")
+	):
 		return false
 	if not await _lines("폐기", ["봉투"]) or not await _lines("개방", ["개방", "서명"], ["햇빛"]):
 		return false
-	if not await _lines("공제창구", ["시간선", "창구손"], []) or not await _close_paper("감정서급여명세서"):
+	if not await _lines("공제창구", ["시간선", "창구손"], ["암전"]) or not await _close_paper("감정서급여명세서"):
 		return false
 	if (
-		not await _lines("공제창구", ["배차표"])
-		or not await _lines("전당포", ["보관", "영수증", "램프", "손수건", "술", "소독", "낭비"])
+		not await _lines("공제창구", ["배차표"], ["암전"])
+		or not await _lines("전당포", ["보관", "영수증", "램프", "손수건", "술", "소독", "낭비"], [])
 	):
 		return false
 	return (
@@ -150,6 +153,13 @@ func _line(key: String, layers: Variant = null) -> bool:
 		var stage := _view.get_node("Stage/Filters")
 		var shown := stage.get_children().map(func(layer: ColorRect) -> String: return layer.name)
 		if not _check(shown == layers, "무대의 필터 층: " + key):
+			return false
+		if (
+			layers == ["암전"]
+			and not _check(
+				stage.get_node("암전").color == Color.BLACK, "이전 무대를 불투명한 암전으로 가린다: " + key
+			)
+		):
 			return false
 	await process_frame
 	_tap()
