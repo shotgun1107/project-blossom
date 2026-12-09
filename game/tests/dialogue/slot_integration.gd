@@ -38,7 +38,14 @@ func _run() -> void:
 		ProjectSettings.get_setting("display/window/size/viewport_width"),
 		ProjectSettings.get_setting("display/window/size/viewport_height"),
 	)
-	create_timer(10).timeout.connect(quit.bind(2))
+	# 고정 FPS 실행에서도 감시 시간은 실제 경과 시간으로 잰다.
+	var deadline := Time.get_ticks_msec() + 10_000
+	process_frame.connect(
+		func() -> void:
+			if Time.get_ticks_msec() >= deadline:
+				push_error("슬롯 통합 검사가 제한 시간 안에 끝나지 않았다")
+				quit(2)
+	)
 	await _restore_during_effects()
 	for mode: String in ["F9 취소", "F9 확인", "복귀 취소", "복귀 확인"]:
 		await _effect_confirmation(mode)
@@ -439,17 +446,17 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 	var auto_path := view.slots_path.path_join("auto.json")
 	var before_auto := FileAccess.get_file_as_bytes(auto_path)
 	var result_timer := stub.schedule_result(0.15)
-	var timer := Timer.new()
-	timer.one_shot = true
-	stub.add_child(timer)
-	timer.timeout.connect(stub.request_lines.emit.bind("안내"))
-	timer.start(0.05)
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
-	await timer.timeout
-	await create_timer(0.20).timeout
 	var confirm := view._confirm
-	_check(
+	if not _check(confirm.visible, "조각을 요청하기 전에 F9 확인 창을 연다"):
+		_finish(title)
+		return
+	# 두 타이머의 만료 순서가 아니라 확인 창이 열린 시점에 조각을 먼저 요청한다.
+	stub.request_lines.emit("안내")
+	# 결과 타이머가 멈추지 않았다면 만료될 시간을 준다.
+	await create_timer(0.20).timeout
+	if not _check(
 		(
 			confirm.visible
 			and view._module_call == call
@@ -464,7 +471,9 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 			and not view.get_node("Dialogue/Line").visible
 		),
 		"확인 중 먼저 요청한 조각이 결과 타이머를 멈추되 화면·백로그·파일은 바꾸지 않는다"
-	)
+	):
+		_finish(title)
+		return
 	if accepted:
 		_confirm_yes(view)
 		await process_frame
@@ -501,7 +510,8 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 		_check(body.text == "second module line" and result_timer.paused, "두 번째 줄 동안 결과도 기다린다")
 		await process_frame
 		_advance(view)
-		await create_timer(0.30).timeout
+		await result_timer.timeout
+		await process_frame  # 지연 호출로 예약된 결과 반영을 기다린다.
 		_check(
 			(
 				view._module_call == null
