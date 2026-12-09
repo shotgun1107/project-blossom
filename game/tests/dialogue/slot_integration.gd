@@ -38,29 +38,33 @@ func _run() -> void:
 		ProjectSettings.get_setting("display/window/size/viewport_width"),
 		ProjectSettings.get_setting("display/window/size/viewport_height"),
 	)
-	# 고정 FPS 실행에서도 감시 시간은 실제 경과 시간으로 잰다.
-	var deadline := Time.get_ticks_msec() + 10_000
-	process_frame.connect(
-		func() -> void:
-			if Time.get_ticks_msec() >= deadline:
-				push_error("슬롯 통합 검사가 제한 시간 안에 끝나지 않았다")
-				quit(2)
-	)
-	await _restore_during_effects()
+	await _run_case(_restore_during_effects)
 	for mode: String in ["F9 취소", "F9 확인", "복귀 취소", "복귀 확인"]:
-		await _effect_confirmation(mode)
-	await _restore_during_module()
+		await _run_case(_effect_confirmation.bind(mode))
+	await _run_case(_restore_during_module)
 	for accepted: bool in [false, true]:
-		await _module_fragment_confirmation(accepted)
+		await _run_case(_module_fragment_confirmation.bind(accepted))
 	for use_enter: bool in [false, true]:
-		await _module_input_ownership(use_enter, false)
-		await _module_input_ownership(use_enter, true)
-	await _autosave_and_clues(false)
-	await _autosave_and_clues(true)
+		await _run_case(_module_input_ownership.bind(use_enter, false))
+		await _run_case(_module_input_ownership.bind(use_enter, true))
+	await _run_case(_autosave_and_clues.bind(false))
+	await _run_case(_autosave_and_clues.bind(true))
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
 	if _failures == 0:
 		print("특수 슬롯·무대 연출·단서 통합 검사 통과")
 	quit(0 if _failures == 0 else 1)
+
+
+func _run_case(test_case: Callable) -> void:
+	# 낮은 FPS에서 진행 중인 전체 시험이 아니라 멈춘 사례 하나를 감시한다.
+	var deadline := Time.get_ticks_msec() + 10_000
+	var watchdog := func() -> void:
+		if Time.get_ticks_msec() >= deadline:
+			push_error("슬롯 통합 검사 사례가 제한 시간 안에 끝나지 않았다: %s" % test_case.get_method())
+			quit(2)
+	process_frame.connect(watchdog)
+	await test_case.call()
+	process_frame.disconnect(watchdog)
 
 
 func _restore_during_effects() -> void:
@@ -454,6 +458,7 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 		return
 	# 두 타이머의 만료 순서가 아니라 확인 창이 열린 시점에 조각을 먼저 요청한다.
 	stub.request_lines.emit("안내")
+	_check(stub.pauses == 1 and result_timer.paused, "조각 요청이 돌아오기 전에 결과 타이머를 멈춘다")
 	# 결과 타이머가 멈추지 않았다면 만료될 시간을 준다.
 	await create_timer(0.20).timeout
 	if not _check(
