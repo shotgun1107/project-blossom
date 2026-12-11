@@ -1,6 +1,6 @@
 name: PR 구역
 # Actions API의 pull_requests가 비어 있어도 실행을 정확한 PR에 연결한다.
-run-name: "${{ github.event.pull_request.number && format('PR #{0} 구역', github.event.pull_request.number) || 'PR 구역 실행 완료 확인' }}"
+run-name: 'PR #${{ github.event.pull_request.number }} 구역'
 
 on:
   pull_request:
@@ -8,11 +8,6 @@ on:
     types: [opened, reopened, synchronize, edited, ready_for_review]
   pull_request_review:
     types: [submitted, edited, dismissed]
-  workflow_run:
-    workflows: [PR 구역]
-    types: [completed]
-    # 완료 확인 자체는 기본 브랜치에서 실행되므로 다시 받지 않는다.
-    branches-ignore: [main]
 
 permissions:
   contents: read
@@ -61,21 +56,17 @@ jobs:
 
   rerun:
     name: 승인 뒤 구역 검사 재실행
+    needs: preview
     if: >-
-      (github.event_name == 'pull_request_review' && github.event.action == 'submitted' &&
-       github.event.review.state == 'approved' &&
-       github.event.review.commit_id == github.event.pull_request.head.sha &&
-       github.event.pull_request.head.repo.id == github.repository_id &&
-       github.event.pull_request.base.ref == 'main' &&
-       github.event.pull_request.state == 'open' && !github.event.pull_request.draft) ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
-       github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1 &&
-       github.event.workflow_run.head_repository.id == github.repository_id)
+      github.event_name == 'pull_request_review' && github.event.action == 'submitted' &&
+      github.event.review.state == 'approved' &&
+      github.event.review.commit_id == github.event.pull_request.head.sha &&
+      github.event.pull_request.head.repo.id == github.repository_id &&
+      github.event.pull_request.state == 'open' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 6
     concurrency:
-      group: review-zones-rerun-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
-      queue: max
+      group: review-zones-rerun-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     permissions:
       actions: write
@@ -90,12 +81,11 @@ jobs:
           python3 -I -B - <<'PY'
           import json
           import os
-          import re
           import subprocess
+          import time
           from pathlib import Path
           from urllib.parse import urlencode
 
-          WORKFLOW = ".github/workflows/review-zones.yml"
           CHECK = "구역 검사 미리보기"
           DECISIONS = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
 
@@ -109,81 +99,53 @@ jobs:
                   yield from (page[key] if key else page)
 
 
-          def same_repo(side, repo_id):
-              return (side["repo"] or {}).get("id") == repo_id
+          def current(pull, expected, repo):
+              return (
+                  pull["state"] == "open"
+                  and not pull["draft"]
+                  and pull["base"]["ref"] == "main"
+                  and pull["base"]["repo"]["full_name"] == repo
+                  and (pull["head"]["repo"] or {}).get("full_name") == repo
+                  and pull["head"]["ref"] == expected["head"]["ref"]
+                  and pull["head"]["sha"] == expected["head"]["sha"]
+                  and pull["user"]["login"] == expected["user"]["login"]
+              )
 
 
-          def source_pr(run, repo_id):
-              if (
-                  run["event"] != "pull_request"
-                  or run["path"] != WORKFLOW
-                  or (run["head_repository"] or {}).get("id") != repo_id
-              ):
-                  return None
+          def same_pr(run, pr):
               links = run["pull_requests"]
-              if links:
-                  numbers = {
-                      link["number"] for link in links
-                      if same_repo(link["base"], repo_id) and link["base"]["ref"] == "main"
-                      and same_repo(link["head"], repo_id)
-                      and link["head"]["ref"] == run["head_branch"]
-                      and link["head"]["sha"] == run["head_sha"]
-                  }
-                  return numbers.pop() if len(numbers) == 1 else None
-              title = re.fullmatch(r"PR #([1-9][0-9]*) 구역", run["display_title"])
-              return int(title[1]) if title else None
+              if not links:
+                  return run["display_title"] == f"PR #{pr['number']} 구역"
+              repo_id = pr["base"]["repo"]["id"]
+              matching = {
+                  link["number"] for link in links
+                  if link["base"]["ref"] == "main"
+                  and link["base"]["repo"]["id"] == repo_id
+                  and link["head"]["repo"]["id"] == repo_id
+                  and link["head"]["ref"] == pr["head"]["ref"]
+                  and link["head"]["sha"] == pr["head"]["sha"]
+              }
+              return matching == {pr["number"]}
 
 
-          def rerun(event, repo, repo_id):
-              root = f"repos/{repo}"
-              completed = event.get("workflow_run")
-              review = event.get("review")
-              if completed is not None:
-                  if (
-                      event["action"] != "completed"
-                      or completed["event"] != "pull_request"
-                      or completed["conclusion"] != "failure"
-                      or completed["run_attempt"] != 1
-                  ):
-                      return
-                  run = json.loads(api(f"{root}/actions/runs/{completed['id']}"))
-                  # 이미 다시 돈 실행을 완료 이벤트로 또 재실행하지 않는다.
-                  if run["run_attempt"] != 1:
-                      return
-                  number = source_pr(run, repo_id)
-                  head, branch = run["head_sha"], run["head_branch"]
-                  runs = (run,)
-              else:
-                  pr = event["pull_request"]
-                  number = pr["number"]
-                  head, branch = pr["head"]["sha"], pr["head"]["ref"]
-                  if (
-                      event["action"] != "submitted"
-                      or review["state"].upper() != "APPROVED"
-                      or review["commit_id"] != head
-                      or not same_repo(pr["head"], repo_id)
-                  ):
-                      return
-                  query = urlencode(
-                      {"event": "pull_request", "head_sha": head, "branch": branch, "per_page": 100}
-                  )
-                  runs = pages(f"{root}/actions/workflows/review-zones.yml/runs?{query}", "workflow_runs")
-              if number is None:
-                  return
-              pull = f"{root}/pulls/{number}"
-
-              def current(pr):
-                  return (
-                      pr["state"] == "open" and not pr["draft"]
-                      and pr["base"]["ref"] == "main" and same_repo(pr["base"], repo_id)
-                      and same_repo(pr["head"], repo_id)
-                      and (pr["head"]["sha"], pr["head"]["ref"]) == (head, branch)
-                  )
-
-              pr = json.loads(api(pull))
-              if not current(pr):
-                  return
+          def rerun(event, repo):
+              pr = event["pull_request"]
+              number = pr["number"]
+              head = pr["head"]["sha"]
+              review = event["review"]
+              peer = review["user"]["login"].casefold()
               author = pr["user"]["login"].casefold()
+              if (
+                  not current(pr, pr, repo)
+                  or event["action"] != "submitted"
+                  or review["state"].upper() != "APPROVED"
+                  or review["commit_id"] != head
+                  or author == peer
+              ):
+                  return
+
+              root = f"repos/{repo}"
+              pull = f"{root}/pulls/{number}"
               policy_ref = urlencode({"ref": pr["base"]["sha"]})
               policy = json.loads(
                   api(
@@ -193,42 +155,62 @@ jobs:
                   )
               )
               members = {login.casefold() for login in policy["members"].values()}
-              if len(members) != 2 or author not in members:
-                  return
-              (peer,) = members - {author}
-              if review is not None and review["user"]["login"].casefold() != peer:
+              if not {author, peer} <= members:
                   return
 
               def approved_now():
+                  if not current(json.loads(api(pull)), pr, repo):
+                      return False
                   for item in reversed(list(pages(f"{pull}/reviews?per_page=100"))):
                       login = (item["user"] or {}).get("login", "").casefold()
                       if login == peer and item["state"] in DECISIONS:
                           return item["state"] == "APPROVED" and item["commit_id"] == head
                   return False
 
-              for run in runs:
-                  if (
-                      (run["head_sha"], run["head_branch"]) != (head, branch)
-                      or source_pr(run, repo_id) != number
-                      or (run["status"], run["conclusion"]) != ("completed", "failure")
-                  ):
-                      continue
-                  if not current(json.loads(api(pull))) or not approved_now():
-                      return
-                  run_id, attempt = run["id"], run["run_attempt"]
-                  jobs = f"{root}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"
-                  for job in pages(jobs, "jobs"):
-                      if job["name"] != CHECK or job["conclusion"] != "failure":
+              query = urlencode(
+                  {"event": "pull_request", "head_sha": head,
+                   "branch": pr["head"]["ref"], "per_page": 100}
+              )
+              runs = f"{root}/actions/workflows/review-zones.yml/runs?{query}"
+              deadline = time.monotonic() + 180
+              requested = set()
+              while approved_now():
+                  pending = False
+                  for run in pages(runs, "workflow_runs"):
+                      run_id = run["id"]
+                      if (
+                          run_id in requested
+                          or run["event"] != "pull_request"
+                          or run["head_sha"] != head
+                          or run["head_branch"] != pr["head"]["ref"]
+                          or (run["head_repository"] or {}).get("full_name") != repo
+                          or not same_pr(run, pr)
+                      ):
                           continue
-                      if not current(json.loads(api(pull))) or not approved_now():
-                          return
-                      job_id = job["id"]
-                      api(f"{root}/actions/jobs/{job_id}/rerun", "--method", "POST")
-                      print(f"PR #{number}: 실행 {run_id}의 작업 {job_id} 재실행 요청")
-                      break
+                      if run["status"] != "completed":
+                          pending = True
+                          continue
+                      if run["conclusion"] != "failure":
+                          continue
+                      attempt = run["run_attempt"]
+                      jobs = f"{root}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"
+                      for job in pages(jobs, "jobs"):
+                          if job["name"] != CHECK or job["conclusion"] != "failure":
+                              continue
+                          if not approved_now():
+                              return
+                          job_id = job["id"]
+                          api(f"{root}/actions/jobs/{job_id}/rerun", "--method", "POST")
+                          requested.add(run_id)
+                          print(f"PR #{number}: 실행 {run_id}의 작업 {job_id} 재실행 요청")
+                  if not pending:
+                      return
+                  if time.monotonic() >= deadline:
+                      raise SystemExit("아직 진행 중인 구역 검사 실행의 완료를 확인하지 못했습니다.")
+                  time.sleep(10)
 
 
           if __name__ == "__main__":
               event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-              rerun(event, os.environ["GITHUB_REPOSITORY"], int(os.environ["GITHUB_REPOSITORY_ID"]))
+              rerun(event, os.environ["GITHUB_REPOSITORY"])
           PY
