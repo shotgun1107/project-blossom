@@ -63,8 +63,12 @@ func _play_stage(view: View) -> bool:
 	view.get_node("Dialogue").sync_playback_controls()
 	_tap_key(KEY_ENTER)
 	var choices := _choices(view)
+	var labels := choices.map(func(button: Button) -> String: return button.text)
 	if not _check(
-		choices.size() == 3 and choices[2].text == "시연용 견본 길로 들어간다." and _tab_to(choices[2]),
+		(
+			labels == ["길을 물어본다.", "혼자 찾아본다.", "시연용 견본 길로 들어간다.", "〈감정서 제402호〉 (0장 시험)"]
+			and _tab_to(choices[2])
+		),
 		"타이틀에서 키보드로 시작하고 Tab으로 시연용 견본을 고른다"
 	):
 		return false

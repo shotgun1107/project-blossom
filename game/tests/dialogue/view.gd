@@ -98,7 +98,8 @@ func _demo(index: int, ending: String) -> void:
 		return
 	var labels := options.get_children().map(func(button: Button) -> String: return button.text)
 	if not _check(
-		labels == ["길을 물어본다.", "혼자 찾아본다.", "시연용 견본 길로 들어간다."], "기존 두 선택지 뒤에 시연 견본을 한국어로 표시한다"
+		labels == ["길을 물어본다.", "혼자 찾아본다.", "시연용 견본 길로 들어간다.", "〈감정서 제402호〉 (0장 시험)"],
+		"기존 세 선택지 뒤에 0장 시험용 입구를 한국어로 표시한다"
 	):
 		return
 	options.get_child(index).pressed.emit()
