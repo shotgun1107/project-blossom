@@ -1,4 +1,6 @@
 name: PR 구역
+# Actions API의 pull_requests가 비어 있어도 실행을 정확한 PR에 연결한다.
+run-name: 'PR #${{ github.event.pull_request.number }} 구역'
 
 on:
   pull_request:
@@ -11,10 +13,7 @@ permissions:
   contents: read
   pull-requests: read
 
-concurrency:
-  group: review-zones-${{ github.event.pull_request.number }}-${{ github.event.pull_request.base.sha }}-${{ github.event.pull_request.head.sha }}
-  cancel-in-progress: true
-
+# 워크플로 수준에서 취소하지 않아 리뷰 검사와 PR 재실행이 서로 방해하지 않는다.
 jobs:
   tests:
     name: 구역 검사 테스트
@@ -54,3 +53,148 @@ jobs:
           fi
           git restore --source="$BASE_SHA" --worktree -- tools/check_pr_review.py .github/review-zones.json
           python3 -I -B tools/check_pr_review.py "$GITHUB_EVENT_PATH"
+
+  rerun:
+    name: 승인 뒤 구역 검사 재실행
+    needs: preview
+    if: >-
+      github.event_name == 'pull_request_review' && github.event.action == 'submitted' &&
+      github.event.review.state == 'approved' &&
+      github.event.review.commit_id == github.event.pull_request.head.sha &&
+      github.event.pull_request.head.repo.id == github.repository_id &&
+      github.event.pull_request.state == 'open' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    concurrency:
+      group: review-zones-rerun-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - name: 현재 PR과 커밋의 실패한 미리보기만 다시 실행
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # 쓰기 토큰으로 PR의 파일이나 코드를 읽거나 실행하지 않는다.
+        run: |
+          python3 -I -B - <<'PY'
+          import json
+          import os
+          import subprocess
+          import time
+          from pathlib import Path
+          from urllib.parse import urlencode
+
+          CHECK = "구역 검사 미리보기"
+          DECISIONS = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+
+
+          def api(endpoint, *options):
+              return subprocess.check_output(["gh", "api", endpoint, *options], timeout=30)
+
+
+          def pages(endpoint, key=None):
+              for page in json.loads(api(endpoint, "--paginate", "--slurp")):
+                  yield from (page[key] if key else page)
+
+
+          def current(pull, expected, repo):
+              return (
+                  pull["state"] == "open"
+                  and not pull["draft"]
+                  and pull["base"]["ref"] == "main"
+                  and pull["base"]["repo"]["full_name"] == repo
+                  and (pull["head"]["repo"] or {}).get("full_name") == repo
+                  and pull["head"]["ref"] == expected["head"]["ref"]
+                  and pull["head"]["sha"] == expected["head"]["sha"]
+                  and pull["user"]["login"] == expected["user"]["login"]
+              )
+
+
+          def rerun(event, repo):
+              pr = event["pull_request"]
+              number = pr["number"]
+              head = pr["head"]["sha"]
+              review = event["review"]
+              peer = review["user"]["login"].casefold()
+              author = pr["user"]["login"].casefold()
+              if (
+                  not current(pr, pr, repo)
+                  or event["action"] != "submitted"
+                  or review["state"].upper() != "APPROVED"
+                  or review["commit_id"] != head
+                  or author == peer
+              ):
+                  return
+
+              root = f"repos/{repo}"
+              pull = f"{root}/pulls/{number}"
+              policy_ref = urlencode({"ref": pr["base"]["sha"]})
+              policy = json.loads(
+                  api(
+                      f"{root}/contents/.github/review-zones.json?{policy_ref}",
+                      "-H",
+                      "Accept: application/vnd.github.raw+json",
+                  )
+              )
+              members = {login.casefold() for login in policy["members"].values()}
+              if not {author, peer} <= members:
+                  return
+
+              def approved_now():
+                  if not current(json.loads(api(pull)), pr, repo):
+                      return False
+                  for item in reversed(list(pages(f"{pull}/reviews?per_page=100"))):
+                      login = (item["user"] or {}).get("login", "").casefold()
+                      if login == peer and item["state"] in DECISIONS:
+                          return item["state"] == "APPROVED" and item["commit_id"] == head
+                  return False
+
+              query = urlencode(
+                  {"event": "pull_request", "head_sha": head,
+                   "branch": pr["head"]["ref"], "per_page": 100}
+              )
+              runs = f"{root}/actions/workflows/review-zones.yml/runs?{query}"
+              deadline = time.monotonic() + 180
+              requested = set()
+              while approved_now():
+                  pending = False
+                  for run in pages(runs, "workflow_runs"):
+                      run_id = run["id"]
+                      if (
+                          run_id in requested
+                          or run["display_title"] != f"PR #{number} 구역"
+                          or run["event"] != "pull_request"
+                          or run["head_sha"] != head
+                          or run["head_branch"] != pr["head"]["ref"]
+                          or (run["head_repository"] or {}).get("full_name") != repo
+                      ):
+                          continue
+                      if run["status"] != "completed":
+                          pending = True
+                          continue
+                      if run["conclusion"] != "failure":
+                          continue
+                      attempt = run["run_attempt"]
+                      jobs = f"{root}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"
+                      for job in pages(jobs, "jobs"):
+                          if job["name"] != CHECK or job["conclusion"] != "failure":
+                              continue
+                          if not approved_now():
+                              return
+                          job_id = job["id"]
+                          api(f"{root}/actions/jobs/{job_id}/rerun", "--method", "POST")
+                          requested.add(run_id)
+                          print(f"PR #{number}: 실행 {run_id}의 작업 {job_id} 재실행 요청")
+                  if not pending:
+                      return
+                  if time.monotonic() >= deadline:
+                      raise SystemExit("아직 진행 중인 구역 검사 실행의 완료를 확인하지 못했습니다.")
+                  time.sleep(10)
+
+
+          if __name__ == "__main__":
+              event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+              rerun(event, os.environ["GITHUB_REPOSITORY"])
+          PY
