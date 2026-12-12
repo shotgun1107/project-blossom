@@ -17,6 +17,7 @@ jobs:
   validate:
     if: github.ref == 'refs/heads/main' && github.event.deleted != true
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
@@ -44,6 +45,7 @@ jobs:
     needs: validate
     if: needs.validate.outputs.card != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
