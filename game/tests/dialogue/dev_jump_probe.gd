@@ -74,6 +74,8 @@ func _run() -> void:
 		_check(view._history.current.cursor.scene == "출발", "릴리스에서 위치 유지")
 	_check(not DirAccess.dir_exists_absolute(dir), "일반 저장·단서·읽음·복귀점 파일을 만들지 않음")
 	view.free()
+	if OS.is_debug_build():
+		await _after_slot_confirmation(dir)
 	if not _failures:
 		print("개발 이동 검사 통과 · debug=", OS.is_debug_build())
 	get_tree().quit(0 if not _failures else 1)
@@ -134,6 +136,53 @@ func _exercise(view: View, panel: Node) -> void:
 	panel._apply()
 	_check(view._history.current.event.options == ["통과"], "조건 수정 뒤 재시도")
 	view._return_to_title()
+
+
+func _after_slot_confirmation(dir: String) -> void:
+	var view := ViewScene.instantiate() as View
+	view.autostart = false
+	view.slots_path = dir
+	view.read_path = dir.path_join("read.json")
+	add_child(view)
+	var program := PROGRAM.duplicate(true)
+	program.scenes["출발"] = [
+		{"op": "대사", "인물": null, "글": "저장"},
+		{"op": "대사", "인물": null, "글": "진행"},
+		{"op": "엔딩", "값": "끝"},
+	]
+	view.playback_settings.instant_text = true
+	view.play(program, JSON.stringify(program).sha256_text())
+	await get_tree().process_frame
+	var panel := view.get_node("DevJump")
+	var slots: Window = view.get_node("Slots")
+	slots.open()
+	slots.get_node("Margin/Layout/Slot1/Save").pressed.emit()
+	slots.hide()
+	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+	_check(view._history.current.event["글"] == "진행", "저장 뒤 다음 대사로 진행")
+
+	for answer: String in ["No", "Yes"]:
+		slots.open()
+		slots.get_node("Margin/Layout/Slot1/Load").pressed.emit()
+		_check(view._confirm.visible and view._confirm.get_parent() == slots, "슬롯 위에 불러오기 확인")
+		_key(KEY_F12)
+		_check(not panel.visible, "확인 중에는 패널 차단")
+		view._confirm.get_node("Layout/Buttons/" + answer).pressed.emit()
+		if answer == "No":
+			_check(slots.visible, "취소하면 슬롯 창 유지")
+			slots.get_node("Margin/Layout/Close").pressed.emit()
+		await get_tree().process_frame
+		var expected := "진행" if answer == "No" else "저장"
+		_check(not slots.visible and view._history.current.event["글"] == expected, "불러오기 " + answer)
+		_key(KEY_F12)
+		_check(panel.visible, "불러오기 확인 뒤 F12 열기 · " + answer)
+		if panel.visible:
+			_check(panel._point.event["글"] == expected, "패널이 현재 대사를 편집 · " + answer)
+			_key(KEY_F12)
+	view.free()
+	for file in ["1.json", "read.json"]:
+		_check(DirAccess.remove_absolute(dir.path_join(file)) == OK, "시험 파일 정리")
+	_check(DirAccess.remove_absolute(dir) == OK, "시험 폴더 정리")
 
 
 func _key(code: Key) -> void:

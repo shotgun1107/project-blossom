@@ -91,7 +91,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _open() -> void:
-	for path in ["Slots", "Settings", "Backlog", "Confirm", "PropPopup"]:
+	# 확인 창은 호출한 슬롯·설정 창의 자식으로 옮겨진 뒤 그곳에서 숨겨진다.
+	if _view._confirm.visible:
+		return
+	for path in ["Slots", "Settings", "Backlog", "PropPopup"]:
 		if _view.get_node(path).visible:
 			return
 	if _view._restoring or _view._leaving or _view._waiting_for_clue_retry or _view._stage_wait():
