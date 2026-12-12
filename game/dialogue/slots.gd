@@ -8,6 +8,8 @@ const RESUME := "resume"
 const CHECKPOINT := "checkpoint"
 const SELF := "self"
 const LEGACY_MUSIC_VOLUME := 100
+const HISTORY_ERROR := "history의 형식 또는 길이가 잘못되었습니다."
+const BACKLOG_ERROR := "백로그의 형식 또는 길이가 잘못되었습니다."
 const AUTO := -1
 const QUICK := -2
 
@@ -46,10 +48,7 @@ func save_slot(slot: int, history: History) -> String:
 		return _error(slot, reason)
 	if history.current.is_empty():
 		return _error(slot, "저장할 대기점이 없습니다.")
-	var pending: Array[Array] = []
-	reason = _restore_history_refs(history, false, pending)
-	if reason.is_empty():
-		reason = _verify_references(pending, {})
+	reason = _validate_resume(history)
 	if not reason.is_empty():
 		return _error(slot, reason)
 	var contents := _encode(history.current, history.previous, RESUME)
@@ -57,6 +56,19 @@ func save_slot(slot: int, history: History) -> String:
 	if reason.is_empty():
 		reason = _write_file(_path(_directory, slot), contents)
 	return "" if reason.is_empty() else _error(slot, reason)
+
+
+func _validate_resume(history: History) -> String:
+	if not _within_history_limit(history.previous):
+		return HISTORY_ERROR
+	var reason := _validate_snapshot_format(history.current, true)
+	if not reason.is_empty():
+		return "current · " + reason
+	for index in range(history.previous.size()):
+		reason = _validate_snapshot_format(history.previous[index], false)
+		if not reason.is_empty():
+			return "history[%d] · %s" % [index, reason]
+	return validate_checkpoint_refs(history)
 
 
 # 호출자는 이 함수가 해시를 반환한 뒤에만 방문 맵을 교체한다.
@@ -216,7 +228,7 @@ func load_slot(slot: int) -> Dictionary:
 	return result
 
 
-# 편의 슬롯을 다시 읽지 않고 이미 복원한 이력의 참조만 새로 검사한다.
+# 저장 또는 불러오기 승인 시 메모리에 있는 이력의 참조를 다시 검사한다.
 func validate_checkpoint_refs(history: History) -> String:
 	# 이번 승인에서만 현재와 이력이 방문 목록을 공유한다.
 	var verified := {}
@@ -232,7 +244,7 @@ func validate_checkpoint_refs(history: History) -> String:
 
 func _verify_point_refs(point: Dictionary, verified: Dictionary) -> String:
 	var pending: Array[Array] = []
-	# 이미 읽은 편의 슬롯이므로 구판·자기 참조의 정규화 없이 수집한다.
+	# 메모리에서는 구판·자기 참조의 정규화 없이 수집한다.
 	var reason := _restore_references(point, false, pending)
 	return _verify_references(pending, verified) if reason.is_empty() else reason
 
@@ -298,8 +310,8 @@ func _restore_history(
 	if not reason.is_empty():
 		return {"error": "current · " + reason}
 	var previous: Variant = data.get("history")
-	if not previous is Array or previous.size() > History.LIMIT:
-		return {"error": "history의 형식 또는 길이가 잘못되었습니다."}
+	if not _within_history_limit(previous):
+		return {"error": HISTORY_ERROR}
 	for index in range(previous.size()):
 		reason = _validate_snapshot(previous[index], false)
 		if not reason.is_empty():
@@ -434,30 +446,46 @@ func _valid_hash(digest: Variant) -> bool:
 	)
 
 
-func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
+func _within_history_limit(items: Variant) -> bool:
+	return items is Array and items.size() <= History.LIMIT
+
+
+func _validate_snapshot(snapshot: Variant, is_current: bool) -> String:
+	var reason := _validate_snapshot_format(snapshot, is_current)
+	if not reason.is_empty():
+		return reason
+	var cursor: Dictionary = snapshot["cursor"]
+	var command: Dictionary = _program["scenes"][cursor["scene"]][int(cursor["index"])]
+	var state: Variant = snapshot["state"]
+	reason = _validate_state(state)
+	return (
+		_validate_snapshot_step(snapshot, cursor, state, command) if reason.is_empty() else reason
+	)
+
+
+# 저장과 복원 양쪽에서 검사한다. 진행 중인 사본에 불러오기용 정규화를 적용하지 않는다.
+func _validate_snapshot_format(snapshot: Variant, is_current: bool) -> String:
 	if (
 		not snapshot is Dictionary
 		or not snapshot.has_all(["cursor", "next_cursor", "state", "stage", "event", "backlog"])
 	):
 		return "스냅샷 형식이 잘못되었습니다."
+	if not _within_history_limit(snapshot["backlog"]):
+		return BACKLOG_ERROR
 	var cursor: Variant = snapshot["cursor"]
 	if not _valid_cursor(cursor):
 		return "커서의 형식 또는 범위가 잘못되었습니다."
 	var command: Dictionary = _program["scenes"][cursor["scene"]][int(cursor["index"])]
 	if command["op"] not in ["대사", "선택", "플레이", "엔딩"]:
 		return "커서가 대기점이나 엔딩을 가리키지 않습니다."
-	if command["op"] == "엔딩" and not allow_ending:
+	if command["op"] == "엔딩" and not is_current:
 		return "이력에는 대사·선택·플레이 대기점만 저장할 수 있습니다."
-	var state: Variant = snapshot["state"]
-	var reason := _validate_state(state)
-	if reason.is_empty():
-		if command["op"] == "플레이":
-			reason = _validate_module(snapshot, command["값"]["모듈"], allow_ending)
-		elif snapshot.has("module"):
-			reason = "플레이 대기점이 아닌 곳에 모듈 사본이 있습니다."
-	return (
-		_validate_snapshot_step(snapshot, cursor, state, command) if reason.is_empty() else reason
-	)
+	var reason := ""
+	if command["op"] == "플레이":
+		reason = _validate_module(snapshot, command["값"]["모듈"], is_current)
+	elif snapshot.has("module"):
+		reason = "플레이 대기점이 아닌 곳에 모듈 사본이 있습니다."
+	return reason
 
 
 func _validate_module(snapshot: Dictionary, id: String, is_current: bool) -> String:
@@ -599,8 +627,8 @@ func _normalize_module_args(request: Variant, expected: Dictionary) -> void:
 
 
 func _validate_snapshot_backlog(backlog: Variant, event: Dictionary) -> String:
-	if not backlog is Array or backlog.size() > History.LIMIT:
-		return "백로그의 형식 또는 길이가 잘못되었습니다."
+	if not _within_history_limit(backlog):
+		return BACKLOG_ERROR
 	for entry: Variant in backlog:
 		if not _valid_entry(entry):
 			return "백로그 항목의 화자, 글 키 또는 치환값이 잘못되었습니다."
