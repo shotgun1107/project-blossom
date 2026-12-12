@@ -26,6 +26,8 @@
 | 대본의 화면·소리 연출 | `game/docs/design/stage-effects.md` |
 | 장별 게임성 모듈과 대본 연결 | `game/docs/design/chapter-module.md` |
 | 현장조사 정의·클릭 영역·완료 판정 | `game/docs/design/investigation-module.md` |
+| 1장 강호 노드 맵·층별 경로 선택 | `game/docs/design/wuxia-map.md` |
+| 1장 1대1 비무·초식과 심법·합 쳐내기 | `game/docs/design/wuxia-duel.md` |
 | 원고·대본 변환 | `game/docs/design/script-conversion.md` |
 | 회귀·세이브와 전역 단서 | `game/docs/design/global-clues.md` |
 | 강제 구간 회귀·저장 슬롯 3종 | `game/docs/design/regression-slots.md` |
