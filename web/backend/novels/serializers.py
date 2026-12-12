@@ -1,4 +1,5 @@
 from blossom_api.relations import contains
+from community.serializers import ArticleListSerializer
 from django.db.models import Prefetch
 from rest_framework import serializers
 
@@ -36,5 +37,21 @@ class NovelSerializer(serializers.ModelSerializer):
             "is_wished",
         )
 
-    def get_tags(self, obj):
+    def get_tags(self, obj) -> list[str]:
         return [link.tag.name for link in obj.public_tags]
+
+
+class RecommendationSerializer(serializers.Serializer):
+    novel = NovelSerializer()
+    score = serializers.FloatField(
+        allow_null=True, help_text="코사인 유사도. 인기 추천은 null입니다."
+    )
+    reasons = serializers.ListField(child=serializers.CharField(), max_length=3)
+
+
+class NovelDetailSerializer(NovelSerializer):
+    articles = ArticleListSerializer(many=True)
+    similar = RecommendationSerializer(many=True)
+
+    class Meta(NovelSerializer.Meta):
+        fields = NovelSerializer.Meta.fields + ("description", "articles", "similar")

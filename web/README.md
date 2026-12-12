@@ -64,6 +64,23 @@ VNDB에 등록된 판본과 사용자 태그에 근거한 선별이므로 미등
 `python manage.py fetch_vndb --count 600 --include-descriptions --output ../../build/tmp/local.json`으로 받고
 `python manage.py loaddata ../../build/tmp/local.json`을 기본 fixture 적재 대신 실행한다.
 
+### API 문서
+
+서버를 켠 뒤 [Swagger UI](http://127.0.0.1:8000/api/v1/docs/)에서 요청을 실행한다.
+인증이 필요한 요청은 아래 ‘API 사용’ 절의 헤더 값 전체를 **Authorize**에 입력한다.
+로컬 DB에도 쓰기·삭제가 반영된다. 로그아웃한 뒤에는 **Authorize**에서도 토큰을 지운다.
+
+[OpenAPI YAML](http://127.0.0.1:8000/api/v1/schema/)과
+[OpenAPI JSON](http://127.0.0.1:8000/api/v1/schema/?format=json)은 Django 코드에서 생성된다.
+Swagger 화면의 스크립트와 스타일은 jsDelivr에서 받는다. 오프라인에서는 명세 파일을 직접 열 수 있다.
+
+명세를 파일로 저장하고 검사하려면 `web/backend`에서 실행한다.
+
+~~~bash
+mkdir -p ../../build/tmp
+python manage.py spectacular --validate --fail-on-warn --file ../../build/tmp/openapi.yaml
+~~~
+
 ### API 사용
 
 모든 경로는 `/api/v1/` 아래에 있다. 요청 본문은 JSON이다.
