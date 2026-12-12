@@ -10,13 +10,16 @@ const SlotStore = preload("res://dialogue/slots.gd")
 const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
 const Confirm = preload("res://scenes/common/confirm.gd")
 const RESET_CLUES := &"confirm.reset_demo_clues"
+const COMMUNITY_URL := "blossom/community_url"
 
 var program_path := View.PROGRAM_PATH
 var data_directory := "user://"
 var _settings: Playback.Settings
 var _settings_store: Settings
+var _open_url: Callable = OS.shell_open
 
 @onready var _menu: Control = $Menu
+@onready var _community: Button = $Menu/Buttons/Community
 @onready var _new_game: Button = $Menu/Buttons/NewGame
 @onready var _continue: Button = $Menu/Buttons/Continue
 @onready var _slots: SlotsWindow = $Slots
@@ -30,6 +33,10 @@ func _ready() -> void:
 	_new_game.pressed.connect(func() -> void: _show_dialogue(_new_view()))
 	_continue.pressed.connect(_slots.open)
 	$Menu/Buttons/OpenSettings.pressed.connect(_open_settings)
+	var url: String = ProjectSettings.get_setting(COMMUNITY_URL, "").strip_edges()
+	if RegEx.create_from_string(r"(?i)\Ahttps?://[^\s/?#]+([/?#]\S*)?\z").search(url):
+		_community.show()
+		_community.pressed.connect(_open_community.bind(url))
 	get_tree().auto_accept_quit = false
 	get_window().close_requested.connect(_request_quit)
 	$Menu/Buttons/Quit.pressed.connect(_request_quit)
@@ -65,6 +72,7 @@ func _add_clue_reset_controls() -> void:
 func _show_menu() -> void:
 	$Title.show()
 	_menu.show()
+	$Menu/Buttons/CommunityError.hide()
 	_continue.disabled = true
 	var directory := data_directory.path_join("saves")
 	for slot: int in [SlotStore.AUTO, SlotStore.QUICK] + range(1, SlotsWindow.COUNT + 1):
@@ -73,6 +81,10 @@ func _show_menu() -> void:
 			break
 	_continue.focus_mode = Control.FOCUS_NONE if _continue.disabled else Control.FOCUS_ALL
 	_new_game.grab_focus()
+
+
+func _open_community(url: String) -> void:
+	$Menu/Buttons/CommunityError.visible = _open_url.call(url) != OK
 
 
 func _request_quit() -> void:

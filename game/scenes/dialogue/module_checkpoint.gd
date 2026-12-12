@@ -101,14 +101,21 @@ static func save_active(
 		return "플레이 모듈의 현재 사본은 JSON 객체여야 합니다."
 	var saved := History.new()
 	saved.previous = history.previous.duplicate()
-	if not history.current.is_empty():
-		saved.current = history.current
+	saved.current = history.current
+	set_active_point(saved, entry, current, backlog)
+	return store.save_slot(slot, saved)
+
+
+# 저장용 이력에만 현재 사본을 넣는다. 되감기용 진입 사본과 백로그는 그대로 둔다.
+static func set_active_point(
+	saved: History, entry: Dictionary, snapshot: Dictionary, backlog: Array
+) -> void:
+	if not saved.current.is_empty():
 		saved.remember_current()
 	saved.current = entry.duplicate(true)
-	saved.current["module"]["current"] = current
+	saved.current["module"]["current"] = snapshot
 	saved.current["module"]["entry_backlog"] = saved.current["backlog"]
 	saved.current["backlog"] = backlog
-	return store.save_slot(slot, saved)
 
 
 static func is_prepared(value: Variant) -> bool:

@@ -18,6 +18,7 @@ const Progress = preload("res://scenes/dialogue/view.progress.gd")
 const Confirm = preload("res://scenes/common/confirm.gd")
 const PropPopup = preload("res://scenes/dialogue/prop_popup.gd")
 const WaitPoint = preload("res://scenes/dialogue/wait_point.gd")
+const Ending = preload("res://scenes/dialogue/ending.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
 const CLUES_PATH := "user://clues.json"
@@ -56,6 +57,7 @@ var _waiting_for_clue_retry := false
 
 @onready var parts: Array[Part] = [$Stage, $Dialogue]
 @onready var status: Label = $Status
+@onready var _ending: Ending = $Dialogue/Ending
 @onready var _confirm: Confirm = $Confirm
 @onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 @onready var _skip: Button = $Dialogue/PlaybackControls/Skip
@@ -267,6 +269,8 @@ func _load_clues(program: Dictionary) -> String:
 func play(program: Dictionary, script_hash := "") -> Dictionary:
 	if _running:
 		return {"error": "이미 대본이 진행 중입니다."}
+	_ending.hide()
+	status.text = ""
 	var error := _load_clues(program)
 	if not error.is_empty():
 		status.text = error
@@ -521,6 +525,7 @@ func _restore_current(in_run := false) -> void:
 func _run(error: String, restored := false) -> Dictionary:
 	_running = true
 	status.text = ""
+	_ending.hide()
 	while error.is_empty() and not _leaving:
 		if restored:
 			$Dialogue.stop_playback()
@@ -531,8 +536,7 @@ func _run(error: String, restored := false) -> Dictionary:
 			_skip.set_pressed_no_signal(false)
 			_running = false
 			status.text = "엔딩 · %s" % event["값"]
-			if $HistoryControls/ReturnToTitle.is_visible_in_tree():
-				$HistoryControls/ReturnToTitle.grab_focus()
+			_ending.present(event["값"], current["state"])
 			return {"ending": event["값"]}
 		if event["op"] == "플레이":
 			# 저장용 current와 달리, 진행 중에는 직전 대본 대기점을 되감기 앵커로 둔다.
@@ -682,19 +686,7 @@ func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 	for command: Dictionary in lines:
 		var line := command.duplicate(true)
 		Progress.prepare_line(line, _program["characters"], tr)
-		(
-			call
-			. backlog
-			. append(
-				{
-					"name_key": line["name_key"],
-					"text_key": line["글"],
-					"substitutions": line.get("substitutions", {}).duplicate(true),
-				}
-			)
-		)
-		if call.backlog.size() > History.LIMIT:
-			call.backlog.pop_front()
+		History.append_line(call.backlog, line)
 		var point := WaitPoint.new(parts.size())
 		call.line_wait = point
 		_update_history_controls()

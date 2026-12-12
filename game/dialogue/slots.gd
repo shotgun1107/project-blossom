@@ -1,6 +1,7 @@
 extends RefCounted
 
 const History = preload("res://dialogue/history.gd")
+const SaveFile = preload("res://dialogue/save_file.gd")
 const Snapshots = preload("res://dialogue/slot_snapshots.gd")
 const Validation = preload("res://dialogue/slot_validation.gd")
 const VERSION := Validation.VERSION
@@ -230,15 +231,4 @@ func _error(slot: int, reason: String) -> String:
 
 
 func _replace(temp: String, path: String) -> bool:
-	var backup := path + ".bak"
-	# Windows의 rename은 대상을 먼저 지우므로 교체 실패나 중단에 대비한다.
-	if OS.get_name() == "Windows" and FileAccess.file_exists(path):
-		if DirAccess.rename_absolute(path, backup) != OK:
-			return false
-	if DirAccess.rename_absolute(temp, path) != OK:
-		if not FileAccess.file_exists(path) and FileAccess.file_exists(backup):
-			DirAccess.rename_absolute(backup, path)
-		return false
-	if FileAccess.file_exists(backup):
-		DirAccess.remove_absolute(backup)
-	return true
+	return SaveFile.replace(temp, path)

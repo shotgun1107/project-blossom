@@ -57,10 +57,22 @@ custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "설정"
 
+[node name="Community" type="Button" parent="Menu/Buttons"]
+visible = false
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "커뮤니티"
+
 [node name="Quit" type="Button" parent="Menu/Buttons"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "종료"
+
+[node name="CommunityError" type="Label" parent="Menu/Buttons"]
+visible = false
+layout_mode = 2
+text = "커뮤니티를 열 수 없습니다."
+horizontal_alignment = 1
 
 [node name="Settings" type="Window" parent="."]
 title = "진행 설정"

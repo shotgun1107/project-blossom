@@ -247,12 +247,24 @@ func _duel() -> void:
 	await _key(KEY_UP)
 	_check(scroll.scroll_vertical == 0, "위 키로 처음까지 돌아온다")
 	await _key(KEY_ESCAPE)
+	var copied: Array[String] = []
+	_view._ending._copy_text = func(text: String) -> bool:
+		copied.append(text)
+		return true
 	await _line("시연_비무패배")
+	var row := _view.get_node("Dialogue/Ending/Layout/Row")
+	_check(row.get_node("Copy").has_focus() and copied.is_empty(), "엔딩에서 복사 버튼이 새 입력을 기다린다")
+	await _key(KEY_ENTER)
+	_check(copied == [row.get_node("Code").text], "Enter로 현재 엔딩 코드를 한 번 복사한다")
 
 
 func _to_title() -> void:
 	var button: Button = _view.get_node(MENU + "ReturnToTitle")
+	await _tab_to(button)
 	_check(button.has_focus(), "엔딩에서 타이틀로 이동할 수 있다")
+	await _key(KEY_ENTER)
+	await _key(KEY_ESCAPE)
+	_check(not _view._confirm.visible and button.has_focus(), "복귀를 취소하면 타이틀로 버튼에 머문다")
 	await _key(KEY_ENTER)
 	await _key(KEY_TAB)
 	await _key(KEY_ENTER)
