@@ -1,16 +1,23 @@
 from blossom_api.relations import toggle
+from blossom_api.schema import INVALID, NOT_FOUND, UNAUTHORIZED, DetailSerializer
 from community.serializers import ArticleListSerializer, articles_for
 from dj_rest_auth.registration.views import RegisterView
+from dj_rest_auth.serializers import TokenSerializer
+from dj_rest_auth.views import LoginView, LogoutView
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema, extend_schema_view, inline_serializer
 from novels.serializers import NovelSerializer, novels_for
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from .models import User
 
 
+@extend_schema(
+    summary="회원가입 및 토큰 발급", responses={201: TokenSerializer, 400: INVALID}
+)
 class Signup(RegisterView):
     @transaction.atomic
     def perform_create(self, serializer):
@@ -22,6 +29,56 @@ class Signup(RegisterView):
         return user
 
 
+@extend_schema(
+    summary="아이디와 비밀번호로 로그인",
+    request=inline_serializer(
+        "Credentials",
+        fields={
+            "username": serializers.CharField(),
+            "password": serializers.CharField(
+                write_only=True, style={"input_type": "password"}
+            ),
+        },
+    ),
+    responses={200: TokenSerializer, 400: INVALID},
+)
+class Login(LoginView):
+    pass
+
+
+@extend_schema_view(
+    get=extend_schema(exclude=True),
+    post=extend_schema(
+        summary="로그아웃 및 토큰 폐기",
+        request=None,
+        responses={200: DetailSerializer, 401: UNAUTHORIZED},
+    ),
+)
+class Logout(LogoutView):
+    pass
+
+
+@extend_schema(
+    summary="공개 프로필 조회",
+    responses={
+        200: inline_serializer(
+            "Profile",
+            fields={
+                "username": serializers.CharField(),
+                "nickname": serializers.CharField(),
+                "date_joined": serializers.DateTimeField(),
+                "followers": serializers.ListField(child=serializers.CharField()),
+                "followings": serializers.ListField(child=serializers.CharField()),
+                "follower_count": serializers.IntegerField(),
+                "following_count": serializers.IntegerField(),
+                "is_following": serializers.BooleanField(),
+                "articles": ArticleListSerializer(many=True),
+                "wishlist": NovelSerializer(many=True),
+            },
+        ),
+        404: NOT_FOUND,
+    },
+)
 @api_view(["GET"])
 def profile(request, username):
     user = get_object_or_404(User, username=username)
@@ -45,6 +102,22 @@ def profile(request, username):
     )
 
 
+@extend_schema(
+    summary="팔로우 또는 취소",
+    request=None,
+    responses={
+        200: inline_serializer(
+            "Follow",
+            fields={
+                "is_following": serializers.BooleanField(),
+                "follower_count": serializers.IntegerField(),
+            },
+        ),
+        400: DetailSerializer,
+        401: UNAUTHORIZED,
+        404: NOT_FOUND,
+    },
+)
 @api_view(["POST"])
 def follow(request, username):
     user = get_object_or_404(User, username=username)

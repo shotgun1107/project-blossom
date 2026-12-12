@@ -1,14 +1,36 @@
 import json
 
+from blossom_api.schema import NOT_FOUND, UNAUTHORIZED, DetailSerializer
 from community.models import Article
 from django.conf import settings
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
 from openai import OpenAI, OpenAIError
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 
+@extend_schema(
+    summary="AI 감상 요약과 스포일러 판별",
+    description="글 제목과 본문을 GMS에 보냅니다. 게시글의 스포일러 표시는 변경하지 않습니다.",
+    request=None,
+    responses={
+        200: inline_serializer(
+            "Summary",
+            fields={
+                "summary": serializers.CharField(),
+                "has_spoiler": serializers.BooleanField(),
+            },
+        ),
+        401: UNAUTHORIZED,
+        404: NOT_FOUND,
+        502: OpenApiResponse(
+            DetailSerializer, description="AI 호출 실패 또는 응답 형식 오류"
+        ),
+        503: OpenApiResponse(DetailSerializer, description="AI 설정 누락"),
+    },
+)
 @api_view(["POST"])
 def summary(request, pk):
     article = get_object_or_404(Article, pk=pk)
