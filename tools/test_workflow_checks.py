@@ -112,6 +112,24 @@ class PrRulesTests(TestCase):
         self.assertIn("이슈를 읽지 못했습니다", check_pr_rules.check(self.pr)[0])
 
 
+class IssueLookupTests(TestCase):
+    def test_gh_timeout_fails_the_check(self):
+        pr = {
+            "head": {"ref": "fix/tools"},
+            "base": {"repo": {"full_name": "team/game"}},
+            "title": "fix: [tools] 이슈를 확인한다",
+            "body": "Closes #17",
+        }
+        with patch(
+            "check_pr_rules.subprocess.run",
+            side_effect=subprocess.TimeoutExpired("gh", 45),
+        ) as run:
+            errors = check_pr_rules.check(pr)
+        self.assertEqual(run.call_args.kwargs["timeout"], 45)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("#17 이슈 조회가 45초", errors[0])
+
+
 class AgentsTests(TestCase):
     def setUp(self):
         self.files = {"docs/guide.md", "docs/design/concept.md", "AGENTS.md"}

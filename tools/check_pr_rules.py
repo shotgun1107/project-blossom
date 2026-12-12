@@ -23,6 +23,7 @@ def fetch_issue(repository, number):
         ["gh", "api", f"repos/{repository}/issues/{number}"],
         capture_output=True,
         check=True,
+        timeout=45,
     )
     return json.loads(response.stdout)
 
@@ -60,6 +61,11 @@ def check(pr):
     number = closes[1]
     try:
         issue = fetch_issue(repository, number)
+    except subprocess.TimeoutExpired as error:
+        errors.append(
+            f"이 저장소의 #{number} 이슈 조회가 {error.timeout}초를 넘었습니다. "
+            "GitHub 연결을 확인하고 다시 검사해 주세요."
+        )
     except (OSError, subprocess.CalledProcessError, ValueError):
         errors.append(
             f"이 저장소의 #{number} 이슈를 읽지 못했습니다. 본문 첫 줄의 이슈 번호와 "
