@@ -1,12 +1,12 @@
 extends RefCounted
 
-const Condition = preload("res://dialogue/condition.gd")
 const History = preload("res://dialogue/history.gd")
 const Snapshots = preload("res://dialogue/slot_snapshots.gd")
-const VERSION := 2
-const RESUME := "resume"
-const CHECKPOINT := "checkpoint"
-const SELF := "self"
+const Validation = preload("res://dialogue/slot_validation.gd")
+const VERSION := Validation.VERSION
+const RESUME := Validation.RESUME
+const CHECKPOINT := Validation.CHECKPOINT
+const SELF := Validation.SELF
 const LEGACY_MUSIC_VOLUME := Snapshots.LEGACY_MUSIC_VOLUME
 const HISTORY_ERROR := Snapshots.HISTORY_ERROR
 const BACKLOG_ERROR := Snapshots.BACKLOG_ERROR
@@ -22,6 +22,11 @@ func _init(directory: String, program: Dictionary, script_hash: String) -> void:
 	_directory = directory
 	_script_hash = script_hash
 	_snapshots = Snapshots.new(program)
+
+
+# 대기 중 디스크가 바뀔 수 있으므로 저장·읽기·확인 승인마다 새로 시작한다.
+func begin_validation() -> Validation:
+	return Validation.new(_snapshots, _script_hash, _load_checkpoint_text)
 
 
 func save_slot(slot: int, history: History) -> String:
@@ -56,7 +61,7 @@ func save_checkpoint(id: String, history: History) -> Dictionary:
 	var digest := contents.sha256_text()
 	var reason := _snapshots.verify_module_round_trip(history, contents)
 	if reason.is_empty():
-		reason = _read(contents, CHECKPOINT, id, digest).get("error", "")
+		reason = begin_validation().read(contents, CHECKPOINT, id, digest).get("error", "")
 	if reason.is_empty():
 		var path := _checkpoint_path(digest)
 		if FileAccess.file_exists(path):
@@ -67,12 +72,45 @@ func save_checkpoint(id: String, history: History) -> Dictionary:
 
 
 func load_checkpoint(id: String, digest: String) -> Dictionary:
-	var contents := _load_checkpoint_text(id, digest)
-	if contents.has("error"):
-		return contents
-	var result := _read(contents["text"], CHECKPOINT, id, digest)
+	return begin_validation().load_checkpoint(id, digest)
+
+
+func validate_checkpoint_refs(history: History) -> String:
+	return begin_validation().validate_checkpoint_refs(history)
+
+
+func load_slot(slot: int) -> Dictionary:
+	var reason := _availability(slot)
+	if not reason.is_empty():
+		return {"error": _error(slot, reason)}
+	var path := _path(_directory, slot)
+	var file := FileAccess.open(path, FileAccess.READ)
+	if (
+		file == null
+		and FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
+		and not DirAccess.dir_exists_absolute(path)
+	):
+		file = FileAccess.open(path + ".bak", FileAccess.READ)
+	if file == null:
+		var open_error := FileAccess.get_open_error()
+		var message := _error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(open_error))
+		if (
+			slot == QUICK
+			and open_error == ERR_FILE_NOT_FOUND
+			and not DirAccess.dir_exists_absolute(path)
+		):
+			message = "빠른 저장 파일이 없습니다."
+		return {"error": message}
+	var size := file.get_length()
+	var bytes := file.get_buffer(size)
+	file.close()
+	if bytes.size() != size:
+		return {"error": _error(slot, "슬롯 파일을 끝까지 읽을 수 없습니다.")}
+	var result := _decode_utf8(bytes)
+	if not result.has("error"):
+		result = begin_validation().read(result["text"], RESUME)
 	if result.has("error"):
-		result["error"] = "복귀점 %s (%s) · %s" % [id, digest, result["error"]]
+		result["error"] = _error(slot, result["error"])
 	return result
 
 
@@ -108,186 +146,11 @@ func _write_file(path: String, contents: String) -> String:
 	return ""
 
 
-func load_slot(slot: int) -> Dictionary:
-	var reason := _availability(slot)
-	if not reason.is_empty():
-		return {"error": _error(slot, reason)}
-	var path := _path(_directory, slot)
-	var file := FileAccess.open(path, FileAccess.READ)
-	if (
-		file == null
-		and FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
-		and not DirAccess.dir_exists_absolute(path)
-	):
-		file = FileAccess.open(path + ".bak", FileAccess.READ)
-	if file == null:
-		var open_error := FileAccess.get_open_error()
-		var message := _error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(open_error))
-		if (
-			slot == QUICK
-			and open_error == ERR_FILE_NOT_FOUND
-			and not DirAccess.dir_exists_absolute(path)
-		):
-			message = "빠른 저장 파일이 없습니다."
-		return {"error": message}
-	var size := file.get_length()
-	var bytes := file.get_buffer(size)
-	file.close()
-	if bytes.size() != size:
-		return {"error": _error(slot, "슬롯 파일을 끝까지 읽을 수 없습니다.")}
-	var result := _decode_utf8(bytes)
-	if not result.has("error"):
-		result = _read(result["text"], RESUME)
-	if result.has("error"):
-		result["error"] = _error(slot, result["error"])
-	return result
-
-
-# 저장 또는 불러오기 승인 시 메모리에 있는 이력의 참조를 다시 검사한다.
-func validate_checkpoint_refs(history: History) -> String:
-	# 이번 승인에서만 현재와 이력이 방문 목록을 공유한다.
-	var verified := {}
-	var reason := _verify_point_refs(history.current, verified)
-	if not reason.is_empty():
-		return "current · " + reason
-	for index in range(history.previous.size()):
-		reason = _verify_point_refs(history.previous[index], verified)
-		if not reason.is_empty():
-			return "history[%d] · %s" % [index, reason]
-	return ""
-
-
-func _verify_point_refs(point: Dictionary, verified: Dictionary) -> String:
-	var pending: Array[Array] = []
-	# 메모리에서는 구판·자기 참조의 정규화 없이 수집한다.
-	var reason := _restore_references(point, false, pending)
-	return _verify_references(pending, verified) if reason.is_empty() else reason
-
-
-func _read(contents: String, kind: String, id := "", digest := "") -> Dictionary:
-	var pending: Array[Array] = []
-	var result := _decode(contents, kind, id, digest, pending)
-	if result.has("error"):
-		return result
-	var reason := _verify_references(pending, {})
-	return result if reason.is_empty() else {"error": reason}
-
-
-func _decode(
-	contents: String, kind: String, id: String, digest: String, pending: Array[Array]
-) -> Dictionary:
-	var parser := JSON.new()
-	if parser.parse(contents) != OK:
-		var detail := "%d행 · %s" % [parser.get_error_line(), parser.get_error_message()]
-		return {"error": "JSON 오류 (%s)" % detail}
-	if not parser.data is Dictionary:
-		return {"error": "슬롯의 루트는 객체여야 합니다."}
-	var data: Dictionary = parser.data
-	var reason := _validate_header(data, kind, id)
-	if not reason.is_empty():
-		return {"error": reason}
-	var result := _snapshots.restore_history(data, id)
-	if result.has("error"):
-		return result
-	var legacy := int(data["save_version"]) == 1
-	reason = _restore_history_refs(result["history"], legacy, pending, id, digest)
-	return result if reason.is_empty() else {"error": reason}
-
-
-func _validate_header(data: Dictionary, kind: String, id: String) -> String:
-	var raw_version: Variant = data.get("save_version")
-	if not Condition.is_script_integer(raw_version):
-		return "저장 버전은 정수여야 합니다. (%s)" % str(raw_version)
-	var version := int(raw_version)
-	var legacy := kind == RESUME and version == 1
-	if version != VERSION and not legacy:
-		return "저장 버전이 다릅니다. (%s)" % version
-	if (
-		(legacy and data.has("kind"))
-		or (not legacy and not _string_matches(data.get("kind"), kind))
-	):
-		return "슬롯 종류(kind)가 경로와 일치하지 않습니다. (%s)" % kind
-	if not _string_matches(data.get("script_hash"), _script_hash):
-		return "대본 해시가 다릅니다."
-	if kind == CHECKPOINT and not _string_matches(data.get("checkpoint_id"), id):
-		return "복귀점 선언 ID가 참조와 일치하지 않습니다. (%s)" % id
-	return ""
-
-
-func _string_matches(value: Variant, expected: String) -> bool:
-	return value is String and value == expected
-
-
-func _restore_history_refs(
-	history: History, legacy: bool, pending: Array[Array], owner := "", digest := ""
-) -> String:
-	var reason := _restore_references(history.current, legacy, pending, owner, digest)
-	if not reason.is_empty():
-		return "current · " + reason
-	for index in range(history.previous.size()):
-		reason = _restore_references(history.previous[index], legacy, pending)
-		if not reason.is_empty():
-			return "history[%d] · " % index + reason
-	return ""
-
-
-func _restore_references(
-	point: Dictionary, legacy: bool, pending: Array[Array], owner := "", digest := ""
-) -> String:
-	if legacy:
-		point["current_checkpoint"] = null
-		point["checkpoint_refs"] = {}
-		return ""
-	var refs: Variant = point.get("checkpoint_refs")
-	var current: Variant = point.get("current_checkpoint")
-	if not refs is Dictionary or not point.has("current_checkpoint"):
-		return "복귀점 참조 맵 또는 현재 ID가 없습니다."
-	if (
-		(not refs.is_empty() or typeof(current) != TYPE_NIL)
-		and (not current is String or not refs.has(current))
-	):
-		return "현재 복귀점 ID가 참조 맵과 일치하지 않습니다."
-	if (
-		not owner.is_empty()
-		and (not _string_matches(current, owner) or not _string_matches(refs.get(owner), SELF))
-	):
-		return "복귀점 현재 ID와 자기 참조(self)가 선언과 일치하지 않습니다. (%s)" % owner
-	for id: Variant in refs:
-		if not owner.is_empty() and _string_matches(id, owner):
-			refs[id] = digest
-		elif not id is String or not _valid_hash(refs[id]):
-			return "복귀점 참조 해시가 잘못되었습니다. (%s)" % str(id)
-		else:
-			pending.append([id, refs[id]])
-	return ""
-
-
-func _verify_references(pending: Array[Array], verified: Dictionary) -> String:
-	# 경로마다 예전 사본도 참조한다. 같은 파일은 한 번만 검증하고 재귀 깊이에 기대지 않는다.
-	var index := 0
-	while index < pending.size():
-		var id: String = pending[index][0]
-		var digest: String = pending[index][1]
-		index += 1
-		if verified.has(digest):
-			if verified[digest] != id:
-				return "하나의 복귀점 해시를 서로 다른 ID가 참조합니다. (%s, %s)" % [id, digest]
-			continue
-		var contents := _load_checkpoint_text(id, digest)
-		if contents.has("error"):
-			return contents["error"]
-		var result := _decode(contents["text"], CHECKPOINT, id, digest, pending)
-		if result.has("error"):
-			return "복귀점 %s (%s) · %s" % [id, digest, result["error"]]
-		verified[digest] = id
-	return ""
-
-
 func _load_checkpoint_text(id: String, digest: String) -> Dictionary:
 	var label := "복귀점 %s (%s) · " % [id, digest]
 	if _directory.is_empty() or _script_hash.is_empty() or not _snapshots.has_checkpoint(id):
 		return {"error": label + "저장 경로 또는 대본의 복귀점 선언이 없습니다."}
-	if not _valid_hash(digest):
+	if not Validation.valid_hash(digest):
 		return {"error": label + "참조 해시가 잘못되었습니다."}
 	var result := _checkpoint_text(_checkpoint_path(digest), digest)
 	if result.has("error"):
@@ -329,17 +192,6 @@ func _decode_utf8(bytes: PackedByteArray) -> Dictionary:
 
 func _checkpoint_path(digest: String) -> String:
 	return _directory.path_join("checkpoints/%s.json" % digest)
-
-
-func _valid_hash(digest: Variant) -> bool:
-	return (
-		digest is String
-		and digest.length() == 64
-		and digest.is_valid_hex_number(false)
-		and digest.to_lower() == digest
-		and not digest.begins_with("-")
-		and not digest.begins_with("+")
-	)
 
 
 func _availability(slot: int) -> String:
