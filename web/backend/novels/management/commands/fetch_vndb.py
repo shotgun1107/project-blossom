@@ -11,6 +11,32 @@ from django.core.management.base import BaseCommand, CommandError
 from novels.models import Tag, VisualNovel, VNTag
 
 URL = "https://api.vndb.org/kana/vn"
+NO_SEXUAL_CONTENT = "g235"
+# 성인 카테고리 밖에 있는 성적 암시·성폭력 피해·성매매·고어 태그도 제외한다.
+EXCLUDED_TAGS = {"g1274", "g499", "g646", "g161"}
+
+# Kana /vn의 release는 조건에 맞는 판본 하나만 있어도 일치한다.
+# 전체이용가 정식판을 요구하고, 별도 성인판·패치와 등급 미상 판본도 배제한다.
+ALL_AGES = [
+    "and",
+    ["dtag", "=", NO_SEXUAL_CONTENT],
+    [
+        "release",
+        "=",
+        [
+            "and",
+            ["official", "=", 1],
+            ["rtype", "=", "complete"],
+            ["patch", "!=", 1],
+            ["minage", "=", 0],
+        ],
+    ],
+    [
+        "release",
+        "!=",
+        ["or", ["minage", "=", None], ["minage", ">", 0], ["has_ero", "=", 1]],
+    ],
+]
 FIELDS = (
     "title,titles{main,title},released,rating,votecount,length_minutes,"
     "image{url,sexual,violence},tags{id,category,name,rating,spoiler,lie}"
@@ -18,32 +44,50 @@ FIELDS = (
 FIXTURE = settings.BASE_DIR / "novels/fixtures/vndb.json.gz"
 
 
+def eligible(row):
+    image = row["image"]
+    if image is not None and image["sexual"] != 0:
+        return False
+    confirmed = False
+    for tag in row["tags"]:
+        if tag["category"] == "ero" or tag["id"] in EXCLUDED_TAGS:
+            return False
+        if tag["id"] == NO_SEXUAL_CONTENT and tag["lie"] is False:
+            confirmed = True
+    return confirmed
+
+
 def fetch(count, descriptions):
     params = {
+        "filters": ALL_AGES,
         "fields": FIELDS + (",description" if descriptions else ""),
         "sort": "votecount",
         "reverse": True,
         "results": min(count, 100),
-        "page": 1,
     }
     seen = set()
+    selected = 0
+    page = 1
     with requests.Session() as session:
-        while len(seen) < count:
-            response = session.post(URL, json=params, timeout=30)
+        while selected < count:
+            response = session.post(URL, json={**params, "page": page}, timeout=30)
             response.raise_for_status()
             data = response.json()
             for row in data["results"]:
                 if row["id"] in seen:
                     raise CommandError(f"VNDB 작품 ID 중복: {row['id']}")
                 seen.add(row["id"])
+                if not eligible(row):
+                    continue
+                selected += 1
                 yield row
-                if len(seen) == count:
+                if selected == count:
                     return
             if not data["results"] or not data["more"]:
                 raise CommandError(
-                    f"VNDB 작품 부족: 요청 {count}개, 수신 {len(seen)}개"
+                    f"VNDB 전체이용가 작품 부족: 요청 {count}개, 선별 {selected}개"
                 )
-            params["page"] += 1
+            page += 1
 
 
 def require_fields(item, *fields):
@@ -87,6 +131,9 @@ def fixture_objects(rows, descriptions):
             if tag_id in novel_tags:
                 raise CommandError(f"VNDB 작품 내 태그 중복: {row['id']} / {tag['id']}")
             novel_tags.add(tag_id)
+            # 모든 작품에 공통인 선별 조건을 취향 벡터와 추천 이유에서 뺀다.
+            if tag["id"] == NO_SEXUAL_CONTENT:
+                continue
             if tag_id not in emitted_tags:
                 emitted_tags.add(tag_id)
                 yield Tag(
@@ -106,9 +153,7 @@ def fixture_objects(rows, descriptions):
 
 
 class Command(BaseCommand):
-    help = (
-        "VNDB Kana에서 투표 수 순으로 작품과 태그를 수집해 loaddata용 fixture를 만든다."
-    )
+    help = "VNDB Kana에서 전체이용가 작품과 태그를 투표 수 순으로 수집한다."
 
     def add_arguments(self, parser):
         parser.add_argument("--count", type=int, default=600)
