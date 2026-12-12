@@ -27,21 +27,15 @@ static func _prepare_approved_load(
 ) -> Dictionary:
 	# 편의 슬롯은 다시 읽지 않는다. 이미 읽은 사본이 의존하는 파일과 씬만 재검사한다.
 	var error := store.validate_checkpoint_refs(history)
-	if error.is_empty():
-		error = ModuleCheckpoint.validate_history(program, history.previous)
 	if not error.is_empty():
 		return {"error": error}
-	if not history.current.has("module"):
-		return {}
-
-	var entry := ModuleCheckpoint.prepare(program, history.current, "entry")
-	if not ModuleCheckpoint.is_prepared(entry.get("prepared")):
-		return {"error": "current · " + entry.get("error", ModuleCheckpoint.PREPARE_ERROR)}
-	# 실제 장착 씬은 모든 진입 사본의 검증 뒤에 새로 복원한다.
-	var checked := ModuleCheckpoint.prepare(program, history.current, "current")
+	# 확인 창을 연 뒤 바뀐 조사 대본도 다시 읽어 이력과 장착할 씬을 함께 검사한다.
+	var checked := ModuleCheckpoint.prepare_load(program, history)
+	if checked.has("error") or not history.current.has("module"):
+		return checked
 	var prepared: Variant = checked.get("prepared")
 	if not ModuleCheckpoint.is_prepared(prepared) or prepared.scene.get_parent() != null:
-		return {"error": "current · " + checked.get("error", ModuleCheckpoint.PREPARE_ERROR)}
+		return {"error": "current · " + ModuleCheckpoint.PREPARE_ERROR}
 	return checked
 
 

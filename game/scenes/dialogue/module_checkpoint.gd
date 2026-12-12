@@ -1,6 +1,8 @@
 extends RefCounted
 
 const History = preload("res://dialogue/history.gd")
+const Investigation = preload("res://scenes/dialogue/modules/investigation/investigation.gd")
+const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const PREPARE_ERROR := "플레이 모듈 복원 씬을 준비할 수 없습니다."
@@ -124,7 +126,9 @@ static func is_prepared(value: Variant) -> bool:
 	)
 
 
-static func load_slot(store: SlotStore, program: Dictionary, slot: int) -> Dictionary:
+static func load_slot(
+	store: SlotStore, program: Dictionary, slot: int, source: ProgramSource = ProgramSource.new()
+) -> Dictionary:
 	var result := store.load_slot(slot)
 	if result.has("error"):
 		return result
@@ -132,7 +136,7 @@ static func load_slot(store: SlotStore, program: Dictionary, slot: int) -> Dicti
 	var history: History = result.get("history")
 	if history == null or history.current.is_empty():
 		return {"error": label + "슬롯의 대기점을 복원할 수 없습니다."}
-	var checked := _prepare_load(program, history)
+	var checked := prepare_load(program, history, source)
 	if checked.has("error"):
 		return {"error": label + checked["error"]}
 	if not checked.has("prepared"):
@@ -143,32 +147,38 @@ static func load_slot(store: SlotStore, program: Dictionary, slot: int) -> Dicti
 	return result
 
 
-static func validate_history(program: Dictionary, previous: Array[Dictionary]) -> String:
+static func validate_history(
+	program: Dictionary, previous: Array[Dictionary], source: ProgramSource = ProgramSource.new()
+) -> String:
 	for index in range(previous.size()):
 		var point := previous[index]
 		if point["event"]["op"] == "플레이":
-			var result := prepare(program, point, "entry")
+			var result := prepare(program, point, "entry", source)
 			if not is_prepared(result.get("prepared")):
 				return "history[%d] · %s" % [index, result.get("error", PREPARE_ERROR)]
 	return ""
 
 
-static func _prepare_load(program: Dictionary, history: History) -> Dictionary:
-	var error := validate_history(program, history.previous)
+static func prepare_load(
+	program: Dictionary, history: History, source: ProgramSource = ProgramSource.new()
+) -> Dictionary:
+	var error := validate_history(program, history.previous, source)
 	if not error.is_empty():
 		return {"error": error}
 	if history.current["event"]["op"] != "플레이":
 		return {"prepared": null}
-	var entry := prepare(program, history.current, "entry")
+	var entry := prepare(program, history.current, "entry", source)
 	if not is_prepared(entry.get("prepared")):
 		return {"error": "current · " + entry.get("error", PREPARE_ERROR)}
-	var current := prepare(program, history.current, "current")
+	var current := prepare(program, history.current, "current", source)
 	if current.has("error"):
 		return {"error": "current · " + current["error"]}
 	return current
 
 
-static func prepare(program: Dictionary, point: Dictionary, key: String) -> Dictionary:
+static func prepare(
+	program: Dictionary, point: Dictionary, key: String, source: ProgramSource = null
+) -> Dictionary:
 	var saved: Dictionary = point["module"]
 	var id: String = saved["id"]
 	var step := Runner.step(program, point["cursor"], point["state"])
@@ -179,6 +189,8 @@ static func prepare(program: Dictionary, point: Dictionary, key: String) -> Dict
 		return created
 	var prepared := Prepared.new()
 	prepared.scene = created["scene"]
+	if prepared.scene is Investigation:
+		prepared.scene.restore_source = source
 	var args: Dictionary = step["event"]["값"]["인자"]
 	if not is_same(prepared.scene.call(&"restore", args, saved[key].duplicate(true)), true):
 		var label := "진입" if key == "entry" else "현재"

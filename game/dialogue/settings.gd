@@ -14,6 +14,7 @@ const SYSTEM_DEFAULTS := {
 	"sfx_volume": 80,
 	"fullscreen": false,
 	"reduce_shake_flash": false,
+	"duel_timing": true,
 }
 
 var _path: String
@@ -118,7 +119,7 @@ func _valid(key: String, value: Variant) -> bool:
 			and value == int(value)
 		)
 	match key:
-		"instant_text", "auto_advance", "fullscreen", "reduce_shake_flash":
+		"instant_text", "auto_advance", "fullscreen", "reduce_shake_flash", "duel_timing":
 			return value is bool
 		"skip_mode":
 			return (
