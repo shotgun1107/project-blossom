@@ -54,12 +54,9 @@ static func freeze_save(history: History, call: ModuleCall) -> Dictionary:
 		var snapshot: Variant = ModuleCheckpoint.capture(call.scene)
 		if snapshot == null:
 			return {"error": "플레이 모듈의 현재 사본은 JSON 객체여야 합니다."}
-		if not frozen.current.is_empty():
-			frozen.remember_current()
-		frozen.current = call.entry.duplicate(true)
-		frozen.current["module"]["current"] = snapshot
-		frozen.current["module"]["entry_backlog"] = frozen.current["backlog"]
-		frozen.current["backlog"] = call.backlog.duplicate(true)
+		ModuleCheckpoint.set_active_point(
+			frozen, call.entry, snapshot, call.backlog.duplicate(true)
+		)
 	return {"history": frozen}
 
 

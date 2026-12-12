@@ -3,6 +3,7 @@ extends RefCounted
 signal settings_error(message: String)
 
 const Playback = preload("res://dialogue/playback.gd")
+const SaveFile = preload("res://dialogue/save_file.gd")
 const VERSION := 1
 const LIMITS := {"characters_per_second": [5.0, 100.0], "auto_delay": [0.5, 5.0]}
 const KEYS := ["characters_per_second", "instant_text", "auto_advance", "auto_delay", "skip_mode"]
@@ -141,23 +142,12 @@ func _write(data: Dictionary) -> bool:
 		var contents := JSON.stringify(data, "", true, true)
 		var written := file.store_string(contents)
 		file.close()
-		if written and FileAccess.get_file_as_string(temp_path) == contents and _replace(temp_path):
+		if (
+			written
+			and FileAccess.get_file_as_string(temp_path) == contents
+			and SaveFile.replace(temp_path, _path)
+		):
 			return true
 		DirAccess.remove_absolute(temp_path)
 	settings_error.emit("진행 설정 파일을 저장할 수 없습니다. (%s)" % _path)
 	return false
-
-
-func _replace(temp_path: String) -> bool:
-	var backup := _path + ".bak"
-	# Windows에서 기존 대상을 삭제한 뒤 이동에 실패하는 경우에 대비한다.
-	if OS.get_name() == "Windows" and FileAccess.file_exists(_path):
-		if DirAccess.rename_absolute(_path, backup) != OK:
-			return false
-	if DirAccess.rename_absolute(temp_path, _path) != OK:
-		if not FileAccess.file_exists(_path) and FileAccess.file_exists(backup):
-			DirAccess.rename_absolute(backup, _path)
-		return false
-	if FileAccess.file_exists(backup):
-		DirAccess.remove_absolute(backup)
-	return true
