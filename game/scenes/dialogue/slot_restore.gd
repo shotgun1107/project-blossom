@@ -3,17 +3,19 @@ extends RefCounted
 const ClueStore = preload("res://dialogue/clues.gd")
 const History = preload("res://dialogue/history.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
+const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 
 
 static func read_start(path: String, directory: String, slot: int) -> Dictionary:
-	var data := read_program(path)
+	var source := ProgramSource.new()
+	var data := source.read(path)
 	if data.has("error"):
 		return data
 	var program: Dictionary = data["program"]
 	var store := SlotStore.new(directory, program, data["hash"])
-	var saved := ModuleCheckpoint.load_slot(store, program, slot)
+	var saved := ModuleCheckpoint.load_slot(store, program, slot, source)
 	if saved.has("error"):
 		return saved
 	# 타이틀과 같은 사용자 데이터 폴더에서 읽고, 검증을 마치기 전에는 화면을 바꾸지 않는다.
@@ -32,18 +34,7 @@ static func read_start(path: String, directory: String, slot: int) -> Dictionary
 
 
 static func read_program(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return {"error": "시험 대본을 먼저 변환해 주세요."}
-	var bytes := file.get_buffer(file.get_length())
-	file.close()
-	var parser := JSON.new()
-	if parser.parse(bytes.get_string_from_utf8()) != OK or not parser.data is Dictionary:
-		return {"error": "시험 대본을 읽을 수 없습니다."}
-	var hash_context := HashingContext.new()
-	if hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(bytes) != OK:
-		return {"error": "실행 대본의 해시를 계산할 수 없습니다."}
-	return {"program": parser.data, "hash": hash_context.finish().hex_encode()}
+	return ProgramSource.new().read(path)
 
 
 static func load_resume(
