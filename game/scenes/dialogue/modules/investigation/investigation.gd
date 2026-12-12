@@ -127,6 +127,7 @@ func handle_play_input(event: InputEvent) -> void:
 
 func pause_for_lines() -> void:
 	if _phase == Phase.REQUESTED:
+		focus_mode = FOCUS_NONE
 		_set_phase(Phase.READING)
 
 
@@ -142,6 +143,7 @@ func resume_after_lines() -> void:
 	if _includes_all(_checked_ids, _site["완료"]["필수"]):
 		_finish()
 	else:
+		focus_mode = FOCUS_ALL
 		grab_focus()
 		_set_phase(Phase.SELECTING)
 

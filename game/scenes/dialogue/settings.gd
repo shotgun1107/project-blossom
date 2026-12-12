@@ -72,6 +72,12 @@ func _ready() -> void:
 	close_requested.connect(hide)
 
 
+func _input(event: InputEvent) -> void:
+	if visible and get_last_exclusive_window() == self and event.is_action_pressed(&"ui_cancel"):
+		set_input_as_handled()
+		hide()
+
+
 func open(settings: Playback.Settings) -> void:
 	_settings = settings
 	sync_controls()

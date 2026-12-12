@@ -24,6 +24,7 @@ var _revealed := 0.0
 var _visible_time := 0.0
 var _last_click_frame := -1
 var _choices: VBoxContainer
+var _choice_index := 0
 
 @onready var _speaker: Label = $Line/Margin/Text/Speaker
 @onready var _body: Label = $Line/Margin/Text/Body
@@ -152,7 +153,7 @@ func focus_current() -> bool:
 	if $Line.visible:
 		_advance.grab_focus()
 	elif _choices != null:
-		_choices.get_child(0).grab_focus()
+		_choices.get_child(_choice_index).grab_focus()
 	else:
 		return false
 	return true
@@ -167,10 +168,12 @@ func run_options(options: Array) -> int:
 	var choices := VBoxContainer.new()
 	$Options/Margin.add_child(choices)
 	_choices = choices
+	_choice_index = 0
 	for index in range(options.size()):
 		var button := Button.new()
 		var text := tr(options[index])
 		button.text = Format.render(text, Format.capture(text, characters, tr))
+		button.focus_entered.connect(func() -> void: _choice_index = index)
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
 	$Options.show()
