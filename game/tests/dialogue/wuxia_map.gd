@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Board = preload("res://scenes/dialogue/modules/deduction/board.gd")
 const Duel = preload("res://scenes/dialogue/modules/duel/duel.gd")
 const MapScene = preload("res://scenes/dialogue/modules/wuxia_map/map.gd")
 const Search = preload("res://dialogue/search.gd")
@@ -44,6 +45,11 @@ func _run() -> void:
 		_view.free()
 	if DirAccess.dir_exists_absolute(directory):
 		_check(DirAccess.remove_absolute(directory.path_join("1.json")) == OK, "시험 슬롯을 지운다")
+		var checkpoints := directory.path_join("checkpoints")
+		if DirAccess.dir_exists_absolute(checkpoints):
+			for file: String in DirAccess.get_files_at(checkpoints):
+				_check(DirAccess.remove_absolute(checkpoints.path_join(file)) == OK, "복귀점을 지운다")
+			_check(DirAccess.remove_absolute(checkpoints) == OK, "복귀점 폴더를 지운다")
 		_check(DirAccess.remove_absolute(directory) == OK, "시험 폴더를 지운다")
 	if not _failed:
 		print("강호 지도 네 경로와 저장·복원·되감기 검사 통과")
@@ -104,6 +110,8 @@ func _route(route: Array) -> void:
 		_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 		if route[i] == "비무":
 			await _duel(train)
+		elif route[i] == "사건":
+			await _register_hypothesis(train)
 	_pick("강호시연_마침")
 	_check(_view.status.text == "엔딩 · 시연강호결전", "네 곳을 지나 결전에 도착한다")
 
@@ -180,6 +188,39 @@ func _duel(win: bool) -> void:
 	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 
 
+# 발자국을 본 사건 경로와 대련 뒤 결전 경로 모두 문소리를 따로 확인한다.
+func _register_hypothesis(seen: bool) -> void:
+	await _read("문_안내")
+	await _read("문_울림")
+	await _read("문_조사")
+	var investigation := _view._module_call
+	_tap(KEY_ENTER)
+	await _read("문_문고리")
+	await investigation.scene.area_checked
+	await process_frame
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	await _read("문_끼인종이")
+	await investigation.completed
+	await process_frame
+	_pick("문_엮기")
+	var board := _view._module_call.scene as Board
+	if not _check(board != null and board.page == 0, "실제 초행 보드를 연다"):
+		return
+	for id: String in ["A", "B", "B", "C", "메아리" if seen else "첫소리", "등록"]:
+		_click(Board.TARGETS[id].get_center())
+	await process_frame
+	var hypothesis := "기다렸다넘기" if seen else "바로넘기"
+	_check(_view._module_call.entry.state["시험.가설"] == hypothesis, "등록한 가설을 다음 모듈로 넘긴다")
+
+
+func _read(key: String) -> void:
+	await process_frame
+	var body: Label = _view.get_node("Dialogue/Line/Margin/Text/Body")
+	_check(body.is_visible_in_tree() and body.text == _view.tr(key), "조사 대사 " + key)
+	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+
+
 func _encounter(program: Dictionary, directory: String, seen: bool) -> void:
 	program.entry = "시연강호4층"
 	_view = ViewScene.instantiate()
@@ -191,7 +232,10 @@ func _encounter(program: Dictionary, directory: String, seen: bool) -> void:
 	_tap(KEY_ENTER)
 	await process_frame
 	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
-	_pick("강호시연_간파선택" if seen else "강호시연_봉쇄선택")
+	_pick("강호시연_도전")
+	await _register_hypothesis(seen)
+	var args: Dictionary = _view._module_call.entry.event["값"]["인자"]
+	_check(args["상대"] == 2 and args["간파"] == seen, "보드 가설에 맞는 결전 인자를 사용한다")
 	if not (_view._module_call.scene as Duel).timing_enabled:
 		_tap(KEY_T)
 	_tap(KEY_ENTER)
