@@ -666,19 +666,7 @@ func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 	for command: Dictionary in lines:
 		var line := command.duplicate(true)
 		Progress.prepare_line(line, _program["characters"], tr)
-		(
-			call
-			. backlog
-			. append(
-				{
-					"name_key": line["name_key"],
-					"text_key": line["글"],
-					"substitutions": line.get("substitutions", {}).duplicate(true),
-				}
-			)
-		)
-		if call.backlog.size() > History.LIMIT:
-			call.backlog.pop_front()
+		History.append_line(call.backlog, line)
 		var point := WaitPoint.new(parts.size())
 		call.line_wait = point
 		_update_history_controls()
