@@ -1,0 +1,105 @@
+extends SceneTree
+
+const Title = preload("res://scenes/title/title.gd")
+const View = preload("res://scenes/dialogue/view.gd")
+const Format = preload("res://dialogue/format.gd")
+
+# 본편 승인 전에는 현재 팩의 안내 갈래로 조작 검사를 돌린다.
+const CHOICES := ["시험_안내선택"]
+const ENDING := "함께도착"
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
+	var title := (load(scene) as PackedScene).instantiate() as Title
+	title.data_directory = OS.get_cmdline_user_args()[0]
+	root.add_child(title)
+	var error := await follow(title, CHOICES, ENDING)
+	if not error.is_empty():
+		push_error("본편 경로 실패 · " + error)
+		quit(1)
+		return
+	print("본편 경로 완주 · " + ENDING)
+	quit()
+
+
+static func follow(title: Title, choices: Array, ending: String) -> String:
+	var tree := title.get_tree()
+	await tree.process_frame
+	if not _click(title.get_node("Menu/Buttons/NewGame")):
+		return "새 게임 버튼을 누를 수 없습니다."
+	await tree.process_frame
+	var view := title.get_node_or_null("DialogueView") as View
+	if view == null:
+		return "새 게임으로 대사 화면을 열지 못했습니다."
+
+	var index := 0
+	var previous := {}
+	while true:
+		var deadline := Time.get_ticks_msec() + 3000
+		while view._history.current.is_empty() or is_same(previous, view._history.current):
+			if not view._running or Time.get_ticks_msec() >= deadline:
+				return "진행 중단 · %s · %s" % [previous.get("cursor", {}), view.status.text]
+			await tree.process_frame
+		previous = view._history.current
+		var event: Dictionary = previous["event"]
+		# 새로 생긴 버튼의 배치가 끝난 뒤 실제 화면 좌표로 누른다.
+		await tree.process_frame
+		match event["op"]:
+			"대사":
+				var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
+				var text := Format.render(view.tr(event["글"]), event.get("substitutions", {}))
+				if not body.is_visible_in_tree() or text.is_empty() or body.text != text:
+					return "대사 표시 불일치 · " + event["글"]
+				var advance: Button = view.get_node("Dialogue/Line/Margin/Text/Advance")
+				if body.visible_characters != -1:
+					if not _click(advance):
+						return "대사를 펼칠 수 없습니다 · " + event["글"]
+					await tree.process_frame
+				if not _click(advance):
+					return "대사를 넘길 수 없습니다 · " + event["글"]
+			"선택":
+				if index >= choices.size():
+					return "경로에 지정하지 않은 선택입니다 · " + str(event["options"])
+				var key: String = choices[index]
+				var position: int = event["options"].find(key)
+				if position < 0:
+					return "선택지를 찾을 수 없습니다 · " + key
+				var options := view.get_node("Dialogue/Options/Margin").get_child(0)
+				var button := options.get_child(position) as Button
+				var text := view.tr(key)
+				var values := Format.capture(text, view._program["characters"], view.tr)
+				if button.text != Format.render(text, values) or not _click(button):
+					return "선택지를 누를 수 없습니다 · " + key
+				index += 1
+			"엔딩":
+				if index != choices.size() or event["값"] != ending:
+					return "경로 불일치 · 선택 %d개 뒤 엔딩 %s (기대 %s)" % [index, event["값"], ending]
+				if (
+					view._running
+					or not view.status.is_visible_in_tree()
+					or view.status.text != "엔딩 · " + ending
+				):
+					return "엔딩 표시 실패 · " + ending
+				return ""
+			_:
+				return "지원하지 않는 대기점 · " + str(event)
+	return "엔딩에 도착하지 못했습니다."
+
+
+static func _click(button: Button) -> bool:
+	if not button.is_visible_in_tree() or button.disabled:
+		return false
+	var point := button.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = point
+		event.global_position = point
+		event.pressed = pressed
+		button.get_viewport().push_input(event, true)
+	return true

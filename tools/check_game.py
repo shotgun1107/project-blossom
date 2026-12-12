@@ -52,6 +52,21 @@ GDSCRIPT_TOKEN = re.compile(
     r"|\w+|[^\s]"
 )
 SLOTS_SCRIPT = "tests/dialogue/slots.gd"
+ROUTE_SCRIPT = "tests/dialogue/main_route.gd"
+SAMPLE_SCRIPTS = {
+    f"tests/dialogue/{name}.gd"
+    for name in (
+        "view",
+        "format",
+        "demo_showcase",
+        "demo_showcase_2",
+        "investigation_scene",
+        "investigation_display",
+        "investigation_checkpoint",
+        "wuxia_duel",
+        "route_variants",
+    )
+}
 MOVIE_FRAMES = 60
 DIALOGUE_MOVIE_FRAMES = 420
 DIALOGUE_MOVIE_DONE = "대사 → 선택 → 분기 → 저장 → 불러오기 → 되감기 확인"
@@ -344,18 +359,25 @@ def check_movie(movie, frames, decoder, work, env, log):
         raise ValueError(f"{movie.name} 녹화 내내 단색 화면입니다.")
 
 
-def prepare_game(work, log):
+def prepare_game(work, log, *, sample=False):
     source_game = ROOT / "game"
     game = work / "game"
+    fixture = source_game / "tests/dialogue/fixtures/showcase"
 
     def ignore_generated(folder, _names):
-        return (
-            {".godot", "dialogue"}
-            if Path(folder) == source_game / "generated"
-            else {".godot"}
-        )
+        ignore = {".godot"}
+        if Path(folder) == source_game / "generated":
+            ignore.add("dialogue")
+        if Path(folder) == fixture.parent:
+            ignore.add(fixture.name)
+        if sample and Path(folder) == source_game:
+            ignore.add("대본")
+        return ignore
 
     shutil.copytree(source_game, game, ignore=ignore_generated)
+    if sample:
+        # 본편의 장면·글·자원이 하나도 섞이지 않게 견본 전체를 따로 배치한다.
+        shutil.copytree(fixture / "대본", game / "대본")
     private = work / "userdata"
     private.mkdir()
     env = os.environ.copy()
@@ -371,7 +393,7 @@ def prepare_game(work, log):
     ):
         env[key] = str(private)
     run(
-        "대본 변환과 배치",
+        "견본 대본 변환과 배치" if sample else "본편 대본 변환과 배치",
         [
             sys.executable,
             "-X",
@@ -415,6 +437,30 @@ def check_export(editor, pack, game, work, env, log):
         raise ValueError("내보낸 게임에서 시작 씬 검사가 실행되지 않았습니다.")
 
 
+def check_main_route(editor, pack, game, private, env, log):
+    data = private / "main-route"
+    data.mkdir()
+    output = run(
+        "본편 팩 새 게임부터 지정 엔딩까지",
+        [
+            editor,
+            "--headless",
+            "--main-pack",
+            str(pack),
+            "--script",
+            str(game / ROUTE_SCRIPT),
+            "--",
+            str(data),
+        ],
+        pack.parent,
+        env,
+        log,
+        brief_errors=True,
+    )
+    if not re.search(r"^본편 경로 완주 · \S+$", output, re.MULTILINE):
+        raise ValueError("실제 팩에서 지정한 엔딩에 도달하지 못했습니다.")
+
+
 def export_release(work, results):
     log = results / "check.log"
     log.write_text("", encoding="utf-8")
@@ -443,6 +489,7 @@ def export_release(work, results):
     )
     standalone = exe.replace(work / exe.name)
     check_export(editor, standalone, game, work, env, log)
+    check_main_route(editor, standalone, game, private, env, log)
     run(
         "단일 Windows 실행 파일 시작 검사",
         [standalone, "--headless", "--quit-after", "5"],
@@ -485,7 +532,8 @@ def is_scene_tree_script(source):
     return False
 
 
-def check_scene_tree_tests(editor, game, private, env, log):
+def check_scene_tree_tests(editor, main, sample, pack, log):
+    game, private, env = main
     suite = ET.Element("testsuite", name="SceneTree")
     failures = 0
     scripts = {
@@ -493,8 +541,8 @@ def check_scene_tree_tests(editor, game, private, env, log):
         for script in (game / "tests").rglob("*.gd")
         if is_scene_tree_script(script.read_text(encoding="utf-8-sig"))
     }
-    # 필수 슬롯 시험이 누락되어도 결과에 실패 한 건을 남긴다.
-    for name in sorted(scripts | {SLOTS_SCRIPT}):
+    # 필수 시험이 누락되어도 결과에 실패 한 건을 남긴다.
+    for name in sorted(scripts | SAMPLE_SCRIPTS | {SLOTS_SCRIPT, ROUTE_SCRIPT}):
         case = ET.SubElement(suite, "testcase", name=name, classname="SceneTree")
         try:
             if name not in scripts:
@@ -504,17 +552,28 @@ def check_scene_tree_tests(editor, game, private, env, log):
                     else "시험 파일이 없습니다."
                 )
                 raise ValueError(f"{name} 실패: {reason}")
+            if name == ROUTE_SCRIPT:
+                check_main_route(editor, pack, game, private, env, log)
+                continue
+            project, data, environment = sample if name in SAMPLE_SCRIPTS else main
             output = run(
                 name,
-                [editor, "--headless", "--script", f"res://{name}", "--", str(private)],
-                game,
-                env,
+                [editor, "--headless", "--script", f"res://{name}", "--", str(data)],
+                project,
+                environment,
                 log,
                 brief_errors=True,
             )
             if name == SLOTS_SCRIPT and "세이브 슬롯 검사 통과" not in output:
                 raise ValueError(
                     f"{name} 실패: 세이브 슬롯 검사가 끝까지 실행되지 않았습니다."
+                )
+            if (
+                name == "tests/dialogue/route_variants.gd"
+                and "첫 문구 변경과 진행 차단 구별 확인" not in output
+            ):
+                raise ValueError(
+                    f"{name} 실패: 경로 대조 시험이 끝까지 실행되지 않았습니다."
                 )
         except (OSError, RuntimeError, ValueError) as error:
             message = str(error)
@@ -546,7 +605,8 @@ def write_test_results(reports, junit, scene_tree_suite):
 
 def check(work, results, system):
     log = results / "check.log"
-    game, private, env = prepare_game(work, log)
+    main = prepare_game(work, log)
+    game, private, env = main
 
     editor = get_editor(work, system)
 
@@ -561,7 +621,26 @@ def check(work, results, system):
     headless("게임만 내보내기", "--export-pack", "Windows Desktop", str(pack))
     check_export(editor, pack, game, work, env, log)
 
-    scene_tree_suite = check_scene_tree_tests(editor, game, private, env, log)
+    sample_work = work / "sample"
+    sample = prepare_game(sample_work, log, sample=True)
+    sample_game, sample_private, sample_env = sample
+    sample_pack = sample_work / "showcase.pck"
+    run(
+        "견본 가져오기",
+        [editor, "--headless", "--import"],
+        sample_game,
+        sample_env,
+        log,
+    )
+    run(
+        "견본 팩 내보내기",
+        [editor, "--headless", "--export-pack", "Windows Desktop", str(sample_pack)],
+        sample_game,
+        sample_env,
+        log,
+    )
+    check_export(editor, sample_pack, sample_game, sample_work, sample_env, log)
+    scene_tree_suite = check_scene_tree_tests(editor, main, sample, pack, log)
     reports = work / "reports"
     junit = results / "results.xml"
     try:
@@ -616,15 +695,15 @@ def check(work, results, system):
 
     movie_script = work / "record_dialogue.gd"
     movie_script.write_text(DIALOGUE_MOVIE, encoding="utf-8", newline="\n")
-    dialogue_data = private / "dialogue"
+    dialogue_data = sample_private / "dialogue"
     dialogue_data.mkdir()
     movie = results / "dialogue.avi"
     output = run(
-        "대사 진행 녹화",
+        "견본 대사 진행 녹화",
         [
             editor,
             "--main-pack",
-            str(pack),
+            str(sample_pack),
             "--script",
             str(movie_script),
             "--audio-driver",
@@ -640,8 +719,8 @@ def check(work, results, system):
             "--",
             str(dialogue_data),
         ],
-        work,
-        env,
+        sample_work,
+        sample_env,
         log,
     )
     if DIALOGUE_MOVIE_DONE not in output:
