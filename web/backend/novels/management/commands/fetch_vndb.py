@@ -46,12 +46,19 @@ def fetch(count, descriptions):
             params["page"] += 1
 
 
+def require_fields(item, *fields):
+    for field in fields:
+        if item.get(field) is None:
+            raise CommandError(f"VNDB 필수값 누락: {item['id']}.{field}")
+
+
 def fixture_objects(rows, descriptions):
-    tags = set()
+    emitted_tags = set()
     link_id = 0
     for row in rows:
+        require_fields(row, "title", "votecount")
         titles = [t["title"] for t in row["titles"] if t["main"]]
-        if len(titles) != 1:
+        if len(titles) != 1 or not titles[0]:
             raise CommandError(f"VNDB 원제 확인 실패: {row['id']}")
         image = row["image"]
         image_url = None
@@ -71,12 +78,17 @@ def fixture_objects(rows, descriptions):
             description=row["description"] if descriptions else None,
         )
         yield novel
+        novel_tags = set()
         for tag in row["tags"]:
             if tag["lie"]:
                 continue
+            require_fields(tag, "name", "category", "rating", "spoiler")
             tag_id = int(tag["id"][1:])
-            if tag_id not in tags:
-                tags.add(tag_id)
+            if tag_id in novel_tags:
+                raise CommandError(f"VNDB 작품 내 태그 중복: {row['id']} / {tag['id']}")
+            novel_tags.add(tag_id)
+            if tag_id not in emitted_tags:
+                emitted_tags.add(tag_id)
                 yield Tag(
                     pk=tag_id,
                     vndb_id=tag["id"],

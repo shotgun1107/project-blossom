@@ -42,44 +42,80 @@ class FetchTests(SimpleTestCase):
                     self.fetch(600)
                 self.assertEqual(self.output.read_text(), "previous")
 
+    @staticmethod
+    def kana_page(number, more=False):
+        row = {
+            "id": f"v{number}",
+            "title": "test",
+            "titles": [{"main": True, "title": "시험"}],
+            "released": "2001",
+            "rating": 85 if number == 1 else None,
+            "votecount": 1,
+            "length_minutes": None,
+            "image": None,
+            "tags": [
+                {
+                    "id": "g1",
+                    "name": "test",
+                    "category": "cont",
+                    "lie": False,
+                    "rating": 2,
+                    "spoiler": 1,
+                }
+            ],
+        }
+        result = Mock()
+        result.json.return_value = {"results": [row], "more": more}
+        return result
+
+    @patch("requests.Session.post")
+    def test_invalid_tag_keeps_previous_fixture(self, post):
+        self.output = self.output.with_suffix(".json.gz")
+        previous = FIXTURE.read_bytes()
+        for case in ("rating", "spoiler", "name", "category", "duplicate"):
+            with self.subTest(case=case):
+                self.output.write_bytes(previous)
+                last = self.kana_page(2)
+                tags = last.json.return_value["results"][0]["tags"]
+                tags[0]["id"] = "g2"
+                if case == "duplicate":
+                    tags.append({**tags[0], "rating": 1})
+                else:
+                    tags[0][case] = None
+                post.side_effect = [self.kana_page(1, more=True), last]
+                with self.assertRaises(CommandError):
+                    self.fetch(2)
+                self.assertEqual(self.output.read_bytes(), previous)
+
+    @patch("requests.Session.post")
+    def test_invalid_novel_keeps_previous_fixture(self, post):
+        self.output.write_bytes(b"previous")
+        for field in ("title", "votecount", "original_title"):
+            with self.subTest(field=field):
+                page = self.kana_page(1)
+                novel = page.json.return_value["results"][0]
+                if field == "original_title":
+                    novel["titles"][0]["title"] = None
+                else:
+                    novel[field] = None
+                post.return_value = page
+                with self.assertRaises(CommandError):
+                    self.fetch(1)
+                self.assertEqual(self.output.read_bytes(), b"previous")
+
     @patch("requests.Session.post")
     def test_pagination_and_short_result(self, post):
-        # 단위 시험의 Kana 응답에서 태그 중복, 연도만 있는 출시일, 평점 미상도 확인한다.
-        def response(number, more):
-            row = {
-                "id": f"v{number}",
-                "title": "test",
-                "titles": [{"main": True, "title": "시험"}],
-                "released": "2001",
-                "rating": 85 if number == 1 else None,
-                "votecount": 1,
-                "length_minutes": None,
-                "image": None,
-                "tags": [
-                    {
-                        "id": "g1",
-                        "name": "test",
-                        "category": "cont",
-                        "lie": False,
-                        "rating": 2,
-                        "spoiler": 1,
-                    }
-                ],
-            }
-            result = Mock()
-            result.json.return_value = {"results": [row], "more": more}
-            return result
-
-        post.side_effect = [response(1, True), response(2, False)]
+        post.side_effect = [self.kana_page(1, more=True), self.kana_page(2)]
         self.fetch(2)
         rows = json.loads(self.output.read_text(encoding="utf-8"))
         self.assertEqual(post.call_count, 2)
         self.assertEqual(len([r for r in rows if r["model"] == "novels.tag"]), 1)
+        self.assertEqual(len([r for r in rows if r["model"] == "novels.vntag"]), 2)
         novels = [r["fields"] for r in rows if r["model"] == "novels.visualnovel"]
         self.assertEqual(novels[0]["rating"], 8.5)
         self.assertIsNone(novels[1]["rating"])
         self.assertEqual(novels[1]["released"], "2001")
-        post.side_effect = [response(1, False)]
+        post.side_effect = [self.kana_page(1)]
         with self.assertRaises(CommandError):
             self.fetch(2)
         self.assertEqual(json.loads(self.output.read_text(encoding="utf-8")), rows)
