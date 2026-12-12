@@ -1,0 +1,264 @@
+extends SceneTree
+
+const Duel = preload("res://scenes/dialogue/modules/duel/duel.gd")
+const MapScene = preload("res://scenes/dialogue/modules/wuxia_map/map.gd")
+const Search = preload("res://dialogue/search.gd")
+const View = preload("res://scenes/dialogue/view.gd")
+const ViewScene = preload("res://scenes/dialogue/view.tscn")
+
+var _view: View
+var _failed := false
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var data := View.SlotRestore.read_program(View.PROGRAM_PATH)
+	if not _check(not data.has("error"), "실행 대본을 읽는다"):
+		quit(1)
+		return
+	var report := Search.explore(data.program)
+	_check(report.ok and report.complete, "전체 분기 검사 통과: %s" % [report.diagnostics])
+	var args := OS.get_cmdline_user_args()
+	var parent := (
+		ProjectSettings.globalize_path("res://../build/tmp") if args.is_empty() else args[0]
+	)
+	var directory := parent.path_join(
+		"wuxia-map-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	)
+	data.program.entry = "시연강호1층"
+	for second in ["인연", "수련"]:
+		for third in ["비무", "사건"]:
+			_view = ViewScene.instantiate()
+			_view.autostart = false
+			_view.playback_settings.instant_text = true
+			_view.slots_path = directory
+			root.add_child(_view)
+			_view.play(data.program, data.hash)
+			await _route(["객잔", second, third, "결전"])
+			_view.free()
+	for seen: bool in [false, true]:
+		await _encounter(data.program.duplicate(true), directory, seen)
+		_view.free()
+	if DirAccess.dir_exists_absolute(directory):
+		_check(DirAccess.remove_absolute(directory.path_join("1.json")) == OK, "시험 슬롯을 지운다")
+		_check(DirAccess.remove_absolute(directory) == OK, "시험 폴더를 지운다")
+	if not _failed:
+		print("강호 지도 네 경로와 저장·복원·되감기 검사 통과")
+	quit(1 if _failed else 0)
+
+
+func _route(route: Array) -> void:
+	var train: bool = route[1] == "수련"
+	var investigate: bool = route[2] == "사건"
+	for i in route.size():
+		if not _check(_view._module_call != null, "다음 층을 부른다: %d" % (i + 1)):
+			return
+		var scene: MapScene = _view._module_call.scene
+		var index := int((i == 1 and train) or (i == 2 and investigate))
+		var use_mouse := train == investigate
+		if i == 1 and train and investigate:
+			_save_and_load(scene)
+			scene = _view._module_call.scene
+		elif use_mouse:
+			var move := InputEventMouseMotion.new()
+			move.position = scene._candidate_rect(index).get_center()
+			root.push_input(move, true)
+		elif index == 1:
+			_tap(KEY_LEFT)
+		var expected := {"층": i + 1, "단계": "선택", "초점": route[i]}
+		if not _check(scene.snapshot() == expected, "선택 대기: %s" % expected):
+			return
+		var results: Array[Dictionary] = []
+		scene.finished.connect(func(row: Dictionary) -> void: results.append(row))
+		# 지난 층과 앞으로 갈 층의 개요는 행선지 버튼이 아니다.
+		_click(scene._position(0, 0))
+		_click(scene._position(3, 0))
+		if i == 1 or i == 2:
+			_click(scene._candidate_rect(0).get_center(), scene._candidate_rect(1).get_center())
+		_check(scene.can_save() and results.is_empty(), "같은 후보에서 누르고 놓아야 하며 이전 층·결전으로 건너뛸 수 없다")
+		if use_mouse:
+			_click(scene._candidate_rect(index).get_center())
+		else:
+			_tap(KEY_ENTER)
+		_tap(KEY_ENTER)
+		_check(results == [{"노드": route[i]}] and not scene.can_save(), "결과는 한 번만 반환한다")
+		await process_frame
+		var current := _view._history.current
+		if not _check(current.event.get("글") == "강호시연_" + route[i], "고른 노드 대본을 연다"):
+			return
+		for previous in i + 1:
+			_check(current.state["강호.층%d" % (previous + 1)] == route[previous], "층별 선택을 유지한다")
+		if i == 2 and investigate:
+			if not _check(_view.rewind(), "사건에서 되감는다"):
+				return
+			_check(
+				_view._module_call.scene.snapshot()["초점"] == "비무" and _view._clues.has("시연강호흔적"),
+				"3층 첫 후보로 돌아가도 단서는 남는다"
+			)
+			_tap(KEY_RIGHT)
+			_tap(KEY_ENTER)
+			await process_frame
+		_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+		if route[i] == "비무":
+			await _duel(train)
+	_pick("강호시연_마침")
+	_check(_view.status.text == "엔딩 · 시연강호결전", "네 곳을 지나 결전에 도착한다")
+
+
+func _save_and_load(scene: MapScene) -> void:
+	_tap(KEY_RIGHT)
+	var saved := scene.snapshot()
+	_check(_view._write_slot(1).is_empty(), "둘째 후보에서 저장한다")
+	_tap(KEY_RIGHT)
+	var slots: Window = _view.get_node("Slots")
+	slots.open()
+	_view._load_slot(1, true)
+	_view._confirm._finish(false)
+	_tap(KEY_ENTER)
+	_check(
+		slots.visible and scene.can_save() and scene.snapshot()["초점"] == "인연",
+		"확인만 닫아도 슬롯 창이 지도를 가린다"
+	)
+	_view._load_slot(1, true)
+	_view._confirm._finish(true)
+	var restored: MapScene = _view._module_call.scene
+	_check(not scene.can_save() and restored.snapshot() == saved, "기존 입력을 취소하고 수련으로 복원한다")
+	for patch: Dictionary in [{"초점": "비무"}, {"층": 1}, {"단계": "반환"}, {"층": 2.5}, {"추가": 0}]:
+		var wrong := saved.merged(patch, true)
+		_check(
+			not restored.restore({"층": 2}, wrong) and restored.snapshot() == saved,
+			"다른 층·단계·형식의 사본은 기존 진행을 보존하고 거절한다"
+		)
+
+
+func _tap(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.pressed = pressed
+		root.push_input(key, true)
+
+
+func _click(point: Vector2, release := Vector2.INF) -> void:
+	for pressed: bool in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.position = point if pressed or release == Vector2.INF else release
+		button.pressed = pressed
+		root.push_input(button, true)
+
+
+func _check(ok: bool, message: String) -> bool:
+	if not ok:
+		_failed = true
+		push_error(message)
+	return ok
+
+
+func _pick(key: String) -> void:
+	for option: Button in _view.get_node("Dialogue/Options/Margin").get_child(0).get_children():
+		if option.text == _view.tr(key):
+			option.pressed.emit()
+			return
+	_check(false, "시연 선택지가 보인다: " + key)
+
+
+func _duel(win: bool) -> void:
+	if Duel.timing_enabled:
+		_tap(KEY_T)
+	for i in 6:
+		_tap(KEY_ENTER)
+	if win:
+		_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	await process_frame
+	var result := "승리" if win else "패배"
+	_check(_view._history.current.event.get("글") == "강호시연_" + result, "실제 대련의 후속 대사: " + result)
+	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+
+
+func _encounter(program: Dictionary, directory: String, seen: bool) -> void:
+	program.entry = "시연강호4층"
+	_view = ViewScene.instantiate()
+	_view.autostart = false
+	_view.playback_settings.instant_text = true
+	_view.slots_path = directory
+	root.add_child(_view)
+	_view.play(program, JSON.stringify(program).sha256_text())
+	_tap(KEY_ENTER)
+	await process_frame
+	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
+	_pick("강호시연_간파선택" if seen else "강호시연_봉쇄선택")
+	if not Duel.timing_enabled:
+		_tap(KEY_T)
+	_tap(KEY_ENTER)
+	var reason := _view._write_slot(1)
+	if reason.is_empty():
+		reason = _view._restore_slot(1)
+	if not _check(reason.is_empty(), "첫 합 뒤 복원: " + reason):
+		return
+	if seen:
+		_nested_pause(directory.path_join("1.json"))
+	var path := directory.path_join("1.json")
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var point: Dictionary = saved.current.module.current
+	point["다음합"] = 3
+	point["기록"].append({"초식": "흘림", "심법": "호신", "보정": 0})
+	var bytes := JSON.stringify(saved).to_utf8_buffer()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(bytes)
+	file.close()
+	var live := _view._module_call
+	var error := _view._restore_slot(1)
+	if seen:
+		if not _check(error.is_empty(), "간파한 결전에는 둘째 합도 가능하다: " + error):
+			return
+		_check(_view._module_call.scene.snapshot()["다음합"] == 3, "3합 예고 직전부터 시작한다")
+	else:
+		_check("현재 사본" in error and _view._module_call == live, "봉쇄 이후 사본은 진행을 보존하고 거절한다")
+		_tap(KEY_ENTER)
+		_check(not live.scene.can_save() and not live.scene.is_processing(), "봉쇄 예고 중에는 시계와 저장이 없다")
+		_tap(KEY_ENTER)
+		await process_frame
+		_check(_view._history.current.state["강호.판정"] == "막힘", "첫 강공에서 봉쇄된다")
+	_check(FileAccess.get_file_as_bytes(path) == bytes, "검증으로 슬롯을 바꾸지 않는다")
+
+
+func _nested_pause(path: String) -> void:
+	var duel: Duel = _view._module_call.scene
+	var before := FileAccess.get_file_as_bytes(path)
+	var anchor := duel.snapshot()
+	_tap(KEY_ENTER)
+	_tap(KEY_ENTER)
+	duel._process(0.399)
+	var slots: Window = _view.get_node("Slots")
+	slots.open()
+	_view._load_slot(1, true)
+	duel._process(1.0)
+	_view._confirm._finish(false)
+	duel._process(1.0)
+	_check(slots.visible and is_equal_approx(duel._elapsed, 0.399), "확인만 닫은 동안에는 399ms로 유지한다")
+	slots.hide()
+	duel._process(0.001)
+	_tap(KEY_ENTER)
+	_check(duel.can_save() and duel.snapshot()["기록"][1]["보정"] == 2, "마지막 창을 닫고 1ms 후 성공한다")
+	_check(_view._restore_slot(1).is_empty(), "강공 직전으로 복원한다")
+	duel = _view._module_call.scene
+	_tap(KEY_ENTER)
+	_tap(KEY_ENTER)
+	duel._process(0.399)
+	slots.open()
+	_view._load_slot(1, true)
+	_view._confirm._finish(true)
+	duel._process(1.0)
+	_check(
+		(
+			not duel.is_processing()
+			and _view._module_call.scene.snapshot() == anchor
+			and FileAccess.get_file_as_bytes(path) == before
+		),
+		"불러오기를 확정하면 이전 시계를 버린다"
+	)

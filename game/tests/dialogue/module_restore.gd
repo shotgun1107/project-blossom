@@ -4,6 +4,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const Title = preload("res://scenes/title/title.gd")
 const TitleScene = preload("res://scenes/title/title.tscn")
 const SlotStore = preload("res://dialogue/slots.gd")
+const History = preload("res://dialogue/history.gd")
 const Stage = preload("res://scenes/dialogue/stage.gd")
 const Duel = preload("res://tests/dialogue/fixtures/module_restore/duel.gd")
 const DUEL_SCENE := "res://tests/dialogue/fixtures/module_restore/duel.tscn"
@@ -102,6 +103,7 @@ func _exercise(title: Title) -> void:
 		"진입 사본·백로그와 현재 사본·백로그를 나누어 고정한다"
 	)
 	_invalid_module_ids(view, saved)
+	_check_module_format(view._slot_store, 1)
 	_key(KEY_F5)
 	_confirm_yes(view)
 	_blocked_saves(view, duel)
@@ -270,6 +272,56 @@ func _invalid_loads(view: View, saved: Dictionary) -> void:
 		)
 
 
+func _check_module_format(store: SlotStore, slot: int, index := -1) -> void:
+	var location := "current" if index == -1 else "history[%d]" % index
+	var cases := [
+		["version", 1.5, "저장판"],
+		["version", 2, "저장판"],
+		["scene_autosave_pending", 1, "자동 저장"],
+	]
+	if index == -1:
+		cases.append(["entry_backlog", null, "백로그"])
+	else:
+		cases.append(["current", {"turn": 4, "phase": "between"}, "진입 사본"])
+		cases.append(["entry_backlog", [], "진입 사본"])
+	for row: Array in cases:
+		var result := store.load_slot(slot)
+		if not _check(result.has("history"), "정상 모듈 슬롯을 읽는다: " + result.get("error", "")):
+			return
+		var history: History = result["history"]
+		if not _check(store.save_slot(2, history).is_empty(), "덮어쓸 모듈 슬롯을 준비한다"):
+			return
+		var before := FileAccess.get_file_as_bytes(_slot("2"))
+		var point: Dictionary = history.current if index == -1 else history.previous[index]
+		point["module"][row[0]] = row[1]
+		var error := store.save_slot(2, history)
+		_check(
+			(
+				location in error
+				and row[2] in error
+				and FileAccess.get_file_as_bytes(_slot("2")) == before
+			),
+			"%s의 잘못된 모듈 %s 값으로 기존 슬롯을 덮어쓰지 않는다" % [location, row[0]]
+		)
+		var damaged: Dictionary = JSON.parse_string(before.get_string_from_utf8())
+		damaged["current"] = history.current
+		damaged["history"] = history.previous
+		if not _write(_slot("2"), damaged):
+			return
+		var bytes := FileAccess.get_file_as_bytes(_slot("2"))
+		var rejected := store.load_slot(2)
+		var reason: String = rejected.get("error", "")
+		_check(
+			(
+				location in reason
+				and row[2] in reason
+				and not rejected.has("history")
+				and FileAccess.get_file_as_bytes(_slot("2")) == bytes
+			),
+			"같은 손상이 디스크에 있어도 위치와 원인을 알리고 원본을 보존한다: " + reason
+		)
+
+
 func _invalid_module_ids(view: View, saved: Dictionary, index := -1) -> void:
 	var is_current := index == -1
 	var path := _slot("quick" if is_current else "2")
@@ -358,6 +410,7 @@ func _finish_and_rewind(view: View, duel: Duel) -> void:
 		return
 	if _check(saved is Dictionary, "이력이 있는 슬롯을 손상 시험의 바탕으로 읽는다"):
 		_invalid_module_ids(view, saved, 1)
+		_check_module_format(view._slot_store, 3, 1)
 	replay.finished.emit(Duel.LOSE)
 	await process_frame
 	_check(view._history.current["state"] == Duel.LOSE, "되감은 호출에서 다른 결과를 받는다")

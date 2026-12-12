@@ -92,11 +92,11 @@ func _collect() -> void:
 	_tap(KEY_ENTER)
 	await _line("문_끼인종이")
 	await _options()
-	_check(_view._clues.has_all(["시험두울림", "시험종이"]), "두 선행 단서가 켜진다")
+	_check(_view._clues.has_all(["시연강호흔적", "시험종이"]), "두 선행 단서가 켜진다")
 
 
 func _check_missing_clues() -> void:
-	for missing in ["시험두울림", "시험종이"]:
+	for missing in ["시연강호흔적", "시험종이"]:
 		var point := _view._history.current.duplicate(true)
 		var partial := _view._clues.duplicate()
 		partial.erase(missing)
