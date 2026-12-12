@@ -47,7 +47,7 @@ func start(args: Dictionary) -> void:
 	if not Rules.accepts(args):
 		push_error("시험대련의 인자가 잘못되었습니다.")
 		return
-	_rules = Rules.new()
+	_rules = Rules.new(int(args["덱"]), int(args["상대"]))
 	_set_phase(Phase.PICK)
 
 
@@ -66,8 +66,10 @@ func snapshot() -> Dictionary:
 
 
 func restore(args: Dictionary, point: Dictionary) -> bool:
-	var restored := Rules.new()
-	if not Rules.accepts(args) or not restored.replay(point):
+	if not Rules.accepts(args):
+		return false
+	var restored := Rules.new(int(args["덱"]), int(args["상대"]))
+	if not restored.replay(point):
 		return false
 	_rules = restored
 	_set_phase(Phase.PICK if _rules.history.is_empty() else Phase.BETWEEN)
@@ -188,7 +190,9 @@ func _draw() -> void:
 	_text(75, 79, 136, "일대일 비무", 22, GOLD)
 	draw_line(Vector2(64, 101), Vector2(896, 101), Color("36515a"))
 	_health(64, "나", _rules.health, Rules.HEALTH, JADE)
-	_health(558, "상대", _rules.rival, Rules.RIVAL, CORAL)
+	var rival: Dictionary = Rules.OPPONENTS[_rules.opponent]
+	_health(558, rival["이름"], _rules.rival, rival["체력"], CORAL)
+	_text(211, 78, 386, _deck_hint(), 16, JADE)
 	var turn := _rules.history.size()
 	_text(405, 156, 150, "제 %d 합" % (turn if can_save() else turn + 1), 25, GOLD)
 	if _phase == Phase.PARRY:
@@ -199,7 +203,7 @@ func _draw() -> void:
 		var last: Dictionary = _rules.history.back()
 		var note: String = (
 			["놓침", "자동 방어 +1", "성공  ·  방어 +2"][int(last["보정"])]
-			if Rules.PATTERN[turn - 1] != "일반"
+			if _rules.intent(turn - 1) != "일반"
 			else ""
 		)
 		_text(64, 235, 832, "턴 사이   ·   지금 저장할 수 있습니다", 21, GOLD)
@@ -223,7 +227,7 @@ func _health(x: float, who: String, value: int, total: int, color: Color) -> voi
 
 
 func _draw_hand(turn: int) -> void:
-	var attack := "상대의 수   ·   %s %d" % [Rules.PATTERN[turn], Rules.POWER[turn]]
+	var attack := "상대의 수   ·   %s %d" % [_rules.intent(turn), _rules.power()]
 	if _rules.heavy():
 		attack += "    /    확정 뒤 Enter 또는 클릭으로 쳐내기" if timing_enabled else "    /    자동 방어 +1"
 	_text(64, 236, 832, attack, 21, CORAL if _rules.heavy() else PAPER)
@@ -235,8 +239,7 @@ func _draw_hand(turn: int) -> void:
 		for col in 2:
 			var box := _card_rect(row * 2 + col)
 			var card: String = _rules.hand[row][col]
-			var value: Vector2i = Rules.EFFECTS[card]
-			var hint := "다음 합 공격 +2" if card == "축기" else "공격 %d   방어 %d" % [value.x, value.y]
+			var hint := _card_hint(card)
 			var chosen: bool = col == _choice[row]
 			draw_rect(box, Color("374544") if chosen else Color("1d343f"))
 			if chosen:
@@ -247,6 +250,34 @@ func _draw_hand(turn: int) -> void:
 	_text(668, 312, 228, "패 확정", 25, INK)
 	_text(668, 351, 228, "공격 %d   방어 %d" % [stats.x, stats.y], 19, INK)
 	_text(64, 494, 472, "방향키 또는 클릭으로 초식과 심법을 고르세요.", 18, SOFT)
+
+
+func _deck_hint() -> String:
+	var name_label: String = Rules.DECKS[_rules.deck]["이름"]
+	match _rules.deck:
+		2:
+			return name_label + "   ·   흘림 다음 합에 되치기 + 연환"
+		3:
+			return name_label + ("   ·   일섬은 한 번만 사용" if "일섬" in _rules.hand[0] else "   ·   일섬 소멸")
+		4:
+			return name_label + "   ·   기세는 매 합 공격 +1"
+	return name_label + " 덱"
+
+
+func _card_hint(card: String) -> String:
+	match card:
+		"축기":
+			return "다음 합 공격 +2"
+		"일섬":
+			return "공격 %d   사용 후 소멸" % Rules.EFFECTS[card].x
+		"연환":
+			if _rules.chain_ready():
+				return "되치기와 함께 공격 +2"
+			return "직전 합에 흘림 필요"
+		"기세":
+			return "이번 합 공격 +%d" % _rules.history.size()
+	var value: Vector2i = Rules.EFFECTS[card]
+	return "공격 %d   방어 %d" % [value.x, value.y]
 
 
 func _draw_parry() -> void:
