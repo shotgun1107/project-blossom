@@ -43,7 +43,7 @@ func _run() -> void:
 				_check(DirAccess.remove_absolute(path.path_join(file)) == OK, "파일 정리")
 			_check(DirAccess.remove_absolute(path) == OK, "시험 폴더 정리")
 	if not _failed:
-		print("키보드로 타이틀·메뉴·갈림길·조사·비무·이어하기·강호 지도 확인")
+		print("키보드로 타이틀·메뉴·갈림길·조사·비무·이어하기·강호 지도·추리 보드 확인")
 	quit(1 if _failed else 0)
 
 
@@ -296,5 +296,36 @@ func _river() -> void:
 			_check(_view._module_call.scene.has_focus(), "강호 지도에서 포커스를 되찾는다")
 		await _key(KEY_ENTER)
 		await _line("강호시연_" + route[i])
+		if route[i] == "사건":
+			await _register_hypothesis()
 	await _key(KEY_ENTER)
 	_check(_view.status.text == "엔딩 · 시연강호결전", "강호 지도 마지막까지 키보드로 진행한다")
+
+
+func _register_hypothesis() -> void:
+	for key in ["문_안내", "문_울림", "문_조사"]:
+		await _line(key)
+	for id in ["문고리", "문틈"]:
+		await _module("시험문틈조사")
+		var investigation: Control = _view._module_call.scene
+		if id == "문틈":
+			await _key(KEY_RIGHT)
+		_check(investigation.has_focus() and investigation.get_focus_id() == id, "조사 대상 " + id)
+		await _key(KEY_ENTER)
+		var line := "문_문고리" if id == "문고리" else "문_끼인종이"
+		var body: Label = _view.get_node("Dialogue/Line/Margin/Text/Body")
+		_check(_view.get_node(ADVANCE).has_focus() and body.text == _view.tr(line), "조사 대사 " + line)
+		await _key(KEY_ENTER)
+	await _until(func() -> bool: return _view.get_node("Dialogue/Options").visible, "문 앞")
+	_check(_view.get_node("Dialogue")._choices.get_child(0).has_focus(), "실 엮기 선택지에 포커스")
+	await _key(KEY_ENTER)
+	await _module("시험문")
+	var board: Control = _view._module_call.scene
+	# A에서 B로 실을 묶은 뒤 B를 다시 골라 C까지 잇는다.
+	for id in ["A", "B", "B", "C", "첫소리", "등록"]:
+		for attempt in board.TARGETS.size():
+			if board.focus_id == id:
+				break
+			await _key(KEY_RIGHT)
+		_check(board.has_focus() and board.focus_id == id, "추리 보드 선택 대상 " + id)
+		await _key(KEY_ENTER)
