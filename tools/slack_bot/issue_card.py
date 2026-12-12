@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from .github import BASE, GitHub
 from .http import Http, rows
 from .model import BotError, uuid
-from .notion import Notion, column
+from .notion import Notion, column, richtext
 from .pr_sync import card_id
 from .settings import required
 
@@ -66,10 +66,39 @@ def first_line_links(block):
         yield from re.findall(r"https://[^\s<>()\[\]]+", "".join(first_line))
 
 
-def find_card(notion, issue_url):
-    for page in notion.query(notion.task_source):
-        notion.page_fields(page, notion.task_source)
-        page_id = uuid(page["id"])
+def candidate_ids(notion, title):
+    """Read matching titles first, keeping every other ID for the link check."""
+
+    def query(cursor):
+        # Restrict the returned properties, not the rows: titles can change.
+        return notion.call(
+            "POST",
+            f"/data_sources/{notion.task_source}/query",
+            cursor,
+            query={"filter_properties": "title"},
+        )
+
+    seen = set()
+    deferred = []
+    for batch in notion.paginate(query):
+        if batch.get("request_status", {}).get("type") == "incomplete":
+            raise BotError("notion_incomplete_card_query")
+        for page in rows(batch, "results", "notion"):
+            fields = notion.page_fields(page, notion.task_source)
+            page_id = uuid(page["id"])
+            if page_id in seen:
+                continue
+            seen.add(page_id)
+            parts = fields.get("title", {}).get("title")
+            if title is None or (parts and richtext(parts) == title):
+                yield page_id
+            else:
+                deferred.append(page_id)
+    yield from deferred
+
+
+def find_card(notion, issue_url, title=None):
+    for page_id in candidate_ids(notion, title):
         path = f"/blocks/{page_id}/children"
         children = notion.paginate(
             lambda cursor: notion.call("GET", path, query={**cursor, "page_size": 1})
@@ -93,7 +122,7 @@ def find_card(notion, issue_url):
 
 def ensure_card(notion, board_url, issue_url, title):
     check_board(notion, board_url)
-    if page_id := find_card(notion, issue_url):
+    if page_id := find_card(notion, issue_url, title):
         return page_id
 
     properties = notion.schema(notion.task_source)
