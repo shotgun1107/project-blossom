@@ -95,6 +95,7 @@ func _run() -> void:
 	timeout.timeout.connect(_timeout)
 	_runner()
 	await _round_trip(_directory.path_join("clues.json"))
+	_preserve_known_clues(_directory.path_join("known.json"))
 	await _failed_install(_directory.path_join("blocked.json"))
 	await _retry_music(_directory.path_join("music.json"))
 	await _failed_second_install(_directory.path_join("consecutive.json"))
@@ -174,6 +175,44 @@ func _round_trip(path: String) -> void:
 	)
 	view.free()
 	_check(DirAccess.remove_absolute(path) == OK, "정상 저장 시험 파일을 정리한다")
+
+
+func _preserve_known_clues(path: String) -> void:
+	var store := ClueStore.new(path, DECLARATIONS)
+	var known := {"옛표식": true}
+	var both := {"옛표식": true, "시험표식": true}
+	var original := '{"version":1,"clues":["옛표식"]}'
+	for next: Dictionary in [{}, {"시험표식": true}]:
+		if not _write(path, original):
+			return
+		var error := store.save_clues(known, next)
+		_check(
+			"전역 단서" in error and FileAccess.get_file_as_string(path) == original,
+			"획득 저장에서 이미 켜진 단서를 지우거나 다른 단서로 바꿀 수 없다: %s" % [next]
+		)
+	if not _write(path, original):
+		return
+	if not _check(DirAccess.rename_absolute(path, path + ".bak") == OK, "복구본만 남은 상태를 만든다"):
+		return
+	var backup := FileAccess.get_file_as_bytes(path + ".bak")
+	var stale := store.save_clues({}, {"시험표식": true})
+	_check(
+		(
+			"바뀌어" in stale
+			and not FileAccess.file_exists(path)
+			and FileAccess.get_file_as_bytes(path + ".bak") == backup
+		),
+		"복구본보다 오래된 집합으로 새 파일을 쓰지 않는다"
+	)
+	_check(
+		(
+			store.save_clues(known, both).is_empty()
+			and not FileAccess.file_exists(path + ".bak")
+			and ClueStore.new(path, DECLARATIONS).load_clues() == {"clues": both}
+		),
+		"복구본에서 이어 얻은 단서는 다음 실행에서도 둘 다 남는다"
+	)
+	_check(DirAccess.remove_absolute(path) == OK, "획득 시험 파일을 정리한다")
 
 
 func _failed_install(path: String) -> void:
