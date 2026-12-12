@@ -93,6 +93,7 @@ func _ready() -> void:
 	$HistoryControls/OpenSlots.pressed.connect($Slots.open)
 	$Slots.save_requested.connect(_save_slot.bind(true))
 	$Slots.load_requested.connect(_load_slot.bind(true))
+	$Settings.visibility_changed.connect(_on_menu_visibility_changed.bind($Settings))
 	$Slots.visibility_changed.connect(_on_menu_visibility_changed.bind($Slots))
 	_confirm.visibility_changed.connect(_on_menu_visibility_changed.bind(_confirm))
 	$HistoryControls/Rewind.pressed.connect(rewind)
@@ -112,7 +113,16 @@ func _ready() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"quick_save"):
+	if event.is_action_pressed(&"ui_cancel"):
+		if _confirm.visible or $Slots.visible or $Settings.visible or _popup.point != null:
+			return
+		if $Backlog.visible:
+			_close_backlog()
+		elif _module_call != null and _module_call.can_play() and _module_call.scene is Control:
+			_module_call.scene.grab_focus()
+		else:
+			$Dialogue.focus_current()
+	elif event.is_action_pressed(&"quick_save"):
 		_quick_save()
 	elif event.is_action_pressed(&"quick_load"):
 		_quick_load()
@@ -479,8 +489,12 @@ func _on_menu_visibility_changed(window: Window) -> void:
 			var focus := viewport.gui_get_focus_owner()
 			if focus != null:
 				focus.release_focus()
-	elif window == $Slots and not _confirm.visible and not $Dialogue.focus_current():
-		$HistoryControls/OpenSlots.grab_focus()
+	elif window in [$Slots, $Settings] and not _confirm.visible:
+		if not $Dialogue.focus_current() and _running:
+			var opener: Button = (
+				$HistoryControls/OpenSlots if window == $Slots else $HistoryControls/OpenSettings
+			)
+			opener.grab_focus()
 
 
 func _restore_current(in_run := false) -> void:
@@ -896,6 +910,9 @@ func _update_history_controls() -> void:
 	var legacy_request := playing and _module_call.entry.is_empty()
 	$Slots.set_save_enabled(can_save or (slots_enabled and legacy_request))
 	$Dialogue/QuickControls/Save.disabled = not can_save
+	for group: Control in [$HistoryControls, $Dialogue/QuickControls]:
+		for button: Button in group.get_children():
+			button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
 	# 모듈 입력 중에는 같은 클릭·확인 키를 받을 특수 슬롯 버튼을 포커스에서도 뺀다.
 	var module_owns_input := _module_owns_input()
 	$Slots.set_special_rows_visible(not module_owns_input)

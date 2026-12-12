@@ -79,6 +79,7 @@ func _show_menu() -> void:
 		if SlotStore.has_slot(directory, slot):
 			_continue.disabled = false
 			break
+	_continue.focus_mode = Control.FOCUS_NONE if _continue.disabled else Control.FOCUS_ALL
 	_new_game.grab_focus()
 
 
