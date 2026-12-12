@@ -17,6 +17,8 @@ const QUICK := -2
 var _directory: String
 var _script_hash: String
 var _snapshots: Snapshots
+# 이 저장소의 대본에서 검증한 불변 사본의 직접 참조만 남긴다. 파일과 이력은 보관하지 않는다.
+var _checkpoint_links: Dictionary[Array, Array] = {}
 
 
 func _init(directory: String, program: Dictionary, script_hash: String) -> void:
@@ -27,7 +29,13 @@ func _init(directory: String, program: Dictionary, script_hash: String) -> void:
 
 # 대기 중 디스크가 바뀔 수 있으므로 저장·읽기·확인 승인마다 새로 시작한다.
 func begin_validation() -> Validation:
-	return Validation.new(_snapshots, _script_hash, _load_checkpoint_text)
+	return Validation.new(
+		_snapshots,
+		_script_hash,
+		_load_checkpoint_text,
+		_checkpoint_links,
+		_load_checkpoint_text.bind(true)
+	)
 
 
 func save_slot(slot: int, history: History) -> String:
@@ -147,13 +155,19 @@ func _write_file(path: String, contents: String) -> String:
 	return ""
 
 
-func _load_checkpoint_text(id: String, digest: String) -> Dictionary:
+func _load_checkpoint_text(id: String, digest: String, verify_only := false) -> Dictionary:
 	var label := "복귀점 %s (%s) · " % [id, digest]
 	if _directory.is_empty() or _script_hash.is_empty() or not _snapshots.has_checkpoint(id):
 		return {"error": label + "저장 경로 또는 대본의 복귀점 선언이 없습니다."}
 	if not Validation.valid_hash(digest):
 		return {"error": label + "참조 해시가 잘못되었습니다."}
 	var result := _checkpoint_text(_checkpoint_path(digest), digest)
+	# 개발 세션은 메모리의 text를 돌려준다. 디스크와 마찬가지로 해시를 대조한다.
+	if result.has("text") and result["text"].sha256_text() != digest:
+		return {"error": label + "복귀점 파일 바이트의 해시가 참조와 다릅니다."}
+	# 디스크의 전체 바이트는 이미 해시를 대조했다. 원문이 필요할 때만 변환한다.
+	if result.has("bytes") and not verify_only:
+		result = _decode_utf8(result["bytes"])
 	if result.has("error"):
 		result["error"] = label + result["error"]
 	return result
@@ -175,7 +189,7 @@ func _checkpoint_text(path: String, digest: String) -> Dictionary:
 		or hash.finish().hex_encode() != digest
 	):
 		return {"error": "복귀점 파일 바이트의 해시가 참조와 다릅니다."}
-	return _decode_utf8(bytes)
+	return {"bytes": bytes}
 
 
 func _decode_utf8(bytes: PackedByteArray) -> Dictionary:
