@@ -1,3 +1,31 @@
+강호1층:
+  씬: res://scenes/dialogue/modules/wuxia_map/map.tscn
+  인자형: {층: 정수}
+  결과형: {노드: {타입: 문자열열거, 허용값: [객잔]}}
+  결과: [{노드: 객잔}]
+  저장판: 1
+
+강호2층:
+  씬: res://scenes/dialogue/modules/wuxia_map/map.tscn
+  인자형: {층: 정수}
+  결과형: {노드: {타입: 문자열열거, 허용값: [인연, 수련]}}
+  결과: [{노드: 인연}, {노드: 수련}]
+  저장판: 1
+
+강호3층:
+  씬: res://scenes/dialogue/modules/wuxia_map/map.tscn
+  인자형: {층: 정수}
+  결과형: {노드: {타입: 문자열열거, 허용값: [비무, 사건]}}
+  결과: [{노드: 비무}, {노드: 사건}]
+  저장판: 1
+
+강호4층:
+  씬: res://scenes/dialogue/modules/wuxia_map/map.tscn
+  인자형: {층: 정수}
+  결과형: {노드: {타입: 문자열열거, 허용값: [결전]}}
+  결과: [{노드: 결전}]
+  저장판: 1
+
 시연지도:
   씬: res://scenes/dialogue/modules/demo_map/map.tscn
   인자형: {}
@@ -17,4 +45,28 @@
     확인: {타입: 논리, 허용값: [true]}
   결과:
     - {확인: true}
+  저장판: 1
+
+시험대련:
+  씬: res://scenes/dialogue/modules/duel/duel.tscn
+  인자형: {상대: 정수, 덱: 정수, 간파: 논리}
+  결과형:
+    판정: {타입: 문자열열거, 허용값: [승리, 패배]}
+  결과:
+    - {판정: 승리}
+    - {판정: 패배}
+  저장판: 1
+
+시험결전:
+  씬: res://scenes/dialogue/modules/wuxia_map/showdown.tscn
+  인자형: {상대: 정수, 덱: 정수, 간파: 논리}
+  결과형: {판정: {타입: 문자열열거, 허용값: [승리, 패배]}}
+  결과: [{판정: 승리}, {판정: 패배}]
+  저장판: 1
+
+시험봉쇄:
+  씬: res://scenes/dialogue/modules/wuxia_map/showdown.tscn
+  인자형: {상대: 정수, 덱: 정수, 간파: 논리}
+  결과형: {판정: {타입: 문자열열거, 허용값: [막힘]}}
+  결과: [{판정: 막힘}]
   저장판: 1

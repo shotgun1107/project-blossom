@@ -62,6 +62,7 @@ func _run() -> void:
 	_arrive(history, 3, "두번째")
 	_migrate_legacy(store, history)
 	_checkpoint_round_trip(store)
+	_snapshot_limits(store)
 	await process_frame
 	for directory: String in [_directory.path_join("checkpoints"), _directory]:
 		for file in DirAccess.get_files_at(directory):
@@ -130,6 +131,47 @@ func _migrate_slot(store: SlotStore, slot: int, path: String, bytes: PackedByteA
 	)
 
 
+func _snapshot_limits(store: SlotStore) -> void:
+	var history := History.new()
+	_arrive(history, 1, "첫번째")
+	for index in range(128):
+		history.remember_current()
+		_arrive(history, 3, "두번째")
+	var path := _directory.path_join("auto.json")
+	if not _check(store.save_slot(SlotStore.AUTO, history).is_empty(), "이력·백로그 128개까지 저장한다"):
+		return
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var loaded := store.load_slot(SlotStore.AUTO)
+	if not _check(
+		(
+			loaded.has("history")
+			and loaded["history"].previous.size() == 128
+			and loaded["history"].current["backlog"].size() == 128
+		),
+		"한도에 닿은 이력과 백로그를 잘리지 않게 복원한다"
+	):
+		return
+	for location: String in ["history", "current", "history[127]"]:
+		var items: Array = history.previous
+		if location == "current":
+			items = history.current["backlog"]
+		elif location == "history[127]":
+			items = history.previous.back()["backlog"]
+		items.append(items.back())
+		var error := store.save_slot(SlotStore.AUTO, history)
+		_check(
+			(
+				location in error
+				and "길이" in error
+				and FileAccess.get_file_as_bytes(path) == bytes
+				and items.size() == 129
+			),
+			"%s 129개는 자동 슬롯과 입력 사본을 바꾸지 않고 거절한다" % location
+		)
+		_check(location in store.save_checkpoint("B", history).get("error", ""), "복귀점도 같은 한도를 지킨다")
+		items.pop_back()
+
+
 func _checkpoint_round_trip(store: SlotStore) -> void:
 	var history := History.new()
 	_arrive(history, 1, "첫번째")
@@ -191,6 +233,7 @@ func _checkpoint_round_trip(store: SlotStore) -> void:
 	_check("커서" in store.save_checkpoint("A", history).get("error", ""), "다른 선언의 커서에는 저장하지 않는다")
 	_rejected_saves(store, history, hash_b)
 	_rejected_checkpoint_metadata(store, raw_a)
+	_mixed_versions_and_kinds(store, raw_a)
 	_checkpoint_byte_boundaries(store, raw_a)
 	if _write(file_a, bytes_a + " "):
 		_check(
@@ -260,6 +303,68 @@ func _rejected_checkpoint_metadata(store: SlotStore, raw_a: Dictionary) -> void:
 		if not digest.is_empty():
 			_reject_resume_reference(store, digest, "자기 참조")
 			DirAccess.remove_absolute(_checkpoint_path(digest))
+
+
+func _mixed_versions_and_kinds(store: SlotStore, raw_a: Dictionary) -> void:
+	# 해시·선언 ID·커서는 맞아도 편의 슬롯이나 예약 앵커는 강제회귀 대상이 아니다.
+	for kind: String in ["resume", "anchor"]:
+		var wrong := raw_a.duplicate(true)
+		wrong["kind"] = kind
+		var digest := _bad_checkpoint(store, JSON.stringify(wrong).to_utf8_buffer(), "종류")
+		if not digest.is_empty():
+			_reject_resume_reference(store, digest, "종류")
+			DirAccess.remove_absolute(_checkpoint_path(digest))
+
+	var path := _directory.path_join("2.json")
+	var resume: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(_directory.path_join("1.json"))
+	)
+	var legacy := resume.duplicate(true)
+	legacy["save_version"] = 1
+	legacy.erase("kind")
+	var bytes := JSON.stringify(legacy).to_utf8_buffer()
+	if not _write_bytes(path, bytes):
+		return
+	var loaded := store.load_slot(2)
+	if not _check(loaded.has("history"), "v1 편의 슬롯을 이전한다"):
+		return
+	var history: History = loaded["history"]
+	for point: Dictionary in [history.current, history.previous[0]]:
+		_check(
+			point["current_checkpoint"] == null and point["checkpoint_refs"] == {},
+			"v1에 유효한 v2 참조가 섞여 있어도 회귀 권한을 이전하지 않는다"
+		)
+	_check(FileAccess.get_file_as_bytes(path) == bytes, "v1의 참조를 비울 때 원본은 그대로 둔다")
+
+	var cases := [[raw_a, "종류"]]
+	var fractional := legacy.duplicate(true)
+	fractional["save_version"] = 1.5
+	cases.append([fractional, "버전"])
+	for kind: String in ["resume", "checkpoint", "anchor"]:
+		var mixed := legacy.duplicate(true)
+		mixed["kind"] = kind
+		cases.append([mixed, "종류"])
+	for key: String in ["current_checkpoint", "checkpoint_refs"]:
+		var missing := resume.duplicate(true)
+		missing["history"][0].erase(key)
+		cases.append([missing, "history[0]"])
+	resume.erase("kind")
+	cases.append([resume, "종류"])
+	for row: Array in cases:
+		bytes = JSON.stringify(row[0]).to_utf8_buffer()
+		if _write_bytes(path, bytes):
+			var result := store.load_slot(2)
+			_check(
+				(
+					row[1] in result.get("error", "")
+					and not result.has("history")
+					and FileAccess.get_file_as_bytes(path) == bytes
+				),
+				(
+					"혼합 슬롯을 원본 변경 없이 거절한다 (버전 %s, 종류 %s, 기대 %s): %s"
+					% [row[0]["save_version"], row[0].get("kind"), row[1], result.get("error", "")]
+				)
+			)
 
 
 func _checkpoint_byte_boundaries(store: SlotStore, raw_a: Dictionary) -> void:
