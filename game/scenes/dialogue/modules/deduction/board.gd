@@ -120,7 +120,7 @@ func restore(args: Dictionary, saved: Dictionary) -> bool:
 		and Condition.is_script_integer(saved.get("page"))
 		and saved["page"] == args["판"]
 		and saved.get("piece") is String
-		and (saved.piece == "" or saved.piece in TIMING)
+		and (saved.piece in TIMING or (saved.page == 0 and saved.piece == ""))
 		and saved.get("focus") is String
 		and saved.focus in TARGETS
 		and (saved.focus != "E" or saved.page == 1)

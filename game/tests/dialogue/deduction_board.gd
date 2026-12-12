@@ -122,10 +122,16 @@ func _fail_and_return() -> void:
 	_check(board.threads == ["AB", "BC"], "키보드로 두 실을 묶는다")
 	_click("등록")
 	_check(not board.can_register(), "조각이 없으면 등록할 수 없다")
+	var empty: Dictionary = board.snapshot()
 	_click("첫소리")
 	_check(board.slots() == ["첫소리", "즉시", "내딛기"], "오답도 두 단계로 이어진다")
 	_click("메아리")
 	_check(board.slots() == ["메아리", "한 박자 뒤", "기다림"], "조각 하나로 두 칸이 바뀐다")
+	_check(
+		board.restore({"사건": 1, "판": 0}, empty) and board.snapshot() == empty,
+		"초행에서는 두 실을 묶고도 출발 조각을 비워 둔 사본을 복원한다"
+	)
+	_click("메아리")
 	_click("A")
 	_click("B")
 	_check(board.slots() == ["메아리", "", ""] and board.threads == ["BC"], "AB만 풀어도 B·C가 빈다")
@@ -155,10 +161,17 @@ func _fail_and_return() -> void:
 func _review() -> void:
 	var board := _board()
 	_check(board.page == 1 and board.slots()[2] == "내딛기", "복기하면 지난 연쇄가 보인다")
+	var initial: Dictionary = board.snapshot()
+	var empty := initial.merged({"piece": ""}, true)
+	_check(
+		not board.restore({"사건": 1, "판": 1}, empty) and board.snapshot() == initial,
+		"복기에서는 출발 조각만 비운 사본을 거절하고 원래 판을 보존한다"
+	)
 	for id: String in ["E", "C", "메아리"]:
 		_click(id)
 	var edited: Dictionary = board.snapshot()
 	_check(_view._write_slot(2) == "", "복기에서 조각과 대조 실을 저장한다")
+	_reject_empty_replay_slot(edited)
 	_title.free()
 	_open(1)
 	_check(_view._history.current.event.options == ["문_되짚기"], "옛 선택도 방금 얻은 반동을 반영한다")
@@ -191,6 +204,32 @@ func _review() -> void:
 	last.finished.connect(func(result: Dictionary) -> void: late.append(result))
 	_check(_view.rewind(), "편집 중 되감기는 선택으로 돌아간다")
 	_check(not last.can_save() and late.is_empty(), "취소한 보드는 저장하거나 반환하지 않는다")
+
+
+func _reject_empty_replay_slot(edited: Dictionary) -> void:
+	var source := _view.slots_path.path_join("2.json")
+	var target := _view.slots_path.path_join("3.json")
+	var original := FileAccess.get_file_as_bytes(source)
+	var saved: Dictionary = JSON.parse_string(original.get_string_from_utf8())
+	saved.current.module.current.piece = ""
+	var bytes := JSON.stringify(saved).to_utf8_buffer()
+	var file := FileAccess.open(target, FileAccess.WRITE)
+	if file == null or not file.store_buffer(bytes):
+		_check(false, "손상된 복기 슬롯을 준비한다")
+		return
+	file.close()
+	var call := _view._module_call
+	var error := _view._restore_slot(3)
+	_check(
+		(
+			"사본을 복원할 수 없습니다" in error
+			and _view._module_call == call
+			and _board().snapshot() == edited
+			and FileAccess.get_file_as_bytes(source) == original
+			and FileAccess.get_file_as_bytes(target) == bytes
+		),
+		"빈 조각을 거절한 뒤에도 편집 중인 호출과 두 슬롯의 바이트를 보존한다"
+	)
 
 
 func _board() -> Board:
