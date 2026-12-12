@@ -1,5 +1,6 @@
 """한국어 원문 키의 정의와 사용 위치를 대조한다."""
 
+from dataclasses import dataclass
 from os import walk
 from pathlib import Path
 
@@ -28,26 +29,33 @@ def yaml_files(directory: Path) -> list[Path]:
     )
 
 
+@dataclass(frozen=True)
+class SourceText:
+    value: str
+    key_location: SourceLocation
+    value_location: SourceLocation
+
+
 class TextKeys:
     def __init__(self, directory: Path):
-        self._definitions: dict[str, SourceLocation] = {}
+        self.texts: dict[str, SourceText] = {}
         self._uses: dict[str, tuple[SourceLocation, bool]] = {}
         for file in yaml_files(directory):
             doc = load_yaml(file)
-            for key in validate_texts(doc):
+            for key, value in validate_texts(doc).items():
                 location = doc.location((key,), key=True)
-                if key in self._definitions:
-                    first = self._definitions[key]
+                if key in self.texts:
+                    first = self.texts[key].key_location
                     raise DialogueError(
                         location,
                         f"원문 키 {key!r}가 {first}에 이미 정의됐습니다. 중복 정의를 지우거나 키를 바꾸세요.",
                     )
-                self._definitions[key] = location
+                self.texts[key] = SourceText(value, location, doc.location((key,)))
 
     def require(
         self, key: str, location: SourceLocation, *, name: bool = False
     ) -> None:
-        if key not in self._definitions:
+        if key not in self.texts:
             raise DialogueError(
                 location,
                 f"원문 키 {key!r}가 없습니다. 글/ko/에 키를 추가하거나 기존 키를 쓰세요.",
@@ -63,9 +71,9 @@ class TextKeys:
         self._uses[key] = (location, name)
 
     def check_orphans(self) -> None:
-        for key, location in self._definitions.items():
+        for key, source in self.texts.items():
             if key not in self._uses:
                 raise DialogueError(
-                    location,
+                    source.key_location,
                     f"원문 키 {key!r}를 쓰는 곳이 없습니다. 대사, 선택지, 인물 이름에서 쓰거나 원문에서 지우세요.",
                 )

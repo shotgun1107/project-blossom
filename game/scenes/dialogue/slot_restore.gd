@@ -105,6 +105,7 @@ static func regress(
 	var current: Variant = context["current_checkpoint"]
 	var refs: Dictionary = context["checkpoint_refs"]
 	var history: History
+	var validation: SlotStore.Validation
 	var points := {}
 	var location := "%s:%d 강제회귀" % [cursor["scene"], int(cursor["index"]) + 1]
 	if value is Dictionary and value.get("구간") is String and value.get("과거") is bool:
@@ -112,7 +113,8 @@ static func regress(
 		if (value["과거"] or current == id) and refs.has(id):
 			if store == null:
 				return {"error": location + " · 복귀점 저장소가 없습니다. (%s)" % id}
-			var loaded := store.load_checkpoint(id, refs[id])
+			validation = store.begin_validation()
+			var loaded := validation.load_checkpoint(id, refs[id])
 			if loaded.has("error"):
 				return {"error": location + " · " + loaded["error"]}
 			history = loaded["history"]
@@ -120,7 +122,9 @@ static func regress(
 	var step := Runner.step(program, cursor, state, null, clues, current, points)
 	if not step["ok"]:
 		return {"error": step["error"]}
-	var error := _validate_regression_history(program, store, history, refs)
+	var error := validation.validate_visits(refs)
+	if error.is_empty():
+		error = ModuleCheckpoint.validate_history(program, history.previous)
 	if error.is_empty():
 		error = refresh_choice(program, history.current, clues)
 	if not error.is_empty():
@@ -128,20 +132,6 @@ static func regress(
 	history.current["current_checkpoint"] = step["current_checkpoint"]
 	history.current["checkpoint_refs"] = refs.duplicate()
 	return {"history": history}
-
-
-static func _validate_regression_history(
-	program: Dictionary, store: SlotStore, history: History, refs: Dictionary
-) -> String:
-	# 대상 사본을 읽을 때 검증하지 않은 방문 참조도 합치기 전에 검사한다.
-	var verified: Dictionary = history.current["checkpoint_refs"]
-	for id: String in refs:
-		if verified.get(id) == refs[id]:
-			continue
-		var loaded := store.load_checkpoint(id, refs[id])
-		if loaded.has("error"):
-			return loaded["error"]
-	return ModuleCheckpoint.validate_history(program, history.previous)
 
 
 static func refresh_choice(program: Dictionary, snapshot: Dictionary, clues: Dictionary) -> String:

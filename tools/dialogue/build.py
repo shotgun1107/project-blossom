@@ -10,10 +10,7 @@ from pathlib import Path
 from tempfile import mkdtemp
 from time import sleep
 
-from .compiler import compile_dialogue
-from .keys import yaml_files
-from .loader import load_yaml
-from .schema import validate_texts
+from .compiler import compile_with_texts
 
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAM = "program.json"
@@ -22,10 +19,7 @@ GENERATED = Path("generated/dialogue")
 
 
 def build_dialogue(game_dir: Path, output: Path) -> Path:
-    program = compile_dialogue(game_dir)
-    texts: dict[str, str] = {}
-    for file in yaml_files(game_dir / "대본" / "글" / "ko"):
-        texts.update(validate_texts(load_yaml(file)))
+    program, texts = compile_with_texts(game_dir)
 
     output.mkdir(parents=True, exist_ok=True)
     bundle = Path(mkdtemp(prefix="run-", dir=output))
@@ -34,7 +28,7 @@ def build_dialogue(game_dir: Path, output: Path) -> Path:
         with (bundle / TEXTS).open("w", encoding="utf-8", newline="") as stream:
             stream.write("keys,ko\n")
             csv.writer(stream, lineterminator="\n", quoting=csv.QUOTE_ALL).writerows(
-                sorted(texts.items())
+                (key, texts[key].value) for key in sorted(texts)
             )
     except OSError:
         shutil.rmtree(bundle)
