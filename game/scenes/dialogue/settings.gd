@@ -13,6 +13,7 @@ var _instant: CheckBox
 var _auto: CheckBox
 var _delay: LineEdit
 var _skip: OptionButton
+var _duel_timing: CheckBox
 var _fullscreen: OptionButton
 var _reduce_shake_flash: CheckBox
 var _volumes: Dictionary[String, HSlider] = {}
@@ -34,6 +35,7 @@ func _ready() -> void:
 	margin.add_child(layout)
 	_fields.columns = 2
 	_fields.add_theme_constant_override("h_separation", 16)
+	_fields.add_theme_constant_override("v_separation", 2)
 	layout.add_child(_fields)
 	_speed = _number_field("글자 출력 속도 (자/초)", "characters_per_second")
 	_instant = _toggle("즉시 출력", "instant_text")
@@ -44,6 +46,7 @@ func _ready() -> void:
 	_skip.add_item("전체 대사")
 	_skip.item_selected.connect(func(index: int) -> void: setting_changed.emit("skip_mode", index))
 	_add_field("스킵 대상", _skip)
+	_duel_timing = _toggle("합 쳐내기 타이밍 입력", "duel_timing")
 	_add_volume("전체 음량", "master_volume")
 	_add_volume("음악 음량", "music_volume")
 	_add_volume("효과음 음량", "sfx_volume")
@@ -55,11 +58,7 @@ func _ready() -> void:
 		func(index: int) -> void: _change_system("fullscreen", index == 1)
 	)
 	_add_field("화면 모드", _fullscreen)
-	_reduce_shake_flash = CheckBox.new()
-	_reduce_shake_flash.toggled.connect(
-		func(enabled: bool) -> void: _change_system("reduce_shake_flash", enabled)
-	)
-	_add_field("흔들림·번쩍임 줄이기", _reduce_shake_flash)
+	_reduce_shake_flash = _toggle("흔들림·번쩍임 줄이기", "reduce_shake_flash")
 	_system_settings.settings_changed.connect(_sync_system_controls)
 	_system_settings.settings_error.connect(_sync_error)
 	_sync_error(_system_settings.error_message)
@@ -110,6 +109,8 @@ func _sync_system_controls() -> void:
 		var value: float = _system_settings.value(key)
 		_volumes[key].set_value_no_signal(value)
 		_volume_labels[key].text = "%d%%" % value
+	_duel_timing.set_pressed_no_signal(_system_settings.value("duel_timing"))
+	_duel_timing.text = "켜짐" if _duel_timing.button_pressed else "꺼짐"
 	_fullscreen.select(1 if _system_settings.value("fullscreen") else 0)
 	_reduce_shake_flash.set_pressed_no_signal(_system_settings.value("reduce_shake_flash"))
 
@@ -141,7 +142,10 @@ func _add_field(caption: String, field: Control) -> void:
 
 func _toggle(caption: String, key: String) -> CheckBox:
 	var toggle := CheckBox.new()
-	toggle.toggled.connect(func(enabled: bool) -> void: setting_changed.emit(key, enabled))
+	if key in Store.SYSTEM_DEFAULTS:
+		toggle.toggled.connect(func(enabled: bool) -> void: _change_system(key, enabled))
+	else:
+		toggle.toggled.connect(func(enabled: bool) -> void: setting_changed.emit(key, enabled))
 	_add_field(caption, toggle)
 	return toggle
 

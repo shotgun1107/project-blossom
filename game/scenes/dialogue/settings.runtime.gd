@@ -62,8 +62,8 @@ func _apply(key: String) -> void:
 			if window.mode != mode:
 				window.mode = mode
 		return
-	if key == "reduce_shake_flash":
-		# 무대가 settings_changed를 받아 표시를 바꾼다.
+	if key in ["reduce_shake_flash", "duel_timing"]:
+		# 무대와 비무 씬이 settings_changed를 받아 적용한다.
 		return
 	var index := AudioServer.get_bus_index(Store.VOLUME_BUSES[key])
 	if index < 0:
