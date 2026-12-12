@@ -1,0 +1,264 @@
+extends SceneTree
+
+const Board = preload("res://scenes/dialogue/modules/deduction/board.gd")
+const TitleScene = preload("res://scenes/title/title.tscn")
+const View = preload("res://scenes/dialogue/view.gd")
+const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
+const CHOICE := "문_엮기"
+
+var _directory: String
+var _title: Control
+var _view: View
+var _failed := false
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	create_timer(20).timeout.connect(_timeout)
+	var args := OS.get_cmdline_user_args()
+	var parent := (
+		args[0] if not args.is_empty() else ProjectSettings.globalize_path("res://../build/tmp")
+	)
+	_directory = parent.path_join("deduction-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	_check(DirAccess.make_dir_recursive_absolute(_directory) == OK, "시험 폴더")
+	_check_depth()
+	_open()
+	await _reach_door()
+	await _collect()
+	_check_missing_clues()
+	_check(_view._write_slot(1) == "", "문 앞 선택을 저장한다")
+	await _choose(CHOICE)
+	await _fail_and_return()
+	await _choose("문_되짚기")
+	await _review()
+	_title.free()
+	_remove(_directory)
+	# 시연 음악을 재생하던 오디오 서버가 종료를 처리한 뒤 시험을 끝낸다.
+	await create_timer(0.3).timeout
+	if not _failed:
+		print("시험문 · 두 단계 연쇄, 오답 회귀, 단서 초기화 뒤 선택·편집 슬롯 복원 통과")
+	quit(1 if _failed else 0)
+
+
+func _check_depth() -> void:
+	var parallel := {"AB": Board.TIMING, "AC": {"첫소리": "내딛기", "메아리": "기다림"}}
+	var constant := {"AB": Board.TIMING, "BC": {"즉시": "내딛기", "한 박자 뒤": "내딛기"}}
+	_check(Board.has_cascade(Board.CHAIN), "AB → BC는 두 단계다")
+	_check(not Board.has_cascade(parallel), "A에서 B와 C로 병렬 전파하면 한 단계다")
+	_check(not Board.has_cascade(constant), "두 번째 값이 고정되면 한 단계다")
+
+
+func _open(slot := 0, reset := false) -> void:
+	_title = TitleScene.instantiate()
+	_title.data_directory = _directory
+	root.add_child(_title)
+	if reset:
+		_title._reset_clues()
+	if slot == 0:
+		_title.get_node("Menu/Buttons/NewGame").pressed.emit()
+	else:
+		_title._load_game(slot)
+	_view = _title.get_node("DialogueView")
+	_view.playback_settings.instant_text = true
+	_view.get_node("Dialogue").sync_playback_controls()
+
+
+func _reach_door() -> void:
+	await _line("시험_시작")
+	await _choose("시연_선택")
+	await _line("시연_무대인사")
+	await _line("시연_지도열기")
+	_tap(KEY_ENTER)
+	await _line("시연_지도안내")
+	await _ready_for_input()
+	_tap(KEY_ENTER)
+	await _line("시연_표식획득")
+	await _choose("시연_표식선택")
+	await _line("시연_표식길도착")
+	await _choose("문_추리선택")
+
+
+func _collect() -> void:
+	await _line("문_안내")
+	await _line("문_울림")
+	await _line("문_조사")
+	_tap(KEY_ENTER)
+	await _line("문_문고리")
+	await _ready_for_input()
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	await _line("문_끼인종이")
+	await _options()
+	_check(_view._clues.has_all(["시험두울림", "시험종이"]), "두 선행 단서가 켜진다")
+
+
+func _check_missing_clues() -> void:
+	for missing in ["시험두울림", "시험종이"]:
+		var point := _view._history.current.duplicate(true)
+		var partial := _view._clues.duplicate()
+		partial.erase(missing)
+		# 실패 뒤의 옛 편집 슬롯에서 반동만 다시 얻더라도 수집을 건너뛸 수 없다.
+		for remember in [false, true]:
+			if remember:
+				partial["시험반동"] = true
+			var error := SlotRestore.refresh_choice(_view._program, point, partial)
+			_check(error == "" and point.event.options == ["문_다시조사"], missing + " 누락 시 재조사")
+
+
+func _fail_and_return() -> void:
+	var board := _board()
+	_click("E")
+	_check(board.focus_id == "A", "미공개 E는 입력을 받지 않는다")
+	_tap(KEY_ENTER)
+	_check(not board.can_save() and _view._write_slot(2) != "", "첫 점 선택 뒤 저장을 막는다")
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	_tap(KEY_ENTER)
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	_check(board.threads == ["AB", "BC"], "키보드로 두 실을 묶는다")
+	_click("등록")
+	_check(not board.can_register(), "조각이 없으면 등록할 수 없다")
+	_click("첫소리")
+	_check(board.slots() == ["첫소리", "즉시", "내딛기"], "오답도 두 단계로 이어진다")
+	_click("메아리")
+	_check(board.slots() == ["메아리", "한 박자 뒤", "기다림"], "조각 하나로 두 칸이 바뀐다")
+	_click("A")
+	_click("B")
+	_check(board.slots() == ["메아리", "", ""] and board.threads == ["BC"], "AB만 풀어도 B·C가 빈다")
+	for id: String in ["A", "B", "D", "B", "첫소리"]:
+		_click(id)
+	_check(board.can_register() and "DB" in board.threads, "모순을 대조한 뒤에도 등록 가능하다")
+	var current: Dictionary = board.snapshot()
+	for patch in [
+		{"threads": ["EC"]}, {"threads": ["AB", "AB"]}, {"focus": "E"}, {"page": 1}, {"piece": "즉시"}
+	]:
+		var bad := current.merged(patch, true)
+		_check(
+			not board.restore({"사건": 1, "판": 0}, bad) and board.snapshot() == current,
+			"손상된 편집 사본 거절"
+		)
+	var results := []
+	board.finished.connect(func(result: Dictionary) -> void: results.append(result))
+	_click("등록")
+	_click("등록")
+	_check(results == [{"가설": "바로넘기"}], "오답 가설을 한 번만 돌려준다")
+	await _line("문_발을딛다")
+	await _line("문_밀려나다")
+	await _options()
+	_check(_view._clues.has("시험반동") and _view._history.current.state["시험.가설"] == "미등록", "반동만 기억한다")
+
+
+func _review() -> void:
+	var board := _board()
+	_check(board.page == 1 and board.slots()[2] == "내딛기", "복기하면 지난 연쇄가 보인다")
+	for id: String in ["E", "C", "메아리"]:
+		_click(id)
+	var edited: Dictionary = board.snapshot()
+	_check(_view._write_slot(2) == "", "복기에서 조각과 대조 실을 저장한다")
+	_title.free()
+	_open(1)
+	_check(_view._history.current.event.options == ["문_되짚기"], "옛 선택도 방금 얻은 반동을 반영한다")
+	_title.free()
+	_open(2, true)
+	_check(_view._clues.is_empty() and _board().snapshot() == edited, "초기화 뒤 편집 슬롯은 당시 판을 유지한다")
+	_check(_board().slots()[2] == "기다림" and "EC" in _board().threads, "파생값과 E 대조를 복원한다")
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	await _line("문_발을딛다")
+	await _line("문_간파")
+	_check(_view.status.text == "엔딩 · 시험문통과", "등록한 수칙으로 통과한다")
+	_title.free()
+	_open(1)
+	_check(_view._clues.is_empty(), "편집 슬롯이 단서를 되살리지 않는다")
+	await _choose("문_다시조사")
+	await _collect()
+	await _choose(CHOICE)
+	_check(_board().page == 0 and _board().threads.is_empty(), "재수집 뒤 새 판을 연다")
+
+	# 역순으로 연결해 바로 통과할 수도 있고, 반환 직후 되감으면 새 판으로 돌아온다.
+	for id: String in ["B", "C", "A", "B", "메아리", "등록"]:
+		_click(id)
+	while not _view.get_node("Dialogue/Line").visible:
+		await process_frame
+	_check(_view._history.current.state["시험.가설"] == "기다렸다넘기", "정답 가설 반환")
+	_check(_view.rewind() and _board().slots() == ["", "", ""], "되감기는 편집 전 사본을 연다")
+	var last := _board()
+	var late := []
+	last.finished.connect(func(result: Dictionary) -> void: late.append(result))
+	_check(_view.rewind(), "편집 중 되감기는 선택으로 돌아간다")
+	_check(not last.can_save() and late.is_empty(), "취소한 보드는 저장하거나 반환하지 않는다")
+
+
+func _board() -> Board:
+	return _view._module_call.scene as Board
+
+
+func _line(key: String) -> void:
+	var body: Label = _view.get_node("Dialogue/Line/Margin/Text/Body")
+	await process_frame
+	while not body.is_visible_in_tree() or body.text != _view.tr(key):
+		await process_frame
+	_tap(KEY_ENTER)
+
+
+func _ready_for_input() -> void:
+	while _view._module_call.lines_playing or not _view._module_call.scene.can_save():
+		await process_frame
+
+
+func _options() -> void:
+	while not _view.get_node("Dialogue/Options").visible:
+		await process_frame
+
+
+func _choose(key: String) -> void:
+	await _options()
+	var keys: Array = _view._history.current.event.options
+	var index := keys.find(key)
+	_check(index >= 0, "선택지 " + key)
+	if key in [CHOICE, "문_다시조사", "문_되짚기"]:
+		_check(keys == [key], "문 앞에서는 현재 단서에 맞는 선택지만 보인다")
+	_view.get_node("Dialogue/Options/Margin").get_child(0).get_child(index).pressed.emit()
+
+
+func _tap(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		root.push_input(event, true)
+
+
+func _click(id: String) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = Board.TARGETS[id].get_center()
+		event.global_position = event.position
+		event.pressed = pressed
+		root.push_input(event, true)
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		_failed = true
+		push_error(label)
+
+
+func _timeout() -> void:
+	var cursor: Variant = _view._history.current.get("cursor") if is_instance_valid(_view) else null
+	push_error("시험문 진행 시간 초과: %s" % [cursor])
+	quit(1)
+
+
+func _remove(path: String) -> void:
+	for sub: String in DirAccess.get_directories_at(path):
+		_remove(path.path_join(sub))
+	for file: String in DirAccess.get_files_at(path):
+		_check(DirAccess.remove_absolute(path.path_join(file)) == OK, file)
+	_check(DirAccess.remove_absolute(path) == OK, path)
