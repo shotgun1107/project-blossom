@@ -29,6 +29,11 @@
 | 원고·대본 변환 | `game/docs/design/script-conversion.md` |
 | 회귀·세이브와 전역 단서 | `game/docs/design/global-clues.md` |
 | 강제 구간 회귀·저장 슬롯 3종 | `game/docs/design/regression-slots.md` |
+| 1장 강호 노드 맵·층별 경로 선택 | `game/docs/design/wuxia-map.md` |
+| 1장 1대1 비무·초식과 심법·합 쳐내기 | `game/docs/design/wuxia-duel.md` |
+| 추리 권능 보드의 실·조각 연쇄와 가설 판정 | `game/docs/design/deduction-board.md` |
+| 엔진·대본 도구의 구조, 확장 비용과 세이브 호환 위험을 검토할 때 | `game/docs/design/architecture-review.md` |
+| 엔딩 코드 발급과 타이틀의 커뮤니티 연결 | `game/docs/design/ending-code.md` |
 | 새 기능 설계 | `game/docs/design/_template.md` |
 | 종료된 자연·신·괴이 연구 자료를 참고할 때(정본 아님) | `git show origin/research/nature-god-anomaly:research/nature-god-anomaly/INDEX.md`. 창작 가설은 작가 결정 없이 정본에 넣지 않는다 |
 | 게임 실행 검사 | `docs/workflow.md` "게임 실행 검사" |
