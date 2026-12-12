@@ -24,3 +24,15 @@ func open(entries: Array) -> void:
 	show()
 	_close.grab_focus()
 	_scroll.scroll_vertical = 0
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not _close.has_focus():
+		return
+	if event.is_action_pressed(&"ui_down", true):
+		_scroll.scroll_vertical += 48
+	elif event.is_action_pressed(&"ui_up", true):
+		_scroll.scroll_vertical -= 48
+	else:
+		return
+	get_viewport().set_input_as_handled()

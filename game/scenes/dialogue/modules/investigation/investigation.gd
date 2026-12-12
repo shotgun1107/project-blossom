@@ -9,7 +9,7 @@ signal area_checked(id: String)
 enum Phase { CLOSED, SELECTING, REQUESTED, READING }
 
 const Condition = preload("res://dialogue/condition.gd")
-const ProgramSource = preload("res://scenes/dialogue/slot_restore.gd")
+const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
 const AREA_UNITS := 1000.0
 const SELECTING_SNAPSHOT := "selecting"
 const SNAPSHOT_FIELDS := ["site", "phase", "checked", "focus"]
@@ -17,6 +17,8 @@ const SNAPSHOT_FIELDS := ["site", "phase", "checked", "focus"]
 @export_file("*.json") var program_path := "res://generated/dialogue/program.json"
 # 표시 씬은 이 모듈의 자식으로 붙고, 상태를 읽은 뒤 배경의 뷰포트 사각형을 전달한다.
 @export var display_scene: PackedScene
+
+var restore_source: ProgramSource
 
 var _phase := Phase.CLOSED
 var _areas: Dictionary[String, Dictionary] = {}
@@ -125,6 +127,7 @@ func handle_play_input(event: InputEvent) -> void:
 
 func pause_for_lines() -> void:
 	if _phase == Phase.REQUESTED:
+		focus_mode = FOCUS_NONE
 		_set_phase(Phase.READING)
 
 
@@ -140,6 +143,7 @@ func resume_after_lines() -> void:
 	if _includes_all(_checked_ids, _site["완료"]["필수"]):
 		_finish()
 	else:
+		focus_mode = FOCUS_ALL
 		grab_focus()
 		_set_phase(Phase.SELECTING)
 
@@ -160,6 +164,9 @@ func snapshot() -> Variant:
 
 
 func restore(args: Dictionary, saved: Dictionary) -> bool:
+	# 장착한 씬이 검증 때 읽은 다른 대본까지 보관하지 않도록 이 호출에서만 쓴다.
+	var source := restore_source
+	restore_source = null
 	if (
 		saved.size() != SNAPSHOT_FIELDS.size()
 		or not saved.has_all(SNAPSHOT_FIELDS)
@@ -169,7 +176,7 @@ func restore(args: Dictionary, saved: Dictionary) -> bool:
 		or not saved["checked"] is Array
 	):
 		return false
-	var data := _read_site(args)
+	var data := _read_site(args, source)
 	if data.has("error") or saved["site"] != data["number"]:
 		return false
 	var areas: Dictionary = data["areas"]
@@ -192,11 +199,13 @@ func cancel() -> void:
 	_set_phase(Phase.CLOSED)
 
 
-func _read_site(args: Dictionary) -> Dictionary:
+func _read_site(args: Dictionary, source: ProgramSource = null) -> Dictionary:
 	var number: Variant = args.get("현장")
 	if args.size() != 1 or not Condition.is_script_integer(number) or number <= 0:
 		return {"error": "현장조사에는 양의 정수 현장 번호 하나가 필요합니다."}
-	var data := ProgramSource.read_program(program_path)
+	if source == null:
+		source = ProgramSource.new()
+	var data := source.read(program_path)
 	if data.has("error"):
 		return data
 	var program: Dictionary = data["program"]

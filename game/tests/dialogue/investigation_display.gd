@@ -154,7 +154,21 @@ func _check_scaled_edges() -> void:
 	layer.free()
 
 
+func _check_backdrop(display: Control) -> void:
+	var backdrop := display as ColorRect
+	_check(
+		(
+			backdrop != null
+			and backdrop.color.a == 1.0
+			and backdrop.mouse_filter == Control.MOUSE_FILTER_IGNORE
+			and _viewport_rect(backdrop).is_equal_approx(_viewport_rect(display.get_parent()))
+		),
+		"조사 배경 바깥의 여백도 본편 무대를 가리고 입력은 받지 않는다"
+	)
+
+
 func _check_geometry(display: Display, bounds: Rect2) -> void:
+	_check_backdrop(display)
 	var transform := display.get_global_transform_with_canvas()
 	var area_a := display.get_node("A") as Panel
 	var area_b := display.get_node("B") as Panel

@@ -119,6 +119,7 @@ func _run() -> void:
 		await _failure_path(case_name)
 	await _capture_failure()
 	await _confirm_checkpoint()
+	await _revisit_checkpoint()
 	_remove_tree(_root)
 	if _failures == 0:
 		print("강제회귀 복원 검사 통과")
@@ -269,6 +270,86 @@ func _failure_path(case_name: String) -> void:
 		)
 	_view.free()
 	_restart(auto_bytes, b)
+
+
+func _revisit_checkpoint() -> void:
+	var program := PROGRAM.duplicate(true)
+	program["scenes"]["실패"] = [{"op": "단서획득", "값": "표식"}, {"op": "이동", "값": "시작"}]
+	program["scenes"]["기억길"] = [
+		{"op": "설정", "값": {"부상": 5}},
+		{"op": "대사", "인물": null, "글": "회귀직전"},
+		{"op": "강제회귀", "값": {"구간": "A", "과거": false}},
+	]
+	if not _new_game("revisit", program):
+		return
+	await _advance()
+	var first := _view._history.current.duplicate(true)
+	var original := _checkpoint_bytes()
+	_check(_view._write_slot(1).is_empty(), "첫 A를 번호 슬롯에 저장한다")
+	_choose()
+	await _advance()
+	var b: String = _view._history.current["checkpoint_refs"]["B"]
+	await _advance()
+	var call := _view._module_call
+	if not _check(call != null, "B 이후 비무에 들어간다"):
+		_view.free()
+		return
+	call.scene.finished.emit(Duel.LOSE)
+	await process_frame
+	await _advance()
+	var second := _view._history.current.duplicate(true)
+	var refs: Dictionary = second["checkpoint_refs"]
+	var files := _checkpoint_bytes()
+	var old_file: String = first["checkpoint_refs"]["A"] + ".json"
+	if not _check(
+		(
+			second["cursor"] == A_WAIT
+			and second["current_checkpoint"] == "A"
+			and second["state"] == {"부상": 9, "승패": "패배"}
+			and second["event"]["options"] == ["기억"]
+			and refs["A"] != first["checkpoint_refs"]["A"]
+			and refs["B"] == b
+			and files.size() == 3
+			and files.get(old_file) == original[old_file]
+		),
+		"모듈 실패 뒤 A를 다시 지나면 A만 갱신하고 첫 사본과 B는 남긴다"
+	):
+		_view.free()
+		return
+	_check(_view._write_slot(Slots.QUICK).is_empty(), "두 번째 A를 빠른 슬롯에 저장한다")
+	var clue_path := _directory.path_join("clues.json")
+	var clues := FileAccess.get_file_as_bytes(clue_path)
+	var latest := _checkpoint_directory().path_join(refs["A"] + ".json")
+	for path: String in [latest, _slot_directory().path_join("quick.json")]:
+		var contents := FileAccess.get_file_as_string(path)
+		_check(not contents.is_empty() and '"clues"' not in contents, "단서 집합은 사본에 쓰지 않는다")
+	_view.free()
+
+	first["event"]["options"] = ["기억"]
+	for slot: int in [1, Slots.QUICK]:
+		var saved := View.read_slot_start(
+			_directory.path_join("program.json"), _slot_directory(), slot
+		)
+		if not _check(saved.has("history"), "재시작 후 A를 읽는다: " + saved.get("error", "")):
+			continue
+		_open_view(saved)
+		var expected := first if slot == 1 else second
+		if _check(_view._history.current == expected, "같은 단서로 각 슬롯의 A 선택지를 다시 계산한다"):
+			var before := _view._history.previous.duplicate(true)
+			_choose()
+			_check(_view._history.current["state"]["부상"] == 5, "회귀 전에 부상이 달라진다")
+			await _advance()
+			_check(
+				(
+					_view._history.current == expected
+					and _view._history.previous == before
+					and _view._clues == {"표식": true}
+					and FileAccess.get_file_as_bytes(clue_path) == clues
+					and _checkpoint_bytes() == files
+				),
+				"기본형 강제회귀는 불러온 경로의 A와 그 이력으로 돌아간다: " + Slots.slot_label(slot)
+			)
+		_view.free()
 
 
 func _same_saved_history(before: Array[Dictionary]) -> bool:

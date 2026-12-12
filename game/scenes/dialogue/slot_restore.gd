@@ -3,17 +3,19 @@ extends RefCounted
 const ClueStore = preload("res://dialogue/clues.gd")
 const History = preload("res://dialogue/history.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
+const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 
 
 static func read_start(path: String, directory: String, slot: int) -> Dictionary:
-	var data := read_program(path)
+	var source := ProgramSource.new()
+	var data := source.read(path)
 	if data.has("error"):
 		return data
 	var program: Dictionary = data["program"]
 	var store := SlotStore.new(directory, program, data["hash"])
-	var saved := ModuleCheckpoint.load_slot(store, program, slot)
+	var saved := ModuleCheckpoint.load_slot(store, program, slot, source)
 	if saved.has("error"):
 		return saved
 	# 타이틀과 같은 사용자 데이터 폴더에서 읽고, 검증을 마치기 전에는 화면을 바꾸지 않는다.
@@ -32,18 +34,7 @@ static func read_start(path: String, directory: String, slot: int) -> Dictionary
 
 
 static func read_program(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return {"error": "시험 대본을 먼저 변환해 주세요."}
-	var bytes := file.get_buffer(file.get_length())
-	file.close()
-	var parser := JSON.new()
-	if parser.parse(bytes.get_string_from_utf8()) != OK or not parser.data is Dictionary:
-		return {"error": "시험 대본을 읽을 수 없습니다."}
-	var hash_context := HashingContext.new()
-	if hash_context.start(HashingContext.HASH_SHA256) != OK or hash_context.update(bytes) != OK:
-		return {"error": "실행 대본의 해시를 계산할 수 없습니다."}
-	return {"program": parser.data, "hash": hash_context.finish().hex_encode()}
+	return ProgramSource.new().read(path)
 
 
 static func load_resume(
@@ -105,6 +96,7 @@ static func regress(
 	var current: Variant = context["current_checkpoint"]
 	var refs: Dictionary = context["checkpoint_refs"]
 	var history: History
+	var validation: SlotStore.Validation
 	var points := {}
 	var location := "%s:%d 강제회귀" % [cursor["scene"], int(cursor["index"]) + 1]
 	if value is Dictionary and value.get("구간") is String and value.get("과거") is bool:
@@ -112,7 +104,8 @@ static func regress(
 		if (value["과거"] or current == id) and refs.has(id):
 			if store == null:
 				return {"error": location + " · 복귀점 저장소가 없습니다. (%s)" % id}
-			var loaded := store.load_checkpoint(id, refs[id])
+			validation = store.begin_validation()
+			var loaded := validation.load_checkpoint(id, refs[id])
 			if loaded.has("error"):
 				return {"error": location + " · " + loaded["error"]}
 			history = loaded["history"]
@@ -120,7 +113,9 @@ static func regress(
 	var step := Runner.step(program, cursor, state, null, clues, current, points)
 	if not step["ok"]:
 		return {"error": step["error"]}
-	var error := _validate_regression_history(program, store, history, refs)
+	var error := validation.validate_visits(refs)
+	if error.is_empty():
+		error = ModuleCheckpoint.validate_history(program, history.previous)
 	if error.is_empty():
 		error = refresh_choice(program, history.current, clues)
 	if not error.is_empty():
@@ -128,20 +123,6 @@ static func regress(
 	history.current["current_checkpoint"] = step["current_checkpoint"]
 	history.current["checkpoint_refs"] = refs.duplicate()
 	return {"history": history}
-
-
-static func _validate_regression_history(
-	program: Dictionary, store: SlotStore, history: History, refs: Dictionary
-) -> String:
-	# 대상 사본을 읽을 때 검증하지 않은 방문 참조도 합치기 전에 검사한다.
-	var verified: Dictionary = history.current["checkpoint_refs"]
-	for id: String in refs:
-		if verified.get(id) == refs[id]:
-			continue
-		var loaded := store.load_checkpoint(id, refs[id])
-		if loaded.has("error"):
-			return loaded["error"]
-	return ModuleCheckpoint.validate_history(program, history.previous)
 
 
 static func refresh_choice(program: Dictionary, snapshot: Dictionary, clues: Dictionary) -> String:
