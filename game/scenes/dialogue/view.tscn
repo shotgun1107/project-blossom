@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
@@ -8,6 +8,18 @@
 [ext_resource type="Script" path="res://scenes/dialogue/slots.gd" id="6"]
 [ext_resource type="Script" path="res://scenes/dialogue/prop_popup.gd" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/common/confirm.tscn" id="confirm"]
+[ext_resource type="Script" path="res://scenes/dialogue/ending.gd" id="ending"]
+
+[sub_resource type="StyleBoxFlat" id="EndingPanel"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.09, 0.075, 0.125, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="DialogueView" type="Control"]
 top_level = true
@@ -188,6 +200,51 @@ theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
+
+[node name="Ending" type="PanelContainer" parent="Dialogue"]
+visible = false
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -122.0
+offset_right = 320.0
+offset_bottom = -26.0
+theme_override_styles/panel = SubResource("EndingPanel")
+script = ExtResource("ending")
+
+[node name="Layout" type="VBoxContainer" parent="Dialogue/Ending"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="Row" type="HBoxContainer" parent="Dialogue/Ending/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Caption" type="Label" parent="Dialogue/Ending/Layout/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.88, 1)
+text = "엔딩 코드"
+
+[node name="Code" type="LineEdit" parent="Dialogue/Ending/Layout/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_uneditable_color = Color(1, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 17
+editable = false
+select_all_on_focus = true
+alignment = 1
+
+[node name="Copy" type="Button" parent="Dialogue/Ending/Layout/Row"]
+custom_minimum_size = Vector2(90, 40)
+layout_mode = 2
+text = "복사"
+
+[node name="Message" type="Label" parent="Dialogue/Ending/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.84, 0.95, 1)
+horizontal_alignment = 1
 
 [node name="HistoryControls" type="HBoxContainer" parent="."]
 anchor_left = 1.0
