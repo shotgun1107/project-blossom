@@ -46,6 +46,7 @@ func _run() -> void:
 	await _restore(false)
 	await _restore(true)
 	await _leave_with_backlog()
+	await _leave_during_confirmation()
 	_check(DirAccess.remove_absolute(_directory.path_join("1.json")) == OK, "시험 슬롯을 정리한다")
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
 	if _failures == 0:
@@ -310,6 +311,38 @@ func _leave_with_backlog() -> void:
 		_check(turn.cancellations == 1 and not backlog.visible, "이탈하면 포커스 없이 백로그와 호출을 정리한다")
 	view.free()
 	await process_frame
+
+
+func _leave_during_confirmation() -> void:
+	var view := _start()
+	var entry := view._history.current.duplicate(true)
+	view._save_slot(1)
+	_panel(view)._on_advance()
+	var stub := _stub(view) as LinesStub
+	if stub == null:
+		view.free()
+		return
+	var call := view._module_call
+	var turn := stub.turn
+	view._load_slot(1, true)
+	stub.request_lines.emit("안내")
+	_check(view._confirm.visible and stub.pauses == 1, "확인 중 조각은 표시 전에 멈춘다")
+	root.remove_child(view)
+	stub.emit_late()
+	view._confirm.dismissed.emit()
+	_check(stub.resumes == 0 and turn.cancellations == 1, "이탈 후 확인이 끝나도 재개하지 않는다")
+	await process_frame
+	_check(
+		(
+			call.line_wait == null
+			and not call.answered
+			and view._module_call == null
+			and view._history.current == entry
+			and call.backlog == entry.backlog
+		),
+		"이탈한 호출의 조각·응답은 백로그와 대본 대기점을 바꾸지 않는다"
+	)
+	view.free()
 
 
 func _start(path := LINES_SCENE, timer := false) -> View:
