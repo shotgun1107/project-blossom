@@ -175,7 +175,7 @@ func _pick(key: String) -> void:
 
 
 func _duel(win: bool) -> void:
-	if Duel.timing_enabled:
+	if (_view._module_call.scene as Duel).timing_enabled:
 		_tap(KEY_T)
 	for i in 6:
 		_tap(KEY_ENTER)
@@ -237,7 +237,7 @@ func _encounter(program: Dictionary, directory: String, seen: bool) -> void:
 	await _register_hypothesis(seen)
 	var args: Dictionary = _view._module_call.entry.event["값"]["인자"]
 	_check(args["상대"] == 2 and args["간파"] == seen, "보드 가설에 맞는 결전 인자를 사용한다")
-	if not Duel.timing_enabled:
+	if not (_view._module_call.scene as Duel).timing_enabled:
 		_tap(KEY_T)
 	_tap(KEY_ENTER)
 	var reason := _view._write_slot(1)

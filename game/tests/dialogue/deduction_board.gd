@@ -145,7 +145,7 @@ func _map_to_showdown() -> void:
 	_click("등록")
 	await _challenge(true)
 	var duel := _view._module_call.scene as Duel
-	if not Duel.timing_enabled:
+	if not duel.timing_enabled:
 		_tap(KEY_T)
 	# 찌름·집중 뒤 흘림·축기로 쳐내고, 되치기·집중으로 마친다.
 	for key in [KEY_ENTER, KEY_ENTER, KEY_DOWN, KEY_RIGHT, KEY_ENTER]:

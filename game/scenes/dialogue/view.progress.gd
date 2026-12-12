@@ -70,7 +70,7 @@ static func step_to_wait(
 						result, backlog, resume, entering_scene
 					)
 					resume = {}
-					if not returned.has("cursor"):
+					if not returned.get("ok", false):
 						return returned
 					if returned.has("entry"):
 						pending = SlotRestore.with_next(view._history, returned["entry"])

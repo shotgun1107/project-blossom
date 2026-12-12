@@ -8,6 +8,7 @@ enum Phase { CLOSED, PICK, PARRY, BETWEEN }
 enum Target { NONE = -1, CONFIRM = 4, TIMING, ENTER }
 
 const Rules = preload("res://scenes/dialogue/modules/duel/duel_rules.gd")
+const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const HIT_START := 0.4
 const HIT_END := 0.65
 const TIMEOUT := 0.8
@@ -21,8 +22,10 @@ const JADE := Color("76e1bf")
 const CORAL := Color("ff9986")
 const GOLD := Color("f5ca86")
 
-# 시험판에서는 비무 화면에서 바꾼다. 저장 슬롯과 독립된 세션 설정이다.
-static var timing_enabled := true
+# 슬롯에는 지난 합의 보정만 남기고, 다음 합은 현재 설정으로 진행한다.
+var timing_enabled: bool:
+	get:
+		return _system_settings.value("duel_timing")
 
 var _rules := Rules.new()
 var _phase := Phase.CLOSED
@@ -31,8 +34,11 @@ var _row := 0
 var _choice: Array[int] = [0, 0]
 var _pressed: int = Target.NONE
 
+@onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
+
 
 func _ready() -> void:
+	_system_settings.settings_changed.connect(queue_redraw)
 	set_process(false)
 	grab_focus()
 
@@ -132,7 +138,7 @@ func _activate(target: int) -> void:
 		_row = target >> 1
 		_choice[_row] = target % 2
 	elif target == Target.TIMING:
-		timing_enabled = not timing_enabled
+		_system_settings.change("duel_timing", not timing_enabled)
 	elif can_save():
 		_set_phase(Phase.PICK)
 	elif timing_enabled and _rules.heavy():
