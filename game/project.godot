@@ -11,6 +11,10 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 DialogueLocales="*res://dialogue/locales.gd"
 DialogueSystemSettings="*res://scenes/dialogue/settings.runtime.gd"
 
+[blossom]
+
+community_url=""
+
 [display]
 
 window/size/viewport_width=960
