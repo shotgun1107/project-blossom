@@ -18,3 +18,18 @@
   결과:
     - {확인: true}
   저장판: 1
+
+시험문:
+  씬: res://scenes/dialogue/modules/deduction/board.tscn
+  인자형: {사건: 정수, 판: 정수}
+  결과형: {가설: {타입: 문자열열거, 허용값: [바로넘기, 기다렸다넘기]}}
+  결과: [{가설: 바로넘기}, {가설: 기다렸다넘기}]
+  저장판: 1
+
+시험문틈조사:
+  씬: res://scenes/dialogue/modules/investigation/investigation.tscn
+  인자형: {현장: 정수}
+  대사조각: [시험문틈, 시험문고리]
+  결과형: {확인: {타입: 논리, 허용값: [true]}}
+  결과: [{확인: true}]
+  저장판: 1
