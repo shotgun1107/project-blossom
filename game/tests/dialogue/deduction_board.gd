@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Board = preload("res://scenes/dialogue/modules/deduction/board.gd")
+const Duel = preload("res://scenes/dialogue/modules/duel/duel.gd")
 const TitleScene = preload("res://scenes/title/title.tscn")
 const View = preload("res://scenes/dialogue/view.gd")
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
@@ -35,11 +36,14 @@ func _run() -> void:
 	await _choose("문_되짚기")
 	await _review()
 	_title.free()
+	_open(0, true)
+	await _map_to_showdown()
+	_title.free()
 	_remove(_directory)
 	# 시연 음악을 재생하던 오디오 서버가 종료를 처리한 뒤 시험을 끝낸다.
 	await create_timer(0.3).timeout
 	if not _failed:
-		print("시험문 · 두 단계 연쇄, 오답 회귀, 단서 초기화 뒤 선택·편집 슬롯 복원 통과")
+		print("시험문 · 두 단계 연쇄, 오답 회귀, 초기화 뒤 슬롯 복원과 강호 지도 → 봉쇄 → 복기 → 결전 승리 통과")
 	quit(1 if _failed else 0)
 
 
@@ -66,7 +70,7 @@ func _open(slot := 0, reset := false) -> void:
 	_view.get_node("Dialogue").sync_playback_controls()
 
 
-func _reach_door() -> void:
+func _reach_door(destination := "문_추리선택") -> void:
 	await _line("시험_시작")
 	await _choose("시연_선택")
 	await _line("시연_무대인사")
@@ -78,12 +82,16 @@ func _reach_door() -> void:
 	await _line("시연_표식획득")
 	await _choose("시연_표식선택")
 	await _line("시연_표식길도착")
-	await _choose("문_추리선택")
+	await _choose(destination)
 
 
 func _collect() -> void:
 	await _line("문_안내")
 	await _line("문_울림")
+	await _inspect_paper()
+
+
+func _inspect_paper() -> void:
 	await _line("문_조사")
 	_tap(KEY_ENTER)
 	await _line("문_문고리")
@@ -93,6 +101,80 @@ func _collect() -> void:
 	await _line("문_끼인종이")
 	await _options()
 	_check(_view._clues.has_all(["시연강호흔적", "시험종이"]), "두 선행 단서가 켜진다")
+
+
+func _map_to_showdown() -> void:
+	await _reach_door("강호시연_선택")
+	_tap(KEY_ENTER)
+	await _line("강호시연_객잔")
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	await _line("강호시연_수련")
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	await _line("강호시연_사건")
+	await _inspect_paper()
+	await _choose(CHOICE)
+	for id: String in ["첫소리", "A", "B", "B", "C", "등록"]:
+		_click(id)
+	await _challenge(false)
+	# 첫 합 뒤 강공이 봉쇄된다. 막힘을 확인해야 반격과 회귀가 이어진다.
+	for press in 3:
+		_tap(KEY_ENTER)
+	await process_frame
+	_check(_view._history.current.state["강호.판정"] == "막힘", "오답으로는 강공을 넘을 수 없다")
+	await _line("문_밀려나다")
+	await _options()
+	var state: Dictionary = _view._history.current.state
+	_check(
+		(
+			state["강호.층2"] == "수련"
+			and state["강호.층3"] == "사건"
+			and state["강호.층4"] == "미선택"
+			and state["시험.가설"] == "미등록"
+			and state["강호.판정"] == "미결"
+			and _view._clues.has("시험반동")
+		),
+		"반격 뒤 지도와 가설은 3층 복귀점으로 돌아가고 반동 단서는 남는다"
+	)
+	await _choose("문_되짚기")
+	_check(_board().page == 1 and _board().slots()[2] == "내딛기", "지난 오답을 복기한다")
+	_click("메아리")
+	_check(_view._write_slot(1) == "" and _view._restore_slot(1) == "", "지도에서 연 보드의 편집을 복원한다")
+	_check(_board().slots()[2] == "기다림", "복원한 조각이 바꾼 결론")
+	_click("등록")
+	await _challenge(true)
+	var duel := _view._module_call.scene as Duel
+	if not Duel.timing_enabled:
+		_tap(KEY_T)
+	# 찌름·집중 뒤 흘림·축기로 쳐내고, 되치기·집중으로 마친다.
+	for key in [KEY_ENTER, KEY_ENTER, KEY_DOWN, KEY_RIGHT, KEY_ENTER]:
+		_tap(key)
+	duel._process(0.45)
+	_tap(KEY_ENTER)
+	_check(duel.can_save() and duel.snapshot()["기록"][1]["보정"] == 2, "간파 뒤 강공을 실제로 쳐낸다")
+	for key in [KEY_ENTER, KEY_DOWN, KEY_RIGHT, KEY_ENTER]:
+		_tap(key)
+	await _line("시연_비무승리")
+	_check(_view.status.text == "엔딩 · 시연비무승리", "실제 결전에서 승리 엔딩까지 간다")
+
+
+func _challenge(seen: bool) -> void:
+	await process_frame
+	_check(_view._module_call.scene.snapshot().get("층") == 4, "괴이 사건에서 등록하면 4층 지도로 돌아간다")
+	_tap(KEY_ENTER)
+	await _line("강호시연_결전")
+	await _options()
+	_check(_view._history.current.event.options == ["강호시연_마침", "강호시연_도전"], "간파 여부는 직접 고르지 않는다")
+	await _choose("강호시연_도전")
+	var call := _view._module_call
+	_check(
+		(
+			call.entry.module.id == ("시험결전" if seen else "시험봉쇄")
+			and call.scene.snapshot()["인자"]["간파"] == seen
+		),
+		"보드가 결정한 간파 여부를 비무에 넘긴다"
+	)
 
 
 func _check_missing_clues() -> void:
