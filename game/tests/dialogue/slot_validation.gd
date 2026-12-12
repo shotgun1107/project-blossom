@@ -1,0 +1,229 @@
+extends SceneTree
+
+const History = preload("res://dialogue/history.gd")
+const Slots = preload("res://dialogue/slots.gd")
+const Restore = preload("res://scenes/dialogue/slot_restore.gd")
+const STAGE := {
+	"background": "",
+	"music": "",
+	"expressions": {},
+	"order": [],
+	"music_volume": 100,
+	"filters": []
+}
+
+
+class CountingSlots:
+	extends Slots
+
+	var reads: Array[String] = []
+
+	func _checkpoint_text(path: String, digest: String) -> Dictionary:
+		reads.append(digest)
+		return super._checkpoint_text(path, digest)
+
+
+var _directory := "user://slot-validation-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+var _program := {"characters": {}, "variables": {}, "assets": {}, "scenes": {"길": []}}
+var _history := History.new()
+var _store: CountingSlots
+var _cursor: Dictionary
+var _failures := 0
+
+
+func _initialize() -> void:
+	var measure := "--measure-slots" in OS.get_cmdline_user_args()
+	if _prepare(16 if measure else 1):
+		if measure:
+			_measure()
+		else:
+			_check_missing_history()
+			_check_wrong_id()
+			_check_visits()
+	for path: String in [_directory.path_join("checkpoints"), _directory]:
+		if DirAccess.dir_exists_absolute(path):
+			for name in DirAccess.get_files_at(path):
+				_check(DirAccess.remove_absolute(path.path_join(name)) == OK, "시험 파일 정리")
+			_check(DirAccess.remove_absolute(path) == OK, "시험 경로 정리")
+	quit(0 if _failures == 0 else 1)
+
+
+# 뒤쪽 절반에 복귀점 8개를 두어 뒤의 사본이 앞의 모든 사본을 참조하게 한다.
+func _prepare(spacing: int) -> bool:
+	var commands: Array = _program["scenes"]["길"]
+	var count := 0
+	for index in range(16 * spacing):
+		if index >= 8 * spacing and index % spacing == 0:
+			commands.append({"op": "복귀점", "값": "A%d" % count})
+			count += 1
+		commands.append({"op": "대사", "인물": null, "글": "L%03d" % index})
+	_cursor = {"scene": "길", "index": commands.size()}
+	commands.append({"op": "강제회귀", "값": {"구간": "A0", "과거": true}})
+	_store = CountingSlots.new(_directory, _program, JSON.stringify(_program).sha256_text())
+	for index in range(commands.size() - 1):
+		if commands[index]["op"] != "대사":
+			continue
+		if not _history.current.is_empty():
+			_history.remember_current()
+		_history.arrive(
+			{"scene": "길", "index": index},
+			{"scene": "길", "index": index + 1},
+			{},
+			STAGE,
+			commands[index].merged({"name_key": ""})
+		)
+		if index > 0 and commands[index - 1]["op"] == "복귀점":
+			var declaration := {
+				"from": {"scene": "길", "index": index - 1}, "event": commands[index - 1]
+			}
+			var reason := Restore.capture_checkpoint(_store, _history, declaration)
+			if not _check(reason.is_empty(), reason):
+				return false
+	var error := _store.save_slot(1, _history)
+	return _check(error.is_empty(), error)
+
+
+func _regress() -> Dictionary:
+	return Restore.regress(
+		_cursor, {}, {}, _program, _store, History.checkpoint_context(_history.current)
+	)
+
+
+func _check_missing_history() -> void:
+	var loaded := _store.load_slot(1)
+	if not _check(loaded.has("history"), "이력 시험용 슬롯 복원"):
+		return
+	var copy: History = loaded["history"]
+	var digest := "0".repeat(64)
+	copy.previous[2]["current_checkpoint"] = "A3"
+	copy.previous[2]["checkpoint_refs"] = {"A3": digest}
+	var before := _hashes()
+	var location := "history[2] · 복귀점 A3 (%s) · 복귀점 파일을 열 수 없습니다" % digest
+	_check(
+		(
+			_store.validate_checkpoint_refs(copy).begins_with(location)
+			and _store.save_slot(1, copy).begins_with("슬롯 1 · " + location)
+			and _hashes() == before
+		),
+		"이력에만 있는 누락 참조는 승인과 저장에서 같은 인덱스를 알리고 원본을 보존한다"
+	)
+	var saved: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(_directory.path_join("1.json"))
+	)
+	saved["history"] = copy.previous
+	var damaged := JSON.stringify(saved).to_utf8_buffer()
+	var path := _directory.path_join("2.json")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not _check(file != null and file.store_buffer(damaged), "이력에만 누락 참조가 있는 슬롯을 만든다"):
+		return
+	file.close()
+	var result := _store.load_slot(2)
+	_check(
+		(
+			not result.has("history")
+			and result.get("error", "").begins_with("슬롯 2 · 복귀점 A3 (%s) · " % digest)
+			and FileAccess.get_file_as_bytes(path) == damaged
+			and _hashes() == before
+		),
+		"디스크에서 읽을 때도 참조 누락을 보고하고 두 슬롯을 보존한다"
+	)
+
+
+func _check_wrong_id() -> void:
+	# 먼저 확인한 A0 파일을 A1 안에서 A3의 사본으로 가리키게 한다.
+	var context := History.checkpoint_context(_history.current)
+	var refs: Dictionary = context["checkpoint_refs"]
+	var directory := _directory.path_join("checkpoints")
+	var original := directory.path_join(refs["A1"] + ".json")
+	var wrong: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(original))
+	wrong["current"]["checkpoint_refs"] = {"A1": "self", "A3": refs["A0"]}
+	var contents := JSON.stringify(wrong)
+	refs["A1"] = contents.sha256_text()
+	var path := directory.path_join(refs["A1"] + ".json")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not _check(file != null and file.store_string(contents), "선언 ID가 다른 중첩 참조를 만든다"):
+		return
+	file.close()
+	var result := Restore.regress(_cursor, {}, {}, _program, _store, context)
+	var nested := "복귀점 A1 (%s) · 복귀점 A3 (%s) · " % [refs["A1"], refs["A0"]]
+	_check(
+		(
+			not result.has("history")
+			and nested + "복귀점 선언 ID가 참조와 일치하지 않습니다" in result.get("error", "")
+			and FileAccess.get_file_as_string(path) == contents
+		),
+		"같은 해시라도 다른 ID를 검증하고 두 참조의 위치를 알린다: %s" % result.get("error")
+	)
+	_check(DirAccess.remove_absolute(path) == OK, "시험용 중첩 참조 정리")
+
+
+func _check_visits() -> void:
+	var before := _history.current.duplicate(true)
+	var previous := _history.previous.duplicate(true)
+	var refs: Dictionary = before["checkpoint_refs"]
+	var files := _hashes()
+	for restore: Callable in [_store.load_slot.bind(1), _regress]:
+		_store.reads.clear()
+		var result: Dictionary = restore.call()
+		_check(result.has("history"), "겹치는 방문 사본을 복원한다: " + result.get("error", ""))
+		_check(
+			_store.reads.size() == 8 and refs.values().all(_store.reads.has),
+			"한 번의 복원에서 같은 파일을 두 번 읽지 않는다: %d회" % _store.reads.size()
+		)
+	_check(files == _hashes(), "복원은 편의 슬롯과 복귀점 바이트를 보존한다")
+	var path := _directory.path_join("checkpoints/%s.json" % refs["A6"])
+	if not _check(DirAccess.remove_absolute(path) == OK, "다음 회귀 전에 방문 사본을 없앤다"):
+		return
+	var damaged := _hashes()
+	var failed := _regress()
+	var location := "길:%d 강제회귀 (대상 A0): 복귀점 A6 (%s) · " % [_cursor["index"] + 1, refs["A6"]]
+	_check(
+		(
+			not failed.has("history")
+			and failed.get("error", "").begins_with(location + "복귀점 파일을 열 수 없습니다")
+			and _history.current == before
+			and _history.previous == previous
+			and damaged == _hashes()
+		),
+		"다음 회귀는 누락된 경유지를 위치와 함께 알리고 진행과 파일을 보존한다: %s" % [failed.get("error")]
+	)
+
+
+func _hashes() -> Dictionary:
+	var result := {"1": FileAccess.get_sha256(_directory.path_join("1.json"))}
+	var directory := _directory.path_join("checkpoints")
+	for name in DirAccess.get_files_at(directory):
+		result[name] = FileAccess.get_sha256(directory.path_join(name))
+	return result
+
+
+# --measure-slots로 실행할 때만 소요 시간을 기록한다. 시간은 통과 기준에 쓰지 않는다.
+func _measure() -> void:
+	var files := _hashes()
+	print("FILES ", JSON.stringify(files))
+	for action: String in ["resume", "regress"]:
+		var restore: Callable = _store.load_slot.bind(1) if action == "resume" else _regress
+		for run in range(8):
+			_store.reads.clear()
+			var start := Time.get_ticks_usec()
+			var result: Dictionary = restore.call()
+			var elapsed := Time.get_ticks_usec() - start
+			if not _check(result.has("history"), result.get("error", "")):
+				return
+			var history: History = result["history"]
+			_check(history.previous.size() == 128, "이력 128개를 복원한다")
+			_check(history.current["backlog"].size() == 128, "백로그 128개를 복원한다")
+			_check(
+				history.current["current_checkpoint"] == ("A7" if action == "resume" else "A0"),
+				"지정한 구간에 도착한다"
+			)
+			if run > 0:
+				print("SAMPLE ", JSON.stringify([action, _store.reads.size(), elapsed]))
+	_check(files == _hashes(), "측정 전후 파일 바이트가 같다")
+
+
+func _check(condition: bool, message: String) -> bool:
+	if not condition:
+		_failures += 1
+		push_error(message)
+	return condition
