@@ -61,12 +61,116 @@ class FetchTests(SimpleTestCase):
                     "lie": False,
                     "rating": 2,
                     "spoiler": 1,
-                }
+                },
+                {
+                    "id": "g235",
+                    "name": "No Sexual Content",
+                    "category": "tech",
+                    "lie": False,
+                    "rating": 2,
+                    "spoiler": 0,
+                },
             ],
         }
         result = Mock()
         result.json.return_value = {"results": [row], "more": more}
         return result
+
+    @patch("requests.Session.post")
+    def test_requires_all_ages_and_excludes_mixed_releases(self, post):
+        post.return_value = self.kana_page(1)
+        self.fetch(1)
+        filters = post.call_args.kwargs["json"]["filters"]
+        self.assertEqual(filters[0], "and")
+        self.assertIn(["dtag", "=", "g235"], filters)
+        self.assertIn(
+            [
+                "release",
+                "=",
+                [
+                    "and",
+                    ["official", "=", 1],
+                    ["rtype", "=", "complete"],
+                    ["patch", "!=", 1],
+                    ["minage", "=", 0],
+                ],
+            ],
+            filters,
+        )
+        # 단일 전체이용가 판본만 통과시키면 별도 성인판·패치가 있는 작품도 섞인다.
+        self.assertIn(
+            [
+                "release",
+                "!=",
+                ["or", ["minage", "=", None], ["minage", ">", 0], ["has_ero", "=", 1]],
+            ],
+            filters,
+        )
+
+    @patch("requests.Session.post")
+    def test_excluded_works_are_replaced_by_later_pages(self, post):
+        pages = [self.kana_page(i, more=True) for i in range(1, 9)]
+        rows = [page.json.return_value["results"][0] for page in pages]
+        rows[0]["tags"][0]["category"] = "ero"
+        rows[1]["image"] = {
+            "sexual": 0.1,
+            "violence": 0,
+            "url": "https://example.org/test",
+        }
+        rows[2]["tags"] = rows[2]["tags"][:1]
+        rows[3]["tags"][1]["lie"] = True
+        for row, tag_id in zip(rows[4:], ("g1274", "g499", "g646", "g161")):
+            row["tags"][0]["id"] = tag_id
+        post.side_effect = [*pages, self.kana_page(9)]
+        self.fetch(1)
+        output = json.loads(self.output.read_text(encoding="utf-8"))
+        self.assertEqual(
+            [
+                row["fields"]["vndb_id"]
+                for row in output
+                if row["model"] == "novels.visualnovel"
+            ],
+            ["v9"],
+        )
+        self.assertEqual(
+            [
+                row["fields"]["vndb_id"]
+                for row in output
+                if row["model"] == "novels.tag"
+            ],
+            ["g1"],
+        )
+        self.assertEqual(
+            [call.kwargs["json"]["page"] for call in post.call_args_list],
+            list(range(1, 10)),
+        )
+
+    @patch("requests.Session.post")
+    def test_selection_shortfall_preserves_previous_fixture(self, post):
+        self.output.write_bytes(b"previous")
+        post.return_value = self.kana_page(1)
+        post.return_value.json.return_value["results"][0]["tags"] = []
+        with self.assertRaises(CommandError):
+            self.fetch(1)
+        self.assertEqual(self.output.read_bytes(), b"previous")
+
+    def test_bundled_catalog_excludes_restricted_and_selection_tags(self):
+        with gzip.open(FIXTURE, "rt", encoding="utf-8") as stream:
+            data = json.load(stream)
+        books = [
+            item["fields"]["vndb_id"]
+            for item in data
+            if item["model"] == "novels.visualnovel"
+        ]
+        self.assertEqual(len(books), 600)
+        self.assertEqual(len(set(books)), 600)
+        for item in data:
+            if item["model"] == "novels.tag":
+                tag = item["fields"]
+                self.assertNotEqual(tag["category"], "ero")
+                self.assertNotIn(
+                    tag["vndb_id"], {"g235", "g1274", "g499", "g646", "g161"}
+                )
 
     @patch("requests.Session.post")
     def test_invalid_tag_keeps_previous_fixture(self, post):

@@ -37,11 +37,29 @@ python manage.py runserver
 이 데이터베이스는 [VNDB 데이터 이용 조건](https://vndb.org/d17)에 따라
 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)으로 제공한다.
 화면에도 VNDB 출처와 라이선스 링크를 표시한다. 그림 파일과 소개문은 포함하지 않았다.
-표지의 성적 표현·폭력 표시 점수가 둘 다 0이면 URL만 담는다.
+학교 과제 발표에 쓰므로 아래 조건을 모두 통과한 작품만 수집한다.
+
+- [Kana의 작품 필터](https://api.vndb.org/kana#vn-filters)에서 `release =`는 조건에 맞는 판본이
+  하나라도 있으면 작품을 반환한다. [판본 필터](https://api.vndb.org/kana#release-filters)로
+  공식 완전판(`official = 1`, `rtype = complete`, `patch != 1`) 중 전체이용가
+  ([`minage = 0`의 의미](https://api.vndb.org/nyan#get-release)) 판본이 있는 작품을 고른다.
+- 전체이용가 판본과 성인판이 함께 있는 경우까지 거르기 위해 별도로
+  `["release", "!=", ["or", ["minage", "=", null], ["minage", ">", 0], ["has_ero", "=", 1]]]`을
+  적용한다. 패치·비공식판을 포함한 어느 한 판본이라도 등급 미상, 연령 제한 또는 성인 콘텐츠 표시가 있으면 제외한다.
+- `dtag = g235`로 [No Sexual Content](https://vndb.org/g235)가 직접 붙은 작품을 요청하고 응답에서도
+  해당 태그와 `lie = false`를 확인한다. 분류가 `ero`인 태그나 성적 암시([g1274](https://vndb.org/g1274)),
+  성폭력 피해([g499](https://vndb.org/g499)), 성매매([g646](https://vndb.org/g646)),
+  고어([g161](https://vndb.org/g161)) 태그가 있으면 작품을 뺀다. 공통 선별 태그 `g235`는 추천에 쓰지 않는다.
+- [표지 정보](https://api.vndb.org/kana#vn-fields)가 있고 `image.sexual`이 0이 아니면 작품을 제외한다.
+  남은 표지도 `image.violence`가 0인 경우에만 URL을 저장한다.
+
+VNDB에 등록된 판본과 사용자 태그에 근거한 선별이므로 미등록 판본이나 잘못된 분류는 놓칠 수 있다.
+발표 전에는 표시할 작품과 표지를 직접 확인한다.
 
 비상업용 API에서 투표 수 기준으로 다시 수집하려면 `python manage.py fetch_vndb --count 600`을 실행한다.
 네트워크·응답 오류나 수량 부족 시 명령이 실패하고 기존 파일을 유지한다.
-새로 수집한 fixture는 작품·태그 테이블이 비어 있는 DB에서 위 방법으로 불러온다.
+기존 DB에 그대로 덧씌우면 제외한 작품이 남거나 연결이 충돌할 수 있다.
+기존 DB를 보관한 뒤 작품·태그 테이블이 비어 있는 새 DB에서 위 방법으로 불러온다.
 소개문을 로컬에서 확인하려면
 `python manage.py fetch_vndb --count 600 --include-descriptions --output ../../build/tmp/local.json`으로 받고
 `python manage.py loaddata ../../build/tmp/local.json`을 기본 fixture 적재 대신 실행한다.
