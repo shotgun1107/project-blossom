@@ -33,6 +33,7 @@ func _run() -> void:
 				title.get_node("Menu/Buttons/NewGame").pressed.emit()
 				await _exercise(title)
 		title.free()
+	await _call_replacement()
 	for name in [
 		"saves/1.json",
 		"saves/2.json",
@@ -710,6 +711,88 @@ func _scene_autosave(title: Title) -> void:
 				"복원하지 않고 진행해도 경기장 첫 대사를 자동 저장한다"
 			)
 		view._return_to_title()
+		await process_frame
+
+
+func _call_replacement() -> void:
+	var view := preload("res://scenes/dialogue/view.tscn").instantiate() as View
+	view.autostart = false
+	view.slots_path = _directory.path_join("saves")
+	view.playback_settings.instant_text = true
+	root.add_child(view)
+	view.play(_program(false), "module-lifecycle")
+	_advance(view)
+	var first := _duel(view)
+	first.set_phase("between", 3)
+	_check(view._write_slot(3).is_empty(), "비무 중 재진입할 슬롯을 만든다")
+	var anchor := view._history.current.duplicate(true)
+	first.request_lines.emit("안내")
+	view._load_slot(3, true)
+	first.finished.emit(Duel.WIN)
+	_confirm_yes(view)
+	var second := _duel(view)
+	if not _check(second != null and second != first, "조각 중 같은 비무를 새 호출로 불러온다"):
+		view.free()
+		return
+	# 같은 씬·커서로 복원한 직후에도 이전 호출의 모든 신호를 무시한다.
+	first.request_lines.emit("새안내")
+	first.save_allowed_changed.emit(false)
+	first.finished.emit(Duel.LOSE)
+	_check(
+		(
+			first.cancellations == 1
+			and first.resumed_lines == 0
+			and first.paused_lines == 1
+			and view._module_call.save_allowed
+			and not view._module_call.answered
+			and view._history.current == anchor
+			and not view.get_node("Dialogue/Line").visible
+		),
+		"취소된 조각·저장 신호·반환이 재진입한 호출을 변경하지 않는다"
+	)
+
+	# 확인 창에서 결과 적용을 기다리는 동안 불러오기로 다시 교체한다.
+	view._load_slot(3, true)
+	second.finished.emit(Duel.WIN)
+	await process_frame
+	_check(view._confirm.visible and view._module_call.answered, "반환을 보류한다")
+	_confirm_yes(view)
+	var last := _duel(view)
+	_check(second.cancellations == 1 and last != second, "확인 후 이전 호출을 한 번 취소한다")
+	await process_frame
+	if not _check(
+		last != null and last == _duel(view) and view._history.current == anchor, "옛 반환을 버린다"
+	):
+		view.free()
+		return
+
+	# 마지막 줄의 입력이 끝나기 전에 확인 창을 열면 재개도 결정을 기다린다.
+	last.request_lines.emit("안내")
+	await process_frame
+	_advance(view)
+	view._load_slot(3, true)
+	await _drain_input()
+	_check(view._confirm.visible and last.resumed_lines == 0, "로드 확인 중에는 조각을 재개하지 않는다")
+	_key(KEY_ENTER, view._confirm)
+	await _drain_input()
+	_check(not view._confirm.visible and last.resumed_lines == 1, "로드 취소 뒤 현재 호출만 한 번 재개한다")
+	last.finished.emit(Duel.WIN)
+	last.finished.emit(Duel.LOSE)
+	await process_frame
+	_check(
+		(
+			view._module_call == null
+			and view._history.current.state == Duel.WIN
+			and view._history.previous.size() == 2
+		),
+		"첫 결과와 호출 이력을 한 번만 반영한다"
+	)
+	view.free()
+
+
+func _drain_input() -> void:
+	for frame in 4:
+		await physics_frame
 		await process_frame
 
 
