@@ -88,6 +88,7 @@ func _check_dialogue() -> void:
 		quit(1)
 		return
 	var report := Search.explore(parser.data)
+	print(Search.cost_summary(report))
 	print(JSON.stringify(report))
 	quit(0 if report["ok"] and report["complete"] else 1)
 
@@ -413,6 +414,10 @@ def check_export(editor, pack, game, work, env, log):
     )
     if "시작 씬 한국어 번역 확인" not in output:
         raise ValueError("내보낸 게임에서 시작 씬 검사가 실행되지 않았습니다.")
+    # 실패할 때는 run이 진단과 함께 전체 출력을 보여 준다.
+    for line in output.splitlines():
+        if line.startswith("탐색 비용 · "):
+            print(line, flush=True)
 
 
 def export_release(work, results):
