@@ -99,6 +99,8 @@ func _ready() -> void:
 	$HistoryControls/ReturnToTitle.pressed.connect(
 		_ask_confirmation.bind(Confirm.RETURN_TO_TITLE, _return_to_title)
 	)
+	if OS.is_debug_build():
+		add_child(load("res://scenes/dev/jump.gd").new())
 	_update_history_controls()
 	if not _history.current.is_empty():
 		$Dialogue.characters = _program["characters"]
@@ -272,7 +274,10 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 	var state: Dictionary = {}
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
-	var cursor := {"scene": program["entry"], "index": 0}
+	return await _start_at({"scene": program["entry"], "index": 0}, state)
+
+
+func _start_at(cursor: Dictionary, state: Dictionary) -> Dictionary:
 	_running = true
 	var progress := await Progress.step_to_wait(self, cursor, state)
 	return await _run(progress.get("error", ""), progress.get("restored", false))
