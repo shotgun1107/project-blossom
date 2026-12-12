@@ -188,11 +188,10 @@ func _duel(win: bool) -> void:
 	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 
 
-# 사건에서 두 울림을 들었으면 문틈 조사부터, 결전에서 처음 시작하면 안내부터 읽는다.
+# 발자국을 본 사건 경로와 대련 뒤 결전 경로 모두 문소리를 따로 확인한다.
 func _register_hypothesis(seen: bool) -> void:
-	if not _view._clues.has("시연강호흔적"):
-		await _read("문_안내")
-		await _read("문_울림")
+	await _read("문_안내")
+	await _read("문_울림")
 	await _read("문_조사")
 	var investigation := _view._module_call
 	_tap(KEY_ENTER)

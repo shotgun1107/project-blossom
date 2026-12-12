@@ -29,6 +29,7 @@ func _run() -> void:
 	_open()
 	await _reach_door()
 	await _collect()
+	_check(not _view._clues.has("시연강호흔적"), "독립 보드에서 발자국을 획득하지 않는다")
 	_check_missing_clues()
 	_check(_view._write_slot(1) == "", "문 앞 선택을 저장한다")
 	await _choose(CHOICE)
@@ -39,12 +40,73 @@ func _run() -> void:
 	_open(0, true)
 	await _map_to_showdown()
 	_title.free()
+	var root_dir := _directory
+	for via_duel: bool in [false, true]:
+		_directory = root_dir.path_join("legacy-duel" if via_duel else "legacy-board")
+		_check(DirAccess.make_dir_recursive_absolute(_directory) == OK, "옛 시연용 시험 폴더")
+		await _legacy_footprints(via_duel)
+	_directory = root_dir
 	_remove(_directory)
 	# 시연 음악을 재생하던 오디오 서버가 종료를 처리한 뒤 시험을 끝낸다.
 	await create_timer(0.3).timeout
 	if not _failed:
-		print("시험문 · 두 단계 연쇄, 오답 회귀, 초기화 뒤 슬롯 복원과 강호 지도 → 봉쇄 → 복기 → 결전 승리 통과")
+		print("시험문 · 옛 발자국 기록 두 경로, 연쇄, 초기화 뒤 슬롯 복원, 봉쇄 → 회귀 → 결전 승리 통과")
 	quit(1 if _failed else 0)
+
+
+# 348c1bb의 전역 단서 파일이다. 강호 사건에서는 발자국의 방향만 알아냈다.
+func _legacy_footprints(via_duel: bool) -> void:
+	var path := _directory.path_join("clues.json")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	var old := '{"clues":["시연강호흔적","시연수문방향","시연표식"],"version":1}'
+	if file == null or not file.store_string(old):
+		_check(false, "이전 시연 단서 파일을 준비한다")
+		return
+	file.close()
+	_open()
+	var previous := _view._clues.duplicate()
+	_check(previous.size() == 3 and previous.has_all(["시연강호흔적", "시연수문방향", "시연표식"]), "기존 단서를 읽는다")
+	if via_duel:
+		await _reach_door("강호시연_선택")
+		_tap(KEY_ENTER)
+		await _line("강호시연_객잔")
+		_tap(KEY_ENTER)
+		await _line("강호시연_인연")
+		_tap(KEY_ENTER)
+		await _line("강호시연_비무")
+		if _view._module_call.scene.timing_enabled:
+			_tap(KEY_T)
+		for press in 7:
+			_tap(KEY_ENTER)
+		await _line("강호시연_패배")
+		_tap(KEY_ENTER)
+		await _line("강호시연_결전")
+		await _choose("강호시연_도전")
+	else:
+		await _reach_door()
+	var route := "4층 도전" if via_duel else "독립 보드"
+	if _view._history.current.event.get("글") != "문_안내":
+		_check(false, route + "에서 발자국 기억이 두 울림 관찰을 건너뛰었다")
+		_title.free()
+		return
+	await _line("문_안내")
+	_check(_view._history.current.state["시험.두울림확인"] == false, route + "에서 관찰 전에는 미확인")
+	await _line("문_울림")
+	_check(
+		(
+			_view._history.current.state["시험.두울림확인"] == true
+			and FileAccess.get_file_as_string(path) == old
+		),
+		"두 울림 확인은 기존 전역 단서를 바꾸지 않는다"
+	)
+	await _inspect_paper()
+	await _choose(CHOICE)
+	var saved := _view._clue_store.load_clues()
+	_check(
+		_board().page == 0 and saved.get("clues") == previous.merged({"시험종이": true}),
+		route + "에서 초행 보드를 열고 기존 단서와 종이를 보존한다"
+	)
+	_title.free()
 
 
 func _check_depth() -> void:
@@ -100,7 +162,9 @@ func _inspect_paper() -> void:
 	_tap(KEY_ENTER)
 	await _line("문_끼인종이")
 	await _options()
-	_check(_view._clues.has_all(["시연강호흔적", "시험종이"]), "두 선행 단서가 켜진다")
+	_check(
+		_view._history.current.state["시험.두울림확인"] and _view._clues.has("시험종이"), "두 울림과 종이를 모두 확인한다"
+	)
 
 
 func _map_to_showdown() -> void:
@@ -113,7 +177,8 @@ func _map_to_showdown() -> void:
 	_tap(KEY_RIGHT)
 	_tap(KEY_ENTER)
 	await _line("강호시연_사건")
-	await _inspect_paper()
+	_check(_view._clues.has("시연강호흔적"), "3층 사건에서 발자국을 기록한다")
+	await _collect()
 	await _choose(CHOICE)
 	for id: String in ["첫소리", "A", "B", "B", "C", "등록"]:
 		_click(id)
@@ -178,10 +243,14 @@ func _challenge(seen: bool) -> void:
 
 
 func _check_missing_clues() -> void:
-	for missing in ["시연강호흔적", "시험종이"]:
+	for missing in ["시험.두울림확인", "시험종이"]:
 		var point := _view._history.current.duplicate(true)
 		var partial := _view._clues.duplicate()
-		partial.erase(missing)
+		partial["시연강호흔적"] = true
+		if missing == "시험.두울림확인":
+			point.state[missing] = false
+		else:
+			partial.erase(missing)
 		# 실패 뒤의 옛 편집 슬롯에서 반동만 다시 얻더라도 수집을 건너뛸 수 없다.
 		for remember in [false, true]:
 			if remember:
@@ -269,8 +338,9 @@ func _review() -> void:
 	_title.free()
 	_open(1)
 	_check(_view._clues.is_empty(), "편집 슬롯이 단서를 되살리지 않는다")
+	_check(_view._history.current.state["시험.두울림확인"], "단서 초기화 뒤에도 이 슬롯에서 들은 울림은 남는다")
 	await _choose("문_다시조사")
-	await _collect()
+	await _inspect_paper()
 	await _choose(CHOICE)
 	_check(_board().page == 0 and _board().threads.is_empty(), "재수집 뒤 새 판을 연다")
 
