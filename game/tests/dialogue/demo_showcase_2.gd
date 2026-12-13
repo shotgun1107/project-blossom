@@ -149,9 +149,17 @@ func _regress() -> bool:
 		for layer: Dictionary in entry["stage"]["filters"]:
 			# 복귀점은 검증한 농도(정수 %)를 int로 복원한다.
 			layer["농도"] = int(layer["농도"])
-	if not _check(point.get("current_checkpoint") == "시연수문", "수문 앞에 복귀점을 확정한다"):
+	var summary: Label = _view.get_node("Dialogue/InvestigationSummary")
+	if not _check(
+		point.get("current_checkpoint") == "시연수문" and summary.visible,
+		"조사를 마친 뒤 수문 복귀점의 첫 선택에서 완료 안내를 읽을 수 있다"
+	):
 		return false
-	if not await _pick(TRY_GATE) or not await _expect_layers("시연_수문실패", [WARNING]):
+	if not (
+		await _pick(TRY_GATE)
+		and await _expect_layers("시연_수문실패", [WARNING])
+		and _check(not summary.visible, "답을 고르면 실패 화면에 조사 완료 안내가 남지 않는다")
+	):
 		return false
 	await _enter()
 	if not _check(
@@ -173,10 +181,34 @@ func _regress() -> bool:
 		"강제회귀로 수문 앞 무대·일반 상태·이력을 되돌린다"
 	):
 		return false
-	if not await _pick(OPEN_GATE) or not await _expect_line("시연_수문통과"):
+	if not await _repeat_regression(point["cursor"]):
 		return false
 	await _enter()
 	return _check(_view.status.text == "엔딩 · 시연수문통과", "새 선택지로 견본 엔딩에 닿는다")
+
+
+func _repeat_regression(expected_cursor: Dictionary) -> bool:
+	if not await _pick(TRY_GATE) or not await _expect_layers("시연_수문실패", [WARNING]):
+		return false
+	await _enter()
+	var repeat_hint := _view.get_node("Dialogue/Regression/Details/RepeatHint") as Label
+	var options := _view.get_node("Dialogue/Options/Margin").get_child(0)
+	if not _check(
+		repeat_hint.has_focus() and options.get_child(1).get_child_count() == 0,
+		"두 번째 회귀는 기존 답을 새 선택으로 표시하지 않고 방향키 안내에 초점을 둔다"
+	):
+		return false
+	await _enter()
+	if not _check(
+		repeat_hint.has_focus() and _view._history.current["cursor"] == expected_cursor,
+		"두 번째 회귀에서 Enter만 눌러도 오답에 초점이 가거나 실행되지 않는다"
+	):
+		return false
+	_tap(KEY_UP)
+	if not _check(options.get_child(1).has_focus(), "위 방향키로 두 번째 답에 직접 초점을 옮긴다"):
+		return false
+	await _enter()
+	return await _expect_line("시연_수문통과")
 
 
 func _expect_layers(key: String, expected: Array) -> bool:

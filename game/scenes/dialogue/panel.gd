@@ -12,6 +12,7 @@ const REGRESSION_DETAILS := {
 	"시연수문": ["수문 앞", "시연수문방향", "작은 손잡이 아래의 왼쪽 화살표"],
 	"시험문앞": ["두 번 울리는 문 앞", "시험반동", "메아리가 울릴 때 떨어진 종이"],
 }
+const REPEAT_HINT := "↑ ↓ 방향키로 선택 · Enter로 확정"
 
 var characters: Dictionary
 var playback_blocked := false
@@ -40,6 +41,7 @@ var _summary_tween: Tween
 @onready var _skip_mode: OptionButton = $PlaybackControls/SkipMode
 @onready var _regression: PanelContainer = $Regression
 @onready var _choose_again: Button = $Regression/Details/ChooseAgain
+@onready var _repeat_hint: Label = $Regression/Details/RepeatHint
 @onready var _investigation_summary: Label = $InvestigationSummary
 
 
@@ -60,6 +62,9 @@ func _ready() -> void:
 	_choose_again.pressed.connect(
 		func() -> void: _choose_again.get_node(_choose_again.focus_neighbor_bottom).grab_focus()
 	)
+	_repeat_hint.focus_entered.connect(func() -> void: _repeat_hint.text = "›  " + tr(REPEAT_HINT))
+	_repeat_hint.focus_exited.connect(func() -> void: _repeat_hint.text = tr(REPEAT_HINT))
+	_repeat_hint.text = tr(REPEAT_HINT)
 
 
 func configure_playback(settings: Playback.Settings, read_history: Playback) -> void:
@@ -169,7 +174,8 @@ func focus_current() -> bool:
 		_advance.grab_focus()
 	elif _choices != null:
 		if _choice_index == -1:
-			_choose_again.grab_focus()
+			var notice_focus: Control = _choose_again if _choose_again.visible else _repeat_hint
+			notice_focus.grab_focus()
 		else:
 			_choices.get_child(_choice_index).grab_focus()
 	else:
@@ -182,8 +188,7 @@ func _reveal_all() -> void:
 
 
 func show_investigation_summary(site: String, checked: Array[String]) -> void:
-	if _summary_tween != null:
-		_summary_tween.kill()
+	_hide_investigation_summary()
 	var names := PackedStringArray()
 	for id in checked:
 		names.append(tr(id))
@@ -196,9 +201,14 @@ func show_investigation_summary(site: String, checked: Array[String]) -> void:
 
 func clear_progress_notice() -> void:
 	_regression.hide()
+	_hide_investigation_summary()
+
+
+func _hide_investigation_summary() -> void:
 	_investigation_summary.hide()
 	if _summary_tween != null:
 		_summary_tween.kill()
+		_summary_tween = null
 
 
 func present_regression(checkpoint: String, clues: Dictionary, previous_options: Array) -> void:
@@ -216,11 +226,13 @@ func present_regression(checkpoint: String, clues: Dictionary, previous_options:
 		"남은 기억   ·   %s" % ("없음" if memory.is_empty() else ", ".join(memory))
 	)
 	_choose_again.hide()
+	_repeat_hint.hide()
 	_position_regression()
 	_regression.show()
-	_regression.modulate.a = 0.3
+	var heading: Label = $Regression/Details/Destination
+	heading.self_modulate.a = 0.3
 	var cue := create_tween()
-	cue.tween_property(_regression, "modulate:a", 1.0, 0.25)
+	cue.tween_property(heading, "self_modulate:a", 1.0, 0.25)
 
 
 func _position_regression() -> void:
@@ -241,6 +253,9 @@ func run_options(options: Array) -> int:
 		var button := Button.new()
 		var text := tr(options[index])
 		button.text = Format.render(text, Format.capture(text, characters, tr))
+		if returned:
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			button.clip_text = true
 		button.focus_entered.connect(func() -> void: _choice_index = index)
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
@@ -251,10 +266,14 @@ func run_options(options: Array) -> int:
 	$Options.show()
 	if returned:
 		if next_choice == null:
-			next_choice = choices.get_child(0)
-		_choose_again.focus_neighbor_bottom = _choose_again.get_path_to(next_choice)
-		_choose_again.focus_next = _choose_again.get_path_to(next_choice)
-		_choose_again.show()
+			_repeat_hint.focus_neighbor_top = _repeat_hint.get_path_to(choices.get_child(-1))
+			_repeat_hint.focus_neighbor_bottom = _repeat_hint.get_path_to(choices.get_child(0))
+			_repeat_hint.focus_next = _repeat_hint.focus_neighbor_bottom
+			_repeat_hint.show()
+		else:
+			_choose_again.focus_neighbor_bottom = _choose_again.get_path_to(next_choice)
+			_choose_again.focus_next = _choose_again.focus_neighbor_bottom
+			_choose_again.show()
 	focus_current()
 	var index: int = await option_confirmed
 	return index
@@ -273,8 +292,13 @@ func _mark_new_choice(button: Button) -> void:
 	badge.anchor_bottom = 0.5
 	badge.offset_top = -12.0
 	badge.offset_bottom = 12.0
-	badge.offset_left = -73.0
-	badge.offset_right = -5.0
+	badge.offset_left = 8.0
+	badge.offset_right = 72.0
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]:
+		var style: StyleBox = button.get_theme_stylebox(state).duplicate()
+		style.set_content_margin(SIDE_LEFT, badge.offset_right + 8.0)
+		button.add_theme_stylebox_override(state, style)
 
 
 func cancel_options() -> void:
@@ -289,6 +313,7 @@ func _finish_options(index: int, choices: VBoxContainer) -> void:
 		return
 	_choices = null
 	_regression.hide()
+	_hide_investigation_summary()
 	$Options.hide()
 	choices.get_parent().remove_child(choices)
 	choices.queue_free()
