@@ -87,6 +87,7 @@ func _refresh_rows() -> void:
 	var latest: Array[int] = []
 	var latest_time := 0
 	var redirect_focus := false
+	var first_error := ""
 	_resume_focus = null
 	for slot in _loads:
 		var summary := SlotStore.summarize_slot(directory, slot)
@@ -98,10 +99,19 @@ func _refresh_rows() -> void:
 				text += " · 창을 닫고 F9"
 			else:
 				text += " · 현재 불러오기 불가"
-		if program_path is String and not unavailable and summary.has("scene"):
-			# 같은 복원 검사로 현재 대본에서 이어 갈 수 있는 슬롯만 고른다.
-			if SlotRestore.read_start(program_path, directory, slot).has("error"):
-				text += " · 불러오기 불가"
+		var disabled := summary.is_empty() or unavailable
+		var reason := ""
+		if program_path is String and not disabled:
+			# 타이틀에서는 실제로 복원할 수 있는 슬롯만 열어 둔다.
+			reason = SlotRestore.read_start(program_path, directory, slot).get("error", "")
+			if summary.has("error") and reason.is_empty():
+				reason = "%s · %s" % [SlotStore.slot_label(slot), text]
+			disabled = not reason.is_empty()
+			if disabled:
+				if not summary.has("error"):
+					text += " · 불러오기 불가"
+				if first_error.is_empty():
+					first_error = reason
 			else:
 				if _resume_focus == null:
 					_resume_focus = load_button
@@ -112,8 +122,7 @@ func _refresh_rows() -> void:
 				if modified > 0 and modified == latest_time:
 					latest.append(slot)
 		_summaries[slot].text = text
-		_summaries[slot].tooltip_text = text
-		var disabled := summary.is_empty() or unavailable
+		_summaries[slot].tooltip_text = text if reason.is_empty() else "%s\n%s" % [text, reason]
 		redirect_focus = redirect_focus or (disabled and load_button.has_focus())
 		load_button.disabled = disabled
 		load_button.focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
@@ -124,6 +133,8 @@ func _refresh_rows() -> void:
 			var label := _summaries[slot]
 			label.text += " · 최신 저장"
 			label.tooltip_text = label.text
+	if _resume_focus == null and not first_error.is_empty():
+		show_message(first_error)
 	if redirect_focus:
 		_focus_load_or_close()
 

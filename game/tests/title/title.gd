@@ -137,7 +137,7 @@ func _exercise_menu(directory: String) -> void:
 		"백업만 남은 슬롯의 장면과 정확한 한국 시각을 표시한다"
 	)
 	_check_time_boundaries(slot_window)
-	if not await _check_latest_slot(title, slot_window, slot_path, auto_before):
+	if not await _check_latest_slot(title, slot_window, slot_path, auto_before, requested):
 		return
 	_key(slot_window, KEY_ENTER)
 	view = title.get_node_or_null("DialogueView") as View
@@ -150,6 +150,18 @@ func _exercise_menu(directory: String) -> void:
 			and view._history.previous.size() == 2
 		),
 		"백업 슬롯의 장면·상태·이력을 복원한다"
+	)
+	_check(requested == [3], "손상 슬롯은 요청하지 않고 3번 백업만 요청한다")
+	var backup_path := slot_path.get_base_dir().path_join("3.json.bak")
+	_check(
+		(
+			FileAccess.get_file_as_bytes(slot_path) == auto_before
+			and (
+				FileAccess.get_file_as_bytes(backup_path)
+				== FileAccess.get_file_as_bytes(slot_path + ".bak")
+			)
+		),
+		"손상 슬롯을 건너뛰고 복원한 뒤에도 정상 저장 파일을 보존한다"
 	)
 
 	_confirm_return(view)
@@ -169,7 +181,10 @@ func _exercise_menu(directory: String) -> void:
 		"새 게임은 상태·이력을 초기화하고 설정·읽음 기록을 유지한다"
 	)
 	for file: String in [
-		slot_path, slot_path + ".bak", slot_path.get_base_dir().path_join("3.json.bak")
+		slot_path,
+		slot_path + ".bak",
+		slot_path.get_base_dir().path_join("2.json"),
+		backup_path,
 	]:
 		_check(DirAccess.remove_absolute(file) == OK, "특수 슬롯만 검사하도록 일반 슬롯을 제거한다")
 	_advance(view)
@@ -219,7 +234,11 @@ func _check_overwrite_time(view: View, slot_path: String) -> void:
 
 
 func _check_latest_slot(
-	title: Title, window: SlotsWindow, slot_path: String, older: PackedByteArray
+	title: Title,
+	window: SlotsWindow,
+	slot_path: String,
+	older: PackedByteArray,
+	requested: Array[int]
 ) -> bool:
 	window.hide()
 	if not _write_bytes(slot_path, older):
@@ -241,10 +260,15 @@ func _check_latest_slot(
 		"정렬 시험의 실제 파일 수정 시각을 확인한다"
 	)
 	title.get_node(BUTTONS + "Continue").pressed.emit()
+	# 헤드리스 창 크기와 관계없이 행을 배치한 뒤 방향키로 이동한다.
+	window.size = Vector2i(568, 380)
+	await process_frame
 	var latest_load: Button = title.get_node(SLOT_UI + "Slot3/Load")
 	var latest_label: Label = title.get_node(SLOT_UI + "Slot3/Summary")
 	var older_label: Label = title.get_node(SLOT_UI + "Slot1/Summary")
+	var broken_load: Button = title.get_node(SLOT_UI + "Slot2/Load")
 	var broken_label: Label = title.get_node(SLOT_UI + "Slot2/Summary")
+	var older_load: Button = title.get_node(SLOT_UI + "Slot1/Load")
 	_check(
 		latest_load.has_focus() and latest_label.text == "우회\n%s · 최신 저장" % _kst(backup),
 		"목록 중간의 최신 정상 백업에 최신 표시와 기본 초점을 둔다"
@@ -253,12 +277,24 @@ func _check_latest_slot(
 		(
 			older_label.text == "시작\n%s" % _kst(slot_path)
 			and "불러오기 불가" in broken_label.text
+			and "저장 버전" in broken_label.tooltip_text
 			and "최신 저장" not in broken_label.text
 		),
 		"오래된 기록과 복원할 수 없는 기록은 최신으로 표시하지 않는다"
 	)
-	_check(DirAccess.remove_absolute(broken) == OK, "복원할 수 없는 시험 파일을 정리한다")
-	return true
+	broken_load.pressed.emit()
+	_check(
+		(
+			broken_load.disabled
+			and broken_load.focus_mode == Control.FOCUS_NONE
+			and requested.is_empty()
+		),
+		"복원할 수 없는 행은 초점과 불러오기 요청을 받지 않는다"
+	)
+	_key(window, KEY_UP)
+	_check(older_load.has_focus(), "위 방향키로 손상된 2번을 건너뛰고 1번으로 이동한다")
+	_key(window, KEY_DOWN)
+	return _check(latest_load.has_focus(), "아래 방향키로 3번 백업에 돌아온다")
 
 
 func _write_bytes(path: String, bytes: PackedByteArray) -> bool:
