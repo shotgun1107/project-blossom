@@ -19,6 +19,7 @@ const Confirm = preload("res://scenes/common/confirm.gd")
 const PropPopup = preload("res://scenes/dialogue/prop_popup.gd")
 const WaitPoint = preload("res://scenes/dialogue/wait_point.gd")
 const Ending = preload("res://scenes/dialogue/ending.gd")
+const Backlog = preload("res://scenes/dialogue/backlog.gd")
 const PROGRAM_PATH := "res://generated/dialogue/program.json"
 const READ_PATH := "user://read.json"
 const CLUES_PATH := "user://clues.json"
@@ -84,6 +85,7 @@ func _ready() -> void:
 	_read_history.read_error.connect(_show_read_error)
 	_read_history.load_history()
 	$Dialogue.configure_playback(playback_settings, _read_history)
+	$Dialogue.set_playback_available(false)
 	_skip.toggled.connect(_on_skip_toggled)
 	$Dialogue.setting_changed.connect(_change_setting)
 	$Dialogue.quick_save_requested.connect(_quick_save)
@@ -376,7 +378,7 @@ func _write_slot(slot: int) -> String:
 		return "플레이 모듈을 저장할 슬롯 경로와 실행 대본이 필요합니다."
 	var call := _module_call
 	return ModuleCheckpoint.save_active(
-		_slot_store, slot, _history, call.entry, call.scene, call.backlog
+		_slot_store, slot, _history, call.entry, call.scene, call.backlog, call.backlog_marks
 	)
 
 
@@ -589,7 +591,7 @@ func _run(error: String, restored := false) -> Dictionary:
 
 
 func _play_module(
-	waiting_step: Dictionary, backlog: Array, resume: Dictionary, entering_scene: bool
+	waiting_step: Dictionary, backlog: Array, marks: Array, resume: Dictionary, entering_scene: bool
 ) -> Dictionary:
 	var request: Dictionary = waiting_step["event"]["값"]
 	var id: String = request["모듈"]
@@ -607,6 +609,7 @@ func _play_module(
 		_prepared_module = null
 
 	var call := ModuleCall.new(self, scene, playback_settings.auto_advance, backlog)
+	call.backlog_marks = marks
 	_module_call = call
 	$Dialogue.stop_playback()
 	$Settings.hide()
@@ -621,6 +624,7 @@ func _play_module(
 			)
 		if resume.is_empty():
 			var entry_backlog := backlog.duplicate(true)
+			var entry_marks := marks.duplicate()
 			scene.call(&"start", request["인자"].duplicate(true))
 			if module.has("저장판") and call.is_live():
 				var entry: Variant = ModuleCheckpoint.capture(scene)
@@ -635,6 +639,7 @@ func _play_module(
 					entry,
 					entering_scene
 				)
+				call.entry["backlog_marks"] = entry_marks
 				call.entry.merge(History.checkpoint_context(_history.current))
 		else:
 			call.entry = ModuleCheckpoint.entry_only(resume)
@@ -691,6 +696,7 @@ func _play_module_lines(lines: Array, call: ModuleCall) -> void:
 	for command: Dictionary in lines:
 		var line := command.duplicate(true)
 		Progress.prepare_line(line, _program["characters"], tr)
+		Backlog.before_line(call.backlog_marks, call.backlog)
 		History.append_line(call.backlog, line)
 		var point := WaitPoint.new(parts.size())
 		call.line_wait = point
@@ -850,13 +856,12 @@ func _play_stage_change(event: Dictionary, segment: Playback.Segment) -> Diction
 		effect, characters, _on_effect_completed.bind(point), false, segment.effect_group
 	)
 	if not point.done:
-		$Dialogue.sync_playback_controls()
-		$Dialogue/PlaybackControls.show()
+		$Dialogue.set_playback_available(true)
 		_update_history_controls()
 		await point.completed
 		# 완료 프레임의 입력을 다음 대사에 넘기지 않는다.
 		$Dialogue.cancel_line()
-		$Dialogue/PlaybackControls.hide()
+		$Dialogue.set_playback_available(false)
 	_effect_wait = null
 	_effect_segment = null
 	return {"restored": not _leaving} if point.invalidated else {}
@@ -900,8 +905,17 @@ func _update_history_controls() -> void:
 	$HistoryControls/Rewind.disabled = (
 		blocked or (_history.current.is_empty() if use_current else _history.previous.is_empty())
 	)
-	$HistoryControls/OpenBacklog.disabled = blocked or _visible_backlog().is_empty()
+	$HistoryControls/OpenBacklog.disabled = blocked or (
+		_visible_backlog().is_empty() and _visible_backlog_marks().is_empty()
+	)
+	var module_owns_input := _module_owns_input()
 	$HistoryControls/OpenSettings.disabled = in_module or _popup.point != null
+	$HistoryControls/ReturnToTitle.disabled = module_owns_input
+	$HistoryControls/ReturnToTitle.visible = not title_requested.get_connections().is_empty()
+	$MenuHint.text = (
+		"Esc · 초점 복귀  |  지난 대사·설정·타이틀 복귀는 플레이 종료 후 가능"
+		if module_owns_input else "Esc · 플레이로 초점 복귀"
+	)
 	var slots_enabled := not blocked and _slots_available()
 	$HistoryControls/OpenSlots.disabled = not slots_enabled
 	$Dialogue.enable_quick_controls(slots_enabled)
@@ -915,16 +929,14 @@ func _update_history_controls() -> void:
 	var legacy_request := playing and _module_call.entry.is_empty()
 	$Slots.set_save_enabled(can_save or (slots_enabled and legacy_request))
 	$Dialogue/QuickControls/Save.disabled = not can_save
-	for group: Control in [$HistoryControls, $Dialogue/QuickControls]:
-		for button: Button in group.get_children():
-			button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
-	# 모듈 입력 중에는 같은 클릭·확인 키를 받을 특수 슬롯 버튼을 포커스에서도 뺀다.
-	var module_owns_input := _module_owns_input()
+	$Dialogue/QuickControls/Save.tooltip_text = "" if can_save else _save_block_reason()
+	for button: Button in $HistoryControls.get_children():
+		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+	for button: Button in $Dialogue/QuickControls.get_children():
+		button.focus_mode = (
+			Control.FOCUS_NONE if button.disabled or module_owns_input else Control.FOCUS_ALL
+		)
 	$Slots.set_special_rows_visible(not module_owns_input)
-	$Dialogue/QuickControls.visible = not module_owns_input
-	$HistoryControls/ReturnToTitle.visible = (
-		not module_owns_input and not title_requested.get_connections().is_empty()
-	)
 
 
 func _module_owns_input() -> bool:
@@ -937,19 +949,28 @@ func _visible_backlog() -> Array:
 	return _history.current.get("backlog", [])
 
 
+func _visible_backlog_marks() -> Array:
+	if _module_call != null:
+		return _module_call.backlog_marks if _module_call.line_wait != null else []
+	return Backlog.marks_from(_history.current)
+
+
 func _open_backlog() -> void:
 	var entries := _visible_backlog()
-	if entries.is_empty():
+	var marks := _visible_backlog_marks()
+	if entries.is_empty() and marks.is_empty():
 		return
 	$Dialogue.hide()
 	$HistoryControls.hide()
-	$Backlog.open(entries)
+	$MenuHint.hide()
+	$Backlog.open(entries, marks)
 
 
 func _close_backlog(restore_focus := true) -> void:
 	if $Backlog.visible:
 		$Backlog.hide()
 		$HistoryControls.show()
+		$MenuHint.show()
 		$Dialogue.show()
 		if restore_focus and not $Dialogue.focus_current():
 			$HistoryControls/OpenBacklog.grab_focus()

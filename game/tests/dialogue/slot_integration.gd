@@ -568,9 +568,12 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 	if not _check(stub != null, "지도 모듈을 연다"):
 		_finish(title)
 		return
-	var hidden := func(button: Button) -> bool:
-		return not button.is_visible_in_tree() and not button.has_focus()
-	_check(_slot_buttons(view).all(hidden), "지도에 진입하면 버튼이 숨겨지고 이전 포커스를 놓는다")
+	var releases_focus := func(button: Button) -> bool:
+		return button.focus_mode == Control.FOCUS_NONE and not button.has_focus()
+	_check(
+		_slot_buttons_visible(view) and _slot_buttons(view).all(releases_focus),
+		"지도에서 빠른 명령은 보이고 확인 키 포커스는 놓는다"
+	)
 	var call := view._module_call
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
@@ -717,6 +720,8 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 		open_button.grab_focus()
 		_tap_window_key(root, KEY_ENTER)
 	else:
+		# 화면에 나타난 슬롯 열기 버튼의 좌표를 사용한다.
+		await process_frame
 		var center := open_button.get_global_rect().get_center()
 		_push_click(center, true)
 		_push_click(center, false)

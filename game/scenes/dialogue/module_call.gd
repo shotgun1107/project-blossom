@@ -9,6 +9,7 @@ var scene: Node
 var resume_auto: bool
 var result: Dictionary
 var backlog: Array
+var backlog_marks: Array
 var line_wait: WaitPoint
 var entry: Dictionary = {}
 var save_allowed := false
