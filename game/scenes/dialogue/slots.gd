@@ -3,8 +3,10 @@ extends Window
 signal save_requested(slot: int)
 signal load_requested(slot: int)
 
+const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const COUNT := 3
+const KST_OFFSET := 9 * 60 * 60
 
 var save_directory := ""
 var _message := Label.new()
@@ -12,6 +14,7 @@ var _save_buttons: Array[Button] = []
 var _loads: Dictionary[int, Button] = {}
 var _summaries: Dictionary[int, Label] = {}
 var _special_load_allowed := true
+var _resume_focus: Button
 var _close: Button
 
 
@@ -78,20 +81,51 @@ func _directory() -> String:
 
 func _refresh_rows() -> void:
 	var directory := _directory()
+	var program_path: Variant = (
+		get_parent().get("program_path") if save_directory.is_empty() else null
+	)
+	var latest: Array[int] = []
+	var latest_time := 0
+	var redirect_focus := false
+	_resume_focus = null
 	for slot in _loads:
 		var summary := SlotStore.summarize_slot(directory, slot)
 		var load_button := _loads[slot]
-		var text := _summary_text(summary)
 		var unavailable := slot < 0 and not _special_load_allowed
+		var text := _summary_text(summary)
 		if unavailable and not summary.is_empty():
-			text += " · 현재 불러오기 불가"
+			if slot == SlotStore.QUICK and not summary.has("error"):
+				text += " · 창을 닫고 F9"
+			else:
+				text += " · 현재 불러오기 불가"
+		if program_path is String and not unavailable and summary.has("scene"):
+			# 같은 복원 검사로 현재 대본에서 이어 갈 수 있는 슬롯만 고른다.
+			if SlotRestore.read_start(program_path, directory, slot).has("error"):
+				text += " · 불러오기 불가"
+			else:
+				if _resume_focus == null:
+					_resume_focus = load_button
+				var modified: int = summary["modified"]
+				if modified > latest_time:
+					latest_time = modified
+					latest.clear()
+				if modified > 0 and modified == latest_time:
+					latest.append(slot)
 		_summaries[slot].text = text
 		_summaries[slot].tooltip_text = text
-		var had_focus := load_button.has_focus()
-		load_button.disabled = summary.is_empty() or unavailable
-		load_button.focus_mode = Control.FOCUS_NONE if load_button.disabled else Control.FOCUS_ALL
-		if load_button.disabled and had_focus:
-			_focus_load_or_close()
+		var disabled := summary.is_empty() or unavailable
+		redirect_focus = redirect_focus or (disabled and load_button.has_focus())
+		load_button.disabled = disabled
+		load_button.focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
+	if not latest.is_empty():
+		# 같은 초에 저장된 행은 모두 표시하고 목록에서 먼저 나오는 행에 초점을 둔다.
+		_resume_focus = _loads[latest[0]]
+		for slot in latest:
+			var label := _summaries[slot]
+			label.text += " · 최신 저장"
+			label.tooltip_text = label.text
+	if redirect_focus:
+		_focus_load_or_close()
 
 
 func _summary_text(summary: Dictionary) -> String:
@@ -102,16 +136,20 @@ func _summary_text(summary: Dictionary) -> String:
 	var modified: int = summary["modified"]
 	var time := "저장 시각 확인 불가"
 	if modified > 0:
-		time = Time.get_datetime_string_from_unix_time(modified, true) + " UTC"
+		time = Time.get_datetime_string_from_unix_time(modified + KST_OFFSET, true) + " KST"
 	return "%s\n%s" % [summary["scene"], time]
 
 
 func _focus_load_or_close() -> void:
 	# 연속으로 Enter를 눌러도 새 저장이나 덮어쓰기를 시작하지 않는다.
-	for button in _loads.values():
-		if not button.disabled:
-			button.grab_focus()
-			return
+	if _resume_focus != null:
+		_resume_focus.grab_focus()
+		return
+	if not save_directory.is_empty():
+		for button in _loads.values():
+			if not button.disabled:
+				button.grab_focus()
+				return
 	_close.grab_focus()
 
 
