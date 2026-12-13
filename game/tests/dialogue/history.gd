@@ -182,7 +182,8 @@ func _backlog_position() -> void:
 	lines.append({"text_key": latest, "name_key": "", "substitutions": {}})
 	view._history.current = {
 		"backlog": lines,
-		"backlog_marks": [
+		"backlog_marks":
+		[
 			{"row": "0", "kind": "choice", "text": "첫 선택"},
 			{"row": str(lines.size()), "kind": "section", "text": "시험문앞"},
 		],
