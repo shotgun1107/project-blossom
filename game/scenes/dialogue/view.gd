@@ -668,6 +668,7 @@ func _play_module(
 		else:
 			call.entry = ModuleCheckpoint.entry_only(resume)
 		if call.is_live():
+			preload("res://scenes/dialogue/wuxia_route.gd").attach(scene, waiting_step["state"])
 			if not call.entry.is_empty():
 				scene.connect(&"save_allowed_changed", _on_module_save_allowed.bind(call))
 				call.save_allowed = ModuleCheckpoint.can_save(scene)
