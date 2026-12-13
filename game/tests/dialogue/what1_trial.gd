@@ -181,6 +181,16 @@ func _pick(key: String, expected_labels: Array = []) -> bool:
 			var labels := buttons.map(func(button: Button) -> String: return button.text)
 			if not _check(labels == expected_labels, "본편 시작의 선택지 네 개를 순서대로 표시한다"):
 				return false
+			var entry: Button = buttons[3]
+			for index in range(3):
+				_tap(KEY_TAB)
+				await process_frame
+			if not _check(
+				entry.has_focus() and entry.text == _view.tr(key), "Tab으로 WHAT 1 입구에 도달한다"
+			):
+				return false
+			_tap()
+			return true
 		for button: Button in buttons:
 			if button.text == _view.tr(key):
 				_click(button.get_global_rect().get_center())
@@ -188,11 +198,11 @@ func _pick(key: String, expected_labels: Array = []) -> bool:
 	return _check(false, "선택지를 표시한다: " + key)
 
 
-func _tap() -> void:
+func _tap(key: Key = KEY_ENTER) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventKey.new()
-		event.keycode = KEY_ENTER
-		event.physical_keycode = KEY_ENTER
+		event.keycode = key
+		event.physical_keycode = key
 		event.pressed = pressed
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()

@@ -141,8 +141,9 @@ func _menus() -> void:
 	var showcase: Button = choices.get_child(2)
 	_check(showcase.has_focus(), "시연 선택지에 도달")
 	# Tab으로 메뉴에 들어가기 직전의 선택지에 복귀하는지 확인한다.
-	var choice: Button = choices.get_child(-1)
-	await _tab_to(choice)
+	var choice: Button = choices.get_child(3)
+	await _key(KEY_TAB)
+	_check(choice.has_focus(), "Tab으로 네 번째 WHAT 1 입구에 도달")
 	for menu in ["OpenSettings", "OpenBacklog", "OpenSlots"]:
 		await _tab_to(_view.get_node(MENU + menu))
 		await _key(KEY_ENTER)
