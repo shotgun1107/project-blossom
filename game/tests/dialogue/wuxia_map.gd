@@ -70,23 +70,25 @@ func _route(route: Array) -> void:
 			scene = _view._module_call.scene
 		elif use_mouse:
 			var move := InputEventMouseMotion.new()
-			move.position = scene._candidate_rect(index).get_center()
+			move.position = scene._node_rect(i, index).get_center()
 			root.push_input(move, true)
 		elif index == 1:
-			_tap(KEY_LEFT)
+			_tap(KEY_DOWN)
 		var expected := {"층": i + 1, "단계": "선택", "초점": route[i]}
 		if not _check(scene.snapshot() == expected, "선택 대기: %s" % expected):
 			return
 		var results: Array[Dictionary] = []
 		scene.finished.connect(func(row: Dictionary) -> void: results.append(row))
 		# 지난 층과 앞으로 갈 층의 개요는 행선지 버튼이 아니다.
-		_click(scene._position(0, 0))
-		_click(scene._position(3, 0))
+		for other in [0, 3]:
+			if other != i:
+				_click(scene._position(other, 0))
 		if i == 1 or i == 2:
 			_click(scene._candidate_rect(0).get_center(), scene._candidate_rect(1).get_center())
 		_check(scene.can_save() and results.is_empty(), "같은 후보에서 누르고 놓아야 하며 이전 층·결전으로 건너뛸 수 없다")
 		if use_mouse:
-			_click(scene._candidate_rect(index).get_center())
+			var point := scene._node_rect(i, index) if train else scene._candidate_rect(index)
+			_click(point.get_center())
 		else:
 			_tap(KEY_ENTER)
 		_tap(KEY_ENTER)
@@ -181,6 +183,7 @@ func _duel(win: bool) -> void:
 		_tap(KEY_ENTER)
 	if win:
 		_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
 	_tap(KEY_ENTER)
 	await process_frame
 	var result := "승리" if win else "패배"

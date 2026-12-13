@@ -65,12 +65,21 @@ func _activate(target: int) -> void:
 	super._activate(target)
 
 
+func _match_context() -> String:
+	if not _seen:
+		return "등록한 가설 · 첫소리에 바로 건넌다"
+	if _rules.history.size() == 1 and _phase in [Phase.PICK, Phase.PARRY]:
+		return "메아리까지 기다린다 · 통과 수칙을 적용해 강공을 마주합니다"
+	return "등록한 가설 · 메아리가 울릴 때까지 기다린다"
+
+
 func _draw() -> void:
 	if _phase != Phase.PICK or not _blocked(_seen, _rules.history.size()):
 		super._draw()
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
 	_text(64, 152, 832, "결전   ·   강공", 25, GOLD)
+	_text(64, 195, 832, _match_context(), 17, SOFT)
 	_text(64, 328, 574, "수칙을 간파하지 못해", 22, PAPER)
 	_text(64, 365, 574, "다음 합을 이어갈 수 없습니다.", 22, PAPER)
 	draw_rect(CONFIRM, JADE)

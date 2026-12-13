@@ -116,8 +116,8 @@ func handle_play_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		if event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 			_press(ENTER, event.pressed)
-		elif event.pressed and event.keycode in [KEY_LEFT, KEY_RIGHT]:
-			var step := 1 if event.keycode == KEY_RIGHT else -1
+		elif event.pressed and event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+			var step := 1 if event.keycode in [KEY_RIGHT, KEY_DOWN] else -1
 			_focus = posmod(_focus + step, _layers[_floor - 1].size())
 	queue_redraw()
 
@@ -137,12 +137,15 @@ func _press(target: int, pressed: bool) -> void:
 
 func _candidate_rect(index: int) -> Rect2:
 	var count := _layers[_floor - 1].size()
-	return Rect2(480 - count * 164 + index * 328 + 8, 378, 312, 74)
+	return Rect2(324, 414 + (index - (count - 1) * 0.5) * 52 - 22, 312, 44)
 
 
 func _candidate_at(point: Vector2) -> int:
 	for index in _layers[_floor - 1].size():
-		if _candidate_rect(index).has_point(point):
+		if (
+			_candidate_rect(index).has_point(point)
+			or _node_rect(_floor - 1, index).has_point(point)
+		):
 			return index
 	return -1
 
@@ -150,6 +153,10 @@ func _candidate_at(point: Vector2) -> int:
 func _position(column: int, row: int) -> Vector2:
 	var center := 276.0 + (row - (_layers[column].size() - 1) * 0.5) * 84
 	return Vector2(135 + column * 230, center)
+
+
+func _node_rect(column: int, row: int) -> Rect2:
+	return Rect2(_position(column, row) - Vector2(68, 26), Vector2(136, 52))
 
 
 func _text(center: Vector2, value: String, pixels: int, color: Color) -> void:
@@ -188,7 +195,7 @@ func _draw() -> void:
 		for row in _layers[column].size():
 			var center := _position(column, row)
 			var active := current and row == _focus
-			var box := Rect2(center - Vector2(68, 26), Vector2(136, 52))
+			var box := _node_rect(column, row)
 			draw_rect(box, GOLD if active else Color("1d343f"))
 			draw_rect(box, GOLD if current else Color("45616b"), false, 2)
 			_text(center, _layers[column][row], 21, INK if active else PAPER)
@@ -199,4 +206,4 @@ func _draw() -> void:
 		_text(
 			box.get_center(), "%s  ·  이동" % _layers[_floor - 1][index], 22, INK if active else PAPER
 		)
-	_text(Vector2(480, 492), "좌우 방향키로 고르고 Enter로 확정하거나 행선지를 클릭하세요.", 17, SOFT)
+	_text(Vector2(480, 492), "↑ ↓ 선택 / Enter 이동   ·   현재 층의 칸이나 이동 버튼을 클릭하세요.", 17, SOFT)

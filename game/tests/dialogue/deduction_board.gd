@@ -76,7 +76,7 @@ func _legacy_footprints(via_duel: bool) -> void:
 		await _line("강호시연_비무")
 		if _view._module_call.scene.timing_enabled:
 			_tap(KEY_T)
-		for press in 7:
+		for press in 8:
 			_tap(KEY_ENTER)
 		await _line("강호시연_패배")
 		_tap(KEY_ENTER)
@@ -220,6 +220,7 @@ func _map_to_showdown() -> void:
 	_check(duel.can_save() and duel.snapshot()["기록"][1]["보정"] == 2, "간파 뒤 강공을 실제로 쳐낸다")
 	for key in [KEY_ENTER, KEY_DOWN, KEY_RIGHT, KEY_ENTER]:
 		_tap(key)
+	_tap(KEY_ENTER)
 	await _line("시연_비무승리")
 	_check(_view.status.text == "엔딩 · 시연비무승리", "실제 결전에서 승리 엔딩까지 간다")
 
@@ -265,15 +266,31 @@ func _fail_and_return() -> void:
 	_check(board.focus_id == "A", "미공개 E는 입력을 받지 않는다")
 	_tap(KEY_ENTER)
 	_check(not board.can_save() and _view._write_slot(2) != "", "첫 점 선택 뒤 저장을 막는다")
-	_tap(KEY_RIGHT)
+	_click("C")
+	_check(
+		board.pending == "A" and board.threads.is_empty() and not board.link_error.is_empty(),
+		"연결 불가 안내 뒤에도 출발점 A를 유지한다"
+	)
+	_tap(KEY_LEFT)
 	_tap(KEY_ENTER)
 	_tap(KEY_ENTER)
 	_tap(KEY_RIGHT)
 	_tap(KEY_ENTER)
 	_check(board.threads == ["AB", "BC"], "키보드로 두 실을 묶는다")
+	var focus := board.focus_id
 	_click("등록")
-	_check(not board.can_register(), "조각이 없으면 등록할 수 없다")
+	_check(not board.can_register() and board.focus_id == focus, "조각이 없으면 등록할 수도 초점을 줄 수도 없다")
 	var empty: Dictionary = board.snapshot()
+	_click("메아리")
+	_check(
+		(
+			board.restore({"사건": 1, "판": 0}, empty.merged({"focus": "등록"}, true))
+			and board.focus_id == "A"
+		),
+		"예전 슬롯의 비활성 등록 초점을 보정한다"
+	)
+	_tap(KEY_LEFT)
+	_check(board.focus_id == "메아리", "방향키로도 비활성 등록을 건너뛴다")
 	_click("첫소리")
 	_check(board.slots() == ["첫소리", "즉시", "내딛기"], "오답도 두 단계로 이어진다")
 	_click("메아리")

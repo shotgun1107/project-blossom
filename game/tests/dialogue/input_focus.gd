@@ -234,7 +234,7 @@ func _duel() -> void:
 	_check(_view._module_call.scene._choice == [0, 1], "슬롯을 닫자마자 방향키로 심법 선택")
 	await _key(KEY_LEFT)
 	await _key(KEY_T)
-	for i in 7:
+	for i in 8:
 		await _key(KEY_ENTER)
 	await _tab_to(_view.get_node(MENU + "OpenBacklog"))
 	await _key(KEY_ENTER)
