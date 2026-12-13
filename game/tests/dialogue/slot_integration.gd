@@ -560,9 +560,9 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 	var quick_path := view.slots_path.path_join("quick.json")
 	var auto := FileAccess.get_file_as_bytes(auto_path)
 	var first := view._history.current.duplicate(true)
-	var save_button: Button = view.get_node("Dialogue/QuickControls/Save")
-	save_button.grab_focus()
-	_check(_slot_buttons_visible(view) and save_button.has_focus(), "일반 대사에서 버튼에 포커스를 준다")
+	var save_control: Button = view.get_node("Dialogue/QuickControls/Save")
+	save_control.grab_focus()
+	_check(_slot_buttons_visible(view) and save_control.has_focus(), "일반 대사에서 버튼에 포커스를 준다")
 	_advance(view)
 	var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
 	if not _check(stub != null, "지도 모듈을 연다"):

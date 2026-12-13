@@ -209,6 +209,8 @@ func _load_map_and_go_to_ferry(view: View) -> bool:
 
 
 func _rewind_map_and_quick_load(view: View) -> bool:
+	_click(view.get_node("Dialogue/QuickControls/Menu"))
+	await process_frame
 	_click(view.get_node("HistoryControls/Rewind"))
 	await process_frame
 	var rewound := view.get_node_or_null(MAP)
