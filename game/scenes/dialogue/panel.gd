@@ -5,6 +5,7 @@ signal option_confirmed(index: int)
 signal quick_save_requested
 signal quick_load_requested
 signal setting_changed(key: String, value: Variant)
+signal regression_visibility_changed(shown: bool)
 
 const Format = preload("res://dialogue/format.gd")
 const Playback = preload("res://dialogue/playback.gd")
@@ -59,6 +60,9 @@ func _ready() -> void:
 	$QuickControls/Load.pressed.connect(quick_load_requested.emit)
 	$Options.resized.connect(_position_regression)
 	$Options.visibility_changed.connect(_position_regression)
+	_regression.visibility_changed.connect(
+		func() -> void: regression_visibility_changed.emit(_regression.is_visible_in_tree())
+	)
 	_choose_again.pressed.connect(
 		func() -> void: _choose_again.get_node(_choose_again.focus_neighbor_bottom).grab_focus()
 	)

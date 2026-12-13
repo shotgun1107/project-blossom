@@ -177,8 +177,9 @@ func _regress() -> bool:
 			and restored["backlog"] == point["backlog"]
 			and _view._history.previous == history
 			and _view.get_node(LAYERS).get_child_count() == 0
+			and not _actor_is_visible()
 		),
-		"강제회귀로 수문 앞 무대·일반 상태·이력을 되돌린다"
+		"강제회귀로 수문 앞 무대·일반 상태·이력을 되돌리고 안내 중 인물 표시를 숨긴다"
 	):
 		return false
 	if not await _repeat_regression(point["cursor"]):
@@ -208,7 +209,17 @@ func _repeat_regression(expected_cursor: Dictionary) -> bool:
 	if not _check(options.get_child(1).has_focus(), "위 방향키로 두 번째 답에 직접 초점을 옮긴다"):
 		return false
 	await _enter()
-	return await _expect_line("시연_수문통과")
+	return (
+		await _expect_line("시연_수문통과") and _check(_actor_is_visible(), "복귀 안내를 닫으면 인물과 표정을 다시 표시한다")
+	)
+
+
+func _actor_is_visible() -> bool:
+	var stage := _view.get_node("Stage")
+	for actor: Dictionary in stage._actors.values():
+		if actor["label"].is_visible_in_tree():
+			return true
+	return false
 
 
 func _expect_layers(key: String, expected: Array) -> bool:

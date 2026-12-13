@@ -93,13 +93,7 @@ func load_slot(slot: int) -> Dictionary:
 	if not reason.is_empty():
 		return {"error": _error(slot, reason)}
 	var path := _path(_directory, slot)
-	var file := FileAccess.open(path, FileAccess.READ)
-	if (
-		file == null
-		and FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
-		and not DirAccess.dir_exists_absolute(path)
-	):
-		file = FileAccess.open(path + ".bak", FileAccess.READ)
+	var file := _open_slot(path)
 	if file == null:
 		var open_error := FileAccess.get_open_error()
 		var message := _error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(open_error))
@@ -110,17 +104,57 @@ func load_slot(slot: int) -> Dictionary:
 		):
 			message = "빠른 저장 파일이 없습니다."
 		return {"error": message}
-	var size := file.get_length()
-	var bytes := file.get_buffer(size)
-	file.close()
-	if bytes.size() != size:
-		return {"error": _error(slot, "슬롯 파일을 끝까지 읽을 수 없습니다.")}
-	var result := _decode_utf8(bytes)
+	var result := _read_slot_text(file)
 	if not result.has("error"):
 		result = begin_validation().read(result["text"], RESUME)
 	if result.has("error"):
 		result["error"] = _error(slot, result["error"])
 	return result
+
+
+# 표시할 커서와 실제로 읽은 파일의 시각만 꺼낸다. 복원 검사는 불러올 때 한다.
+static func summarize_slot(directory: String, slot: int) -> Dictionary:
+	if directory.is_empty():
+		return {}
+	var path := _path(directory, slot)
+	var file := _open_slot(path)
+	if file == null:
+		var missing := (
+			FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
+			and not DirAccess.dir_exists_absolute(path)
+			and not DirAccess.dir_exists_absolute(path + ".bak")
+		)
+		return {} if missing else {"error": true}
+	var modified := FileAccess.get_modified_time(file.get_path())
+	var decoded := _read_slot_text(file)
+	var json := JSON.new()
+	if not decoded.has("text") or json.parse(decoded["text"]) != OK or not json.data is Dictionary:
+		return {"error": true}
+	var current: Variant = json.data.get("current")
+	var cursor: Variant = current.get("cursor") if current is Dictionary else null
+	if not cursor is Dictionary or not cursor.get("scene") is String or cursor["scene"].is_empty():
+		return {"error": true}
+	return {"scene": cursor["scene"], "modified": modified}
+
+
+static func _open_slot(path: String) -> FileAccess:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if (
+		file == null
+		and FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
+		and not DirAccess.dir_exists_absolute(path)
+	):
+		return FileAccess.open(path + ".bak", FileAccess.READ)
+	return file
+
+
+static func _read_slot_text(file: FileAccess) -> Dictionary:
+	var size := file.get_length()
+	var bytes := file.get_buffer(size)
+	file.close()
+	if bytes.size() != size:
+		return {"error": "슬롯 파일을 끝까지 읽을 수 없습니다."}
+	return _decode_utf8(bytes)
 
 
 func _encode(current: Dictionary, previous: Array[Dictionary], kind: String, id := "") -> String:
@@ -192,7 +226,7 @@ func _checkpoint_text(path: String, digest: String) -> Dictionary:
 	return {"bytes": bytes}
 
 
-func _decode_utf8(bytes: PackedByteArray) -> Dictionary:
+static func _decode_utf8(bytes: PackedByteArray) -> Dictionary:
 	# 기존 슬롯의 선두 서명 하나만 본문과 구별한다. 복귀점 해시는 그 앞에서 전체를 검사한다.
 	if bytes.size() >= 3 and bytes[0] == 0xef and bytes[1] == 0xbb and bytes[2] == 0xbf:
 		bytes = bytes.slice(3)
