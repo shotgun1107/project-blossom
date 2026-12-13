@@ -288,9 +288,7 @@ func _close_slots_with_enter(view: View) -> bool:
 	var window: Window = view.get_node("Slots")
 	if not _check(window.visible, "지도에서 키보드로 슬롯 창을 연다"):
 		return false
-	window.get_node(SLOT_LAYOUT + "Slot3/Load").grab_focus()
-	_tap_key(KEY_TAB)
-	if not _check(window.get_node(SLOT_LAYOUT + "Close").has_focus(), "Tab으로 닫기 버튼에 포커스를 준다"):
+	if not _check(_tab_to(window.get_node(SLOT_LAYOUT + "Close")), "Tab으로 닫기 버튼에 포커스를 준다"):
 		return false
 	_tap_key(KEY_ENTER)
 	return _check(
