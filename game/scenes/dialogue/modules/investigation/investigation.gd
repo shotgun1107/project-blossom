@@ -13,6 +13,7 @@ const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
 const AREA_UNITS := 1000.0
 const SELECTING_SNAPSHOT := "selecting"
 const SNAPSHOT_FIELDS := ["site", "phase", "checked", "focus"]
+const SITE_NAMES := {1: "수문 앞", 2: "두 번 울리는 문 앞"}
 
 @export_file("*.json") var program_path := "res://generated/dialogue/program.json"
 # 표시 씬은 이 모듈의 자식으로 붙고, 상태를 읽은 뒤 배경의 뷰포트 사각형을 전달한다.
@@ -56,6 +57,10 @@ func _attach_display() -> void:
 
 func get_background_path() -> String:
 	return _background_path
+
+
+func get_site_name() -> String:
+	return SITE_NAMES.get(_site_number, "현장조사")
 
 
 func get_area_ids() -> Array[String]:

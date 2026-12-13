@@ -711,7 +711,7 @@ func _cancel_quick_load_during_module(view: View, stub: LinesStub, use_enter: bo
 	)
 
 
-func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> void:
+func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> void:
 	var open_button: Button = view.get_node("HistoryControls/OpenSlots")
 	if open_with_key:
 		open_button.grab_focus()
@@ -724,9 +724,9 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 	var window: Window = view.get_node("Slots")
 	if not _check(window.visible, "게임 중 슬롯 창을 연다"):
 		return
-	if not show_special:
+	if not allow_special:
 		# 헤드리스의 1×1 창을 마우스로 조작할 수 있는 크기로 바꾼다.
-		window.size = Vector2i(460, 350)
+		window.size = Vector2i(568, 380)
 		await process_frame
 		var save: Button = window.get_node("Margin/Layout/Slot1/Save")
 		var center := Vector2(window.position) + save.get_global_rect().get_center()
@@ -736,15 +736,15 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 		_check("플레이 모듈 진행 중" in message.text, "창 안 클릭은 일반 슬롯의 저장 거절 안내만 낸다")
 	var auto: Button = window.get_node("Margin/Layout/Auto/Load")
 	var quick: Button = window.get_node("Margin/Layout/Quick/Load")
+	_check(auto.is_visible_in_tree() and quick.is_visible_in_tree(), "지도와 대사 모두 자동·빠른 행을 표시한다")
 	_check(
-		auto.is_visible_in_tree() == show_special and quick.is_visible_in_tree() == show_special,
-		"지도에서는 자동·빠른 행을 숨기고 일반 대사에서는 표시한다"
+		auto.disabled != allow_special and quick.disabled != allow_special, "지도에서는 자동·빠른 불러오기를 잠근다"
 	)
-	var last_regular: Button = window.get_node("Margin/Layout/Slot3/Load")
+	var last_regular: Button = window.get_node("Margin/Layout/Slot3/Save")
 	var close: Button = window.get_node("Margin/Layout/Close")
-	var expected := [auto, quick, close] if show_special else [close]
+	var expected := [auto, quick, close] if allow_special else [close]
 	last_regular.grab_focus()
-	if not show_special:
+	if not allow_special:
 		# 창에서 누른 키를 닫은 뒤 놓아도 모듈의 확인 입력이 되지 않는다.
 		_parse_key(KEY_SPACE, true)
 	for button: Button in expected:
@@ -752,14 +752,14 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 		_parse_key(KEY_TAB, false)
 		_check(button.has_focus(), "Tab은 표시된 버튼에만 포커스를 준다: " + str(button.get_path()))
 	if close.has_focus():
-		if show_special:
+		if allow_special:
 			_tap_window_key(window, KEY_ENTER)
 		else:
 			_parse_key(KEY_ENTER, true)
 			await process_frame
 			_parse_key(KEY_ENTER, false)
 		_check(not window.visible, "닫기에 포커스를 둔 Enter로 슬롯 창을 닫는다")
-	if not show_special:
+	if not allow_special:
 		_check(root.gui_get_focus_owner() == null, "모듈 위 슬롯 창을 닫으면 GUI 포커스가 없다")
 		_parse_key(KEY_SPACE, true, true)
 		_parse_key(KEY_SPACE, false)

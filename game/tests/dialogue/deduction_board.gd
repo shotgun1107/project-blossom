@@ -274,6 +274,10 @@ func _fail_and_return() -> void:
 	_tap(KEY_ENTER)
 	_tap(KEY_LEFT)
 	_tap(KEY_ENTER)
+	_tap(KEY_F5)
+	var notice: Label = _view.get_node("SaveMessage")
+	_check("저장 가능한 단계" in notice.text, "첫 점 선택 뒤 빠른 저장 거절을 표시한다")
+	_check(not notice.get_global_rect().intersects(Board.TARGETS["B"]), "저장 안내가 B 카드를 가리지 않는다")
 	_click("C")
 	_check(
 		board.pending == "A" and board.threads.is_empty() and not board.link_error.is_empty(),
@@ -281,6 +285,7 @@ func _fail_and_return() -> void:
 	)
 	_tap(KEY_LEFT)
 	_tap(KEY_ENTER)
+	_check(board.can_save() and notice.text.is_empty(), "B를 연결하면 이전 저장 안내를 지운다")
 	_tap(KEY_ENTER)
 	_tap(KEY_RIGHT)
 	_tap(KEY_ENTER)

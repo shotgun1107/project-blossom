@@ -116,13 +116,14 @@ static func regress(
 	var error := validation.validate_visits(refs)
 	if error.is_empty():
 		error = ModuleCheckpoint.validate_history(program, history.previous)
+	var previous_options: Array = history.current["event"].get("options", [])
 	if error.is_empty():
 		error = refresh_choice(program, history.current, clues)
 	if not error.is_empty():
 		return {"error": "%s (대상 %s): %s" % [location, step["current_checkpoint"], error]}
 	history.current["current_checkpoint"] = step["current_checkpoint"]
 	history.current["checkpoint_refs"] = refs.duplicate()
-	return {"history": history}
+	return {"history": history, "previous_options": previous_options}
 
 
 static func refresh_choice(program: Dictionary, snapshot: Dictionary, clues: Dictionary) -> String:
