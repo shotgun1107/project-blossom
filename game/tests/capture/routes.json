@@ -36,9 +36,9 @@
     ["module", "시험문틈조사"], ["area", "문틈"], ["advance", "문_끼인종이"],
     ["choose", "문_엮기"], ["module", "시험문"]
   ],
-  "_board_missing": [
-    "_board", ["board_click", "첫소리"], ["board_click", "A"], ["board_click", "B"],
-    ["board_click", "등록"], ["board_state", ["첫소리", "즉시", ""]]
+  "_board_linked": [
+    "_board", ["board_click", "A"], ["board_click", "B"],
+    ["board_click", "B"], ["board_click", "C"]
   ],
   "title": [["visible", "Menu/Buttons/NewGame"]],
   "settings": [["click", "Menu/Buttons/OpenSettings"], ["visible", "Settings"]],
@@ -55,11 +55,14 @@
   "investigation-start": ["_site", ["checked", ""]],
   "investigation-progress": ["_site_checked"],
   "investigation-complete": ["_site_complete", ["choice", "시연_수문시험"]],
-  "deduction-start": ["_board", ["board_state", ["", "", ""]]],
-  "deduction-missing": ["_board_missing"],
+  "deduction-start": ["_board", ["board_state", {"threads": [], "slots": ["", "", ""], "register": false}]],
+  "deduction-missing": [
+    "_board_linked", ["board_click", "등록"],
+    ["board_state", {"threads": ["AB", "BC"], "slots": ["", "", ""], "register": false}]
+  ],
   "deduction-ready": [
-    "_board_missing", ["board_click", "B"], ["board_click", "C"],
-    ["board_state", ["첫소리", "즉시", "내딛기"]]
+    "_board_linked", ["board_click", "첫소리"],
+    ["board_state", {"threads": ["AB", "BC"], "slots": ["첫소리", "즉시", "내딛기"], "register": true}]
   ],
   "deduction-registered": [
     "deduction-ready",

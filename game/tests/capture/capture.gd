@@ -159,7 +159,13 @@ func _module_step(op: String, arg: Variant) -> bool:
 			"board_click":
 				return scene is BOARD and BOARD.TARGETS.has(arg)
 			"board_state":
-				return scene is BOARD and scene.slots() == arg
+				return (
+					scene is BOARD
+					and scene.can_save()
+					and scene.threads == arg["threads"]
+					and scene.slots() == arg["slots"]
+					and scene.can_register() == arg["register"]
+				)
 		return false
 	if not await _wait(ready):
 		return false

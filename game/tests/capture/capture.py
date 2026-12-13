@@ -18,14 +18,15 @@ from tools import check_game
 HERE = Path(__file__).resolve().parent
 
 
-def take_screen(editor, game, private, env, result, screen, steps):
-    data = private / screen
-    data.mkdir()
-    route = data / "route.json"
-    route.write_text(json.dumps(steps, ensure_ascii=False), encoding="utf-8")
+def take_screen(editor, game, private, env, result, screen, routes):
     png = result / "shots" / f"{screen}.png"
     log = result / f"{screen}.log"
     try:
+        steps = expand(routes, screen)
+        data = private / screen
+        data.mkdir()
+        route = data / "route.json"
+        route.write_text(json.dumps(steps, ensure_ascii=False), encoding="utf-8")
         with log.open("wb") as stream:
             process = subprocess.run(
                 [
@@ -58,16 +59,36 @@ def take_screen(editor, game, private, env, result, screen, steps):
             raise RuntimeError(f"Godot 종료 코드 {process.returncode}")
         if not png.is_file():
             raise RuntimeError("Godot이 PNG를 저장하지 않았습니다.")
-    except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         png.unlink(missing_ok=True)
-        return {"id": screen, "status": "failed", "reason": str(error), "log": log.name}
+        failed = {"id": screen, "status": "failed", "reason": str(error)}
+        if log.is_file():
+            failed["log"] = log.name
+        return failed
     return {"id": screen, "status": "passed", "png": f"shots/{png.name}"}
 
 
 def expand(routes, name):
-    steps = routes[name]
-    if steps and isinstance(steps[0], str):
-        return expand(routes, steps[0]) + steps[1:]
+    steps = []
+    visited = set()
+    while name not in visited:
+        route = routes.get(name)
+        if name not in routes:
+            raise ValueError(f"참조한 캡처 경로가 없습니다 · {name}")
+        if not isinstance(route, list) or not route:
+            raise ValueError(f"캡처 경로가 비었거나 목록이 아닙니다 · {name}")
+        visited.add(name)
+        if isinstance(route[0], str):
+            steps = route[1:] + steps
+            name = route[0]
+        else:
+            steps = route + steps
+            break
+    else:
+        raise ValueError(f"캡처 경로가 자신을 다시 참조합니다 · {name}")
+    for step in steps:
+        if not isinstance(step, list) or len(step) != 2 or not isinstance(step[0], str):
+            raise ValueError(f"캡처 단계에는 동작과 인자가 필요합니다 · {step!r}")
     return steps
 
 
@@ -106,9 +127,7 @@ def main():
         else:
             results = []
             for name in screens:
-                row = take_screen(
-                    editor, game, private, env, result, name, expand(routes, name)
-                )
+                row = take_screen(editor, game, private, env, result, name, routes)
                 results.append(row)
                 print(f"{name} · {row.get('reason', row['status'])}", flush=True)
     (result / "results.json").write_text(
