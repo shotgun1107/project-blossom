@@ -139,7 +139,7 @@ func open(settings: Playback.Settings) -> void:
 	sync_controls()
 	_show_section(_categories.get_child(0), _speed.get_parent())
 	popup_centered(Tokens.SETTINGS_SIZE)
-	_speed.grab_focus()
+	_categories.get_child(0).grab_focus()
 
 
 func sync_controls() -> void:

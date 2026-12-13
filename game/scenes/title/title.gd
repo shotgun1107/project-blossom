@@ -63,12 +63,12 @@ func _style_menu() -> void:
 	for button: Button in $Menu/Buttons.get_children().filter(
 		func(child: Node) -> bool: return child is Button
 	):
-		button.theme_type_variation = &"MenuItem"
+		button.theme_type_variation = &"TitleItem"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = Tokens.MENU_ROW
-		button.mouse_entered.connect(
-			func() -> void:
-				if not button.disabled:
+		button.gui_input.connect(
+			func(event: InputEvent) -> void:
+				if event is InputEventMouseMotion and not button.disabled:
 					button.grab_focus()
 		)
 
