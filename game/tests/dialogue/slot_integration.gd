@@ -612,6 +612,7 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 		if not _write(quick_path, auto.get_string_from_utf8()):
 			_finish(title)
 			return
+		await _walk_slot_rows(view, false, use_enter)
 		await _cancel_quick_load_during_module(view, stub, use_enter)
 		if not _check(view._module_call == call, "확인 창을 취소해도 같은 모듈을 유지한다"):
 			_finish(title)
@@ -727,8 +728,7 @@ func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> 
 	if not _check(window.visible, "게임 중 슬롯 창을 연다"):
 		return
 	if not allow_special:
-		# 헤드리스의 1×1 창을 마우스로 조작할 수 있는 크기로 바꾼다.
-		window.size = Vector2i(568, 380)
+		window.size = Vector2i(568, 380)  # 헤드리스의 1×1 창을 마우스로 조작할 수 있게 한다.
 		await process_frame
 		var save: Button = window.get_node("Margin/Layout/Slot1/Save")
 		var center := Vector2(window.position) + save.get_global_rect().get_center()
@@ -736,31 +736,31 @@ func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> 
 		_push_click(center, false)
 		var message: Label = window.get_node("Margin/Layout/Message")
 		_check("플레이 모듈 진행 중" in message.text, "창 안 클릭은 일반 슬롯의 저장 거절 안내만 낸다")
-	var auto: Button = window.get_node("Margin/Layout/Auto/Load")
-	var quick: Button = window.get_node("Margin/Layout/Quick/Load")
-	_check(auto.is_visible_in_tree() and quick.is_visible_in_tree(), "지도와 대사 모두 자동·빠른 행을 표시한다")
-	_check(
-		auto.disabled != allow_special and quick.disabled != allow_special, "지도에서는 자동·빠른 불러오기를 잠근다"
-	)
-	var last_regular: Button = window.get_node("Margin/Layout/Slot3/Save")
 	var close: Button = window.get_node("Margin/Layout/Close")
-	var expected := [auto, quick, close] if allow_special else [close]
-	last_regular.grab_focus()
+	var special: Array[Button] = []
+	for row: String in ["Auto", "Quick"]:
+		var button: Button = window.get_node("Margin/Layout/%s/Load" % row)
+		var text: String = button.get_node("../Summary").text
+		var filled := row == "Auto" or FileAccess.file_exists(view.slots_path + "/quick.json")
+		_check(button.is_visible_in_tree() and (" KST" in text) == filled, "%s 행의 시각 표시" % row)
+		_check(button.disabled != allow_special, "지도에서는 %s 행을 잠근다" % row)
+		_check(("F9" in text) == (row == "Quick" and not allow_special and filled), "빠른 저장의 F9 안내")
+		special.append(button)
+	window.get_node("Margin/Layout/Slot3/Save").grab_focus()
 	if not allow_special:
 		# 창에서 누른 키를 닫은 뒤 놓아도 모듈의 확인 입력이 되지 않는다.
 		_parse_key(KEY_SPACE, true)
-	for button: Button in expected:
+	for button: Button in (special if allow_special else []) + [close]:
 		_parse_key(KEY_TAB, true)
 		_parse_key(KEY_TAB, false)
 		_check(button.has_focus(), "Tab은 표시된 버튼에만 포커스를 준다: " + str(button.get_path()))
-	if close.has_focus():
-		if allow_special:
-			_tap_window_key(window, KEY_ENTER)
-		else:
-			_parse_key(KEY_ENTER, true)
-			await process_frame
-			_parse_key(KEY_ENTER, false)
-		_check(not window.visible, "닫기에 포커스를 둔 Enter로 슬롯 창을 닫는다")
+	if close.has_focus() and allow_special:
+		_tap_window_key(window, KEY_ENTER)
+	elif close.has_focus():
+		_parse_key(KEY_ENTER, true)
+		await process_frame
+		_parse_key(KEY_ENTER, false)
+	_check(not window.visible, "닫기에 포커스를 둔 Enter로 슬롯 창을 닫는다")
 	if not allow_special:
 		_check(root.gui_get_focus_owner() == null, "모듈 위 슬롯 창을 닫으면 GUI 포커스가 없다")
 		_parse_key(KEY_SPACE, true, true)

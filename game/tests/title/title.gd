@@ -4,10 +4,12 @@ const Title = preload("res://scenes/title/title.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
+const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
 const FIXTURE := "res://tests/dialogue/fixtures/slots/program.json"
 const BUTTONS := "Menu/Buttons/"
 const SLOT_UI := "Slots/Margin/Layout/"
 const RETURN_BUTTON := "HistoryControls/ReturnToTitle"
+const KST_OFFSET := 32400
 
 var _failures := 0
 
@@ -72,8 +74,9 @@ func _exercise_menu(directory: String) -> void:
 	var slot_path := directory.path_join("saves/1.json")
 	view.get_node("HistoryControls/OpenSlots").pressed.emit()
 	view.get_node(SLOT_UI + "Slot1/Save").pressed.emit()
-	view.get_node(SLOT_UI + "Close").pressed.emit()
 	_check(FileAccess.file_exists(slot_path), "대사 화면에서 시험 슬롯을 저장한다")
+	_check_overwrite_time(view, slot_path)
+	view.get_node(SLOT_UI + "Close").pressed.emit()
 	await process_frame
 	_advance(view)
 	_choose_first(view)
@@ -102,7 +105,7 @@ func _exercise_menu(directory: String) -> void:
 	resume = title.get_node(BUTTONS + "Continue")
 	_check(not resume.disabled, "재시작 뒤 백업만 남은 슬롯도 이어할 수 있다")
 	resume.pressed.emit()
-	var slot_window: Window = title.get_node("Slots")
+	var slot_window: SlotsWindow = title.get_node("Slots")
 	_check(
 		slot_window.visible and not title.get_node(SLOT_UI + "Slot1/Save").visible,
 		"이어하기에서 기존 슬롯 창을 불러오기 용도로 연다"
@@ -125,11 +128,18 @@ func _exercise_menu(directory: String) -> void:
 		),
 		"빈 슬롯을 표시하고 불러오기를 요청하지 않는다"
 	)
+	var backup_time := _kst(slot_path + ".bak")
 	_check(
-		backup_label.text.begins_with("우회\n") and "UTC" in backup_label.text,
-		"백업만 남은 슬롯의 장면과 시각을 표시한다"
+		(
+			backup_label.text == "우회\n%s · 최신 저장" % backup_time
+			and backup_label.tooltip_text == backup_label.text
+		),
+		"백업만 남은 슬롯의 장면과 정확한 한국 시각을 표시한다"
 	)
-	title.get_node(SLOT_UI + "Slot1/Load").pressed.emit()
+	_check_time_boundaries(slot_window)
+	if not await _check_latest_slot(title, slot_window, slot_path, auto_before, requested):
+		return
+	_key(slot_window, KEY_ENTER)
 	view = title.get_node_or_null("DialogueView") as View
 	if not _check(view != null and not slot_window.visible, "성공하면 슬롯 창을 닫고 대사 화면을 연다"):
 		return
@@ -140,6 +150,18 @@ func _exercise_menu(directory: String) -> void:
 			and view._history.previous.size() == 2
 		),
 		"백업 슬롯의 장면·상태·이력을 복원한다"
+	)
+	_check(requested == [3], "손상 슬롯은 요청하지 않고 3번 백업만 요청한다")
+	var backup_path := slot_path.get_base_dir().path_join("3.json.bak")
+	_check(
+		(
+			FileAccess.get_file_as_bytes(slot_path) == auto_before
+			and (
+				FileAccess.get_file_as_bytes(backup_path)
+				== FileAccess.get_file_as_bytes(slot_path + ".bak")
+			)
+		),
+		"손상 슬롯을 건너뛰고 복원한 뒤에도 정상 저장 파일을 보존한다"
 	)
 
 	_confirm_return(view)
@@ -158,7 +180,13 @@ func _exercise_menu(directory: String) -> void:
 		),
 		"새 게임은 상태·이력을 초기화하고 설정·읽음 기록을 유지한다"
 	)
-	_check(DirAccess.remove_absolute(slot_path + ".bak") == OK, "특수 슬롯만 검사하도록 일반 슬롯을 제거한다")
+	for file: String in [
+		slot_path,
+		slot_path + ".bak",
+		slot_path.get_base_dir().path_join("2.json"),
+		backup_path,
+	]:
+		_check(DirAccess.remove_absolute(file) == OK, "특수 슬롯만 검사하도록 일반 슬롯을 제거한다")
 	_advance(view)
 	if not await _retry_title_after_save_error(title, view, auto_path):
 		title.queue_free()
@@ -183,6 +211,117 @@ func _exercise_menu(directory: String) -> void:
 			_check(view._history.current["event"]["op"] == "선택", "타이틀에서 빠른 슬롯의 선택 대기점을 복원한다")
 	title.queue_free()
 	await process_frame
+
+
+func _check_overwrite_time(view: View, slot_path: String) -> void:
+	var original := FileAccess.get_file_as_bytes(slot_path)
+	view.get_node(SLOT_UI + "Slot1/Save").pressed.emit()
+	var confirm := view._confirm
+	var question: Label = confirm.get_node("Layout/Question")
+	_check(
+		(
+			confirm.visible
+			and question.text.begins_with("슬롯 1 · 우회 · %s\n" % _kst(slot_path))
+			and confirm.get_node("Layout/Buttons/No").has_focus()
+		),
+		"덮어쓰기 확인에 정확한 한국 시각을 표시하고 아니요에 초점을 둔다"
+	)
+	_key(confirm, KEY_ENTER)
+	_check(
+		not confirm.visible and FileAccess.get_file_as_bytes(slot_path) == original,
+		"덮어쓰기를 취소하면 원래 슬롯을 보존한다"
+	)
+
+
+func _check_latest_slot(
+	title: Title,
+	window: SlotsWindow,
+	slot_path: String,
+	older: PackedByteArray,
+	requested: Array[int]
+) -> bool:
+	window.hide()
+	if not _write_bytes(slot_path, older):
+		return false
+	var backup := slot_path.get_base_dir().path_join("3.json.bak")
+	var broken := slot_path.get_base_dir().path_join("2.json")
+	await create_timer(1.1, true, false, true).timeout
+	if not _write_bytes(backup, FileAccess.get_file_as_bytes(slot_path + ".bak")):
+		return false
+	# 요약의 장면은 읽을 수 있어도 복원할 수 없는 파일을 더 높은 순서에 둔다.
+	var invalid := '{"current":{"cursor":{"scene":"손상된 기록"}}}'
+	if not _write_bytes(broken, invalid.to_utf8_buffer()):
+		return false
+	var older_time := FileAccess.get_modified_time(slot_path)
+	var latest_time := FileAccess.get_modified_time(backup)
+	var broken_time := FileAccess.get_modified_time(broken)
+	_check(
+		older_time > 0 and latest_time > older_time and broken_time >= latest_time,
+		"정렬 시험의 실제 파일 수정 시각을 확인한다"
+	)
+	title.get_node(BUTTONS + "Continue").pressed.emit()
+	# 헤드리스 창 크기와 관계없이 행을 배치한 뒤 방향키로 이동한다.
+	window.size = Vector2i(568, 380)
+	await process_frame
+	var latest_load: Button = title.get_node(SLOT_UI + "Slot3/Load")
+	var latest_label: Label = title.get_node(SLOT_UI + "Slot3/Summary")
+	var older_label: Label = title.get_node(SLOT_UI + "Slot1/Summary")
+	var broken_load: Button = title.get_node(SLOT_UI + "Slot2/Load")
+	var broken_label: Label = title.get_node(SLOT_UI + "Slot2/Summary")
+	var older_load: Button = title.get_node(SLOT_UI + "Slot1/Load")
+	_check(
+		latest_load.has_focus() and latest_label.text == "우회\n%s · 최신 저장" % _kst(backup),
+		"목록 중간의 최신 정상 백업에 최신 표시와 기본 초점을 둔다"
+	)
+	_check(
+		(
+			older_label.text == "시작\n%s" % _kst(slot_path)
+			and "불러오기 불가" in broken_label.text
+			and "저장 버전" in broken_label.tooltip_text
+			and "최신 저장" not in broken_label.text
+		),
+		"오래된 기록과 복원할 수 없는 기록은 최신으로 표시하지 않는다"
+	)
+	broken_load.pressed.emit()
+	_check(
+		(
+			broken_load.disabled
+			and broken_load.focus_mode == Control.FOCUS_NONE
+			and requested.is_empty()
+		),
+		"복원할 수 없는 행은 초점과 불러오기 요청을 받지 않는다"
+	)
+	_key(window, KEY_UP)
+	_check(older_load.has_focus(), "위 방향키로 손상된 2번을 건너뛰고 1번으로 이동한다")
+	_key(window, KEY_DOWN)
+	return _check(latest_load.has_focus(), "아래 방향키로 3번 백업에 돌아온다")
+
+
+func _write_bytes(path: String, bytes: PackedByteArray) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	return _check(file != null and file.store_buffer(bytes), "실제 슬롯 파일을 쓴다")
+
+
+func _kst(path: String) -> String:
+	var modified := FileAccess.get_modified_time(path)
+	return Time.get_datetime_string_from_unix_time(modified + KST_OFFSET, true) + " KST"
+
+
+func _check_time_boundaries(window: SlotsWindow) -> void:
+	for sample: Array in [
+		["2026-12-13T14:59:59", "2026-12-13 23:59:59 KST"],
+		["2026-12-13T15:05:00", "2026-12-14 00:05:00 KST"],
+		["2026-12-31T15:00:05", "2027-01-01 00:00:05 KST"],
+	]:
+		var modified := Time.get_unix_time_from_datetime_string(sample[0])
+		_check(
+			window._summary_text({"scene": "시작", "modified": modified}) == "시작\n" + sample[1],
+			"날짜·연도 경계를 넘는 정확한 한국 시각을 표시한다: " + sample[0]
+		)
+	_check(
+		window._summary_text({"scene": "시작", "modified": 0}) == "시작\n저장 시각 확인 불가",
+		"수정 시각을 읽지 못하면 날짜를 만들어 표시하지 않는다"
+	)
 
 
 func _check_return_cancel(view: View) -> void:
@@ -373,6 +512,8 @@ func _cleanup(directory: String) -> void:
 	for relative: String in [
 		"saves/1.json",
 		"saves/1.json.bak",
+		"saves/2.json",
+		"saves/3.json.bak",
 		"saves/auto.json",
 		"saves/auto.json.bak",
 		"saves/quick.json",

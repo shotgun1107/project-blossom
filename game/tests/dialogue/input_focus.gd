@@ -319,6 +319,8 @@ func _to_title() -> void:
 	await _key(KEY_ENTER)
 	await _key(KEY_ESCAPE)
 	_check(not _view._confirm.visible and button.has_focus(), "복귀를 취소하면 타이틀로 버튼에 머문다")
+	# 수정 시각의 초 단위가 겹치지 않게 한 뒤 복귀 자동 저장을 만든다.
+	await create_timer(1.1, true, false, true).timeout
 	await _key(KEY_ENTER)
 	await _key(KEY_TAB)
 	await _key(KEY_ENTER)
@@ -329,7 +331,9 @@ func _continue() -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	var slots: Window = _title.get_node("Slots")
-	_check(slots.get_node(ROW + "Load").has_focus(), "이어하기에서 숨긴 저장을 건너뛴다")
+	_check(slots.get_node("Margin/Layout/Auto/Load").has_focus(), "최신 자동 슬롯에 초점을 둔다")
+	await _key(KEY_UP)
+	_check(slots.get_node(ROW + "Load").has_focus(), "빈 슬롯과 숨긴 저장 버튼을 건너뛰어 1번에 초점을 둔다")
 	await _key(KEY_ENTER)
 	_view = _title.get_node("DialogueView")
 	_check(_view.get_node("Dialogue")._choices.get_child(0).has_focus(), "선택을 불러온다")
