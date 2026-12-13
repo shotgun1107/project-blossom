@@ -370,14 +370,13 @@ func _restore_during_module() -> void:
 		)
 		message.text = ""
 		if fragment:
+			_press_key(KEY_ESCAPE)
 			await process_frame
-			var button: Button = view.get_node(RETURN)
-			var center := button.get_global_rect().get_center()
+			var center: Vector2 = view.get_node(RETURN).get_global_rect().get_center()
 			_push_click(center, true)
 			_push_click(center, false)
 			_confirm_yes(view)
 		else:
-			# 버튼이 숨겨져 있어도 복귀 요청 자체의 저장 규칙은 유지한다.
 			view._return_to_title()
 		if not _check(not view._leaving, "복귀 직전 자동 저장을 거절하고 게임에 남는다: " + reason):
 			break
@@ -714,6 +713,7 @@ func _cancel_quick_load_during_module(view: View, stub: LinesStub, use_enter: bo
 
 
 func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> void:
+	_press_key(KEY_ESCAPE)
 	var open_button: Button = view.get_node("HistoryControls/OpenSlots")
 	if open_with_key:
 		open_button.grab_focus()

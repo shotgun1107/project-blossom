@@ -239,6 +239,7 @@ func _on_skip_toggled(enabled: bool) -> void:
 func _return_to_title() -> void:
 	if _leaving:
 		return
+	_menu.close()
 	if autosave_enabled and not _save_auto_slot():
 		if _module_call == null:
 			$Dialogue.stop_playback()
