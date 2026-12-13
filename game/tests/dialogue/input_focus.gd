@@ -147,8 +147,11 @@ func _title_settings() -> void:
 
 
 func _menus() -> void:
+	await _mouse_menu_restores(_view.get_node(ADVANCE))
 	await _line("시험_시작")
 	await _key(KEY_DOWN)
+	var second: Button = _view.get_node("Dialogue")._choices.get_child(1)
+	await _mouse_menu_restores(second)
 	await _key(KEY_DOWN)
 	var choice: Button = _view.get_node("Dialogue")._choices.get_child(2)
 	_check(choice.has_focus(), "시연 선택지에 도달")
@@ -172,7 +175,52 @@ func _menus() -> void:
 			_check(slots.visible and slots.get_node(ROW + "Load").has_focus(), "슬롯만 남긴다")
 		await _key(KEY_ESCAPE)
 		_check(choice.has_focus(), "닫으면 같은 선택지로 돌아온다: " + menu)
+	await _click(_view.get_node("Dialogue/QuickControls/Save"))
+	var quick_path := _view.slots_path.path_join("quick.json")
+	_check(FileAccess.file_exists(quick_path), "빠른 저장 버튼으로 저장한다")
+	await _key(KEY_ESCAPE)
+	await _tab_to(_view.get_node(MENU + "QuickLoad"))
 	await _key(KEY_ENTER)
+	_check(_view._confirm.visible, "시스템 메뉴의 빠른 불러오기로 확인창을 연다")
+	await _key(KEY_ESCAPE)
+	_check(DirAccess.remove_absolute(quick_path) == OK, "다음 모듈의 첫 빠른 저장을 위해 시험 슬롯을 비운다")
+	await _tab_to(choice)
+	await _key(KEY_ENTER)
+
+
+func _mouse_menu_restores(play_focus: Control) -> void:
+	await _until(play_focus.has_focus, "마우스로 메뉴를 열기 전 플레이 초점")
+	var menu: Button = _view.get_node("Dialogue/QuickControls/Menu")
+	await _click(menu)
+	var quit_button: Button = _view.get_node(MENU + "Quit")
+	var resume: Button = _view.get_node(MENU + "Resume")
+	await _move_mouse(quit_button.get_global_rect().get_center())
+	_check(quit_button.has_focus(), "포인터 이동은 시스템 메뉴 초점을 옮긴다")
+	await _key(KEY_DOWN)
+	_check(
+		(
+			resume.has_focus()
+			and quit_button.get_theme_stylebox("hover") == quit_button.get_theme_stylebox("normal")
+		),
+		"포인터를 그대로 둬도 키보드 항목 하나만 강조한다"
+	)
+	await _key(KEY_ESCAPE)
+	_check(play_focus.has_focus(), "마우스로 연 메뉴를 Esc로 닫으면 플레이 초점에 돌아간다")
+	await _click(menu)
+	await _click(resume)
+	_check(play_focus.has_focus(), "돌아가기 버튼으로 닫아도 플레이 초점에 돌아간다")
+
+
+func _click(button: Button) -> void:
+	var at := button.get_global_rect().get_center()
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = at
+		click.global_position = at
+		root.push_input(click, true)
+	await process_frame
 
 
 func _fork(branch: int) -> void:
@@ -343,6 +391,7 @@ func _to_title() -> void:
 	await _tab_to(button)
 	_check(button.has_focus(), "엔딩에서 타이틀로 이동할 수 있다")
 	await _key(KEY_ENTER)
+	_check(_view._confirm.visible, "시스템 메뉴의 타이틀 복귀로 확인창을 연다")
 	await _key(KEY_ESCAPE)
 	_check(not _view._confirm.visible and button.has_focus(), "복귀를 취소하면 타이틀로 버튼에 머문다")
 	# 수정 시각의 초 단위가 겹치지 않게 한 뒤 복귀 자동 저장을 만든다.
