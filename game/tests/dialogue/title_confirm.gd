@@ -73,8 +73,29 @@ func _run() -> void:
 
 func _expect_question(confirm: Window, expected: String) -> void:
 	var question: Label = confirm.get_node("Layout/Question")
+	var yes: Button = confirm.get_node("Layout/Buttons/Yes")
+	var no: Button = confirm.get_node("Layout/Buttons/No")
 	_check(confirm.visible and question.text == expected, "확인 문구: " + expected)
-	_check(confirm.get_node("Layout/Buttons/No").has_focus(), "기본 초점은 아니요에 둔다")
+	_check(no.has_focus(), "기본 초점은 아니요에 둔다")
+	_check(
+		(
+			yes.get_theme_stylebox("normal") == no.get_theme_stylebox("normal")
+			and yes.get_theme_color("font_color") != no.get_theme_color("font_color")
+		),
+		"위험은 글자색으로 구분하고 기본 테는 두 버튼이 같다"
+	)
+	_key(confirm, KEY_LEFT, true)
+	_key(confirm, KEY_LEFT, false)
+	_check(
+		(
+			yes.has_focus()
+			and yes.get_theme_color("font_focus_color") == yes.get_theme_color("font_color")
+		),
+		"예로 초점을 옮겨도 위험 글자색을 유지한다"
+	)
+	_key(confirm, KEY_RIGHT, true)
+	_key(confirm, KEY_RIGHT, false)
+	_check(no.has_focus(), "아니요로 초점을 되돌린다")
 	_key(confirm, KEY_ENTER, true)
 	_key(confirm, KEY_ENTER, false)
 	_check(not confirm.visible, "기본 초점에서 Enter로 확인창을 닫는다")

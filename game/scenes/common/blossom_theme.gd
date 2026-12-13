@@ -80,8 +80,12 @@ func _init() -> void:
 	set_type_variation(&"ChoiceItem", &"Button")
 	_button(&"ChoiceItem", PANEL, true)
 	set_type_variation(&"DangerAction", &"Button")
-	set_color("font_color", &"DangerAction", DANGER)
-	set_stylebox("normal", &"DangerAction", box(SURFACE, DANGER, LG, SM))
+	for state in ["font_color", "font_hover_color", "font_focus_color"]:
+		set_color(state, &"DangerAction", DANGER)
+	var danger_pressed := get_stylebox("pressed", &"Button").duplicate() as StyleBoxFlat
+	danger_pressed.bg_color = DANGER
+	for state in ["pressed", "hover_pressed"]:
+		set_stylebox(state, &"DangerAction", danger_pressed)
 	set_type_variation(&"MenuItem", &"Button")
 	_button(&"MenuItem", Color.TRANSPARENT, false)
 	set_type_variation(&"FocusMenuItem", &"MenuItem")
