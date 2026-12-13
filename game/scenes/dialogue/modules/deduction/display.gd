@@ -95,7 +95,7 @@ func _hint() -> String:
 	if board.pending != "":
 		var destination := _destination()
 		var action := "풀기" if board.pending + destination in board.threads else "묶기"
-		return "%s → %s 선택으로 실 %s    ·    출발점 다시 선택 / Esc 취소" % [board.pending, destination, action]
+		return "%s → %s 선택으로 실 %s    ·    출발점을 다시 선택하면 취소" % [board.pending, destination, action]
 	if board.page == 1 and board.focus_id == "A":
 		return "지난 가설: 첫소리에 바로 건넌다.   E의 새 기억을 살펴보세요."
 	if "AB" not in board.threads:

@@ -266,6 +266,14 @@ func _fail_and_return() -> void:
 	_check(board.focus_id == "A", "미공개 E는 입력을 받지 않는다")
 	_tap(KEY_ENTER)
 	_check(not board.can_save() and _view._write_slot(2) != "", "첫 점 선택 뒤 저장을 막는다")
+	_tap(KEY_ENTER)
+	_check(board.pending.is_empty() and board.can_save(), "Enter로 출발점 A를 다시 고르면 취소한다")
+	_tap(KEY_RIGHT)
+	_tap(KEY_ENTER)
+	_check(board.pending == "B" and board.threads.is_empty(), "취소 뒤 B를 새 출발점으로 잡는다")
+	_tap(KEY_ENTER)
+	_tap(KEY_LEFT)
+	_tap(KEY_ENTER)
 	_click("C")
 	_check(
 		board.pending == "A" and board.threads.is_empty() and not board.link_error.is_empty(),
@@ -299,6 +307,11 @@ func _fail_and_return() -> void:
 		board.restore({"사건": 1, "판": 0}, empty) and board.snapshot() == empty,
 		"초행에서는 두 실을 묶고도 출발 조각을 비워 둔 사본을 복원한다"
 	)
+	_tap(KEY_LEFT)
+	_tap(KEY_ENTER)
+	_check(board.pending == "B", "기존 실을 풀기 위해 B를 잡는다")
+	_tap(KEY_ENTER)
+	_check(board.pending.is_empty() and board.threads == ["AB", "BC"], "실 풀기를 취소하면 기존 연결을 보존한다")
 	_click("메아리")
 	_click("A")
 	_click("B")
