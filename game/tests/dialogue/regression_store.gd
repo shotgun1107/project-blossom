@@ -107,6 +107,14 @@ func _migrate_slot(store: SlotStore, slot: int, path: String, bytes: PackedByteA
 	if not _check(loaded.has("history"), "v1 %s 읽기: %s" % [path, loaded.get("error", "")]):
 		return
 	var migrated: History = loaded["history"]
+	var summary := SlotStore.summarize_slot(path.get_base_dir(), slot)
+	_check(
+		(
+			summary.get("scene") == migrated.current["cursor"]["scene"]
+			and summary.get("modified") == FileAccess.get_modified_time(path)
+		),
+		"v1 슬롯의 장면과 파일 시각도 표시용으로 읽는다"
+	)
 	for point: Dictionary in [migrated.current, migrated.previous[0]]:
 		_check(
 			(

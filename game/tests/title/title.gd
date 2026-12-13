@@ -107,11 +107,27 @@ func _exercise_menu(directory: String) -> void:
 		slot_window.visible and not title.get_node(SLOT_UI + "Slot1/Save").visible,
 		"이어하기에서 기존 슬롯 창을 불러오기 용도로 연다"
 	)
-	title.get_node(SLOT_UI + "Slot2/Load").pressed.emit()
+	var empty_load: Button = title.get_node(SLOT_UI + "Slot2/Load")
+	var empty_label: Label = title.get_node(SLOT_UI + "Slot2/Summary")
+	var backup_label: Label = title.get_node(SLOT_UI + "Slot1/Summary")
+	var requested: Array[int] = []
+	slot_window.load_requested.connect(func(slot: int) -> void: requested.append(slot))
+	empty_load.pressed.emit()
 	var message: Label = title.get_node(SLOT_UI + "Message")
 	_check(
-		slot_window.visible and "슬롯 2 · 슬롯 파일을 열 수 없습니다" in message.text,
-		"없는 슬롯의 기존 오류를 표시하고 타이틀에 머문다"
+		(
+			empty_load.disabled
+			and empty_load.focus_mode == Control.FOCUS_NONE
+			and empty_label.text == "비어 있음"
+			and message.text.is_empty()
+			and requested.is_empty()
+			and slot_window.visible
+		),
+		"빈 슬롯을 표시하고 불러오기를 요청하지 않는다"
+	)
+	_check(
+		backup_label.text.begins_with("우회\n") and "UTC" in backup_label.text,
+		"백업만 남은 슬롯의 장면과 시각을 표시한다"
 	)
 	title.get_node(SLOT_UI + "Slot1/Load").pressed.emit()
 	view = title.get_node_or_null("DialogueView") as View
