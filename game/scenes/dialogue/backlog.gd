@@ -3,6 +3,24 @@ extends PanelContainer
 const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
 const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
+const SECTION_TITLES := {
+	"시연무대": "견본 길목",
+	"시연나루": "나루",
+	"시연오솔길": "오솔길",
+	"시연갈림길": "갈림길",
+	"시연기억길": "숨은 길",
+	"시연겹조명": "물안개 낀 길",
+	"시연수문앞": "수문 앞",
+	"시연강호1층": "강호 1층",
+	"시연강호객잔": "객잔",
+	"시연강호2층": "강호 2층",
+	"시연강호수련": "수련",
+	"시연강호3층": "강호 3층",
+	"시연강호사건": "사건 조사",
+	"시험울림": "문의 메아리",
+	"시험종이조사": "문틈의 종이",
+	"시험문앞": "문 앞",
+}
 
 @onready var _scroll: ScrollContainer = $Layout/Scroll
 @onready var _entries: VBoxContainer = $Layout/Scroll/Entries
@@ -59,11 +77,12 @@ func open(entries: Array, marks: Array) -> void:
 		by_row.get_or_add(int(mark["row"]), []).append(mark)
 	for index in range(entries.size() + 1):
 		for mark: Dictionary in by_row.get(index, []):
-			var section: bool = mark["kind"] == "section"
-			if section:
+			var text: String = mark["text"]
+			if mark["kind"] == "section":
 				_entries.add_child(HSeparator.new())
-			var caption := "구간 · %s" if section else "고른 선택 · %s"
-			_add_row(caption % mark["text"], 16)
+				_add_row("구간 · %s" % tr(SECTION_TITLES.get(text, text)), 16)
+			else:
+				_add_row("고른 선택 · %s" % text, 16)
 		if index == entries.size():
 			break
 		var entry: Dictionary = entries[index]
@@ -74,7 +93,15 @@ func open(entries: Array, marks: Array) -> void:
 		_add_row(text, 17)
 	show()
 	_close.grab_focus()
-	_scroll.scroll_vertical = 0
+	# 줄바꿈과 컨테이너 배치가 스크롤 범위를 계산한 뒤 끝으로 이동한다.
+	var frame := get_tree().process_frame
+	if not frame.is_connected(_show_latest):
+		frame.connect(_show_latest, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+func _show_latest() -> void:
+	if is_visible_in_tree():
+		_scroll.get_v_scroll_bar().set_as_ratio(1.0)
 
 
 func _add_row(text: String, font_size: int) -> void:

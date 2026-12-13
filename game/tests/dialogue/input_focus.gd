@@ -284,14 +284,21 @@ func _duel() -> void:
 	for i in 8:
 		await _key(KEY_ENTER)
 	await _tab_to(_view.get_node(MENU + "OpenBacklog"))
-	await _key(KEY_ENTER)
-	var scroll: ScrollContainer = _view.get_node("Backlog/Layout/Scroll")
 	# 글꼴에 관계없이 목록이 한 화면보다 길도록 한다.
 	_view.get_node("Backlog").anchor_bottom = 0.55
+	await _key(KEY_ENTER)
+	var scroll: ScrollContainer = _view.get_node("Backlog/Layout/Scroll")
 	await process_frame
-	await _key(KEY_DOWN)
-	_check(scroll.scroll_vertical > 0, "아래 키로 지난 대사를 더 읽는다")
+	var latest := scroll.scroll_vertical
+	_check(latest > 0, "최근 대사부터 읽는다")
 	await _key(KEY_UP)
+	_check(scroll.scroll_vertical < latest, "위 키로 앞선 대사를 더 읽는다")
+	await _key(KEY_DOWN)
+	_check(scroll.scroll_vertical == latest, "아래 키로 최근 대사까지 돌아온다")
+	for _step in 32:
+		if scroll.scroll_vertical == 0:
+			break
+		await _key(KEY_UP)
 	_check(scroll.scroll_vertical == 0, "위 키로 처음까지 돌아온다")
 	await _key(KEY_ESCAPE)
 	var copied: Array[String] = []
