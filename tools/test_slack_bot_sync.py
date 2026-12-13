@@ -1,8 +1,10 @@
 from decimal import Decimal
 from unittest import TestCase
+from unittest.mock import patch
 
+from slack_bot import __main__ as cli
 from slack_bot import pr_sync
-from slack_bot.fixture_notion import MILESTONES, PR_NUMBER, TASKS, NotionFixture
+from slack_bot.fixture_notion import MILESTONES, PR_NUMBER, REPO, TASKS, NotionFixture
 from slack_bot.fixtures_http import FixtureHttp
 from slack_bot.http import UncertainWrite
 from slack_bot.model import BotError, instant
@@ -129,6 +131,80 @@ class PRSyncTests(TestCase):
         self.fixture.pr["body"] = "## 노션 작업 카드\n\n<!-- 안내 -->\n해당 없음"
         self.assertIsNone(pr_sync.prepare(self.github, PR_NUMBER).page_id)
         self.assertIsNone(self.fixture.patch)
+
+    def merge_endpoint(self):
+        sha = "a" * 40
+        self.fixture.pr["merge_commit_sha"] = sha
+        return sha, ("GET", "api.github.com", f"/repos/{REPO}/commits/{sha}/pulls")
+
+    def test_push_resolves_exact_merged_pr_after_api_catches_up(self):
+        sha, endpoint = self.merge_endpoint()
+        pull = self.fixture.pr
+        routes = self.fixture.routes()
+        routes[endpoint] = [
+            [],
+            [
+                dict(pull, merge_commit_sha="b" * 40),
+                dict(pull, merged_at=None),
+                dict(pull, base=dict(pull["base"], ref="other")),
+                dict(pull, html_url="https://github.com/other/repo/pull/1"),
+                pull,
+            ],
+        ]
+        http = FixtureHttp(routes)
+        github = self.fixture.github(http)
+        number = pr_sync.number_for_merge(github, sha)
+        sync = pr_sync.prepare(github, number, merge_sha=sha)
+        self.assertEqual(number, PR_NUMBER)
+        self.assertEqual(sync.page_id, self.fixture.card["id"])
+        self.assertEqual(
+            pr_sync.apply(
+                self.fixture.notion(http), sync, pr_sync.card_key(sync.page_id)
+            ),
+            "synced",
+        )
+        self.assertEqual(
+            self.fixture.card["properties"]["상태"]["status"]["name"], "완료"
+        )
+        self.assertEqual(
+            self.fixture.card["properties"]["PR 링크"]["url"], pull["html_url"]
+        )
+
+    def test_push_rejects_missing_ambiguous_or_invalid_associations(self):
+        sha, endpoint = self.merge_endpoint()
+        self.http.routes[endpoint] = lambda *_: []
+        with self.assertRaisesRegex(BotError, "github_merge_pr_not_found"):
+            pr_sync.number_for_merge(self.github, sha)
+        self.assertEqual(len(self.http.calls), 4)
+        pull = self.fixture.pr
+        other = dict(pull, number=500, html_url=f"https://github.com/{REPO}/pull/500")
+        self.http.routes[endpoint] = lambda *_: [pull, other]
+        with self.assertRaisesRegex(BotError, "github_merge_pr_ambiguous"):
+            pr_sync.number_for_merge(self.github, sha)
+        with self.assertRaisesRegex(BotError, "github_invalid_merge_sha"):
+            pr_sync.number_for_merge(self.github, "main")
+        with self.assertRaisesRegex(BotError, "github_wrong_merge_sha"):
+            pr_sync.prepare(self.github, PR_NUMBER, merge_sha="b" * 40)
+        self.assertIsNone(self.fixture.patch)
+
+    def test_push_and_manual_prepare_exclude_no_card_before_notion(self):
+        sha, endpoint = self.merge_endpoint()
+        self.fixture.pr["body"] = "## 노션 작업 카드\n해당 없음"
+        self.http.routes[endpoint] = lambda *_: [self.fixture.pr]
+        for option, value in (("--merge-sha", sha), ("--number", str(PR_NUMBER))):
+            with (
+                self.subTest(option=option),
+                patch.object(cli, "Http", return_value=self.http),
+                patch.object(cli, "required", side_effect=["fixture", REPO]),
+                patch.object(cli, "github_output") as output,
+            ):
+                args = cli.parser().parse_args(["pr-prepare", option, value])
+                result = cli.run_job(args, None)
+                self.assertEqual(result, "해당 없음 · 명시적으로 제외")
+                output.assert_called_once_with(
+                    number=str(PR_NUMBER), card="", at="2026-12-07T00:00:00+09:00"
+                )
+        self.assertTrue(all(call[0][1] == "api.github.com" for call in self.http.calls))
 
     def test_update_two_fields_and_duplicate_after_response_lost(self):
         sync = pr_sync.prepare(self.github, PR_NUMBER)

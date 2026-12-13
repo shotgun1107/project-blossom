@@ -38,22 +38,33 @@ func _run() -> void:
 		ProjectSettings.get_setting("display/window/size/viewport_width"),
 		ProjectSettings.get_setting("display/window/size/viewport_height"),
 	)
-	create_timer(10).timeout.connect(quit.bind(2))
-	await _restore_during_effects()
+	await _run_case(_restore_during_effects)
 	for mode: String in ["F9 취소", "F9 확인", "복귀 취소", "복귀 확인"]:
-		await _effect_confirmation(mode)
-	await _restore_during_module()
+		await _run_case(_effect_confirmation.bind(mode))
+	await _run_case(_restore_during_module)
 	for accepted: bool in [false, true]:
-		await _module_fragment_confirmation(accepted)
+		await _run_case(_module_fragment_confirmation.bind(accepted))
 	for use_enter: bool in [false, true]:
-		await _module_input_ownership(use_enter, false)
-		await _module_input_ownership(use_enter, true)
-	await _autosave_and_clues(false)
-	await _autosave_and_clues(true)
+		await _run_case(_module_input_ownership.bind(use_enter, false))
+		await _run_case(_module_input_ownership.bind(use_enter, true))
+	await _run_case(_autosave_and_clues.bind(false))
+	await _run_case(_autosave_and_clues.bind(true))
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
 	if _failures == 0:
 		print("특수 슬롯·무대 연출·단서 통합 검사 통과")
 	quit(0 if _failures == 0 else 1)
+
+
+func _run_case(test_case: Callable) -> void:
+	# 낮은 FPS에서 진행 중인 전체 시험이 아니라 멈춘 사례 하나를 감시한다.
+	var deadline := Time.get_ticks_msec() + 10_000
+	var watchdog := func() -> void:
+		if Time.get_ticks_msec() >= deadline:
+			push_error("슬롯 통합 검사 사례가 제한 시간 안에 끝나지 않았다: %s" % test_case.get_method())
+			quit(2)
+	process_frame.connect(watchdog)
+	await test_case.call()
+	process_frame.disconnect(watchdog)
 
 
 func _restore_during_effects() -> void:
@@ -439,17 +450,18 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 	var auto_path := view.slots_path.path_join("auto.json")
 	var before_auto := FileAccess.get_file_as_bytes(auto_path)
 	var result_timer := stub.schedule_result(0.15)
-	var timer := Timer.new()
-	timer.one_shot = true
-	stub.add_child(timer)
-	timer.timeout.connect(stub.request_lines.emit.bind("안내"))
-	timer.start(0.05)
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
-	await timer.timeout
-	await create_timer(0.20).timeout
 	var confirm := view._confirm
-	_check(
+	if not _check(confirm.visible, "조각을 요청하기 전에 F9 확인 창을 연다"):
+		_finish(title)
+		return
+	# 두 타이머의 만료 순서가 아니라 확인 창이 열린 시점에 조각을 먼저 요청한다.
+	stub.request_lines.emit("안내")
+	_check(stub.pauses == 1 and result_timer.paused, "조각 요청이 돌아오기 전에 결과 타이머를 멈춘다")
+	# 결과 타이머가 멈추지 않았다면 만료될 시간을 준다.
+	await create_timer(0.20).timeout
+	if not _check(
 		(
 			confirm.visible
 			and view._module_call == call
@@ -464,7 +476,9 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 			and not view.get_node("Dialogue/Line").visible
 		),
 		"확인 중 먼저 요청한 조각이 결과 타이머를 멈추되 화면·백로그·파일은 바꾸지 않는다"
-	)
+	):
+		_finish(title)
+		return
 	if accepted:
 		_confirm_yes(view)
 		await process_frame
@@ -501,7 +515,8 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 		_check(body.text == "second module line" and result_timer.paused, "두 번째 줄 동안 결과도 기다린다")
 		await process_frame
 		_advance(view)
-		await create_timer(0.30).timeout
+		await result_timer.timeout
+		await process_frame  # 지연 호출로 예약된 결과 반영을 기다린다.
 		_check(
 			(
 				view._module_call == null
@@ -553,9 +568,10 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 	if not _check(stub != null, "지도 모듈을 연다"):
 		_finish(title)
 		return
-	var hidden := func(button: Button) -> bool:
-		return not button.is_visible_in_tree() and not button.has_focus()
-	_check(_slot_buttons(view).all(hidden), "지도에 진입하면 버튼이 숨겨지고 이전 포커스를 놓는다")
+	var releases_focus := func(button: Button) -> bool:
+		return button.focus_mode == Control.FOCUS_NONE and not button.has_focus()
+	_check(_slot_buttons_visible(view), "지도에 진입해도 빠른 명령이 보인다")
+	_check(_slot_buttons(view).all(releases_focus), "지도에 진입하면 확인 키 포커스를 놓는다")
 	var call := view._module_call
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
@@ -696,12 +712,13 @@ func _cancel_quick_load_during_module(view: View, stub: LinesStub, use_enter: bo
 	)
 
 
-func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> void:
+func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> void:
 	var open_button: Button = view.get_node("HistoryControls/OpenSlots")
 	if open_with_key:
 		open_button.grab_focus()
 		_tap_window_key(root, KEY_ENTER)
 	else:
+		await process_frame
 		var center := open_button.get_global_rect().get_center()
 		_push_click(center, true)
 		_push_click(center, false)
@@ -709,9 +726,9 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 	var window: Window = view.get_node("Slots")
 	if not _check(window.visible, "게임 중 슬롯 창을 연다"):
 		return
-	if not show_special:
+	if not allow_special:
 		# 헤드리스의 1×1 창을 마우스로 조작할 수 있는 크기로 바꾼다.
-		window.size = Vector2i(460, 350)
+		window.size = Vector2i(568, 380)
 		await process_frame
 		var save: Button = window.get_node("Margin/Layout/Slot1/Save")
 		var center := Vector2(window.position) + save.get_global_rect().get_center()
@@ -721,15 +738,15 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 		_check("플레이 모듈 진행 중" in message.text, "창 안 클릭은 일반 슬롯의 저장 거절 안내만 낸다")
 	var auto: Button = window.get_node("Margin/Layout/Auto/Load")
 	var quick: Button = window.get_node("Margin/Layout/Quick/Load")
+	_check(auto.is_visible_in_tree() and quick.is_visible_in_tree(), "지도와 대사 모두 자동·빠른 행을 표시한다")
 	_check(
-		auto.is_visible_in_tree() == show_special and quick.is_visible_in_tree() == show_special,
-		"지도에서는 자동·빠른 행을 숨기고 일반 대사에서는 표시한다"
+		auto.disabled != allow_special and quick.disabled != allow_special, "지도에서는 자동·빠른 불러오기를 잠근다"
 	)
-	var last_regular: Button = window.get_node("Margin/Layout/Slot3/Load")
+	var last_regular: Button = window.get_node("Margin/Layout/Slot3/Save")
 	var close: Button = window.get_node("Margin/Layout/Close")
-	var expected := [auto, quick, close] if show_special else [close]
+	var expected := [auto, quick, close] if allow_special else [close]
 	last_regular.grab_focus()
-	if not show_special:
+	if not allow_special:
 		# 창에서 누른 키를 닫은 뒤 놓아도 모듈의 확인 입력이 되지 않는다.
 		_parse_key(KEY_SPACE, true)
 	for button: Button in expected:
@@ -737,14 +754,14 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 		_parse_key(KEY_TAB, false)
 		_check(button.has_focus(), "Tab은 표시된 버튼에만 포커스를 준다: " + str(button.get_path()))
 	if close.has_focus():
-		if show_special:
+		if allow_special:
 			_tap_window_key(window, KEY_ENTER)
 		else:
 			_parse_key(KEY_ENTER, true)
 			await process_frame
 			_parse_key(KEY_ENTER, false)
 		_check(not window.visible, "닫기에 포커스를 둔 Enter로 슬롯 창을 닫는다")
-	if not show_special:
+	if not allow_special:
 		_check(root.gui_get_focus_owner() == null, "모듈 위 슬롯 창을 닫으면 GUI 포커스가 없다")
 		_parse_key(KEY_SPACE, true, true)
 		_parse_key(KEY_SPACE, false)

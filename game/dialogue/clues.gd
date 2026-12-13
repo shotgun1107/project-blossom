@@ -103,10 +103,15 @@ func save_clues(current: Dictionary, next: Dictionary) -> String:
 		return loaded["error"]
 	if loaded["clues"] != current:
 		return _error("파일의 단서가 바뀌어 덮어쓸 수 없습니다.")
+	if not next.has_all(current.keys()):
+		return _error("획득한 단서를 저장할 때 기존 단서를 지울 수 없습니다.")
 	for id: Variant in next:
 		if not id is String or not _definitions.has(id) or not next[id] is bool or not next[id]:
 			return _error("저장할 단서 집합에 잘못된 ID나 값이 있습니다: %s" % str(id))
+	return _write_clues(next)
 
+
+func _write_clues(next: Dictionary) -> String:
 	var ids := next.keys()
 	ids.sort()
 	var contents := JSON.stringify({"version": VERSION, "clues": ids})

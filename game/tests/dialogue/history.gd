@@ -104,8 +104,11 @@ func _branches(program: Dictionary) -> void:
 	var backlog: Button = view.get_node("HistoryControls/OpenBacklog")
 	backlog.pressed.emit()
 	var entries: VBoxContainer = view.get_node("Backlog/Layout/Scroll/Entries")
-	if _check(entries.get_child_count() == 1, "되감기 이후의 대사를 백로그에서 버린다"):
-		_check(entries.get_child(0).text == "A · Score 1", "열 때 화자와 대사를 번역하고 당시 치환값을 사용한다")
+	var rows := entries.get_children().filter(func(node: Node) -> bool: return node is Label)
+	_check(
+		rows.map(func(row: Label) -> String: return row.text) == ["구간 · 시작", "A\nScore 1"],
+		"되감기 이후 대사·선택을 버리고 열 때 화자와 대사를 번역한다"
+	)
 	_choice(view, 0).pressed.emit()
 	_check(view._history.current == current, "백로그를 보는 중에는 뒤의 선택지가 반응하지 않는다")
 	view.get_node("Backlog/Layout/Close").pressed.emit()

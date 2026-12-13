@@ -4,6 +4,12 @@ const Title = preload("res://scenes/title/title.tscn")
 const View = preload("res://scenes/dialogue/view.gd")
 const Investigation = preload("res://scenes/dialogue/modules/investigation/investigation.gd")
 const TEXT := "Dialogue/Line/Margin/Text/"
+const START_CHOICES := [
+	"길을 물어본다.",
+	"혼자 찾아본다.",
+	"시연용 견본 길로 들어간다.",
+	"〈감정서 제402호〉 (0장 시험)",
+]
 
 var _view: View
 var _name_revealed := false
@@ -42,7 +48,7 @@ func _run() -> void:
 func _play() -> bool:
 	_view.playback_settings.instant_text = true
 	_view.get_node("Dialogue").sync_playback_controls()
-	if not await _line("시험_시작") or not await _pick("감정서_입구"):
+	if not await _line("시험_시작") or not await _pick("감정서_입구", START_CHOICES):
 		return false
 	if not await _lines("빈방", ["유압시작"]) or not await _close_paper("감정서머리말"):
 		return false
@@ -166,11 +172,16 @@ func _line(key: String, layers: Variant = null) -> bool:
 	return true
 
 
-func _pick(key: String) -> bool:
+func _pick(key: String, expected_labels: Array = []) -> bool:
 	await process_frame
 	var margin := _view.get_node("Dialogue/Options/Margin")
 	if margin.get_child_count() > 0:
-		for button: Button in margin.get_child(0).get_children():
+		var buttons := margin.get_child(0).get_children()
+		if not expected_labels.is_empty():
+			var labels := buttons.map(func(button: Button) -> String: return button.text)
+			if not _check(labels == expected_labels, "본편 시작의 선택지 네 개를 순서대로 표시한다"):
+				return false
+		for button: Button in buttons:
 			if button.text == _view.tr(key):
 				_click(button.get_global_rect().get_center())
 				return true

@@ -119,10 +119,16 @@ git ls-files -z --format='./%(path)' -- '*.gd' | xargs -0 -r gdlint
 
 Python 3.11 이상을 설치한 Windows x64에서 저장소 루트의 `python tools/check_game.py`를 실행한다. Linux x86_64에서는 화면을 쓸 수 있는 세션에서 `python3 tools/check_game.py`를 쓴다. 처음 필요한 도구는 `build/toolchain/`에 받는다.
 
-PR마다 같은 검사인 `게임 실행`이 돈다. `game/`만 복사해 가져오기와 스크립트를 검사하고 게임 팩을 만든다. gdUnit4 6.2.3은 복사본에서 첫 씬을 띄워 다섯 프레임 뒤에도 제목이 보이는지 확인한다. 완성된 팩은 실제 화면으로 2초간 녹화하고 60프레임을 모두 읽어 본다.
-`game/tests/` 아래의 `extends SceneTree` 시험 스크립트는 모두 자동으로 찾아 헤드리스로 실행한다.
+PR마다 `게임 실행` 검사가 `game/`을 두 번 복사한다. 각 복사본은 대본을 따로 변환하고 사용자 데이터와 팩도 따로 만든다. 두 팩 모두 한국어 번역을 CSV와 대조하고 실행기로 분기를 탐색한다.
 
-녹화(`title.avi`), 테스트 결과(`results.xml`), 로그(`check.log`)는 로컬에서는 명령이 출력한 `build/game-check/` 아래 폴더에, GitHub에서는 Actions 실행의 `game-check` 아티팩트에 있다.
+- **본편 팩**은 `game/대본/` 그대로 만든다. `game/tests/dialogue/main_route.gd`가 팩의 새 게임 버튼부터 화면을 클릭한다. 대사는 현재 글 키에 해당하는 표시 문구와 대조하고, 선택지는 지정한 글 키를 보이는 목록에서 찾아 누른다. 선택을 순서대로 모두 거쳐 지정한 엔딩을 화면에 표시해야 통과한다. 입력 후 같은 대기점에 머물거나 예상 밖 선택·엔딩에 닿으면 실패한다. 배포 검사도 내보낸 실행 파일의 팩에서 같은 경로를 확인한다.
+- **견본 팩**은 복사할 때 본편 대본을 빼고 `game/tests/dialogue/fixtures/showcase/대본/`만 넣는다. 고정 문구와 버튼 순서, 두 엔딩, 지도·조사·비무·회귀, 저장·복원·되감기를 이 입력으로 검증한다. 본편 편집 때 견본은 함께 바꾸지 않는다.
+
+본편 경로가 승인되기 전에는 현재 팩의 `시험_안내선택`을 눌러 `함께도착`까지 간다. 본편으로 교체할 때는 승인된 선택 글 키 순서와 엔딩 ID를 `main_route.gd`의 `CHOICES`와 `ENDING`에 반영한다. 모듈이나 팝업을 거치는 경로는 그 화면을 조작하는 시험도 추가한다. 첫 문구만 바꾸는 경우와 진행 버튼의 연결을 끊는 경우는 `route_variants.gd`가 같은 조작 코드로 구별한다.
+
+`game/tests/` 아래의 `extends SceneTree` 시험을 모두 찾아 헤드리스로 실행한다. `tools/check_game.py`의 `SAMPLE_SCRIPTS`에 든 시험은 견본 복사본에서, `main_route.gd`는 본편 팩에서, 나머지는 본편 복사본에서 돈다. gdUnit4 6.2.3은 본편 복사본에서 첫 씬을 띄워 다섯 프레임 뒤에도 제목이 보이는지 확인한다.
+
+본편 타이틀 녹화(`title.avi`, 60프레임)와 견본 대사 진행 녹화(`dialogue.avi`, 420프레임)는 모든 프레임을 다시 읽어 확인한다. 두 영상, 시험 결과(`results.xml`), 로그(`check.log`)는 로컬에서는 명령이 출력한 `build/game-check/` 아래 폴더에, GitHub에서는 Actions 실행의 `game-check` 아티팩트에 있다.
 
 ### 배포 빌드
 
