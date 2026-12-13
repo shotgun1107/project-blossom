@@ -56,10 +56,7 @@ func open(entries: Array, marks: Array) -> void:
 		child.queue_free()
 	var by_row := {}
 	for mark: Dictionary in marks:
-		var index := int(mark["row"])
-		if not by_row.has(index):
-			by_row[index] = []
-		by_row[index].append(mark)
+		by_row.get_or_add(int(mark["row"]), []).append(mark)
 	for index in range(entries.size() + 1):
 		for mark: Dictionary in by_row.get(index, []):
 			var section: bool = mark["kind"] == "section"
