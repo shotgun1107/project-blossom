@@ -6,7 +6,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const FIXTURE := "res://tests/dialogue/fixtures/clue_restore/program.json"
 const BUTTONS := "Menu/Buttons/"
 const SLOTS := "Slots/Margin/Layout/"
-const QUESTION := "모든 전역 단서를 지울까요? 세이브 슬롯·읽음 기록·설정은 유지됩니다."
+const QUESTION := "모든 전역 단서를 초기화할까요?\n세이브 슬롯·읽음 기록·설정은 유지됩니다."
 const KNOWN := {"표식": true}
 const KEPT_FILES := [
 	"saves/1.json", "saves/auto.json", "saves/quick.json", "read.json", "settings.json"
@@ -47,7 +47,7 @@ func _run() -> void:
 		await _closes_with_both_errors()
 	_cleanup(_directory)
 	if _failures == 0:
-		print("시연 단서 초기화 검사 통과")
+		print("전역 단서 초기화 검사 통과")
 	quit(0 if _failures == 0 else 1)
 
 
@@ -156,7 +156,7 @@ func _confirm_reset(before: Dictionary) -> void:
 	_check(_snapshot() == expected, "확인해도 단서 이외 모든 파일의 바이트는 같다")
 	_accept(_ask_reset(title))
 	_check(
-		title._clue_reset_message.text == "시연 단서를 초기화했습니다." and _snapshot() == expected,
+		title._clue_reset_message.text == "전역 단서를 초기화했습니다." and _snapshot() == expected,
 		"단서 파일이 이미 없으면 쓰기 없이 완료한다"
 	)
 	title.free()
@@ -263,7 +263,7 @@ func _open_settings() -> Title:
 
 func _ask_reset(title: Title) -> Window:
 	var button: Button = title._clue_reset.get_node("Reset")
-	_check(button.is_visible_in_tree() and button.text == "시연 단서 초기화", "타이틀 설정에 초기화 버튼을 표시한다")
+	_check(button.is_visible_in_tree() and button.text == "전역 단서 초기화", "타이틀 설정에 초기화 버튼을 표시한다")
 	button.grab_focus()
 	button.pressed.emit()
 	_check(
@@ -330,7 +330,7 @@ func _cleanup(directory: String) -> void:
 
 
 func _timeout() -> void:
-	push_error("시연 단서 초기화 시험 시간 초과")
+	push_error("전역 단서 초기화 시험 시간 초과")
 	quit(1)
 
 
