@@ -1,6 +1,7 @@
 extends "res://scenes/dialogue/part.gd"
 
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
+const DEBUG_UI := "blossom/debug_ui"
 const LEGACY_MUSIC_VOLUME := 100
 const FILTER_CHANNEL_PREFIX := "filter:"
 const CHANNELS := {
@@ -47,6 +48,7 @@ var _reduce_shake_flash := false
 
 
 func _ready() -> void:
+	_stage_label.visible = OS.is_debug_build() and ProjectSettings.get_setting(DEBUG_UI, false)
 	# 내부 뒤쪽 자식은 나중에 들어오는 인물 위, 전환막과 번쩍임 아래에 그린다.
 	_filters = Control.new()
 	_filters.name = &"Filters"
@@ -459,7 +461,8 @@ func _show_actor(id: String, expression: String, name_key: String) -> void:
 		_order.append(id)
 		_place_actors()
 	_actors[id]["expression"] = expression
-	_actors[id]["label"].text = "%s\n%s" % [tr(name_key), expression]
+	if _stage_label.visible:
+		_actors[id]["label"].text = "%s\n%s" % [tr(name_key), expression]
 
 
 func _place_actors() -> void:

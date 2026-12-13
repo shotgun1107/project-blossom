@@ -8,6 +8,7 @@ const HOVER := Color("#262e34")
 const TEXT := Color("#e9e4d8")
 const MUTED := Color("#a3a9b0")
 const DISABLED := Color("#6e7780")
+const SCRIM := Color(BACKGROUND, 0.90)
 const ACCENT := Color("#d2ac66")
 const DANGER := Color("#db7a5e")
 const SUCCESS := Color("#6fb3a3")
@@ -16,6 +17,7 @@ const FOCUS := Color("#e6c98f")
 
 const CAPTION := 11
 const BODY := 14
+const DIALOGUE_TEXT := 16
 const HEADING := 22
 const LOGO := 48
 const XS := 2
@@ -43,7 +45,15 @@ func _init() -> void:
 	_label(&"ScreenHeading", HEADING, TEXT)
 	_label(&"Hint", CAPTION, MUTED)
 	_label(&"ErrorText", BODY, DANGER)
+	_label(&"DialogueText", DIALOGUE_TEXT, TEXT)
+	_label(&"NamePlate", BODY, FOCUS)
+	var name_plate := box(SURFACE, ACCENT, MD, XS)
+	name_plate.set_border_width_all(0)
+	name_plate.border_width_left = FOCUS_RULE
+	set_stylebox("normal", &"NamePlate", name_plate)
 	set_stylebox("panel", &"PanelContainer", box(PANEL))
+	set_type_variation(&"DialogueBox", &"PanelContainer")
+	set_stylebox("panel", &"DialogueBox", box(Color(PANEL, 0.88), Color(ACCENT, 0.55)))
 	set_stylebox("panel", &"PopupMenu", box(PANEL))
 	var rule := StyleBoxLine.new()
 	rule.color = LINE
