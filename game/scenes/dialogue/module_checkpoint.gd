@@ -96,8 +96,13 @@ static func entry_only(point: Dictionary) -> Dictionary:
 
 
 static func save_active(
-	store: SlotStore, slot: int, history: History, entry: Dictionary, scene: Node,
-	backlog: Array, marks: Array
+	store: SlotStore,
+	slot: int,
+	history: History,
+	entry: Dictionary,
+	scene: Node,
+	backlog: Array,
+	marks: Array
 ) -> String:
 	var current: Variant = capture(scene)
 	if current == null:

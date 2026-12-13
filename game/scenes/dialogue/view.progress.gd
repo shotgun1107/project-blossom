@@ -28,7 +28,9 @@ static func step_to_wait(
 	if choice_key != null:
 		var text: String = view.tr(choice_key)
 		Backlog.add_mark(
-			marks, backlog.size(), "choice",
+			marks,
+			backlog.size(),
+			"choice",
 			Format.render(text, Format.capture(text, view._program["characters"], view.tr))
 		)
 	var section: String = source.get("cursor", {}).get("scene", "")

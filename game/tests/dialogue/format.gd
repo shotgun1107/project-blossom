@@ -102,8 +102,10 @@ func _format_scene() -> void:
 	var rows: VBoxContainer = view.get_node("Backlog/Layout/Scroll/Entries")
 	var labels := rows.get_children().filter(func(node: Node) -> bool: return node is Label)
 	_check(
-		labels.map(func(row: Label) -> String: return row.text)
-		== ["구간 · 시작", expected, "고른 선택 · 채운으로 검색한다."],
+		(
+			labels.map(func(row: Label) -> String: return row.text)
+			== ["구간 · 시작", expected, "고른 선택 · 채운으로 검색한다."]
+		),
 		"백로그의 구간과 선택, 표시 당시 이름과 조사를 보존한다"
 	)
 	_check(view.rewind() and view.rewind(), "대사까지 되감는다")

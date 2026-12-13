@@ -905,16 +905,15 @@ func _update_history_controls() -> void:
 	$HistoryControls/Rewind.disabled = (
 		blocked or (_history.current.is_empty() if use_current else _history.previous.is_empty())
 	)
-	$HistoryControls/OpenBacklog.disabled = blocked or (
-		_visible_backlog().is_empty() and _visible_backlog_marks().is_empty()
+	$HistoryControls/OpenBacklog.disabled = (
+		blocked or (_visible_backlog().is_empty() and _visible_backlog_marks().is_empty())
 	)
 	var module_owns_input := _module_owns_input()
 	$HistoryControls/OpenSettings.disabled = in_module or _popup.point != null
 	$HistoryControls/ReturnToTitle.disabled = module_owns_input
 	$HistoryControls/ReturnToTitle.visible = not title_requested.get_connections().is_empty()
 	$MenuHint.text = (
-		"Esc · 초점 복귀  |  지난 대사·설정·타이틀 복귀는 플레이 종료 후 가능"
-		if module_owns_input else "Esc · 플레이로 초점 복귀"
+		"Esc · 초점 복귀  |  지난 대사·설정·타이틀 복귀는 플레이 종료 후 가능" if module_owns_input else "Esc · 플레이로 초점 복귀"
 	)
 	var slots_enabled := not blocked and _slots_available()
 	$HistoryControls/OpenSlots.disabled = not slots_enabled
