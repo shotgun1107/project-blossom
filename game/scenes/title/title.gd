@@ -40,6 +40,7 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	get_window().close_requested.connect(_request_quit)
 	$Menu/Buttons/Quit.pressed.connect(_request_quit)
+	_add_menu_press_feedback()
 	_slots.load_requested.connect(_load_game)
 	for slot in range(1, SlotsWindow.COUNT + 1):
 		_slots.get_node("Margin/Layout/Slot%d/Save" % slot).hide()
@@ -49,6 +50,16 @@ func _ready() -> void:
 	_settings_window.setting_changed.connect(_change_setting)
 	_add_clue_reset_controls()
 	_show_menu()
+
+
+func _add_menu_press_feedback() -> void:
+	var pressed := _new_game.get_theme_stylebox("pressed").duplicate() as StyleBox
+	# 초점 테두리를 유지하고 버튼을 누르는 동안 글자 위치를 아래로 내린다.
+	pressed.set_content_margin(SIDE_TOP, pressed.get_margin(SIDE_TOP) + 6.0)
+	for child: Node in $Menu/Buttons.get_children():
+		if child is Button:
+			child.add_theme_stylebox_override("pressed", pressed)
+			child.add_theme_stylebox_override("hover_pressed", pressed)
 
 
 func _add_clue_reset_controls() -> void:
@@ -97,7 +108,7 @@ func _request_quit() -> void:
 		host = _slots
 	elif $Settings.visible:
 		host = $Settings
-	_confirm.ask(Confirm.QUIT, get_tree().quit, host)
+	_confirm.ask(Confirm.TITLE_QUIT, get_tree().quit, host)
 
 
 func _open_settings() -> void:
@@ -116,7 +127,7 @@ func _reset_clues() -> void:
 	# 타이틀에는 재생 중인 단서 집합이 없다. 다음 화면은 저장소를 다시 읽는다.
 	var store := ClueStore.new(data_directory.path_join("clues.json"), {})
 	var error := store.remove_clues()
-	_clue_reset_message.text = "시연 단서를 초기화했습니다." if error.is_empty() else error
+	_clue_reset_message.text = "전역 단서를 초기화했습니다." if error.is_empty() else error
 	_clue_reset_message.show()
 
 

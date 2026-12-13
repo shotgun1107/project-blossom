@@ -3,11 +3,13 @@ extends Window
 signal dismissed
 
 const RETURN_TO_TITLE := &"confirm.return_to_title"
+const TITLE_QUIT := &"confirm.title_quit"
 const QUIT := &"confirm.quit"
 const OVERWRITE := &"confirm.overwrite"
 const LOAD := &"confirm.load"
 const COPY := {
-	RETURN_TO_TITLE: "저장하지 않은 진행이 사라집니다. 타이틀로 돌아갈까요?",
+	RETURN_TO_TITLE: "저장하지 않은 진행이 사라집니다.\n타이틀로 돌아갈까요?",
+	TITLE_QUIT: "게임을 종료할까요?",
 	QUIT: "게임을 종료할까요? 저장하지 않은 진행은 사라집니다.",
 	OVERWRITE: "이 슬롯에 저장된 진행을 덮어쓸까요?",
 	LOAD: "저장하지 않은 진행이 사라집니다. 이 슬롯을 불러올까요?",

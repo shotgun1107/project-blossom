@@ -14,7 +14,7 @@ func _text(key: StringName) -> String:
 		var translated := tr(key)
 		if translated != key:
 			return translated
-		return \"모든 전역 단서를 지울까요? 세이브 슬롯·읽음 기록·설정은 유지됩니다.\"
+		return \"모든 전역 단서를 초기화할까요?\\n세이브 슬롯·읽음 기록·설정은 유지됩니다.\"
 	return super(key)
 "
 
@@ -30,6 +30,15 @@ anchor_bottom = 0.18
 theme_override_colors/font_color = Color(1, 0.90, 0.92, 1)
 theme_override_font_sizes/font_size = 48
 text = "Project Blossom"
+horizontal_alignment = 1
+
+[node name="Introduction" type="Label" parent="Title"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 8.0
+offset_bottom = 8.0
+text = "무한 회귀 괴이 추리 미연시"
 horizontal_alignment = 1
 
 [node name="Menu" type="CenterContainer" parent="."]
@@ -87,7 +96,7 @@ script = ExtResource("2")
 [node name="Reset" type="Button" parent="Settings/ClueReset"]
 layout_mode = 2
 size_flags_horizontal = 0
-text = "시연 단서 초기화"
+text = "전역 단서 초기화"
 
 [node name="Message" type="Label" parent="Settings/ClueReset"]
 visible = false
