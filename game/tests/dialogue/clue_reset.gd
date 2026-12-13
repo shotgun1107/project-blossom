@@ -199,7 +199,7 @@ func _closes_with_both_errors() -> void:
 	var title := _open_settings()
 	var settings := title._settings_window
 	# 헤드리스 DisplayServer가 줄인 팝업을 요청한 설정 크기로 돌린다.
-	settings.size = Vector2i(460, 460)
+	settings.size = settings.Tokens.SETTINGS_SIZE
 	settings.move_to_center()
 	_accept(_ask_reset(title))
 	await process_frame
@@ -258,6 +258,7 @@ func _open_title() -> Title:
 func _open_settings() -> Title:
 	var title := _open_title()
 	title.get_node(BUTTONS + "OpenSettings").pressed.emit()
+	title._settings_window.find_child("데이터", true, false).pressed.emit()
 	return title
 
 
