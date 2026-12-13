@@ -8,6 +8,10 @@ signal setting_changed(key: String, value: Variant)
 
 const Format = preload("res://dialogue/format.gd")
 const Playback = preload("res://dialogue/playback.gd")
+const REGRESSION_DETAILS := {
+	"시연수문": ["수문 앞", "시연수문방향", "작은 손잡이 아래의 왼쪽 화살표"],
+	"시험문앞": ["두 번 울리는 문 앞", "시험반동", "메아리가 울릴 때 떨어진 종이"],
+}
 
 var characters: Dictionary
 var playback_blocked := false
@@ -25,6 +29,8 @@ var _visible_time := 0.0
 var _last_click_frame := -1
 var _choices: VBoxContainer
 var _choice_index := 0
+var _before_regression: Array
+var _summary_tween: Tween
 
 @onready var _speaker: Label = $Line/Margin/Text/Speaker
 @onready var _body: Label = $Line/Margin/Text/Body
@@ -32,6 +38,9 @@ var _choice_index := 0
 @onready var _skip: Button = $PlaybackControls/Skip
 @onready var _auto: Button = $PlaybackControls/Auto
 @onready var _skip_mode: OptionButton = $PlaybackControls/SkipMode
+@onready var _regression: PanelContainer = $Regression
+@onready var _choose_again: Button = $Regression/Details/ChooseAgain
+@onready var _investigation_summary: Label = $InvestigationSummary
 
 
 func _ready() -> void:
@@ -46,6 +55,11 @@ func _ready() -> void:
 	$Line.gui_input.connect(_on_line_input)
 	$QuickControls/Save.pressed.connect(quick_save_requested.emit)
 	$QuickControls/Load.pressed.connect(quick_load_requested.emit)
+	$Options.resized.connect(_position_regression)
+	$Options.visibility_changed.connect(_position_regression)
+	_choose_again.pressed.connect(
+		func() -> void: _choose_again.get_node(_choose_again.focus_neighbor_bottom).grab_focus()
+	)
 
 
 func configure_playback(settings: Playback.Settings, read_history: Playback) -> void:
@@ -146,6 +160,7 @@ func _finish_line(confirmed: bool) -> void:
 	set_process(false)
 	if confirmed:
 		_read_history.confirm(_line_key)
+	_regression.hide()
 	line_confirmed.emit()
 
 
@@ -153,7 +168,10 @@ func focus_current() -> bool:
 	if $Line.visible:
 		_advance.grab_focus()
 	elif _choices != null:
-		_choices.get_child(_choice_index).grab_focus()
+		if _choice_index == -1:
+			_choose_again.grab_focus()
+		else:
+			_choices.get_child(_choice_index).grab_focus()
 	else:
 		return false
 	return true
@@ -163,12 +181,62 @@ func _reveal_all() -> void:
 	_body.visible_characters = -1
 
 
+func show_investigation_summary(site: String, checked: Array[String]) -> void:
+	if _summary_tween != null:
+		_summary_tween.kill()
+	var names := PackedStringArray()
+	for id in checked:
+		names.append(tr(id))
+	_investigation_summary.text = "%s · 조사 완료   ·   %s 확인" % [tr(site), ", ".join(names)]
+	_investigation_summary.show()
+	_summary_tween = create_tween()
+	_summary_tween.tween_interval(2.5)
+	_summary_tween.tween_callback(_investigation_summary.hide)
+
+
+func clear_progress_notice() -> void:
+	_regression.hide()
+	_investigation_summary.hide()
+	if _summary_tween != null:
+		_summary_tween.kill()
+
+
+func present_regression(checkpoint: String, clues: Dictionary, previous_options: Array) -> void:
+	_before_regression = previous_options
+	var details: Array = REGRESSION_DETAILS.get(checkpoint, [])
+	var destination := checkpoint if details.is_empty() else str(details[0])
+	var memory := PackedStringArray()
+	if details.is_empty():
+		for id: String in clues:
+			memory.append(tr(id))
+	elif clues.has(details[1]):
+		memory.append(tr(details[2]))
+	$Regression/Details/Destination.text = "선택 실패   ·   %s에 돌아왔다" % tr(destination)
+	$Regression/Details/Memory.text = (
+		"남은 기억   ·   %s" % ("없음" if memory.is_empty() else ", ".join(memory))
+	)
+	_choose_again.hide()
+	_position_regression()
+	_regression.show()
+	_regression.modulate.a = 0.3
+	var cue := create_tween()
+	cue.tween_property(_regression, "modulate:a", 1.0, 0.25)
+
+
+func _position_regression() -> void:
+	var bottom: float = $Options.position.y - size.y - 8.0 if $Options.visible else -175.0
+	_regression.offset_top = bottom
+	_regression.offset_bottom = bottom
+
+
 func run_options(options: Array) -> int:
 	_skip.set_pressed_no_signal(false)
 	var choices := VBoxContainer.new()
 	$Options/Margin.add_child(choices)
 	_choices = choices
-	_choice_index = 0
+	var returned := _regression.visible
+	_choice_index = -1 if returned else 0
+	var next_choice: Button
 	for index in range(options.size()):
 		var button := Button.new()
 		var text := tr(options[index])
@@ -176,10 +244,37 @@ func run_options(options: Array) -> int:
 		button.focus_entered.connect(func() -> void: _choice_index = index)
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
+		if returned and options[index] not in _before_regression:
+			_mark_new_choice(button)
+			if next_choice == null:
+				next_choice = button
 	$Options.show()
-	choices.get_child(0).grab_focus()
+	if returned:
+		if next_choice == null:
+			next_choice = choices.get_child(0)
+		_choose_again.focus_neighbor_bottom = _choose_again.get_path_to(next_choice)
+		_choose_again.focus_next = _choose_again.get_path_to(next_choice)
+		_choose_again.show()
+	focus_current()
 	var index: int = await option_confirmed
 	return index
+
+
+func _mark_new_choice(button: Button) -> void:
+	var badge := Label.new()
+	badge.text = "새 선택"
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_theme_constant_override("outline_size", 4)
+	badge.add_theme_color_override("font_outline_color", Color.BLACK)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(badge)
+	badge.anchor_top = 0.5
+	badge.anchor_bottom = 0.5
+	badge.offset_top = -12.0
+	badge.offset_bottom = 12.0
+	badge.offset_left = -73.0
+	badge.offset_right = -5.0
 
 
 func cancel_options() -> void:
@@ -193,6 +288,7 @@ func _finish_options(index: int, choices: VBoxContainer) -> void:
 	if index >= 0 and (playback_blocked or not $Options.is_visible_in_tree()):
 		return
 	_choices = null
+	_regression.hide()
 	$Options.hide()
 	choices.get_parent().remove_child(choices)
 	choices.queue_free()

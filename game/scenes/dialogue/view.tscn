@@ -201,6 +201,44 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
+[node name="Regression" type="PanelContainer" parent="Dialogue"]
+visible = false
+anchor_left = 0.2
+anchor_top = 1.0
+anchor_right = 0.8
+anchor_bottom = 1.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Details" type="VBoxContainer" parent="Dialogue/Regression"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Destination" type="Label" parent="Dialogue/Regression/Details"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="Memory" type="Label" parent="Dialogue/Regression/Details"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ChooseAgain" type="Button" parent="Dialogue/Regression/Details"]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "선택지로 이동"
+
+[node name="InvestigationSummary" type="Label" parent="Dialogue"]
+visible = false
+anchor_right = 1.0
+offset_top = 99.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.0627451, 0.133333, 0.168627, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
 [node name="Ending" type="PanelContainer" parent="Dialogue"]
 visible = false
 anchor_left = 0.5
