@@ -539,11 +539,11 @@ func _restore_current(in_run := false) -> void:
 	if point != null:
 		point.invalidated = true
 	_close_backlog()
-	$Dialogue.clear_progress_notice()
 	$Dialogue.cancel_line()
 	if point != null and point.is_options:
 		for part in parts:
 			part.cancel_options()
+	$Dialogue.restore_progress_notice({} if in_run else _history.current, _program, _clues)
 	$Stage.restore(_history.current["stage"], _program["characters"])
 	if point != null:
 		point.complete()

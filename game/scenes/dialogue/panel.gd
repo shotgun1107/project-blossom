@@ -9,6 +9,7 @@ signal regression_visibility_changed(shown: bool)
 
 const Format = preload("res://dialogue/format.gd")
 const Playback = preload("res://dialogue/playback.gd")
+const Runner = preload("res://dialogue/runner.gd")
 const REGRESSION_DETAILS := {
 	"시연수문": ["수문 앞", "시연수문방향", "작은 손잡이 아래의 왼쪽 화살표"],
 	"시험문앞": ["두 번 울리는 문 앞", "시험반동", "메아리가 울릴 때 떨어진 종이"],
@@ -33,6 +34,8 @@ var _skip_unread := false
 var _choices: VBoxContainer
 var _choice_index := 0
 var _before_regression: Array
+var _regression_is_failure := false
+var _regression_cue: Tween
 var _summary_tween: Tween
 
 @onready var _speaker: Label = $Line/Margin/Text/Speaker
@@ -63,7 +66,10 @@ func _ready() -> void:
 	$Options.resized.connect(_position_regression)
 	$Options.visibility_changed.connect(_position_regression)
 	_regression.visibility_changed.connect(
-		func() -> void: regression_visibility_changed.emit(_regression.is_visible_in_tree())
+		func() -> void:
+			regression_visibility_changed.emit(
+				_regression_is_failure and _regression.is_visible_in_tree()
+			)
 	)
 	_choose_again.pressed.connect(
 		func() -> void: _choose_again.get_node(_choose_again.focus_neighbor_bottom).grab_focus()
@@ -253,18 +259,44 @@ func present_regression(checkpoint: String, clues: Dictionary, previous_options:
 			memory.append(tr(id))
 	elif clues.has(details[1]):
 		memory.append(tr(details[2]))
-	$Regression/Details/Destination.text = "선택 실패   ·   %s에 돌아왔다" % tr(destination)
-	$Regression/Details/Memory.text = (
-		"남은 기억   ·   %s" % ("없음" if memory.is_empty() else ", ".join(memory))
+	_show_regression(
+		"선택 실패   ·   %s에 돌아왔다" % tr(destination),
+		"없음" if memory.is_empty() else ", ".join(memory),
+		true
 	)
+
+
+func restore_progress_notice(current: Dictionary, program: Dictionary, clues: Dictionary) -> void:
+	clear_progress_notice()
+	var id: Variant = current.get("current_checkpoint")
+	if (
+		not id is String
+		or current["event"]["op"] != "선택"
+		or not current["checkpoint_refs"].has(id)
+		or not Runner._matches_checkpoint(program["scenes"], current["cursor"], id)
+	):
+		return
+	var details: Array = REGRESSION_DETAILS.get(id, [])
+	if not details.is_empty() and clues.has(details[1]):
+		_show_regression("복귀점   ·   %s" % tr(details[0]), tr(details[2]), false)
+
+
+func _show_regression(destination: String, memory: String, is_failure: bool) -> void:
+	_regression_is_failure = is_failure
+	var heading: Label = $Regression/Details/Destination
+	if _regression_cue != null:
+		_regression_cue.kill()
+		_regression_cue = null
+	heading.text = destination
+	heading.self_modulate.a = 0.3 if is_failure else 1.0
+	$Regression/Details/Memory.text = "남은 기억   ·   %s" % memory
 	_choose_again.hide()
 	_repeat_hint.hide()
 	_position_regression()
 	_regression.show()
-	var heading: Label = $Regression/Details/Destination
-	heading.self_modulate.a = 0.3
-	var cue := create_tween()
-	cue.tween_property(heading, "self_modulate:a", 1.0, 0.25)
+	if is_failure:
+		_regression_cue = create_tween()
+		_regression_cue.tween_property(heading, "self_modulate:a", 1.0, 0.25)
 
 
 func _position_regression() -> void:
@@ -293,7 +325,7 @@ func run_options(options: Array) -> int:
 		button.focus_entered.connect(func() -> void: _choice_index = index)
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
-		if returned and options[index] not in _before_regression:
+		if returned and _regression_is_failure and options[index] not in _before_regression:
 			_mark_new_choice(button)
 			if next_choice == null:
 				next_choice = button
