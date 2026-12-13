@@ -66,10 +66,7 @@ func _ready() -> void:
 	$Options.resized.connect(_position_regression)
 	$Options.visibility_changed.connect(_position_regression)
 	_regression.visibility_changed.connect(
-		func() -> void:
-			regression_visibility_changed.emit(
-				_regression_is_failure and _regression.is_visible_in_tree()
-			)
+		func() -> void: regression_visibility_changed.emit(_regression.is_visible_in_tree())
 	)
 	_choose_again.pressed.connect(
 		func() -> void: _choose_again.get_node(_choose_again.focus_neighbor_bottom).grab_focus()

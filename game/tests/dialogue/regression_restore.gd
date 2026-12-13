@@ -593,7 +593,7 @@ func _read_once_each(reads: Array[String], hashes: Array[String]) -> bool:
 func _resume_checkpoint_notice() -> void:
 	var program := {
 		"entry": "수문",
-		"characters": {},
+		"characters": {"길잡이": {"이름": "견본 길잡이", "표정": ["웃음"]}},
 		"assets": {},
 		"variables": {},
 		"clues":
@@ -606,6 +606,7 @@ func _resume_checkpoint_notice() -> void:
 			"수문":
 			[
 				{"op": "단서획득", "값": "다른기억"},
+				{"op": "등장", "값": {"인물": "길잡이", "표정": "웃음"}},
 				{"op": "복귀점", "값": "시연수문"},
 				{
 					"op": "선택",
@@ -632,7 +633,11 @@ func _resume_checkpoint_notice() -> void:
 	var notice: Control = panel.get_node("Regression")
 	var stage: Stage = _view.get_node("Stage")
 	_check(
-		not notice.visible and panel._choices.get_child(0).has_focus(),
+		(
+			not notice.visible
+			and panel._choices.get_child(0).has_focus()
+			and stage._actors["길잡이"]["label"].is_visible_in_tree()
+		),
 		"첫 복귀점 선택에는 관계없는 단서의 기억 안내를 띄우지 않는다"
 	)
 	_check(_view._write_slot(2).is_empty(), "대응하는 단서가 생기기 전 복귀점을 저장한다")
@@ -643,7 +648,7 @@ func _resume_checkpoint_notice() -> void:
 	_check(
 		(
 			"선택 실패" in notice.get_node("Details/Destination").text
-			and not stage._actors_visible
+			and not stage._actors["길잡이"]["label"].is_visible_in_tree()
 			and panel._choose_again.has_focus()
 			and panel._choices.get_child(1).get_child_count() == 1
 		),
@@ -723,6 +728,8 @@ func _check_restored_notice(route: String) -> void:
 	var panel := _view.get_node("Dialogue")
 	var notice: Control = panel.get_node("Regression")
 	var destination: Label = notice.get_node("Details/Destination")
+	var stage: Stage = _view.get_node("Stage")
+	var actor: Label = stage._actors["길잡이"]["label"]
 	var point := _view._history.current
 	if _check(
 		(
@@ -730,12 +737,12 @@ func _check_restored_notice(route: String) -> void:
 			and destination.text == "복귀점   ·   수문 앞"
 			and destination.self_modulate.a == 1.0
 			and "왼쪽 화살표" in notice.get_node("Details/Memory").text
-			and _view.get_node("Stage")._actors_visible
+			and not actor.is_visible_in_tree()
 			and panel._repeat_hint.has_focus()
 			and panel._choices.get_child_count() == 2
 			and panel._choices.get_child(1).get_child_count() == 0
 		),
-		"%s · 장소와 기억을 표시하며 실패 연출과 새 선택 표시는 없다" % route
+		"%s · 실패 연출과 새 선택 표시 없이 기억을 보여 주고, 안내 뒤 인물을 숨긴다" % route
 	):
 		_tap(root, KEY_ENTER)
 		_tap(root, KEY_ENTER)
@@ -747,8 +754,13 @@ func _check_restored_notice(route: String) -> void:
 		_check(panel._choices.get_child(1).has_focus(), "%s · 방향키로 답을 고른다" % route)
 		_tap(root, KEY_ENTER)
 		_check(
-			_view._history.current["cursor"] == {"scene": "수문", "index": 3} and not notice.visible,
-			"%s · 고른 답으로 진행하면 기억 안내를 닫는다" % route
+			(
+				_view._history.current["cursor"] == {"scene": "수문", "index": 4}
+				and not notice.visible
+				and actor.is_visible_in_tree()
+				and actor.text == "견본 길잡이\n웃음"
+			),
+			"%s · 고른 답으로 진행하면 기억 안내가 닫히고 인물 이름과 표정이 보인다" % route
 		)
 
 
