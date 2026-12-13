@@ -63,6 +63,12 @@ func _route(route: Array) -> void:
 		if not _check(_view._module_call != null, "다음 층을 부른다: %d" % (i + 1)):
 			return
 		var scene: MapScene = _view._module_call.scene
+		var hypothesis := ""
+		if i == 3 and investigate:
+			hypothesis = "메아리가 울릴 때까지 기다린다" if train else "첫소리에 바로 건넌다"
+		_check_progress(scene, route.slice(0, i), hypothesis)
+		if i == 3 and investigate and not train:
+			_check(_view._write_slot(1).is_empty(), "가설이 등록된 4층 지도를 저장한다")
 		var index := int((i == 1 and train) or (i == 2 and investigate))
 		var use_mouse := train == investigate
 		if i == 1 and train and investigate:
@@ -99,6 +105,12 @@ func _route(route: Array) -> void:
 			return
 		for previous in i + 1:
 			_check(current.state["강호.층%d" % (previous + 1)] == route[previous], "층별 선택을 유지한다")
+		if i == 3 and investigate and not train:
+			if not _check(_view.rewind(), "결전에서 4층 지도 진입으로 되감는다"):
+				return
+			_check_progress(_view._module_call.scene, route.slice(0, i), hypothesis)
+			_tap(KEY_ENTER)
+			await process_frame
 		if i == 2 and investigate:
 			if not _check(_view.rewind(), "사건에서 되감는다"):
 				return
@@ -106,6 +118,7 @@ func _route(route: Array) -> void:
 				_view._module_call.scene.snapshot()["초점"] == "비무" and _view._clues.has("시연강호흔적"),
 				"3층 첫 후보로 돌아가도 단서는 남는다"
 			)
+			_check_progress(_view._module_call.scene, route.slice(0, i))
 			_tap(KEY_RIGHT)
 			_tap(KEY_ENTER)
 			await process_frame
@@ -114,8 +127,51 @@ func _route(route: Array) -> void:
 			await _duel(train)
 		elif route[i] == "사건":
 			await _register_hypothesis(train)
+	if investigate and not train:
+		await _regress_and_reload(route.slice(0, 3))
 	_pick("강호시연_마침")
 	_check(_view.status.text == "엔딩 · 시연강호결전", "네 곳을 지나 결전에 도착한다")
+
+
+func _check_progress(scene: MapScene, passed: Array, hypothesis := "") -> void:
+	var trail: Label = scene.get_node_or_null("Route/Trail")
+	var preparation: Label = scene.get_node_or_null("Route/Hypothesis")
+	if passed.is_empty():
+		_check(trail == null, "아직 지난 곳이 없으면 경로를 표시하지 않는다")
+	else:
+		_check(
+			trail != null and trail.text == "지나온 길  ·  " + " → ".join(passed),
+			"지난 층의 노드만 차례로 표시한다: %s" % [passed]
+		)
+	if scene.snapshot()["층"] == 4:
+		var text := "등록된 가설 없음" if hypothesis.is_empty() else "등록한 가설  ·  " + hypothesis
+		_check(preparation != null and preparation.text == "결전 준비  ·  " + text, text)
+	else:
+		_check(preparation == null, "결전 준비는 4층에서 표시한다")
+
+
+func _regress_and_reload(passed: Array) -> void:
+	_pick("강호시연_도전")
+	for i in 3:
+		_tap(KEY_ENTER)
+	await _read("문_밀려나다")
+	_check(
+		_view._history.current.state["시험.가설"] == "미등록",
+		"회귀 지점에 도착하면 직전에 등록한 가설이 사라진다"
+	)
+	_pick("문_되짚기")
+	for id in ["메아리", "등록"]:
+		_click(Board.TARGETS[id].get_center())
+	await process_frame
+	if not _check(_view._module_call != null and _view._module_call.scene is MapScene, "회귀 후 4층으로 다시 간다"):
+		return
+	_check_progress(_view._module_call.scene, passed, "메아리가 울릴 때까지 기다린다")
+	var error := _view._restore_slot(1)
+	if not _check(error.is_empty(), "회귀 전에 저장한 4층으로 복원한다: " + error):
+		return
+	_check_progress(_view._module_call.scene, passed, "첫소리에 바로 건넌다")
+	_tap(KEY_ENTER)
+	await _read("강호시연_결전")
 
 
 func _save_and_load(scene: MapScene) -> void:
@@ -136,6 +192,7 @@ func _save_and_load(scene: MapScene) -> void:
 	_view._confirm._finish(true)
 	var restored: MapScene = _view._module_call.scene
 	_check(not scene.can_save() and restored.snapshot() == saved, "기존 입력을 취소하고 수련으로 복원한다")
+	_check_progress(restored, ["객잔"])
 	for patch: Dictionary in [{"초점": "비무"}, {"층": 1}, {"단계": "반환"}, {"층": 2.5}, {"추가": 0}]:
 		var wrong := saved.merged(patch, true)
 		_check(
@@ -232,6 +289,7 @@ func _encounter(program: Dictionary, directory: String, seen: bool) -> void:
 	_view.slots_path = directory
 	root.add_child(_view)
 	_view.play(program, JSON.stringify(program).sha256_text())
+	_check_progress(_view._module_call.scene, [])
 	_tap(KEY_ENTER)
 	await process_frame
 	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
