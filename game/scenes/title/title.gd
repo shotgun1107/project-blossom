@@ -60,13 +60,16 @@ func _style_menu() -> void:
 	_menu.offset_left = Tokens.TITLE_INSET
 	$Menu/Buttons.custom_minimum_size.x = Tokens.MENU_WIDTH
 	$Menu/Buttons.add_theme_constant_override("separation", Tokens.SM)
-	for button: Button in $Menu/Buttons.get_children().filter(func(child: Node) -> bool: return child is Button):
+	for button: Button in $Menu/Buttons.get_children().filter(
+		func(child: Node) -> bool: return child is Button
+	):
 		button.theme_type_variation = &"MenuItem"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = Tokens.MENU_ROW
-		button.mouse_entered.connect(func() -> void:
-			if not button.disabled:
-				button.grab_focus()
+		button.mouse_entered.connect(
+			func() -> void:
+				if not button.disabled:
+					button.grab_focus()
 		)
 
 

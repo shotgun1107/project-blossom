@@ -68,7 +68,10 @@ func _ready() -> void:
 	body.add_child(_content)
 	var check := Image.create_empty(Tokens.BODY, Tokens.BODY, false, Image.FORMAT_RGBA8)
 	check.fill(Tokens.MUTED)
-	check.fill_rect(Rect2i(Vector2i.ONE * Tokens.RULE, check.get_size() - Vector2i.ONE * Tokens.XS), Tokens.PANEL)
+	check.fill_rect(
+		Rect2i(Vector2i.ONE * Tokens.RULE, check.get_size() - Vector2i.ONE * Tokens.XS),
+		Tokens.PANEL
+	)
 	_empty_check = ImageTexture.create_from_image(check)
 	_add_grid("읽기")
 	_speed = _number_field("글자 출력 속도 (자/초)", "characters_per_second")

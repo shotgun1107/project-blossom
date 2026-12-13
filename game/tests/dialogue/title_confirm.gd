@@ -26,7 +26,11 @@ func _run() -> void:
 	var resume: Button = title.get_node("Menu/Buttons/Continue")
 	var quit_button: Button = title.get_node("Menu/Buttons/Quit")
 	_check(
-		logo.is_visible_in_tree() and logo.text == "Project Blossom" and logo.get_child_count() == 0,
+		(
+			logo.is_visible_in_tree()
+			and logo.text == "Project Blossom"
+			and logo.get_child_count() == 0
+		),
 		"첫 화면에 작품 로고만 표시한다"
 	)
 	_check(resume.disabled, "처음에는 이어하기가 비활성이다")
