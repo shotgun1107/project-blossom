@@ -359,8 +359,9 @@ func _layout_options(returned: bool) -> void:
 	_options.grow_vertical = (
 		Control.GROW_DIRECTION_BEGIN if returned else Control.GROW_DIRECTION_END
 	)
-	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
+	# 새 컨테이너는 오른쪽 앵커가 0이므로 왼쪽보다 먼저 확장한다.
 	_options.set_anchor_and_offset(SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -32.0)
+	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
 	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -24.0)
 	_options.set_anchor_and_offset(
 		SIDE_TOP, 1.0 if returned else CHOICE_TOP, -145.0 if returned else 8.0
