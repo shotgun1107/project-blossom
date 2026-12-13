@@ -10,6 +10,10 @@ signal regression_visibility_changed(shown: bool)
 const Format = preload("res://dialogue/format.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const Runner = preload("res://dialogue/runner.gd")
+const Progress = preload("res://scenes/dialogue/view.progress.gd")
+const CHOICE_TOP := 0.6
+const CHOICE_SPLIT := 0.365
+const CHOICE_BUTTON_STYLES := [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]
 const REGRESSION_DETAILS := {
 	"시연수문": ["수문 앞", "시연수문방향", "작은 손잡이 아래의 왼쪽 화살표"],
 	"시험문앞": ["두 번 울리는 문 앞", "시험반동", "메아리가 울릴 때 떨어진 종이"],
@@ -32,6 +36,10 @@ var _visible_time := 0.0
 var _last_click_frame := -1
 var _skip_unread := false
 var _choices: VBoxContainer
+var _options: ScrollContainer
+var _context_panel: ScrollContainer
+var _choice_question: Label
+var _choice_previous: Label
 var _choice_index := 0
 var _before_regression: Array
 var _regression_is_failure := false
@@ -63,8 +71,9 @@ func _ready() -> void:
 	$Line.gui_input.connect(_on_line_input)
 	$QuickControls/Save.pressed.connect(quick_save_requested.emit)
 	$QuickControls/Load.pressed.connect(quick_load_requested.emit)
-	$Options.resized.connect(_position_regression)
-	$Options.visibility_changed.connect(_position_regression)
+	_build_choice_layout()
+	_options.resized.connect(_position_regression)
+	_options.visibility_changed.connect(_position_regression)
 	_regression.visibility_changed.connect(
 		func() -> void: regression_visibility_changed.emit(_regression.is_visible_in_tree())
 	)
@@ -297,9 +306,103 @@ func _show_regression(destination: String, memory: String, is_failure: bool) -> 
 
 
 func _position_regression() -> void:
-	var bottom: float = $Options.position.y - size.y - 8.0 if $Options.visible else -175.0
+	var bottom: float = _options.position.y - size.y - 8.0 if _options.visible else -175.0
 	_regression.offset_top = bottom
 	_regression.offset_bottom = bottom
+
+
+func _build_choice_layout() -> void:
+	var original: PanelContainer = $Options
+	var style := original.get_theme_stylebox("panel")
+	_options = _choice_scroll("Options", style)
+	original.replace_by(_options)
+	original.free()
+	_options.follow_focus = true
+	var option_margin: MarginContainer = $Options/Margin
+	option_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	_context_panel = _choice_scroll("ChoiceContext", style)
+	add_child(_context_panel)
+	_context_panel.set_anchor_and_offset(SIDE_LEFT, 0.0, 32.0)
+	_context_panel.set_anchor_and_offset(SIDE_RIGHT, CHOICE_SPLIT, -8.0)
+	_context_panel.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -24.0)
+	_context_panel.set_anchor_and_offset(SIDE_TOP, CHOICE_TOP, 8.0)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	_context_panel.add_child(margin)
+	var text := VBoxContainer.new()
+	margin.add_child(text)
+	_choice_question = Label.new()
+	_choice_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_choice_question.add_theme_font_size_override("font_size", 20)
+	text.add_child(_choice_question)
+	_choice_previous = Label.new()
+	_choice_previous.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_child(_choice_previous)
+
+
+func _choice_scroll(node_name: String, style: StyleBox) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = node_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_theme_stylebox_override("panel", style)
+	scroll.hide()
+	return scroll
+
+
+func _layout_options(returned: bool) -> void:
+	_options.vertical_scroll_mode = (
+		ScrollContainer.SCROLL_MODE_DISABLED if returned else ScrollContainer.SCROLL_MODE_AUTO
+	)
+	_options.grow_vertical = (
+		Control.GROW_DIRECTION_BEGIN if returned else Control.GROW_DIRECTION_END
+	)
+	# 새 컨테이너는 오른쪽 앵커가 0이므로 왼쪽보다 먼저 확장한다.
+	_options.set_anchor_and_offset(SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -32.0)
+	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
+	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -24.0)
+	_options.set_anchor_and_offset(
+		SIDE_TOP, 1.0 if returned else CHOICE_TOP, -145.0 if returned else 8.0
+	)
+	var margin: MarginContainer = $Options/Margin
+	margin.add_theme_constant_override("margin_top", 16 if returned else 5)
+	margin.add_theme_constant_override("margin_bottom", 16 if returned else 5)
+
+
+func _show_choice_context() -> Dictionary:
+	var view: Control = get_parent()
+	var context := Progress.choice_context(view._history.current, view._program, view._clues, tr)
+	_choice_question.text = context["question"]
+	_choice_previous.text = context["previous"]
+	_choice_previous.visible = not _choice_previous.text.is_empty()
+	_context_panel.scroll_vertical = 0
+	_context_panel.show()
+	return context["badges"]
+
+
+func _style_ordinary_choice(button: Button, badge_text: String) -> void:
+	var badge_width := 0.0
+	if not badge_text.is_empty():
+		var badge := Label.new()
+		badge.text = badge_text
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(badge)
+		badge_width = badge.get_minimum_size().x + 8.0
+		badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		badge.set_anchor_and_offset(SIDE_LEFT, 1.0, -badge_width)
+		badge.offset_right = -8.0
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state: StringName in CHOICE_BUTTON_STYLES:
+		var style: StyleBox = button.get_theme_stylebox(state).duplicate()
+		style.set_content_margin(SIDE_TOP, 1.0)
+		style.set_content_margin(SIDE_BOTTOM, 1.0)
+		if badge_width > 0.0:
+			style.set_content_margin(SIDE_RIGHT, badge_width + 8.0)
+		button.add_theme_stylebox_override(state, style)
 
 
 func run_options(options: Array) -> int:
@@ -310,23 +413,38 @@ func run_options(options: Array) -> int:
 	$Options/Margin.add_child(choices)
 	_choices = choices
 	var returned := _regression.visible
+	_layout_options(returned)
+	var badges := {} if returned else _show_choice_context()
+	if not returned:
+		choices.add_theme_constant_override("separation", 3)
 	_choice_index = -1 if returned else 0
 	var next_choice: Button
 	for index in range(options.size()):
 		var button := Button.new()
 		var text := tr(options[index])
 		button.text = Format.render(text, Format.capture(text, characters, tr))
-		if returned:
-			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			button.clip_text = true
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.clip_text = true
 		button.focus_entered.connect(func() -> void: _choice_index = index)
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
+		if not returned:
+			_style_ordinary_choice(button, badges.get(options[index], ""))
+			if (
+				options[_choice_index] in Progress.SHOWCASE_ENDS
+				and options[index] not in Progress.SHOWCASE_ENDS
+			):
+				_choice_index = index
+			if index > 0:
+				var previous: Button = choices.get_child(index - 1)
+				previous.focus_neighbor_bottom = previous.get_path_to(button)
+				button.focus_neighbor_top = button.get_path_to(previous)
 		if returned and _regression_is_failure and options[index] not in _before_regression:
 			_mark_new_choice(button)
 			if next_choice == null:
 				next_choice = button
-	$Options.show()
+	_options.scroll_vertical = 0
+	_options.show()
 	if returned:
 		if next_choice == null:
 			_repeat_hint.focus_neighbor_top = _repeat_hint.get_path_to(choices.get_child(-1))
@@ -372,12 +490,13 @@ func cancel_options() -> void:
 func _finish_options(index: int, choices: VBoxContainer) -> void:
 	if choices != _choices:
 		return
-	if index >= 0 and (playback_blocked or not $Options.is_visible_in_tree()):
+	if index >= 0 and (playback_blocked or not _options.is_visible_in_tree()):
 		return
 	_choices = null
 	_regression.hide()
 	_hide_investigation_summary()
-	$Options.hide()
+	_options.hide()
+	_context_panel.hide()
 	choices.get_parent().remove_child(choices)
 	choices.queue_free()
 	option_confirmed.emit(index)
