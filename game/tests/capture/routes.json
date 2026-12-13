@@ -1,0 +1,83 @@
+{
+  "_start": [["click", "Menu/Buttons/NewGame"]],
+  "_choices": ["_start", ["advance", "시험_시작"]],
+  "_speaker": ["_choices", ["choose", "시연_선택"], ["line", "시연_무대인사"]],
+  "_fork": [
+    "_speaker",
+    ["advance", "시연_무대인사"], ["advance", "시연_지도열기"],
+    ["module", "시연지도"], ["key", "ENTER"], ["advance", "시연_지도안내"],
+    ["module", "시연지도"], ["key", "ENTER"], ["advance", "시연_표식획득"],
+    ["choose", "시연_표식선택"], ["advance", "시연_표식길도착"]
+  ],
+  "_slots": ["_choices", ["click", "DialogueView/HistoryControls/OpenSlots"], ["visible", "DialogueView/Slots"]],
+  "_site": [
+    "_fork", ["choose", "시연_수문길"],
+    ["advance", "시연_조명겹침"], ["advance", "시연_조명교체"], ["advance", "시연_조명해제"],
+    ["click", "DialogueView/PropPopup/Close"], ["advance", "시연_조사안내"],
+    ["module", "시연수문조사"]
+  ],
+  "_site_checked": [
+    "_site", ["area", "안내판"], ["advance", "시연_안내판조각"],
+    ["module", "시연수문조사"], ["checked", "안내판"]
+  ],
+  "_site_complete": [
+    "_site_checked", ["area", "손잡이"], ["advance", "시연_손잡이조각"],
+    ["visible", "DialogueView/Dialogue/InvestigationSummary"]
+  ],
+  "_regression_failure": ["_site_complete", ["choose", "시연_수문시험"], ["line", "시연_수문실패"]],
+  "_regression_return": [
+    "_regression_failure", ["advance", "시연_수문실패"],
+    ["visible", "DialogueView/Dialogue/Regression"], ["choice", "시연_수문열기"]
+  ],
+  "_board": [
+    "_fork", ["choose", "문_추리선택"],
+    ["advance", "문_안내"], ["advance", "문_울림"], ["advance", "문_조사"],
+    ["module", "시험문틈조사"], ["area", "문고리"], ["advance", "문_문고리"],
+    ["module", "시험문틈조사"], ["area", "문틈"], ["advance", "문_끼인종이"],
+    ["choose", "문_엮기"], ["module", "시험문"]
+  ],
+  "_board_linked": [
+    "_board", ["board_click", "A"], ["board_click", "B"],
+    ["board_click", "B"], ["board_click", "C"]
+  ],
+  "title": [["visible", "Menu/Buttons/NewGame"]],
+  "settings": [["click", "Menu/Buttons/OpenSettings"], ["visible", "Settings"]],
+  "dialogue-narration": ["_start", ["line", "시험_시작"], ["hidden", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
+  "dialogue-speaker": ["_speaker", ["visible", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
+  "choices": ["_choices", ["choice", "시연_선택"]],
+  "menu": [
+    "_choices", ["key", "ESCAPE"], ["key", "TAB"],
+    ["visible", "DialogueView/HistoryControls"], ["choice", "시연_선택"]
+  ],
+  "backlog": ["_choices", ["click", "DialogueView/HistoryControls/OpenBacklog"], ["visible", "DialogueView/Backlog"]],
+  "save": ["_slots", ["click", "DialogueView/Slots/Margin/Layout/Slot1/Save"], ["enabled", "DialogueView/Slots/Margin/Layout/Slot1/Load"]],
+  "load": ["save", ["click", "DialogueView/Slots/Margin/Layout/Slot1/Load"], ["visible", "DialogueView/Slots/Confirm"]],
+  "investigation-start": ["_site", ["checked", ""]],
+  "investigation-progress": ["_site_checked"],
+  "investigation-complete": ["_site_complete", ["choice", "시연_수문시험"]],
+  "deduction-start": ["_board", ["board_state", {"threads": [], "slots": ["", "", ""], "register": false}]],
+  "deduction-missing": [
+    "_board_linked", ["board_click", "등록"],
+    ["board_state", {"threads": ["AB", "BC"], "slots": ["", "", ""], "register": false}]
+  ],
+  "deduction-ready": [
+    "_board_linked", ["board_click", "첫소리"],
+    ["board_state", {"threads": ["AB", "BC"], "slots": ["첫소리", "즉시", "내딛기"], "register": true}]
+  ],
+  "deduction-registered": [
+    "deduction-ready",
+    ["board_click", "등록"], ["line", "문_발을딛다"]
+  ],
+  "wuxia-map": ["_fork", ["choose", "강호시연_선택"], ["module", "강호1층"]],
+  "duel": [
+    "_fork", ["choose", "시연_비무선택"], ["choose", "비무_누적형"], ["choose", "비무_누적형정공형"],
+    ["module", "시험대련"]
+  ],
+  "regression-failure": ["_regression_failure"],
+  "regression-return": ["_regression_return"],
+  "ending": [
+    "_regression_return", ["choose", "시연_수문열기"], ["advance", "시연_수문통과"],
+    ["visible", "DialogueView/Dialogue/Ending"]
+  ],
+  "community": [["visible", "Menu/Buttons/Community"]]
+}
