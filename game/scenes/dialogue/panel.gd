@@ -356,11 +356,15 @@ func _layout_options(returned: bool) -> void:
 	_options.vertical_scroll_mode = (
 		ScrollContainer.SCROLL_MODE_DISABLED if returned else ScrollContainer.SCROLL_MODE_AUTO
 	)
-	_options.grow_vertical = Control.GROW_DIRECTION_BEGIN if returned else Control.GROW_DIRECTION_END
+	_options.grow_vertical = (
+		Control.GROW_DIRECTION_BEGIN if returned else Control.GROW_DIRECTION_END
+	)
 	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
 	_options.set_anchor_and_offset(SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -32.0)
 	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -24.0)
-	_options.set_anchor_and_offset(SIDE_TOP, 1.0 if returned else CHOICE_TOP, -145.0 if returned else 8.0)
+	_options.set_anchor_and_offset(
+		SIDE_TOP, 1.0 if returned else CHOICE_TOP, -145.0 if returned else 8.0
+	)
 	var margin: MarginContainer = $Options/Margin
 	margin.add_theme_constant_override("margin_top", 16 if returned else 5)
 	margin.add_theme_constant_override("margin_bottom", 16 if returned else 5)
@@ -425,7 +429,10 @@ func run_options(options: Array) -> int:
 		choices.add_child(button)
 		if not returned:
 			_style_ordinary_choice(button, badges.get(options[index], ""))
-			if options[_choice_index] in Progress.SHOWCASE_ENDS and options[index] not in Progress.SHOWCASE_ENDS:
+			if (
+				options[_choice_index] in Progress.SHOWCASE_ENDS
+				and options[index] not in Progress.SHOWCASE_ENDS
+			):
 				_choice_index = index
 			if index > 0:
 				var previous: Button = choices.get_child(index - 1)

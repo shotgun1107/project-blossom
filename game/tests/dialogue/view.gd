@@ -213,12 +213,14 @@ func _showcase_choice_context() -> void:
 		var finish: Button = options.get_child(0)
 		var explore: Button = options.get_child(1)
 		_check(
-			panel._choice_question.text == "갈림길에서 어디로 갈까요?"
-			and panel._choice_previous.text == view.tr("시연_표식획득")
-			and finish.text == view.tr("시연_마침선택")
-			and explore.text == view.tr("시연_표식선택")
-			and _badge(finish) == "견본 종료"
-			and _badge(explore) == "단서로 열린 길",
+			(
+				panel._choice_question.text == "갈림길에서 어디로 갈까요?"
+				and panel._choice_previous.text == view.tr("시연_표식획득")
+				and finish.text == view.tr("시연_마침선택")
+				and explore.text == view.tr("시연_표식선택")
+				and _badge(finish) == "견본 종료"
+				and _badge(explore) == "단서로 열린 길"
+			),
 			"갈림길의 질문, 직전 관찰, 견본 종료 및 단서 표시를 읽을 수 있다"
 		)
 		_check(
@@ -241,11 +243,17 @@ func _add_choice_context_routes(scenes: Dictionary) -> void:
 	routes[2]["이동"] = "시연덱선택"
 	for key: String in ["강호시연_선택", "시연_비무장행", "문_추리선택"]:
 		routes.append({"글": key})
-	scenes["시연덱선택"] = [{"op": "선택", "값": [
-		{"글": "비무_소멸형", "이동": "시연소멸형"},
-		{"글": "비무_연쇄형", "이동": "시연연쇄형"},
-		{"글": "비무_누적형", "이동": "시연누적형"},
-	]}]
+	scenes["시연덱선택"] = [
+		{
+			"op": "선택",
+			"값":
+			[
+				{"글": "비무_소멸형", "이동": "시연소멸형"},
+				{"글": "비무_연쇄형", "이동": "시연연쇄형"},
+				{"글": "비무_누적형", "이동": "시연누적형"},
+			]
+		}
+	]
 	for scene: String in ["시연소멸형", "시연연쇄형", "시연누적형"]:
 		scenes[scene] = [{"op": "선택", "값": [{"글": "정공형 상대"}]}]
 
@@ -256,8 +264,10 @@ func _check_deck_context(view: View, panel: Control) -> void:
 		return
 	await process_frame
 	_check(
-		panel._context_panel.position.y >= panel.size.y * 0.6
-		and panel._options.position.y >= panel.size.y * 0.6,
+		(
+			panel._context_panel.position.y >= panel.size.y * 0.6
+			and panel._options.position.y >= panel.size.y * 0.6
+		),
 		"문맥과 선택지가 인물 표시 영역 아래에 놓인다"
 	)
 	options.get_child(2).pressed.emit()
@@ -266,8 +276,10 @@ func _check_deck_context(view: View, panel: Control) -> void:
 		return
 	options.get_child(2).pressed.emit()
 	_check(
-		panel._choice_question.text == "어떤 상대와 비무할까요?"
-		and panel._choice_previous.text == "고른 덱 · 누적형",
+		(
+			panel._choice_question.text == "어떤 상대와 비무할까요?"
+			and panel._choice_previous.text == "고른 덱 · 누적형"
+		),
 		"상대를 고를 때 선택한 덱 이름을 함께 표시한다"
 	)
 	if not _check(view.rewind(), "상대 선택에서 덱 선택으로 돌아간다"):
