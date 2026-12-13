@@ -60,6 +60,7 @@ func _run() -> void:
 		_check(_results == [{"ending": "정답"}], "선택 경합을 거쳐 엔딩까지 한 번 완료한다")
 		await _immediate_choices()
 		_all_abstain()
+		await _showcase_choice_context()
 	else:
 		_check(false, "표시 시험 자료를 읽을 수 있다")
 	# 오디오 서버가 재생 종료를 처리할 시간을 준다.
@@ -149,6 +150,7 @@ func _race_and_stage(program: Dictionary) -> void:
 	slow.line_done.emit()
 	var options := _buttons(view)
 	if _check(options != null and options.get_child_count() == 2, "숨은 항목을 빼고 선택 번호를 센다"):
+		_check(panel._choice_previous.text == body.text, "일반 선택 중 직전 대사를 읽을 수 있다")
 		var stale_button: Button = options.get_child(0)
 		_check(
 			stage.snapshot()["expressions"]["가"] == "웃음" and _at(stage, 4, 1.0 / 3.0),
@@ -173,6 +175,7 @@ func _race_and_stage(program: Dictionary) -> void:
 
 		options = _buttons(view)
 		if _check(options != null, "두 번째 선택을 기다린다"):
+			_check(panel._choice_previous.text == "직전 선택 · second", "연속 선택에서 방금 고른 항목을 보여 준다")
 			var button: Button = options.get_child(0)
 			var rival: Button = options.get_child(1)
 			fast.requests[1].given.emit(99)
@@ -188,6 +191,95 @@ func _race_and_stage(program: Dictionary) -> void:
 			_check(not stage.snapshot().has("sound"), "일회성 효과음을 무대 상태에 남기지 않는다")
 	view.queue_free()
 	TranslationServer.remove_translation(translation)
+
+
+func _showcase_choice_context() -> void:
+	var data := View.SlotRestore.read_program(View.PROGRAM_PATH)
+	if not _check(not data.has("error"), "선택 문맥에 쓸 시연 대본을 읽는다"):
+		return
+	var program: Dictionary = data["program"]
+	program["entry"] = "시연나루"
+	_add_choice_context_routes(program["scenes"])
+	var view := _new_view()
+	var path := "user://view-choice-clue-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	view.clues_path = path
+	view.playback_settings.instant_text = true
+	view.play(program)
+	var panel: Control = view.get_node("Dialogue")
+	var advance: Button = panel.get_node("Line/Margin/Text/Advance")
+	advance.pressed.emit()
+	var options := _buttons(view)
+	if _check(options != null and options.get_child_count() == 2, "단서를 얻고 갈림길에 닿는다"):
+		var finish: Button = options.get_child(0)
+		var explore: Button = options.get_child(1)
+		_check(
+			panel._choice_question.text == "갈림길에서 어디로 갈까요?"
+			and panel._choice_previous.text == view.tr("시연_표식획득")
+			and finish.text == view.tr("시연_마침선택")
+			and explore.text == view.tr("시연_표식선택")
+			and _badge(finish) == "견본 종료"
+			and _badge(explore) == "단서로 열린 길",
+			"갈림길의 질문, 직전 관찰, 견본 종료 및 단서 표시를 읽을 수 있다"
+		)
+		_check(
+			explore.has_focus() and explore.get_node(explore.focus_neighbor_top) == finish,
+			"진행에 먼저 초점을 두고 위 방향으로 견본 종료를 고를 수 있다"
+		)
+		explore.pressed.emit()
+		await process_frame
+		advance.pressed.emit()
+		await _check_deck_context(view, panel)
+	view.free()
+	if FileAccess.file_exists(path):
+		_check(DirAccess.remove_absolute(path) == OK, "시험 단서 파일을 정리한다")
+
+
+func _add_choice_context_routes(scenes: Dictionary) -> void:
+	# 고정 견본은 숨은 길에서 바로 비무로 간다. 상대 선택까지 이어지는 대기점을 붙인다.
+	var routes: Array = scenes["시연기억길"][1]["값"]
+	routes.resize(3)
+	routes[2]["이동"] = "시연덱선택"
+	for key: String in ["강호시연_선택", "시연_비무장행", "문_추리선택"]:
+		routes.append({"글": key})
+	scenes["시연덱선택"] = [{"op": "선택", "값": [
+		{"글": "비무_소멸형", "이동": "시연소멸형"},
+		{"글": "비무_연쇄형", "이동": "시연연쇄형"},
+		{"글": "비무_누적형", "이동": "시연누적형"},
+	]}]
+	for scene: String in ["시연소멸형", "시연연쇄형", "시연누적형"]:
+		scenes[scene] = [{"op": "선택", "값": [{"글": "정공형 상대"}]}]
+
+
+func _check_deck_context(view: View, panel: Control) -> void:
+	var options := _buttons(view)
+	if not _check(options != null and options.get_child_count() == 6, "숨은 길의 여섯 선택지를 유지한다"):
+		return
+	await process_frame
+	_check(
+		panel._context_panel.position.y >= panel.size.y * 0.6
+		and panel._options.position.y >= panel.size.y * 0.6,
+		"문맥과 선택지가 인물 표시 영역 아래에 놓인다"
+	)
+	options.get_child(2).pressed.emit()
+	options = _buttons(view)
+	if not _check(options != null and options.get_child_count() == 3, "덱 선택을 연다"):
+		return
+	options.get_child(2).pressed.emit()
+	_check(
+		panel._choice_question.text == "어떤 상대와 비무할까요?"
+		and panel._choice_previous.text == "고른 덱 · 누적형",
+		"상대를 고를 때 선택한 덱 이름을 함께 표시한다"
+	)
+	if not _check(view.rewind(), "상대 선택에서 덱 선택으로 돌아간다"):
+		return
+	options = _buttons(view)
+	if _check(options != null and options.get_child_count() == 3, "되감기 뒤 덱을 다시 고른다"):
+		options.get_child(1).pressed.emit()
+		_check(panel._choice_previous.text == "고른 덱 · 연쇄형", "새로 고른 덱으로 문맥을 갱신한다")
+
+
+func _badge(button: Button) -> String:
+	return button.get_child(0).text if button.get_child_count() == 1 else ""
 
 
 func _immediate_choices() -> void:

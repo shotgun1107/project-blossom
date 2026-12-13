@@ -5,6 +5,67 @@ const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const Backlog = preload("res://scenes/dialogue/backlog.gd")
+const Runner = preload("res://dialogue/runner.gd")
+const Condition = preload("res://dialogue/condition.gd")
+const CHOICE_QUESTIONS := {
+	"시연갈림길": "갈림길에서 어디로 갈까요?",
+	"시연기억길": "숨은 길에서 무엇을 할까요?",
+	"시연덱선택": "어떤 덱으로 비무할까요?",
+}
+const OPPONENT_DECKS := {
+	"시연소멸형": "소멸형",
+	"시연연쇄형": "연쇄형",
+	"시연누적형": "누적형",
+}
+const SHOWCASE_ENDS := ["시연_마침선택", "시연_기억길마침"]
+
+
+static func choice_context(
+	current: Dictionary, program: Dictionary, clues: Dictionary, translate: Callable
+) -> Dictionary:
+	var cursor: Dictionary = current.get("cursor", {})
+	var scene: String = cursor.get("scene", "")
+	var options: Array = current.get("event", {}).get("options", [])
+	var question: String = CHOICE_QUESTIONS.get(scene, "어떻게 할까요?")
+	var previous := ""
+	if OPPONENT_DECKS.has(scene):
+		question = "어떤 상대와 비무할까요?"
+		# 덱마다 상대 선택 장면이 따로 있어 오래된 슬롯에서도 이름을 알 수 있다.
+		previous = translate.call("고른 덱 · %s") % translate.call(OPPONENT_DECKS[scene])
+	else:
+		previous = _previous_choice_context(current, translate)
+	var badges := {}
+	if not options.is_empty():
+		var command: Dictionary = program["scenes"][scene][int(cursor["index"])]
+		var state_without_clues := Runner._condition_state(
+			current["state"], program.get("clues", {}), {}
+		)
+		for option: Dictionary in command["값"]:
+			var key: String = option["글"]
+			if key not in options:
+				continue
+			if key in SHOWCASE_ENDS:
+				badges[key] = translate.call("견본 종료")
+			elif (
+				not clues.is_empty()
+				and option.has("조건")
+				and Condition.evaluate(option["조건"], state_without_clues) == false
+			):
+				badges[key] = translate.call("단서로 열린 길")
+	return {"question": translate.call(question), "previous": previous, "badges": badges}
+
+
+static func _previous_choice_context(current: Dictionary, translate: Callable) -> String:
+	var backlog: Array = current.get("backlog", [])
+	var marks := Backlog.marks_from(current)
+	for index in range(marks.size() - 1, -1, -1):
+		var mark: Dictionary = marks[index]
+		if mark["kind"] == "choice" and int(mark["row"]) == backlog.size():
+			return translate.call("직전 선택 · %s") % mark["text"]
+	if backlog.is_empty():
+		return ""
+	var line: Dictionary = backlog.back()
+	return Format.render(translate.call(line["text_key"]), line["substitutions"])
 
 
 static func step_to_wait(
