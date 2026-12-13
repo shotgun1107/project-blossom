@@ -12,7 +12,6 @@ const Runner = preload("res://dialogue/runner.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
 const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
 const Investigation = preload("res://scenes/dialogue/modules/investigation/investigation.gd")
-const WuxiaRoute = preload("res://scenes/dialogue/wuxia_route.gd")
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const Restore = preload("res://scenes/dialogue/view.restore.gd")
@@ -669,8 +668,7 @@ func _play_module(
 		else:
 			call.entry = ModuleCheckpoint.entry_only(resume)
 		if call.is_live():
-			if scene is WuxiaRoute.MapScene and scene.can_save():
-				WuxiaRoute.attach(scene, int(request["인자"]["층"]), waiting_step["state"])
+			preload("res://scenes/dialogue/wuxia_route.gd").attach(scene, waiting_step["state"])
 			if not call.entry.is_empty():
 				scene.connect(&"save_allowed_changed", _on_module_save_allowed.bind(call))
 				call.save_allowed = ModuleCheckpoint.can_save(scene)

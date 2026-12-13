@@ -9,13 +9,16 @@ const HYPOTHESES := {
 var _visited: Array[Rect2] = []
 
 
-static func attach(map: MapScene, floor: int, state: Dictionary) -> void:
+static func attach(scene: Node, state: Dictionary) -> void:
+	var map := scene as MapScene
+	if map == null or not map.can_save():
+		return
 	var route: Control = new()
 	route.name = "Route"
 	route.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map.add_child(route)
 	map.save_allowed_changed.connect(route.set_visible)
-	route._show_progress(map, floor, state)
+	route._show_progress(map, map._floor, state)
 
 
 func _show_progress(map: MapScene, floor: int, state: Dictionary) -> void:

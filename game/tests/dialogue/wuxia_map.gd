@@ -155,15 +155,14 @@ func _regress_and_reload(passed: Array) -> void:
 	for i in 3:
 		_tap(KEY_ENTER)
 	await _read("문_밀려나다")
-	_check(
-		_view._history.current.state["시험.가설"] == "미등록",
-		"회귀 지점에 도착하면 직전에 등록한 가설이 사라진다"
-	)
+	_check(_view._history.current.state["시험.가설"] == "미등록", "회귀 지점에 도착하면 직전에 등록한 가설이 사라진다")
 	_pick("문_되짚기")
 	for id in ["메아리", "등록"]:
 		_click(Board.TARGETS[id].get_center())
 	await process_frame
-	if not _check(_view._module_call != null and _view._module_call.scene is MapScene, "회귀 후 4층으로 다시 간다"):
+	if not _check(
+		_view._module_call != null and _view._module_call.scene is MapScene, "회귀 후 4층으로 다시 간다"
+	):
 		return
 	_check_progress(_view._module_call.scene, passed, "메아리가 울릴 때까지 기다린다")
 	var error := _view._restore_slot(1)
