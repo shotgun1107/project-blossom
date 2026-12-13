@@ -243,7 +243,8 @@ func _menu_help() -> void:
 	await process_frame
 	await process_frame
 	var font := help.get_theme_font(&"font")
-	var width := font.get_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, -1, help.get_theme_font_size(&"font_size")).x
+	var font_size := help.get_theme_font_size(&"font_size")
+	var width := font.get_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	_check(help.text == hint.tooltip_text and width <= help.size.x, "긴 제한 설명이 폭 안에 들어온다")
 	hint.tooltip_text = copy
 	_view._show_save_message("시험 저장 안내")
