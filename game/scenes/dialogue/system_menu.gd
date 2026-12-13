@@ -8,6 +8,7 @@ const DEBUG_UI := "blossom/debug_ui"
 var _origin: Control
 
 @onready var _view = get_parent()
+@onready var _quick_menu: Button = $"../Dialogue/QuickControls/Menu"
 
 
 func configure() -> void:
@@ -17,17 +18,21 @@ func configure() -> void:
 	offset_left = Tokens.TITLE_INSET
 	custom_minimum_size.x = Tokens.MENU_WIDTH
 	add_theme_constant_override("separation", Tokens.SM)
-	for child: Node in get_children():
-		if child is Button:
-			child.theme_type_variation = &"MenuItem"
-			child.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			child.custom_minimum_size.y = Tokens.MENU_ROW
+	for button: Button in get_children().filter(func(node: Node) -> bool: return node is Button):
+		button.theme_type_variation = &"FocusMenuItem"
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size.y = Tokens.MENU_ROW
+		button.gui_input.connect(
+			func(event: InputEvent) -> void:
+				if event is InputEventMouseMotion and not button.disabled:
+					button.grab_focus()
+		)
 	$"../Dialogue/PlaybackControls".offset_left = Tokens.GUTTER
 	$"../Dialogue/QuickControls".offset_left = -Tokens.GUTTER - Tokens.MENU_WIDTH
 	$"../Dialogue/QuickControls".offset_right = -Tokens.GUTTER
 	for bar: Control in [$"../Dialogue/PlaybackControls", $"../Dialogue/QuickControls"]:
 		bar.offset_top = -Tokens.MENU_ROW
-	$"../Dialogue/QuickControls/Menu".pressed.connect(open)
+	_quick_menu.pressed.connect(open)
 	$"../Dialogue/QuickControls/Backlog".pressed.connect(_view._open_backlog)
 	get_node("Resume").pressed.connect(close)
 	get_node("Quit").pressed.connect(_view.request_quit)
@@ -69,7 +74,7 @@ func close(restore_focus := true) -> void:
 	if restore_focus:
 		if _view._module_owns_input() and _view._module_call.scene is Control:
 			_view._module_call.scene.grab_focus()
-		elif is_instance_valid(_origin) and _origin.is_visible_in_tree():
+		elif is_instance_valid(_origin) and _origin != _quick_menu and _origin.is_visible_in_tree():
 			_origin.grab_focus()
 		else:
 			$"../Dialogue".focus_current()
@@ -125,7 +130,7 @@ func update_actions() -> void:
 			if not child is Button:
 				continue
 			var button := child as Button
-			var can_focus := focus_allowed or button == $"../Dialogue/QuickControls/Menu"
+			var can_focus := focus_allowed or button == _quick_menu
 			button.focus_mode = (
 				Control.FOCUS_ALL if can_focus and not button.disabled else Control.FOCUS_NONE
 			)

@@ -570,7 +570,7 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 	var releases_focus := func(button: Button) -> bool:
 		return button.focus_mode == Control.FOCUS_NONE and not button.has_focus()
 	_check(_slot_buttons_visible(view), "지도에 진입해도 빠른 명령이 보인다")
-	_check(_slot_buttons(view).all(releases_focus), "지도에 진입하면 확인 키 포커스를 놓는다")
+	_check(_playback_buttons(view).all(releases_focus), "지도에 진입하면 기록·저장 초점을 놓는다")
 	var call := view._module_call
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
@@ -776,16 +776,16 @@ func _tap_window_key(window: Window, key: Key) -> void:
 		window.push_input(event, true)
 
 
-func _slot_buttons(view: View) -> Array[Button]:
-	return [
-		view.get_node("Dialogue/QuickControls/Save"),
-		view.get_node("Dialogue/QuickControls/Load"),
-		view.get_node(RETURN),
-	]
+func _playback_buttons(view: View) -> Array[Button]:
+	var quick: Control = view.get_node("Dialogue/QuickControls")
+	return [quick.get_node("Save"), quick.get_node("Backlog")]
 
 
 func _slot_buttons_visible(view: View) -> bool:
-	return view.get_node("Dialogue/QuickControls").is_visible_in_tree() and not view._menu.visible
+	if view._menu.visible or not view.get_node("Dialogue/QuickControls/Menu").is_visible_in_tree():
+		return false
+	var actions := _playback_buttons(view)
+	return actions.all(func(button: Button) -> bool: return button.is_visible_in_tree())
 
 
 func _parse_key(key: Key, pressed: bool, echo := false) -> void:

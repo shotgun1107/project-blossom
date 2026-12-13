@@ -64,7 +64,7 @@ func _style_menu() -> void:
 	$Menu/Buttons.custom_minimum_size.x = Tokens.MENU_WIDTH
 	$Menu/Buttons.add_theme_constant_override("separation", Tokens.SM)
 	for button: Button in $Menu/Buttons.get_children():
-		button.theme_type_variation = &"TitleItem"
+		button.theme_type_variation = &"FocusMenuItem"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = Tokens.MENU_ROW
 		button.gui_input.connect(

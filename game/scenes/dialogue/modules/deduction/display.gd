@@ -78,14 +78,14 @@ func _draw() -> void:
 		JADE if board.page else MUTED
 	)
 	_notes(slots)
-	_box(Rect2(24, 449, 912, 71), PANEL)
+	_box(Board.HYPOTHESIS_PANEL, PANEL)
 	var status := "통과 수칙"
 	if "AB" not in board.threads or "BC" not in board.threads:
 		status = "연결 미완료"
 	elif slots[0] == "":
 		status = "조각 누락 · A 기준 소리"
-	_text(Vector2(43, 478), status, 15, JADE if board.can_register() else GOLD)
-	_text(Vector2(43, 503), _rule(slots), 18)
+	_text(Vector2(43, 466), status, 15, JADE if board.can_register() else GOLD)
+	_text(Vector2(43, 491), _rule(slots), 18)
 	_button("등록", "가설 등록", board.can_register())
 
 
