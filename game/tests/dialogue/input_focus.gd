@@ -201,6 +201,8 @@ func _investigate() -> void:
 		await _line(key)
 	await _key(KEY_ENTER)
 	await _line("시연_조사안내")
+	await _module("시연수문조사")
+	await _menu_help()
 	for key in [KEY_RIGHT, KEY_LEFT]:
 		await _module("시연수문조사")
 		await _key(key)
@@ -221,6 +223,49 @@ func _investigate() -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _line("시연_수문통과")
+
+
+func _menu_help() -> void:
+	var hint: Label = _view.get_node("MenuHint")
+	var help: Label = hint.get_node("Help")
+	var module: Control = _view._module_call.scene
+	var copy := hint.tooltip_text
+	await _move_mouse(Vector2(460, 40))
+	_check(help.visible and help.text == copy and not copy.is_empty(), "감사 위치에서 제한 설명 표시")
+	var menu: Control = _view.get_node("Dialogue/PlaybackControls")
+	_check(help.get_global_rect().end.y <= menu.get_global_rect().position.y, "메뉴 위에 설명을 표시한다")
+	_check(module.has_focus(), "마우스 안내가 조사 초점을 뺏지 않는다")
+	await _key(KEY_TAB)
+	_check(_view.get_node(MENU + "Rewind").has_focus(), "설명 중에도 Tab은 되감기로 간다")
+	await _key(KEY_ESCAPE)
+	_check(module.has_focus(), "설명 중에도 Esc는 조사로 돌아간다")
+	hint.tooltip_text += " 조사 결과를 확인한 뒤 원래 선택 위치에서 플레이를 이어갈 수 있습니다."
+	await process_frame
+	await process_frame
+	var font := help.get_theme_font(&"font")
+	var font_size := help.get_theme_font_size(&"font_size")
+	var width := font.get_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	_check(help.text == hint.tooltip_text and width <= help.size.x, "긴 제한 설명이 폭 안에 들어온다")
+	hint.tooltip_text = copy
+	_view._show_save_message("시험 저장 안내")
+	await process_frame
+	await process_frame
+	_check(not help.visible, "저장 알림을 가리지 않는다")
+	_view._show_save_message("")
+	await process_frame
+	await process_frame
+	_check(help.visible, "알림이 끝나면 설명이 돌아온다")
+	await _move_mouse(Vector2(460, 200))
+	_check(not help.visible, "포인터가 벗어나면 설명을 숨긴다")
+
+
+func _move_mouse(at: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion, true)
+	await process_frame
+	await process_frame
 
 
 func _duel() -> void:
