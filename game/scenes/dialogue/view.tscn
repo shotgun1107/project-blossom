@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scenes/dialogue/prop_popup.gd" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/common/confirm.tscn" id="confirm"]
 [ext_resource type="Script" path="res://scenes/dialogue/ending.gd" id="ending"]
+[ext_resource type="Script" path="res://scenes/dialogue/menu_hint.gd" id="menu_hint"]
 
 [sub_resource type="StyleBoxFlat" id="EndingPanel"]
 content_margin_left = 20.0
@@ -93,6 +94,16 @@ mouse_filter = 1
 theme_override_font_sizes/font_size = 14
 text = "Esc · 초점 복귀"
 horizontal_alignment = 1
+script = ExtResource("menu_hint")
+
+[node name="Help" type="Label" parent="MenuHint"]
+visible = false
+mouse_filter = 2
+theme_type_variation = &"TooltipLabel"
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="Status" type="Label" parent="."]
 anchor_top = 0.68
