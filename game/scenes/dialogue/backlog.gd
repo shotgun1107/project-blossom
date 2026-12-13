@@ -2,10 +2,19 @@ extends PanelContainer
 
 const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
+const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
 
 @onready var _scroll: ScrollContainer = $Layout/Scroll
 @onready var _entries: VBoxContainer = $Layout/Scroll/Entries
 @onready var _close: Button = $Layout/Close
+
+
+static func visible_point(point: Dictionary, call: ModuleCall) -> Dictionary:
+	if call == null:
+		return point
+	if call.line_wait == null:
+		return {}
+	return {"backlog": call.backlog, "backlog_marks": call.backlog_marks}
 
 
 static func marks_from(point: Dictionary) -> Array:
