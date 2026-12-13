@@ -20,6 +20,7 @@ var _volumes: Dictionary[String, HSlider] = {}
 var _volume_labels: Dictionary[String, Label] = {}
 var _error := Label.new()
 var _playback_error := ""
+var _empty_check: ImageTexture
 
 @onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 
@@ -37,6 +38,10 @@ func _ready() -> void:
 	_fields.add_theme_constant_override("h_separation", 16)
 	_fields.add_theme_constant_override("v_separation", 2)
 	layout.add_child(_fields)
+	var check := Image.create_empty(14, 14, false, Image.FORMAT_RGBA8)
+	check.fill(Color(0.8, 0.8, 0.8))
+	check.fill_rect(Rect2i(2, 2, 10, 10), Color(0.15, 0.10, 0.16))
+	_empty_check = ImageTexture.create_from_image(check)
 	_speed = _number_field("글자 출력 속도 (자/초)", "characters_per_second")
 	_instant = _toggle("즉시 출력", "instant_text")
 	_auto = _toggle("자동 진행", "auto_advance")
@@ -46,10 +51,11 @@ func _ready() -> void:
 	_skip.add_item("전체 대사")
 	_skip.item_selected.connect(func(index: int) -> void: setting_changed.emit("skip_mode", index))
 	_add_field("스킵 대상", _skip)
-	_duel_timing = _toggle("합 쳐내기 타이밍 입력", "duel_timing")
+	_add_section_gap()
 	_add_volume("전체 음량", "master_volume")
 	_add_volume("음악 음량", "music_volume")
 	_add_volume("효과음 음량", "sfx_volume")
+	_add_section_gap()
 	_fullscreen = OptionButton.new()
 	_fullscreen.add_item("창 모드")
 	_fullscreen.add_item("전체 화면")
@@ -59,15 +65,24 @@ func _ready() -> void:
 	)
 	_add_field("화면 모드", _fullscreen)
 	_reduce_shake_flash = _toggle("흔들림·번쩍임 줄이기", "reduce_shake_flash")
+	_duel_timing = _toggle("합 쳐내기 타이밍 입력", "duel_timing")
 	_system_settings.settings_changed.connect(_sync_system_controls)
 	_system_settings.settings_error.connect(_sync_error)
 	_sync_error(_system_settings.error_message)
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(_error)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	layout.add_child(actions)
+	var reset := Button.new()
+	reset.name = "RestoreDefaults"
+	reset.text = "기본값 복원"
+	reset.pressed.connect(_restore_defaults)
+	actions.add_child(reset)
 	var close := Button.new()
-	close.text = "닫기"
-	close.size_flags_horizontal = Control.SIZE_SHRINK_END
-	layout.add_child(close)
+	close.name = "ReturnToMenu"
+	close.text = "메뉴로 돌아가기 (Esc)"
+	actions.add_child(close)
 	close.pressed.connect(hide)
 	close_requested.connect(hide)
 
@@ -89,8 +104,8 @@ func sync_controls() -> void:
 	if _settings == null:
 		return
 	_speed.text = str(_settings.characters_per_second)
-	_instant.set_pressed_no_signal(_settings.instant_text)
-	_auto.set_pressed_no_signal(_settings.auto_advance)
+	_sync_toggle(_instant, _settings.instant_text)
+	_sync_toggle(_auto, _settings.auto_advance)
 	_delay.text = str(_settings.auto_delay)
 	_skip.select(_settings.skip_mode)
 	_sync_system_controls()
@@ -99,6 +114,17 @@ func sync_controls() -> void:
 func show_error(message: String) -> void:
 	_playback_error = message
 	_sync_error(_system_settings.error_message)
+
+
+func _restore_defaults() -> void:
+	var defaults := Playback.Settings.new()
+	for key: String in Store.KEYS:
+		setting_changed.emit(key, defaults.get(key))
+		if not _playback_error.is_empty():
+			return
+	for key: String in Store.SYSTEM_DEFAULTS:
+		if not _system_settings.change(key, Store.SYSTEM_DEFAULTS[key]):
+			return
 
 
 func _sync_error(system_error: String) -> void:
@@ -115,10 +141,14 @@ func _sync_system_controls() -> void:
 		var value: float = _system_settings.value(key)
 		_volumes[key].set_value_no_signal(value)
 		_volume_labels[key].text = "%d%%" % value
-	_duel_timing.set_pressed_no_signal(_system_settings.value("duel_timing"))
-	_duel_timing.text = "켜짐" if _duel_timing.button_pressed else "꺼짐"
+	_sync_toggle(_duel_timing, _system_settings.value("duel_timing"))
 	_fullscreen.select(1 if _system_settings.value("fullscreen") else 0)
-	_reduce_shake_flash.set_pressed_no_signal(_system_settings.value("reduce_shake_flash"))
+	_sync_toggle(_reduce_shake_flash, _system_settings.value("reduce_shake_flash"))
+
+
+func _sync_toggle(toggle: CheckBox, enabled: bool) -> void:
+	toggle.set_pressed_no_signal(enabled)
+	toggle.text = "켜짐" if enabled else "꺼짐"
 
 
 func _add_volume(caption: String, key: String) -> void:
@@ -146,8 +176,16 @@ func _add_field(caption: String, field: Control) -> void:
 	_fields.add_child(field)
 
 
+func _add_section_gap() -> void:
+	for column in _fields.columns:
+		var space := Control.new()
+		space.custom_minimum_size.y = 6
+		_fields.add_child(space)
+
+
 func _toggle(caption: String, key: String) -> CheckBox:
 	var toggle := CheckBox.new()
+	toggle.add_theme_icon_override("unchecked", _empty_check)
 	if key in Store.SYSTEM_DEFAULTS:
 		toggle.toggled.connect(func(enabled: bool) -> void: _change_system(key, enabled))
 	else:

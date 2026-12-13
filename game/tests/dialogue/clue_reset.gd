@@ -205,16 +205,12 @@ func _closes_with_both_errors() -> void:
 	await process_frame
 	await process_frame
 	var shown := Rect2(Vector2.ZERO, Vector2(settings.size))
-	var close: Button
-	for button: Button in settings.find_children("*", "Button", true, false):
-		if button.text == "닫기":
-			close = button
-			break
+	var close := settings.find_child("ReturnToMenu", true, false) as Button
 	_check("진행 설정 파일의 버전이 잘못되었습니다" in settings._error.text, "진행 설정의 읽기 실패 원인을 표시한다")
 	_check(_shows_error(title, "복구본이 남아"), "단서 초기화 실패 원인과 경로를 표시한다")
 	_check_full_label(settings._error, shown, "진행 설정 오류")
 	_check_full_label(title._clue_reset_message, shown, "단서 초기화 오류")
-	if _check(close != null and close.is_visible_in_tree(), "기존 닫기 버튼을 표시한다"):
+	if _check(close != null and close.is_visible_in_tree(), "메뉴 복귀 버튼을 표시한다"):
 		var rect := close.get_global_rect()
 		_check(shown.encloses(rect), "닫기 버튼 전체가 설정 창 안에 있다: %s (창 %s)" % [rect, shown])
 		_click(Vector2(settings.position) + rect.get_center())

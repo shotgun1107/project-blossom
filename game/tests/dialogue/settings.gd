@@ -109,6 +109,20 @@ func _round_trip(program: Dictionary) -> void:
 		),
 		"복원 후 다음 저장으로 설정 파일을 교체한다"
 	)
+	screen.find_child("RestoreDefaults", true, false).pressed.emit()
+	var defaults: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check(
+		(
+			defaults["characters_per_second"] == 30.0
+			and defaults["auto_delay"] == 2.0
+			and defaults["skip_mode"] == 0
+			and not defaults["instant_text"]
+			and not defaults["auto_advance"]
+			and not screen._instant.button_pressed
+			and screen._instant.text == "꺼짐"
+		),
+		"기본값 복원으로 재생 설정 파일과 표시 상태를 함께 되돌린다"
+	)
 	view.free()
 	_check(DirAccess.remove_absolute(path) == OK, "저장 시험 파일을 정리한다")
 

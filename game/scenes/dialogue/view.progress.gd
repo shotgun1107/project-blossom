@@ -4,6 +4,7 @@ const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
+const Backlog = preload("res://scenes/dialogue/backlog.gd")
 
 
 static func step_to_wait(
@@ -23,6 +24,16 @@ static func step_to_wait(
 	)
 	var source: Dictionary = view._history.current if resume.is_empty() else resume
 	var backlog: Array = source.get("backlog", []).duplicate()
+	var marks := Backlog.marks_from(source)
+	if choice_key != null:
+		var text: String = view.tr(choice_key)
+		Backlog.add_mark(
+			marks,
+			backlog.size(),
+			"choice",
+			Format.render(text, Format.capture(text, view._program["characters"], view.tr))
+		)
+	var section: String = source.get("cursor", {}).get("scene", "")
 	var context := History.checkpoint_context(source)
 	var regress := SlotRestore.regress.bind(view._program, view._slot_store, context)
 	var initial_stage: Dictionary = stage.snapshot()
@@ -53,15 +64,22 @@ static func step_to_wait(
 			view._clues = next_clues
 		var event: Variant = result["event"]
 		if event != null:
+			if event["op"] in ["대사", "선택", "엔딩", "플레이"]:
+				var scene: String = result["from"]["scene"]
+				if scene != section:
+					Backlog.add_mark(marks, backlog.size(), "section", scene)
+					section = scene
 			match event["op"]:
 				"대사", "선택", "엔딩":
 					if event["op"] == "대사":
 						prepare_line(event, view._program["characters"], view.tr)
+						Backlog.before_line(marks, backlog)
 					var next := SlotRestore.with_next(pending, context.duplicate(true))
 					next.current["backlog"] = backlog
 					next.arrive(
 						result["from"], result["cursor"], result["state"], stage.snapshot(), event
 					)
+					next.current["backlog_marks"] = marks
 					if not declaration.is_empty():
 						error = SlotRestore.capture_checkpoint(view._slot_store, next, declaration)
 						if not error.is_empty():
@@ -75,7 +93,7 @@ static func step_to_wait(
 				"플레이":
 					view._history = pending
 					var returned: Dictionary = await view._play_module(
-						result, backlog, resume, entering_scene
+						result, backlog, marks, resume, entering_scene
 					)
 					resume = {}
 					if not returned.get("ok", false):

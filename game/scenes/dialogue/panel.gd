@@ -29,6 +29,7 @@ var _line_key: String
 var _revealed := 0.0
 var _visible_time := 0.0
 var _last_click_frame := -1
+var _skip_unread := false
 var _choices: VBoxContainer
 var _choice_index := 0
 var _before_regression: Array
@@ -49,6 +50,7 @@ var _summary_tween: Tween
 func _ready() -> void:
 	set_process(false)
 	_advance.pressed.connect(_on_advance)
+	_skip.toggled.connect(_on_skip_toggled)
 	_auto.toggled.connect(
 		func(enabled: bool) -> void: setting_changed.emit("auto_advance", enabled)
 	)
@@ -85,13 +87,34 @@ func stop_playback() -> void:
 	_skip.set_pressed_no_signal(false)
 	_auto.set_pressed_no_signal(false)
 	_settings.auto_advance = false
+	_skip_unread = false
+	sync_playback_controls()
 
 
 func sync_playback_controls() -> void:
 	_auto.set_pressed_no_signal(_settings.auto_advance)
 	_skip_mode.select(_settings.skip_mode)
+	var paused := _skip.disabled
+	_auto.text = "자동 · " + ("대기" if paused and _settings.auto_advance else _toggle_text(_auto))
+	_skip.text = "스킵 · " + ("미독 정지" if _skip_unread else _toggle_text(_skip))
 	if _settings.instant_text and $Line.visible:
 		_reveal_all()
+
+
+func set_playback_available(available: bool) -> void:
+	for button in [_skip, _auto, _skip_mode]:
+		button.disabled = not available
+		button.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
+	sync_playback_controls()
+
+
+func _on_skip_toggled(_enabled: bool) -> void:
+	_skip_unread = false
+	sync_playback_controls()
+
+
+func _toggle_text(button: Button) -> String:
+	return "켜짐" if button.button_pressed else "꺼짐"
 
 
 func run_line(line: Dictionary) -> void:
@@ -100,13 +123,14 @@ func run_line(line: Dictionary) -> void:
 	_speaker.text = tr(name_key) if _speaker.visible else ""
 	_line_key = line["글"]
 	_body.text = Format.render(tr(_line_key), line.get("substitutions", {}))
+	_skip_unread = false
 	_revealed = 0.0
 	_visible_time = 0.0
 	var show_all: bool = instant_text or line.get("restored", false)
 	_body.visible_characters = -1 if show_all else 0
-	sync_playback_controls()
-	$PlaybackControls.show()
+	_advance.text = "펼치기" if not show_all else "계속 ▸"
 	$Line.show()
+	set_playback_available(true)
 	_advance.grab_focus()
 	set_process(true)
 	await line_confirmed
@@ -124,6 +148,8 @@ func _process(delta: float) -> void:
 			_finish_line(false)
 			return
 		_skip.set_pressed_no_signal(false)
+		_skip_unread = true
+		sync_playback_controls()
 	if _body.visible_characters != -1:
 		_revealed += _settings.characters_per_second * delta
 		if _revealed >= _body.get_total_character_count():
@@ -149,6 +175,7 @@ func _on_advance() -> void:
 	if _body.visible_characters != -1:
 		_reveal_all()
 		return
+	_skip_unread = false
 	_finish_line(true)
 
 
@@ -165,7 +192,7 @@ func cancel_line() -> void:
 func _finish_line(confirmed: bool) -> void:
 	_last_click_frame = Engine.get_process_frames()
 	$Line.hide()
-	$PlaybackControls.hide()
+	set_playback_available(false)
 	set_process(false)
 	if confirmed:
 		_read_history.confirm(_line_key)
@@ -189,6 +216,7 @@ func focus_current() -> bool:
 
 func _reveal_all() -> void:
 	_body.visible_characters = -1
+	_advance.text = "계속 ▸"
 
 
 func show_investigation_summary(site: String, checked: Array[String]) -> void:
@@ -247,6 +275,8 @@ func _position_regression() -> void:
 
 func run_options(options: Array) -> int:
 	_skip.set_pressed_no_signal(false)
+	_skip_unread = false
+	set_playback_available(false)
 	var choices := VBoxContainer.new()
 	$Options/Margin.add_child(choices)
 	_choices = choices
