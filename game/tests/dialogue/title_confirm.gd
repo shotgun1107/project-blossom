@@ -16,7 +16,9 @@ func _run() -> void:
 	create_timer(10.0).timeout.connect(quit.bind(2))
 	var title := TitleScene.instantiate()
 	title.program_path = "res://tests/dialogue/fixtures/slots/program.json"
-	title.data_directory = "user://title-confirm-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	title.data_directory = (
+		"user://title-confirm-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	)
 	root.add_child(title)
 	await process_frame
 
@@ -24,8 +26,7 @@ func _run() -> void:
 	var resume: Button = title.get_node("Menu/Buttons/Continue")
 	var quit_button: Button = title.get_node("Menu/Buttons/Quit")
 	_check(
-		intro.is_visible_in_tree() and intro.text == "무한 회귀 괴이 추리 미연시",
-		"첫 화면에 확정 기획서의 작품 소개를 표시한다"
+		intro.is_visible_in_tree() and intro.text == "무한 회귀 괴이 추리 미연시", "첫 화면에 확정 기획서의 작품 소개를 표시한다"
 	)
 	_check(resume.disabled, "처음에는 이어하기가 비활성이다")
 	quit_button.grab_focus()
