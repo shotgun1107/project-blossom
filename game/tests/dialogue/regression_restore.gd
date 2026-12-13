@@ -248,6 +248,22 @@ func _failure_path(case_name: String) -> void:
 		_view._history.current == a and _stage.snapshot() == a["stage"],
 		"이전 모듈과 연출의 늦은 완료는 A를 진행시키지 않는다"
 	)
+	var panel := _view.get_node("Dialogue")
+	var retry: Button = panel.get_node("Regression/Details/ChooseAgain")
+	var option: Button = panel._choices.get_child(0)
+	_check(
+		(
+			root.gui_get_focus_owner() == retry
+			and "표식" in panel.get_node("Regression/Details/Memory").text
+			and option.get_child(0).text == "새 선택"
+		),
+		"강제 회귀는 남은 기억과 새 선택을 표시하고 복귀 안내에 초점을 둔다"
+	)
+	_tap(root, KEY_ENTER)
+	_check(
+		_view._history.current == a and root.gui_get_focus_owner() == option,
+		"복귀 직후 Enter는 선택지로만 이동하고 선택을 실행하지 않는다"
+	)
 	_choose()
 	_check(
 		(

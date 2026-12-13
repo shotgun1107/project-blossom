@@ -11,6 +11,7 @@ const SlotStore = preload("res://dialogue/slots.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
 const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
+const Investigation = preload("res://scenes/dialogue/modules/investigation/investigation.gd")
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const Part = preload("res://scenes/dialogue/part.gd")
 const Restore = preload("res://scenes/dialogue/view.restore.gd")
@@ -88,6 +89,9 @@ func _ready() -> void:
 	$Dialogue.configure_playback(playback_settings, _read_history)
 	_skip.toggled.connect(_on_skip_toggled)
 	$Dialogue.setting_changed.connect(_change_setting)
+	$Dialogue.regression_visibility_changed.connect(
+		func(shown: bool) -> void: $Stage.set_actors_visible(not shown)
+	)
 	$Dialogue.quick_save_requested.connect(_quick_save)
 	$Dialogue.quick_load_requested.connect(_quick_load)
 	$Settings.setting_changed.connect(_change_setting)
@@ -533,6 +537,7 @@ func _restore_current(in_run := false) -> void:
 	if point != null:
 		point.invalidated = true
 	_close_backlog()
+	$Dialogue.clear_progress_notice()
 	$Dialogue.cancel_line()
 	if point != null and point.is_options:
 		for part in parts:
@@ -671,6 +676,8 @@ func _play_module(
 
 	_module_call = null
 	_show_save_message("")
+	if scene is Investigation:
+		$Dialogue.show_investigation_summary(scene.get_site_name(), scene.get_checked_ids())
 	scene.queue_free()
 	if not call.entry.is_empty():
 		call.result["entry"] = call.entry

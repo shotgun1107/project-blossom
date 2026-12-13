@@ -53,6 +53,17 @@ func _check_layout() -> void:
 	_check(requests == ["선택조각"], "넓은 화면에서 여백은 무시하고 맞닿은 윤곽은 B를 연다")
 	scene.pause_for_lines()
 	scene.resume_after_lines()
+	_check(
+		(
+			display.get_node("Progress").text.ends_with("확인 1 / 2")
+			and "✓ B" in display._captions["B"].text
+			and "확인함" in display._captions["B"].text
+			and "미확인" in display._captions["A"].text
+		),
+		"확인한 대상과 남은 대상, 진행 수를 글과 기호로 읽을 수 있다"
+	)
+	_key(scene, KEY_LEFT, true)
+	_check("살피기" in display._captions["A"].text, "키보드 초점에도 조사 동작을 표시한다")
 
 	# 같은 씬이 320×560으로 줄어들면 위아래에 120px씩 남는다.
 	host.size = Vector2(320, 560)

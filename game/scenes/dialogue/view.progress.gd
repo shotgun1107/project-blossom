@@ -32,8 +32,16 @@ static func step_to_wait(
 	while true:
 		var result := segment.take_step(regress)
 		if result.has("history"):
+			var returned: History = result["history"]
+			var previous_options: Array = result["previous_options"]
+			for point: Dictionary in view._history.previous + [source]:
+				if point.get("cursor") == returned.current["cursor"]:
+					previous_options = point["event"].get("options", previous_options)
 			view._history = result["history"]
 			view._restore_current(true)
+			dialogue.present_regression(
+				returned.current["current_checkpoint"], view._clues, previous_options
+			)
 			return {"restored": true}
 		if not result.get("ok", false):
 			error = SlotRestore.wait_error(declaration, result["error"])

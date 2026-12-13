@@ -30,6 +30,7 @@ var _music := ""
 var _music_volume := LEGACY_MUSIC_VOLUME
 var _actors: Dictionary = {}
 var _order: Array[String] = []
+var _actors_visible := true
 var _effects: Dictionary[String, EffectPlayback] = {}
 # 삽입 순서는 아래층부터다. 화면에 남아 있는 해제 트윈은 이 목록에 넣지 않는다.
 var _filter_targets: Dictionary = {}
@@ -216,6 +217,12 @@ func snapshot() -> Dictionary:
 		"order": _order.duplicate(),
 		"filters": _filter_targets.values().duplicate(true),
 	}
+
+
+func set_actors_visible(shown: bool) -> void:
+	_actors_visible = shown
+	for actor: Dictionary in _actors.values():
+		actor["label"].visible = shown
 
 
 func restore(stage: Dictionary, characters: Dictionary) -> void:
@@ -439,6 +446,7 @@ func _discard_actor(actor: Label) -> void:
 func _show_actor(id: String, expression: String, name_key: String) -> void:
 	if not _actors.has(id):
 		var label := Label.new()
+		label.visible = _actors_visible
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var rectangle := StyleBoxFlat.new()
