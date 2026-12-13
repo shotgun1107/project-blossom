@@ -445,6 +445,9 @@ func run_options(options: Array) -> int:
 				next_choice = button
 	_options.scroll_vertical = 0
 	_options.show()
+	if not returned and not options.is_empty():
+		choices.get_child(0).focus_neighbor_top = NodePath(".")
+		choices.get_child(-1).focus_neighbor_bottom = NodePath(".")
 	if returned:
 		if next_choice == null:
 			_repeat_hint.focus_neighbor_top = _repeat_hint.get_path_to(choices.get_child(-1))

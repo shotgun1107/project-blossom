@@ -274,6 +274,8 @@ func _save_notice(view: View, map: Control, text: String) -> bool:
 
 
 func _open_slots(view: View) -> Window:
+	_click(view.get_node("Dialogue/QuickControls/Menu"))
+	await process_frame
 	_click(view.get_node("HistoryControls/OpenSlots"))
 	await process_frame
 	var window: Window = view.get_node("Slots")
@@ -281,6 +283,7 @@ func _open_slots(view: View) -> Window:
 
 
 func _close_slots_with_enter(view: View) -> bool:
+	_tap_key(KEY_ESCAPE)
 	if not _check(_tab_to(view.get_node("HistoryControls/OpenSlots")), "지도에서 Tab으로 세이브 슬롯에 간다"):
 		return false
 	_tap_key(KEY_ENTER)
