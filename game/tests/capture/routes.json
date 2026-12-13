@@ -79,5 +79,8 @@
     "_regression_return", ["choose", "시연_수문열기"], ["advance", "시연_수문통과"],
     ["visible", "DialogueView/Dialogue/Ending"]
   ],
-  "community": [["visible", "Menu/Buttons/Community"]]
+  "community": [
+    "settings", ["click", "Settings/Surface/Margin/Layout/Body/Categories/데이터"],
+    ["visible", "Settings/Surface/Margin/Layout/Body/Content/ClueReset/Community"]
+  ]
 }

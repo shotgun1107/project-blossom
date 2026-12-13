@@ -20,9 +20,11 @@ var _settings_store: Settings
 var _open_url: Callable = OS.shell_open
 
 @onready var _menu: Control = $Menu
-@onready var _community: Button = $Menu/Buttons/Community
+@onready var _community: Button = $Settings/ClueReset/Community
+@onready var _community_error: Label = $Settings/ClueReset/CommunityError
 @onready var _new_game: Button = $Menu/Buttons/NewGame
 @onready var _continue: Button = $Menu/Buttons/Continue
+@onready var _resume: Button = $Menu/Buttons/Resume
 @onready var _slots: SlotsWindow = $Slots
 @onready var _confirm: Confirm = $Confirm
 @onready var _settings_window: SettingsWindow = $Settings
@@ -33,6 +35,7 @@ var _open_url: Callable = OS.shell_open
 func _ready() -> void:
 	_new_game.pressed.connect(func() -> void: _show_dialogue(_new_view()))
 	_continue.pressed.connect(_slots.open)
+	_resume.pressed.connect(_slots.resume_latest)
 	$Menu/Buttons/OpenSettings.pressed.connect(_open_settings)
 	var url: String = ProjectSettings.get_setting(COMMUNITY_URL, "").strip_edges()
 	if RegEx.create_from_string(r"(?i)\Ahttps?://[^\s/?#]+([/?#]\S*)?\z").search(url):
@@ -60,9 +63,7 @@ func _style_menu() -> void:
 	_menu.offset_left = Tokens.TITLE_INSET
 	$Menu/Buttons.custom_minimum_size.x = Tokens.MENU_WIDTH
 	$Menu/Buttons.add_theme_constant_override("separation", Tokens.SM)
-	for button: Button in $Menu/Buttons.get_children().filter(
-		func(child: Node) -> bool: return child is Button
-	):
+	for button: Button in $Menu/Buttons.get_children():
 		button.theme_type_variation = &"TitleItem"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = Tokens.MENU_ROW
@@ -77,7 +78,6 @@ func _show_menu() -> void:
 	$Backdrop.show()
 	$Title.show()
 	_menu.show()
-	$Menu/Buttons/CommunityError.hide()
 	_continue.disabled = true
 	var directory := data_directory.path_join("saves")
 	for slot: int in [SlotStore.AUTO, SlotStore.QUICK] + range(1, SlotsWindow.COUNT + 1):
@@ -85,11 +85,13 @@ func _show_menu() -> void:
 			_continue.disabled = false
 			break
 	_continue.focus_mode = Control.FOCUS_NONE if _continue.disabled else Control.FOCUS_ALL
-	_new_game.grab_focus()
+	_resume.disabled = not _slots.has_resumable_slot()
+	_resume.focus_mode = Control.FOCUS_NONE if _resume.disabled else Control.FOCUS_ALL
+	(_new_game if _resume.disabled else _resume).grab_focus()
 
 
 func _open_community(url: String) -> void:
-	$Menu/Buttons/CommunityError.visible = _open_url.call(url) != OK
+	_community_error.visible = _open_url.call(url) != OK
 
 
 func _request_quit() -> void:
@@ -108,6 +110,7 @@ func _request_quit() -> void:
 func _open_settings() -> void:
 	_settings = Playback.Settings.new()
 	_settings_window.show_error("")
+	_community_error.hide()
 	_clue_reset_message.hide()
 	_settings_store.load_into(_settings)
 	_settings_window.open(_settings)

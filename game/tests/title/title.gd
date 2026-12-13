@@ -139,9 +139,11 @@ func _exercise_menu(directory: String) -> void:
 	_check_time_boundaries(slot_window)
 	if not await _check_latest_slot(title, slot_window, slot_path, auto_before, requested):
 		return
-	_key(slot_window, KEY_ENTER)
+	slot_window.hide()
+	title.get_node(BUTTONS + "Resume").grab_focus()
+	_key(root, KEY_ENTER)
 	view = title.get_node_or_null("DialogueView") as View
-	if not _check(view != null and not slot_window.visible, "성공하면 슬롯 창을 닫고 대사 화면을 연다"):
+	if not _check(view != null and not slot_window.visible, "이어하기에서 슬롯 창을 열지 않고 대사로 간다"):
 		return
 	_check(
 		(
@@ -261,7 +263,7 @@ func _check_latest_slot(
 	)
 	title.get_node(BUTTONS + "Continue").pressed.emit()
 	# 헤드리스 창 크기와 관계없이 행을 배치한 뒤 방향키로 이동한다.
-	window.size = Vector2i(568, 380)
+	window.size = SlotsWindow.Tokens.SLOT_SIZE
 	await process_frame
 	var latest_load: Button = title.get_node(SLOT_UI + "Slot3/Load")
 	var latest_label: Label = title.get_node(SLOT_UI + "Slot3/Summary")

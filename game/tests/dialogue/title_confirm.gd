@@ -23,7 +23,7 @@ func _run() -> void:
 	await process_frame
 
 	var logo: Label = title.get_node("Title")
-	var resume: Button = title.get_node("Menu/Buttons/Continue")
+	var resume: Button = title.get_node("Menu/Buttons/Resume")
 	var quit_button: Button = title.get_node("Menu/Buttons/Quit")
 	_check(
 		(

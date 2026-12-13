@@ -30,7 +30,14 @@ const GUTTER := 32
 const TITLE_INSET := 80
 const MENU_WIDTH := 240
 const MENU_ROW := 32
+const HUD_CLEARANCE := MENU_ROW + SM
 const SETTINGS_SIZE := Vector2i(800, 460)
+const SLOT_SIZE := Vector2i(620, 420)
+const SLOT_ROW := 46
+const SLOT_LABEL_WIDTH := 80
+const CONFIRM_SIZE := Vector2i(440, 144)
+const CHOICE_RETURN_HEIGHT := 145
+const CHOICE_BADGE_WIDTH := 64
 const SETTINGS_NAV_WIDTH := 140
 const VALUE_WIDTH := 128
 const RADIUS := 1
@@ -47,6 +54,8 @@ func _init() -> void:
 	_label(&"ErrorText", BODY, DANGER)
 	_label(&"DialogueText", DIALOGUE_TEXT, TEXT)
 	_label(&"NamePlate", BODY, FOCUS)
+	_label(&"ChoiceBadge", CAPTION, SUCCESS)
+	_label(&"RecordMark", BODY, MUTED)
 	var name_plate := box(SURFACE, ACCENT, MD, XS)
 	name_plate.set_border_width_all(0)
 	name_plate.border_width_left = FOCUS_RULE
@@ -54,6 +63,11 @@ func _init() -> void:
 	set_stylebox("panel", &"PanelContainer", box(PANEL))
 	set_type_variation(&"DialogueBox", &"PanelContainer")
 	set_stylebox("panel", &"DialogueBox", box(Color(PANEL, 0.88), Color(ACCENT, 0.55)))
+	set_type_variation(&"RecordsPanel", &"PanelContainer")
+	set_stylebox("panel", &"RecordsPanel", box(PANEL, LINE, XL, LG))
+	set_type_variation(&"ChoicePanel", &"PanelContainer")
+	set_stylebox("panel", &"ChoicePanel", box(SURFACE, LINE))
+	set_stylebox("panel", &"SlotCard", box(SURFACE, LINE))
 	set_stylebox("panel", &"PopupMenu", box(PANEL))
 	var rule := StyleBoxLine.new()
 	rule.color = LINE
@@ -63,6 +77,11 @@ func _init() -> void:
 	vertical.vertical = true
 	set_stylebox("separator", &"VSeparator", vertical)
 	_button(&"Button", SURFACE, true)
+	set_type_variation(&"ChoiceItem", &"Button")
+	_button(&"ChoiceItem", PANEL, true)
+	set_type_variation(&"DangerAction", &"Button")
+	set_color("font_color", &"DangerAction", DANGER)
+	set_stylebox("normal", &"DangerAction", box(SURFACE, DANGER, LG, SM))
 	set_type_variation(&"MenuItem", &"Button")
 	_button(&"MenuItem", Color.TRANSPARENT, false)
 	set_type_variation(&"TitleItem", &"MenuItem")

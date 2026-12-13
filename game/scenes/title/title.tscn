@@ -45,32 +45,25 @@ mouse_filter = 2
 [node name="Buttons" type="VBoxContainer" parent="Menu"]
 size_flags_horizontal = 0
 
+[node name="Resume" type="Button" parent="Menu/Buttons"]
+layout_mode = 2
+text = "이어하기"
+
 [node name="NewGame" type="Button" parent="Menu/Buttons"]
 layout_mode = 2
 text = "새로 시작"
 
 [node name="Continue" type="Button" parent="Menu/Buttons"]
 layout_mode = 2
-text = "이어하기"
+text = "불러오기"
 
 [node name="OpenSettings" type="Button" parent="Menu/Buttons"]
 layout_mode = 2
 text = "설정"
 
-[node name="Community" type="Button" parent="Menu/Buttons"]
-visible = false
-layout_mode = 2
-text = "커뮤니티"
-
 [node name="Quit" type="Button" parent="Menu/Buttons"]
 layout_mode = 2
 text = "종료"
-
-[node name="CommunityError" type="Label" parent="Menu/Buttons"]
-visible = false
-layout_mode = 2
-text = "커뮤니티를 열 수 없습니다."
-theme_type_variation = &"ErrorText"
 
 [node name="Settings" type="Window" parent="."]
 title = "설정"
@@ -92,8 +85,18 @@ visible = false
 layout_mode = 2
 autowrap_mode = 3
 
+[node name="Community" type="Button" parent="Settings/ClueReset"]
+visible = false
+size_flags_horizontal = 0
+text = "커뮤니티"
+
+[node name="CommunityError" type="Label" parent="Settings/ClueReset"]
+visible = false
+theme_type_variation = &"ErrorText"
+text = "커뮤니티를 열 수 없습니다."
+
 [node name="Slots" type="Window" parent="."]
-title = "세이브 슬롯"
+title = "불러오기"
 visible = false
 transient = true
 exclusive = true

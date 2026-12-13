@@ -5,6 +5,7 @@ signal load_requested(slot: int)
 
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
+const Tokens = preload("res://scenes/common/blossom_theme.gd")
 const COUNT := 3
 const KST_OFFSET := 9 * 60 * 60
 
@@ -19,16 +20,27 @@ var _close: Button
 
 
 func _ready() -> void:
+	theme = preload("res://scenes/common/blossom_theme.tres")
+	borderless = true
+	var surface := PanelContainer.new()
+	surface.theme_type_variation = &"RecordsPanel"
+	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(surface)
 	var margin := MarginContainer.new()
 	margin.name = "Margin"
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 16)
+		margin.add_theme_constant_override("margin_" + side, Tokens.XL)
 	add_child(margin)
 	var layout := VBoxContainer.new()
 	layout.name = "Layout"
-	layout.add_theme_constant_override("separation", 8)
+	layout.add_theme_constant_override("separation", Tokens.MD)
 	margin.add_child(layout)
+	var heading := Label.new()
+	heading.theme_type_variation = &"ScreenHeading"
+	heading.text = title
+	layout.add_child(heading)
 	for slot in range(1, COUNT + 1):
 		_add_slot(layout, slot, "Slot%d" % slot, true)
 	layout.add_child(HSeparator.new())
@@ -51,9 +63,20 @@ func _input(event: InputEvent) -> void:
 func open() -> void:
 	show_message("")
 	_refresh_rows()
-	popup_centered(Vector2i(568, 380))
-	position.y += 16
+	popup_centered(Tokens.SLOT_SIZE)
 	_focus_load_or_close()
+
+
+func has_resumable_slot() -> bool:
+	_refresh_rows()
+	return _resume_focus != null
+
+
+func resume_latest() -> void:
+	if has_resumable_slot():
+		_resume_focus.pressed.emit()
+	else:
+		open()
 
 
 func show_message(text: String) -> void:
@@ -192,16 +215,19 @@ func set_special_load_allowed(allowed: bool) -> void:
 func _add_slot(layout: Control, slot: int, node_name: String, can_save: bool) -> void:
 	var row := HBoxContainer.new()
 	row.name = node_name
-	row.custom_minimum_size.y = 46
+	row.custom_minimum_size.y = Tokens.SLOT_ROW
 	layout.add_child(row)
+	var card := theme.get_stylebox("panel", &"SlotCard")
+	row.draw.connect(func() -> void: row.draw_style_box(card, Rect2(Vector2.ZERO, row.size)))
 	var label := Label.new()
 	label.text = SlotStore.slot_label(slot)
-	label.custom_minimum_size.x = 72
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.custom_minimum_size.x = Tokens.SLOT_LABEL_WIDTH
 	row.add_child(label)
 	var summary := Label.new()
 	summary.name = "Summary"
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	summary.add_theme_font_size_override("font_size", 14)
+	summary.theme_type_variation = &"RecordMark"
 	summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	summary.mouse_filter = Control.MOUSE_FILTER_PASS
 	_summaries[slot] = summary
