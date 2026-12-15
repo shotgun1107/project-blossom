@@ -1,0 +1,11 @@
+{
+  "index.html": "text/html",
+  "index.js": "text/javascript",
+  "index.wasm": "application/wasm",
+  "index.pck": "application/octet-stream",
+  "index.png": "image/png",
+  "index.icon.png": "image/png",
+  "index.apple-touch-icon.png": "image/png",
+  "index.audio.worklet.js": "text/javascript",
+  "index.audio.position.worklet.js": "text/javascript"
+}
