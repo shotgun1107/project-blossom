@@ -23,6 +23,17 @@ class CountingSlots:
 		return super._checkpoint_text(path, digest)
 
 
+class CountingSnapshots:
+	extends "res://dialogue/slot_snapshots.gd"
+
+	var checkpoints := 0
+
+	func restore_history(data: Dictionary, id: String) -> Dictionary:
+		if not id.is_empty():
+			checkpoints += 1
+		return super.restore_history(data, id)
+
+
 var _directory := "user://slot-validation-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var _program := {"characters": {}, "variables": {}, "assets": {}, "scenes": {"길": []}}
 var _history := History.new()
@@ -37,6 +48,7 @@ func _initialize() -> void:
 		if measure:
 			_measure()
 		else:
+			_check_cached_links()
 			_check_missing_history()
 			_check_wrong_id()
 			_check_visits()
@@ -87,6 +99,92 @@ func _regress() -> Dictionary:
 	return Restore.regress(
 		_cursor, {}, {}, _program, _store, History.checkpoint_context(_history.current)
 	)
+
+
+func _check_cached_links() -> void:
+	# 편의 슬롯에는 A7만 직접 연결하고, 이전 7개 사본은 A7을 통해서만 도달하게 한다.
+	var refs: Dictionary = _history.current["checkpoint_refs"]
+	var last := History.new()
+	last.current = _history.current.duplicate(true)
+	last.current["checkpoint_refs"] = {"A7": refs["A7"]}
+	var source := CountingSlots.new(_directory, _program, _store._script_hash)
+	var snapshots := CountingSnapshots.new(_program)
+	source._snapshots = snapshots
+	if not _check(source.save_slot(3, last).is_empty(), "새 저장소에서 이전 사본들을 검증한다"):
+		return
+	_check(snapshots.checkpoints == 8, "첫 검증에서 직접·중첩 사본을 각각 한 번 해석한다")
+	var slot := _directory.path_join("3.json")
+	var original := FileAccess.get_file_as_bytes(slot)
+	source.reads.clear()
+	var loaded := source.load_slot(3)
+	_check(
+		(
+			loaded.has("history")
+			and loaded.history.current == last.current
+			and source.reads.size() == 8
+			and refs.values().all(source.reads.has)
+			and snapshots.checkpoints == 8
+		),
+		"두 번째 검증도 모든 파일을 읽되 이미 검증한 이력은 다시 해석하지 않는다"
+	)
+	var wrong := last.current.duplicate(true)
+	wrong["current_checkpoint"] = "A6"
+	wrong["checkpoint_refs"] = {"A6": refs["A7"]}
+	var other := History.new()
+	other.current = wrong
+	_check("선언 ID" in source.save_slot(3, other), "다른 ID에 같은 해시를 써도 재사용하지 않는다")
+
+	var path := _directory.path_join("checkpoints/%s.json" % refs["A2"])
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var damaged := bytes.duplicate()
+	damaged[0] ^= 1
+	if not _write_bytes(path, damaged):
+		return
+	for action: Callable in [
+		source.validate_checkpoint_refs.bind(last), source.save_slot.bind(3, last)
+	]:
+		var reason: String = action.call()
+		_check("복귀점 A2" in reason and "해시" in reason, "중첩 사본의 같은 크기 손상을 거절한다")
+	_check(
+		(
+			"해시" in source.load_slot(3).get("error", "")
+			and FileAccess.get_file_as_bytes(slot) == original
+			and FileAccess.get_file_as_bytes(path) == damaged
+		),
+		"손상 뒤 불러오기도 거절하며 기존 슬롯과 손상 파일을 보존한다"
+	)
+	if _write_bytes(path, bytes):
+		_check(source.load_slot(3).has("history"), "원본을 복구하면 다시 읽을 수 있다")
+		_check_revisit(source, last, snapshots)
+
+
+func _check_revisit(source: CountingSlots, last: History, snapshots: CountingSnapshots) -> void:
+	# 새 A7의 현재 맵에는 self만 있고 이력 한 칸에만 옛 A7이 남는다.
+	var older: String = last.current["checkpoint_refs"]["A7"]
+	last.remember_current()
+	var saved := source.save_checkpoint("A7", last)
+	if not _check(saved.has("hash") and saved["hash"] != older, "A7을 다시 방문해 새 사본을 만든다"):
+		return
+	var newest := History.new()
+	newest.current = last.current.duplicate(true)
+	newest.current["checkpoint_refs"]["A7"] = saved["hash"]
+	var previous_count := snapshots.checkpoints
+	source.reads.clear()
+	_check(
+		(
+			source.save_slot(Slots.AUTO, newest).is_empty()
+			and source.reads.size() == 9
+			and source.reads.has(older)
+			and source.reads.has(saved["hash"])
+			and snapshots.checkpoints == previous_count
+		),
+		"직후 자동 저장은 새 사본과 이력에만 있는 같은 ID의 옛 사본을 모두 확인하고 파싱은 반복하지 않는다"
+	)
+
+
+func _write_bytes(path: String, data: PackedByteArray) -> bool:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	return _check(file != null and file.store_buffer(data), "중첩 사본의 시험용 바이트를 쓴다")
 
 
 func _check_missing_history() -> void:

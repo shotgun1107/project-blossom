@@ -167,7 +167,9 @@ func _round_trip() -> bool:
 	if not error.is_empty():
 		push_error(error)
 		return false
-	var size := FileAccess.get_file_as_bytes(_view.slots_path.path_join("1.json")).size()
+	var path := _view.slots_path.path_join("1.json")
+	var size := FileAccess.get_file_as_bytes(path).size()
+	var digest := FileAccess.get_sha256(path)
 	start = Time.get_ticks_usec()
 	var rewound := _view.rewind()
 	var rewind_us := Time.get_ticks_usec() - start
@@ -186,12 +188,13 @@ func _round_trip() -> bool:
 			"restore_us": restore_us,
 			"rewind_us": rewind_us,
 			"bytes": size,
+			"sha256": digest,
 			"checkpoints": point.checkpoint_refs.size(),
 			"history": _view._history.previous.size(),
 			"backlog": point.backlog.size()
 		}
 	)
-	return size > 0 and point == _view._history.current
+	return size > 0 and digest.length() == 64 and point == _view._history.current
 
 
 func _memory() -> Dictionary:

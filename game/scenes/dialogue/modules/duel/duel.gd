@@ -3,7 +3,7 @@ extends Control
 signal finished(bundle: Dictionary)
 signal save_allowed_changed(allowed: bool)
 
-enum Phase { CLOSED, PICK, PARRY, BETWEEN }
+enum Phase { CLOSED, PICK, PARRY, BETWEEN, RESULT }
 # 앞 네 칸은 화면 순서대로 초식 두 장, 심법 두 장이다.
 enum Target { NONE = -1, CONFIRM = 4, TIMING, ENTER }
 
@@ -13,7 +13,7 @@ const HIT_START := 0.4
 const HIT_END := 0.65
 const TIMEOUT := 0.8
 const CONFIRM := Rect2(668, 265, 228, 158)
-const TOGGLE := Rect2(642, 464, 254, 48)
+const TOGGLE := Rect2(548, 464, 348, 48)
 const STRIP := Rect2(64, 282, 832, 160)
 const INK := Color("10222b")
 const PAPER := Color("fff4dd")
@@ -30,6 +30,7 @@ var timing_enabled: bool:
 var _rules := Rules.new()
 var _phase := Phase.CLOSED
 var _elapsed := 0.0
+var _parry_note := ""
 var _row := 0
 var _choice: Array[int] = [0, 0]
 var _pressed: int = Target.NONE
@@ -48,6 +49,7 @@ func start(args: Dictionary) -> void:
 		push_error("시험대련의 인자가 잘못되었습니다.")
 		return
 	_rules = Rules.new(int(args["덱"]), int(args["상대"]))
+	_parry_note = ""
 	_set_phase(Phase.PICK)
 
 
@@ -72,6 +74,7 @@ func restore(args: Dictionary, point: Dictionary) -> bool:
 	if not restored.replay(point):
 		return false
 	_rules = restored
+	_parry_note = ""
 	_set_phase(Phase.PICK if _rules.history.is_empty() else Phase.BETWEEN)
 	return true
 
@@ -114,7 +117,12 @@ func handle_play_input(event: InputEvent) -> void:
 			event.is_pressed()
 			and (enter or (click and STRIP.has_point(make_input_local(event).position)))
 		):
-			_resolve(2 if _elapsed >= HIT_START and _elapsed < HIT_END else 0)
+			if _elapsed < HIT_START:
+				_resolve(0, "× 빠름")
+			elif _elapsed >= HIT_END:
+				_resolve(0, "× 늦음")
+			else:
+				_resolve(2, "✓ 성공 · 방어 +2")
 	elif click or enter:
 		var target := _target(make_input_local(event).position) if click else Target.ENTER
 		if event.is_pressed():
@@ -136,6 +144,12 @@ func handle_play_input(event: InputEvent) -> void:
 
 
 func _activate(target: int) -> void:
+	if _phase == Phase.RESULT:
+		if target in [Target.ENTER, Target.CONFIRM]:
+			var result := _rules.result()
+			cancel()
+			finished.emit({"판정": result})
+		return
 	if target < Target.CONFIRM:
 		_row = target >> 1
 		_choice[_row] = target % 2
@@ -156,18 +170,14 @@ func _process(delta: float) -> void:
 		return
 	_elapsed += delta
 	if _elapsed >= TIMEOUT:
-		_resolve(0)
+		_resolve(0, "× 놓침")
 	queue_redraw()
 
 
-func _resolve(bonus: int) -> void:
+func _resolve(bonus: int, parry_note := "") -> void:
+	_parry_note = parry_note
 	_rules.resolve(_rules.hand[0][_choice[0]], _rules.hand[1][_choice[1]], bonus)
-	var result := _rules.result()
-	if result.is_empty():
-		_set_phase(Phase.BETWEEN)
-	else:
-		_set_phase(Phase.CLOSED)
-		finished.emit({"판정": result})
+	_set_phase(Phase.BETWEEN if _rules.result().is_empty() else Phase.RESULT)
 
 
 func _text(x: float, y: float, width: float, value: String, pixels: int, color: Color) -> void:
@@ -194,30 +204,55 @@ func _draw() -> void:
 	_health(558, rival["이름"], _rules.rival, rival["체력"], CORAL)
 	_text(211, 78, 386, _deck_hint(), 16, JADE)
 	var turn := _rules.history.size()
-	_text(405, 156, 150, "제 %d 합" % (turn if can_save() else turn + 1), 25, GOLD)
+	var resolved := _phase in [Phase.BETWEEN, Phase.RESULT]
+	_text(405, 156, 150, "제 %d 합" % (turn if resolved else turn + 1), 25, GOLD)
+	var context := _match_context()
+	if context != "":
+		_text(64, 195, 832, context, 17, SOFT)
 	if _phase == Phase.PARRY:
 		_draw_parry()
 		return
 	draw_rect(CONFIRM, JADE)
-	if can_save():
+	if resolved:
 		var last: Dictionary = _rules.history.back()
-		var note: String = (
-			["놓침", "자동 방어 +1", "성공  ·  방어 +2"][int(last["보정"])]
-			if _rules.intent(turn - 1) != "일반"
-			else ""
-		)
-		_text(64, 235, 832, "턴 사이   ·   지금 저장할 수 있습니다", 21, GOLD)
+		var heading := "턴 사이   ·   지금 저장할 수 있습니다"
+		if _phase == Phase.RESULT:
+			heading = _result_text()
+		_text(64, 235, 832, heading, 21, CORAL if _rules.result() == "패배" else GOLD)
 		_text(64, 308, 574, "%s  +  %s" % [last["초식"], last["심법"]], 24, PAPER)
 		_text(64, 354, 574, _rules.report, 22, SOFT)
-		if not note.is_empty():
-			_text(64, 398, 574, "합 쳐내기   ·   " + note, 18, JADE)
-		_text(668, 340, 228, "다음 합", 26, INK)
+		if _rules.intent(turn - 1) != "일반":
+			var fallback: String = ["방어 보정 +0", "자동 방어 +1", "✓ 성공 · 방어 +2"][int(last["보정"])]
+			var note := fallback if _parry_note.is_empty() else _parry_note
+			_text(64, 398, 574, "합 쳐내기   ·   " + note, 18, CORAL if note.begins_with("×") else JADE)
+		_text(668, 340, 228, "계속" if _phase == Phase.RESULT else "다음 합", 26, INK)
 	else:
 		_draw_hand(turn)
 	_text(668, 392, 228, "Enter", 18, INK)
+	if _phase == Phase.RESULT:
+		return
 	draw_rect(TOGGLE, Color("1d343f"))
-	var mode := "켜짐" if timing_enabled else "꺼짐"
-	_text(642, 494, 254, "T   ·   합 쳐내기  %s" % mode, 18, JADE if timing_enabled else PAPER)
+	var mode := "켜짐" if timing_enabled else "꺼짐 · 강공/필살 자동 방어 +1"
+	_text(
+		TOGGLE.position.x,
+		494,
+		TOGGLE.size.x,
+		"T · 쳐내기 " + mode,
+		17,
+		JADE if timing_enabled else PAPER
+	)
+
+
+func _match_context() -> String:
+	return ""
+
+
+func _result_text() -> String:
+	if _rules.health == 0:
+		return "패배 · 양쪽 체력이 0" if _rules.rival == 0 else "패배 · 내 체력이 0"
+	if _rules.rival == 0:
+		return "승리 · 상대 체력이 0"
+	return "패배 · 마지막 합까지 상대가 버텼습니다"
 
 
 func _health(x: float, who: String, value: int, total: int, color: Color) -> void:
@@ -235,7 +270,10 @@ func _draw_hand(turn: int) -> void:
 		var y := 265 + row * 84
 		_text(60, y + 44, 92, "초식" if row == 0 else "심법", 20, GOLD if row == _row else SOFT)
 		if row == _row:
-			draw_rect(Rect2(64, y + 25, 4, 24), GOLD)
+			draw_colored_polygon(
+				PackedVector2Array([Vector2(64, y + 30), Vector2(76, y + 37), Vector2(64, y + 44)]),
+				GOLD
+			)
 		for col in 2:
 			var box := _card_rect(row * 2 + col)
 			var card: String = _rules.hand[row][col]
@@ -249,6 +287,9 @@ func _draw_hand(turn: int) -> void:
 	var stats := _rules.effect(_rules.hand[0][_choice[0]], _rules.hand[1][_choice[1]])
 	_text(668, 312, 228, "패 확정", 25, INK)
 	_text(668, 351, 228, "공격 %d   방어 %d" % [stats.x, stats.y], 19, INK)
+	if _rules.heavy() and timing_enabled:
+		_text(64, 451, 574, "쳐내기 예시   ·   흰 선이 초록 구간에 닿으면 Enter / 클릭", 16, SOFT)
+		_draw_gauge(Rect2(668, 439, 228, 10), HIT_START)
 	_text(64, 494, 472, "방향키 또는 클릭으로 초식과 심법을 고르세요.", 18, SOFT)
 
 
@@ -283,8 +324,24 @@ func _card_hint(card: String) -> String:
 func _draw_parry() -> void:
 	_text(64, 237, 832, "합 쳐내기", 25, GOLD)
 	draw_rect(STRIP, Color("1d343f"))
-	draw_rect(Rect2(112, 333, 736, 16), Color("405962"))
-	var scale_x := 736.0 / TIMEOUT
-	draw_rect(Rect2(112 + scale_x * HIT_START, 333, scale_x * (HIT_END - HIT_START), 16), JADE)
-	draw_rect(Rect2(109 + scale_x * _elapsed, 320, 6, 42), PAPER)
+	_draw_gauge(Rect2(112, 333, 736, 16), _elapsed)
 	_text(64, 406, 832, "흰 선이 초록 구간에 닿으면 Enter 또는 이곳을 클릭", 18, PAPER)
+
+
+func _draw_gauge(bar: Rect2, elapsed: float) -> void:
+	var scale_x := bar.size.x / TIMEOUT
+	draw_rect(bar, Color("405962"))
+	draw_rect(
+		Rect2(
+			bar.position + Vector2(HIT_START * scale_x, 0),
+			Vector2((HIT_END - HIT_START) * scale_x, bar.size.y)
+		),
+		JADE
+	)
+	draw_rect(
+		Rect2(
+			bar.position + Vector2(elapsed * scale_x - 2, -bar.size.y / 2),
+			Vector2(4, bar.size.y * 2)
+		),
+		PAPER
+	)

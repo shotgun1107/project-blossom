@@ -5,9 +5,21 @@ signal option_confirmed(index: int)
 signal quick_save_requested
 signal quick_load_requested
 signal setting_changed(key: String, value: Variant)
+signal regression_visibility_changed(shown: bool)
 
 const Format = preload("res://dialogue/format.gd")
 const Playback = preload("res://dialogue/playback.gd")
+const Runner = preload("res://dialogue/runner.gd")
+const Progress = preload("res://scenes/dialogue/view.progress.gd")
+const Tokens = preload("res://scenes/common/blossom_theme.gd")
+const CHOICE_TOP := 0.6
+const CHOICE_SPLIT := 0.365
+const CHOICE_BUTTON_STYLES := [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]
+const REGRESSION_DETAILS := {
+	"시연수문": ["수문 앞", "시연수문방향", "작은 손잡이 아래의 왼쪽 화살표"],
+	"시험문앞": ["두 번 울리는 문 앞", "시험반동", "메아리가 울릴 때 떨어진 종이"],
+}
+const REPEAT_HINT := "↑ ↓ 방향키로 선택 · Enter로 확정"
 
 var characters: Dictionary
 var playback_blocked := false
@@ -23,8 +35,17 @@ var _line_key: String
 var _revealed := 0.0
 var _visible_time := 0.0
 var _last_click_frame := -1
+var _skip_unread := false
 var _choices: VBoxContainer
+var _options: ScrollContainer
+var _context_panel: ScrollContainer
+var _choice_question: Label
+var _choice_previous: Label
 var _choice_index := 0
+var _before_regression: Array
+var _regression_is_failure := false
+var _regression_cue: Tween
+var _summary_tween: Tween
 
 @onready var _speaker: Label = $Line/Margin/Text/Speaker
 @onready var _body: Label = $Line/Margin/Text/Body
@@ -32,11 +53,16 @@ var _choice_index := 0
 @onready var _skip: Button = $PlaybackControls/Skip
 @onready var _auto: Button = $PlaybackControls/Auto
 @onready var _skip_mode: OptionButton = $PlaybackControls/SkipMode
+@onready var _regression: PanelContainer = $Regression
+@onready var _choose_again: Button = $Regression/Details/ChooseAgain
+@onready var _repeat_hint: Label = $Regression/Details/RepeatHint
+@onready var _investigation_summary: Label = $InvestigationSummary
 
 
 func _ready() -> void:
 	set_process(false)
 	_advance.pressed.connect(_on_advance)
+	_skip.toggled.connect(_on_skip_toggled)
 	_auto.toggled.connect(
 		func(enabled: bool) -> void: setting_changed.emit("auto_advance", enabled)
 	)
@@ -46,6 +72,18 @@ func _ready() -> void:
 	$Line.gui_input.connect(_on_line_input)
 	$QuickControls/Save.pressed.connect(quick_save_requested.emit)
 	$QuickControls/Load.pressed.connect(quick_load_requested.emit)
+	_build_choice_layout()
+	_options.resized.connect(_position_regression)
+	_options.visibility_changed.connect(_position_regression)
+	_regression.visibility_changed.connect(
+		func() -> void: regression_visibility_changed.emit(_regression.is_visible_in_tree())
+	)
+	_choose_again.pressed.connect(
+		func() -> void: _choose_again.get_node(_choose_again.focus_neighbor_bottom).grab_focus()
+	)
+	_repeat_hint.focus_entered.connect(func() -> void: _repeat_hint.text = "›  " + tr(REPEAT_HINT))
+	_repeat_hint.focus_exited.connect(func() -> void: _repeat_hint.text = tr(REPEAT_HINT))
+	_repeat_hint.text = tr(REPEAT_HINT)
 
 
 func configure_playback(settings: Playback.Settings, read_history: Playback) -> void:
@@ -62,13 +100,34 @@ func stop_playback() -> void:
 	_skip.set_pressed_no_signal(false)
 	_auto.set_pressed_no_signal(false)
 	_settings.auto_advance = false
+	_skip_unread = false
+	sync_playback_controls()
 
 
 func sync_playback_controls() -> void:
 	_auto.set_pressed_no_signal(_settings.auto_advance)
 	_skip_mode.select(_settings.skip_mode)
+	var paused := _skip.disabled
+	_auto.text = "자동 · " + ("대기" if paused and _settings.auto_advance else _toggle_text(_auto))
+	_skip.text = "넘기기 · " + ("미독 정지" if _skip_unread else _toggle_text(_skip))
 	if _settings.instant_text and $Line.visible:
 		_reveal_all()
+
+
+func set_playback_available(available: bool) -> void:
+	for button in [_skip, _auto, _skip_mode]:
+		button.disabled = not available
+		button.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
+	sync_playback_controls()
+
+
+func _on_skip_toggled(_enabled: bool) -> void:
+	_skip_unread = false
+	sync_playback_controls()
+
+
+func _toggle_text(button: Button) -> String:
+	return "켜짐" if button.button_pressed else "꺼짐"
 
 
 func run_line(line: Dictionary) -> void:
@@ -77,13 +136,14 @@ func run_line(line: Dictionary) -> void:
 	_speaker.text = tr(name_key) if _speaker.visible else ""
 	_line_key = line["글"]
 	_body.text = Format.render(tr(_line_key), line.get("substitutions", {}))
+	_skip_unread = false
 	_revealed = 0.0
 	_visible_time = 0.0
 	var show_all: bool = instant_text or line.get("restored", false)
 	_body.visible_characters = -1 if show_all else 0
-	sync_playback_controls()
-	$PlaybackControls.show()
+	_advance.text = "펼치기" if not show_all else "계속 ▸"
 	$Line.show()
+	set_playback_available(true)
 	_advance.grab_focus()
 	set_process(true)
 	await line_confirmed
@@ -101,6 +161,8 @@ func _process(delta: float) -> void:
 			_finish_line(false)
 			return
 		_skip.set_pressed_no_signal(false)
+		_skip_unread = true
+		sync_playback_controls()
 	if _body.visible_characters != -1:
 		_revealed += _settings.characters_per_second * delta
 		if _revealed >= _body.get_total_character_count():
@@ -126,6 +188,7 @@ func _on_advance() -> void:
 	if _body.visible_characters != -1:
 		_reveal_all()
 		return
+	_skip_unread = false
 	_finish_line(true)
 
 
@@ -142,10 +205,11 @@ func cancel_line() -> void:
 func _finish_line(confirmed: bool) -> void:
 	_last_click_frame = Engine.get_process_frames()
 	$Line.hide()
-	$PlaybackControls.hide()
+	set_playback_available(false)
 	set_process(false)
 	if confirmed:
 		_read_history.confirm(_line_key)
+	_regression.hide()
 	line_confirmed.emit()
 
 
@@ -153,7 +217,11 @@ func focus_current() -> bool:
 	if $Line.visible:
 		_advance.grab_focus()
 	elif _choices != null:
-		_choices.get_child(_choice_index).grab_focus()
+		if _choice_index == -1:
+			var notice_focus: Control = _choose_again if _choose_again.visible else _repeat_hint
+			notice_focus.grab_focus()
+		else:
+			_choices.get_child(_choice_index).grab_focus()
 	else:
 		return false
 	return true
@@ -161,25 +229,267 @@ func focus_current() -> bool:
 
 func _reveal_all() -> void:
 	_body.visible_characters = -1
+	_advance.text = "계속 ▸"
+
+
+func show_investigation_summary(site: String, checked: Array[String]) -> void:
+	_hide_investigation_summary()
+	var names := PackedStringArray()
+	for id in checked:
+		names.append(tr(id))
+	_investigation_summary.text = "%s · 조사 완료   ·   %s 확인" % [tr(site), ", ".join(names)]
+	_investigation_summary.show()
+	_summary_tween = create_tween()
+	_summary_tween.tween_interval(2.5)
+	_summary_tween.tween_callback(_investigation_summary.hide)
+
+
+func clear_progress_notice() -> void:
+	_regression.hide()
+	_hide_investigation_summary()
+
+
+func _hide_investigation_summary() -> void:
+	_investigation_summary.hide()
+	if _summary_tween != null:
+		_summary_tween.kill()
+		_summary_tween = null
+
+
+func present_regression(checkpoint: String, clues: Dictionary, previous_options: Array) -> void:
+	_before_regression = previous_options
+	var details: Array = REGRESSION_DETAILS.get(checkpoint, [])
+	var destination := checkpoint if details.is_empty() else str(details[0])
+	var memory := PackedStringArray()
+	if details.is_empty():
+		for id: String in clues:
+			memory.append(tr(id))
+	elif clues.has(details[1]):
+		memory.append(tr(details[2]))
+	_show_regression(
+		"선택 실패   ·   %s에 돌아왔다" % tr(destination),
+		"없음" if memory.is_empty() else ", ".join(memory),
+		true
+	)
+
+
+func restore_progress_notice(current: Dictionary, program: Dictionary, clues: Dictionary) -> void:
+	clear_progress_notice()
+	var id: Variant = current.get("current_checkpoint")
+	if (
+		not id is String
+		or current["event"]["op"] != "선택"
+		or not current["checkpoint_refs"].has(id)
+		or not Runner._matches_checkpoint(program["scenes"], current["cursor"], id)
+	):
+		return
+	var details: Array = REGRESSION_DETAILS.get(id, [])
+	if not details.is_empty() and clues.has(details[1]):
+		_show_regression("복귀점   ·   %s" % tr(details[0]), tr(details[2]), false)
+
+
+func _show_regression(destination: String, memory: String, is_failure: bool) -> void:
+	_regression_is_failure = is_failure
+	var heading: Label = $Regression/Details/Destination
+	if _regression_cue != null:
+		_regression_cue.kill()
+		_regression_cue = null
+	heading.text = destination
+	heading.self_modulate.a = 0.3 if is_failure else 1.0
+	$Regression/Details/Memory.text = "남은 기억   ·   %s" % memory
+	_choose_again.hide()
+	_repeat_hint.hide()
+	_position_regression()
+	_regression.show()
+	if is_failure:
+		_regression_cue = create_tween()
+		_regression_cue.tween_property(heading, "self_modulate:a", 1.0, 0.25)
+
+
+func _position_regression() -> void:
+	var bottom: float = _options.position.y - size.y - 8.0 if _options.visible else -175.0
+	_regression.offset_top = bottom
+	_regression.offset_bottom = bottom
+
+
+func _build_choice_layout() -> void:
+	var original: PanelContainer = $Options
+	var style := original.get_theme_stylebox("panel")
+	_options = _choice_scroll("Options", style)
+	original.replace_by(_options)
+	original.free()
+	_options.follow_focus = true
+	var option_margin: MarginContainer = $Options/Margin
+	option_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	_context_panel = _choice_scroll("ChoiceContext", style)
+	add_child(_context_panel)
+	_context_panel.set_anchor_and_offset(SIDE_LEFT, 0.0, Tokens.GUTTER)
+	_context_panel.set_anchor_and_offset(SIDE_RIGHT, CHOICE_SPLIT, -Tokens.MD)
+	_context_panel.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -Tokens.HUD_CLEARANCE)
+	_context_panel.set_anchor_and_offset(SIDE_TOP, CHOICE_TOP, Tokens.MD)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, Tokens.LG)
+	_context_panel.add_child(margin)
+	var text := VBoxContainer.new()
+	margin.add_child(text)
+	_choice_question = Label.new()
+	_choice_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_choice_question.theme_type_variation = &"ScreenHeading"
+	text.add_child(_choice_question)
+	_choice_previous = Label.new()
+	_choice_previous.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_choice_previous.theme_type_variation = &"RecordMark"
+	text.add_child(_choice_previous)
+
+
+func _choice_scroll(node_name: String, style: StyleBox) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = node_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_theme_stylebox_override("panel", style)
+	scroll.hide()
+	return scroll
+
+
+func _layout_options(returned: bool) -> void:
+	_options.vertical_scroll_mode = (
+		ScrollContainer.SCROLL_MODE_DISABLED if returned else ScrollContainer.SCROLL_MODE_AUTO
+	)
+	_options.grow_vertical = (
+		Control.GROW_DIRECTION_BEGIN if returned else Control.GROW_DIRECTION_END
+	)
+	# 새 컨테이너는 오른쪽 앵커가 0이므로 왼쪽보다 먼저 확장한다.
+	_options.set_anchor_and_offset(
+		SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
+	)
+	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
+	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -Tokens.HUD_CLEARANCE)
+	_options.set_anchor_and_offset(
+		SIDE_TOP,
+		1.0 if returned else CHOICE_TOP,
+		-Tokens.CHOICE_RETURN_HEIGHT if returned else Tokens.MD
+	)
+	var margin: MarginContainer = $Options/Margin
+	margin.add_theme_constant_override("margin_top", Tokens.XL if returned else Tokens.SM)
+	margin.add_theme_constant_override("margin_bottom", Tokens.XL if returned else Tokens.SM)
+
+
+func _show_choice_context() -> Dictionary:
+	var view: Control = get_parent()
+	var context := Progress.choice_context(view._history.current, view._program, view._clues, tr)
+	_choice_question.text = context["question"]
+	_choice_previous.text = context["previous"]
+	_choice_previous.visible = not _choice_previous.text.is_empty()
+	_context_panel.scroll_vertical = 0
+	_context_panel.show()
+	return context["badges"]
+
+
+func _style_ordinary_choice(button: Button, badge_text: String) -> void:
+	var badge_width := 0.0
+	if not badge_text.is_empty():
+		var badge := Label.new()
+		badge.text = badge_text
+		badge.theme_type_variation = &"ChoiceBadge"
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(badge)
+		badge_width = badge.get_minimum_size().x + Tokens.MD
+		badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		badge.set_anchor_and_offset(SIDE_LEFT, 1.0, -badge_width)
+		badge.offset_right = -Tokens.MD
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state: StringName in CHOICE_BUTTON_STYLES:
+		var style: StyleBox = button.get_theme_stylebox(state).duplicate()
+		style.set_content_margin(SIDE_TOP, Tokens.RULE)
+		style.set_content_margin(SIDE_BOTTOM, Tokens.RULE)
+		if badge_width > 0.0:
+			style.set_content_margin(SIDE_RIGHT, badge_width + Tokens.MD)
+		button.add_theme_stylebox_override(state, style)
 
 
 func run_options(options: Array) -> int:
 	_skip.set_pressed_no_signal(false)
+	_skip_unread = false
+	set_playback_available(false)
 	var choices := VBoxContainer.new()
 	$Options/Margin.add_child(choices)
 	_choices = choices
-	_choice_index = 0
+	var returned := _regression.visible
+	_layout_options(returned)
+	var badges := {} if returned else _show_choice_context()
+	if not returned:
+		choices.add_theme_constant_override("separation", Tokens.XS)
+	_choice_index = -1 if returned else 0
+	var next_choice: Button
 	for index in range(options.size()):
 		var button := Button.new()
+		button.theme_type_variation = &"ChoiceItem"
 		var text := tr(options[index])
 		button.text = Format.render(text, Format.capture(text, characters, tr))
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.clip_text = true
 		button.focus_entered.connect(func() -> void: _choice_index = index)
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
-	$Options.show()
-	choices.get_child(0).grab_focus()
+		if not returned:
+			_style_ordinary_choice(button, badges.get(options[index], ""))
+			if (
+				options[_choice_index] in Progress.SHOWCASE_ENDS
+				and options[index] not in Progress.SHOWCASE_ENDS
+			):
+				_choice_index = index
+			if index > 0:
+				var previous: Button = choices.get_child(index - 1)
+				previous.focus_neighbor_bottom = previous.get_path_to(button)
+				button.focus_neighbor_top = button.get_path_to(previous)
+		if returned and _regression_is_failure and options[index] not in _before_regression:
+			_mark_new_choice(button)
+			if next_choice == null:
+				next_choice = button
+	_options.scroll_vertical = 0
+	_options.show()
+	if not returned and not options.is_empty():
+		choices.get_child(0).focus_neighbor_top = NodePath(".")
+		choices.get_child(-1).focus_neighbor_bottom = NodePath(".")
+	if returned:
+		if next_choice == null:
+			_repeat_hint.focus_neighbor_top = _repeat_hint.get_path_to(choices.get_child(-1))
+			_repeat_hint.focus_neighbor_bottom = _repeat_hint.get_path_to(choices.get_child(0))
+			_repeat_hint.focus_next = _repeat_hint.focus_neighbor_bottom
+			_repeat_hint.show()
+		else:
+			_choose_again.focus_neighbor_bottom = _choose_again.get_path_to(next_choice)
+			_choose_again.focus_next = _choose_again.focus_neighbor_bottom
+			_choose_again.show()
+	focus_current()
 	var index: int = await option_confirmed
 	return index
+
+
+func _mark_new_choice(button: Button) -> void:
+	var badge := Label.new()
+	badge.text = "새 선택"
+	badge.theme_type_variation = &"ChoiceBadge"
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(badge)
+	badge.anchor_top = 0.5
+	badge.anchor_bottom = 0.5
+	badge.offset_top = -Tokens.LG
+	badge.offset_bottom = Tokens.LG
+	badge.offset_left = Tokens.MD
+	badge.offset_right = Tokens.MD + Tokens.CHOICE_BADGE_WIDTH
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]:
+		var style: StyleBox = button.get_theme_stylebox(state).duplicate()
+		style.set_content_margin(SIDE_LEFT, badge.offset_right + Tokens.MD)
+		button.add_theme_stylebox_override(state, style)
 
 
 func cancel_options() -> void:
@@ -190,10 +500,13 @@ func cancel_options() -> void:
 func _finish_options(index: int, choices: VBoxContainer) -> void:
 	if choices != _choices:
 		return
-	if index >= 0 and (playback_blocked or not $Options.is_visible_in_tree()):
+	if index >= 0 and (playback_blocked or not _options.is_visible_in_tree()):
 		return
 	_choices = null
-	$Options.hide()
+	_regression.hide()
+	_hide_investigation_summary()
+	_options.hide()
+	_context_panel.hide()
 	choices.get_parent().remove_child(choices)
 	choices.queue_free()
 	option_confirmed.emit(index)

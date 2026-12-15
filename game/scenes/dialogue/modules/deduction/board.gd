@@ -5,6 +5,8 @@ signal save_allowed_changed(allowed: bool)
 signal slots_changed(before: Array, after: Array)
 
 const Condition = preload("res://dialogue/condition.gd")
+const Tokens = preload("res://scenes/common/blossom_theme.gd")
+const HYPOTHESIS_PANEL := Rect2(24, 444, 912, 540 - Tokens.MENU_ROW - Tokens.SM - 444)
 
 # 「두 번 울리는 문」 시험판. 두 연쇄 실만 슬롯을 쓰고 대조 실은 관찰을 덧붙인다.
 const TIMING := {"첫소리": "즉시", "메아리": "한 박자 뒤"}
@@ -20,7 +22,7 @@ const TARGETS := {
 	"E": Rect2(464, 318, 156, 104),
 	"첫소리": Rect2(678, 363, 111, 46),
 	"메아리": Rect2(801, 363, 111, 46),
-	"등록": Rect2(734, 461, 178, 47),
+	"등록": Rect2(734, 451, 178, 47),
 }
 
 var page := 0
@@ -28,6 +30,7 @@ var piece := ""
 var threads: Array[String] = []
 var focus_id := "A"
 var pending := ""
+var link_error := ""
 var _pressed := ""
 var _open := false
 
@@ -44,6 +47,7 @@ func start(args: Dictionary) -> void:
 	piece = "첫소리" if page == 1 else ""
 	threads.assign(["AB", "BC"] if page == 1 else [])
 	focus_id = "A"
+	link_error = ""
 	_open = true
 	$Display.queue_redraw()
 
@@ -53,6 +57,7 @@ func cancel() -> void:
 	_open = false
 	_pressed = ""
 	pending = ""
+	link_error = ""
 	if allowed:
 		save_allowed_changed.emit(false)
 
@@ -140,10 +145,12 @@ func restore(args: Dictionary, saved: Dictionary) -> bool:
 	page = int(saved.page)
 	piece = saved.piece
 	threads = checked
-	focus_id = saved.focus
 	pending = ""
+	link_error = ""
 	_pressed = ""
 	_open = true
+	# 예전 저장에서는 등록할 수 없는 상태에서도 등록에 초점이 남았다.
+	focus_id = "A" if saved.focus == "등록" and not can_register() else saved.focus
 	$Display.queue_redraw()
 	return true
 
@@ -176,21 +183,24 @@ func handle_play_input(event: InputEvent) -> void:
 
 func _target(point: Vector2) -> String:
 	for id: String in TARGETS:
-		if (id != "E" or page == 1) and TARGETS[id].has_point(point):
+		if _focusable(id) and TARGETS[id].has_point(point):
 			return id
 	return ""
 
 
+func _focusable(id: String) -> bool:
+	return (id != "E" or page == 1) and (id != "등록" or can_register())
+
+
 func _move(direction: int) -> void:
-	var targets := TARGETS.keys()
-	if page == 0:
-		targets.erase("E")
+	var targets := TARGETS.keys().filter(_focusable)
 	focus_id = targets[posmod(targets.find(focus_id) + direction, targets.size())]
 
 
 func _select(id: String) -> void:
 	var allowed := can_save()
 	pending = id
+	link_error = ""
 	if allowed != can_save():
 		save_allowed_changed.emit(can_save())
 
@@ -209,11 +219,14 @@ func _activate() -> void:
 	elif pending == "":
 		if focus_id != "C":
 			_select(focus_id)
+		else:
+			link_error = "연결 불가 · C로 들어오는 실은 B에서 시작하세요."
 	elif pending == focus_id:
 		_select("")
 	else:
 		var id := pending + focus_id
 		if id not in THREADS:
+			link_error = "연결 불가 · %s → %s" % [pending, focus_id]
 			return
 		if id in threads:
 			threads.erase(id)

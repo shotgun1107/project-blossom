@@ -112,14 +112,27 @@ func _title_settings() -> void:
 	await _key(KEY_DOWN)
 	_check(button.has_focus(), "빈 이어하기를 건너뛴다")
 	await _key(KEY_ENTER)
+	var reading := settings.find_child("읽기", true, false) as Button
+	_check(reading.has_focus(), "설정 첫 초점은 읽기 분류에 둔다")
+	await _key(KEY_DOWN)
+	_check(settings.find_child("자동·넘기기", true, false).has_focus(), "↓로 다음 분류에 도달한다")
+	await _key(KEY_UP)
+	await _key(KEY_RIGHT)
 	await _tab_to(settings._instant)
 	await _key(KEY_ENTER)
 	_check(settings._instant.button_pressed, "즉시 출력을 켠다")
+	await _tab_to(reading)
+	await _key(KEY_DOWN)
+	await _key(KEY_RIGHT)
 	await _tab_to(settings._skip)
 	await _key(KEY_ENTER)
 	_check(settings._skip.get_popup().visible, "설정 목록을 연다")
 	await _key(KEY_ESCAPE)
 	_check(settings.visible and not settings._skip.get_popup().visible, "목록만 닫는다")
+	await _tab_to(settings.find_child("자동·넘기기", true, false))
+	for category in 5:
+		await _key(KEY_DOWN)
+	await _key(KEY_RIGHT)
 	var reset: Button = _title._clue_reset.get_node("Reset")
 	await _tab_to(reset)
 	await _key(KEY_ENTER)
@@ -134,20 +147,27 @@ func _title_settings() -> void:
 
 
 func _menus() -> void:
+	await _mouse_menu_restores(_view.get_node(ADVANCE))
 	await _line("시험_시작")
 	await _key(KEY_DOWN)
+	var second: Button = _view.get_node("Dialogue")._choices.get_child(1)
+	await _mouse_menu_restores(second)
 	await _key(KEY_DOWN)
 	var choice: Button = _view.get_node("Dialogue")._choices.get_child(2)
 	_check(choice.has_focus(), "시연 선택지에 도달")
 	for menu in ["OpenSettings", "OpenBacklog", "OpenSlots"]:
+		await _key(KEY_ESCAPE)
+		_check(_view.get_node(MENU + "Resume").has_focus(), "Esc 시스템 메뉴에 도달")
 		await _tab_to(_view.get_node(MENU + menu))
 		await _key(KEY_ENTER)
 		if menu == "OpenSlots":
 			var slots: Window = _view.get_node("Slots")
-			_check(slots.get_node(ROW + "Load").has_focus(), "포커스는 불러오기에서 시작한다")
-			await _key(KEY_LEFT)
+			_check(slots.get_node("Margin/Layout/Auto/Load").has_focus(), "자동 슬롯부터 불러올 수 있다")
+			_check(slots.get_node(ROW + "Load").disabled, "빈 1번 슬롯은 불러올 수 없다")
+			await _tab_to(slots.get_node(ROW + "Save"))
 			_check(slots.get_node(ROW + "Save").has_focus(), "저장할 슬롯을 직접 고른다")
 			await _key(KEY_ENTER)
+			_check(not slots.get_node(ROW + "Load").disabled, "저장 직후 같은 창에서 불러올 수 있다")
 			await _key(KEY_RIGHT)
 			await _key(KEY_ENTER)
 			_check(_view._confirm.visible, "불러오기 확인")
@@ -155,7 +175,52 @@ func _menus() -> void:
 			_check(slots.visible and slots.get_node(ROW + "Load").has_focus(), "슬롯만 남긴다")
 		await _key(KEY_ESCAPE)
 		_check(choice.has_focus(), "닫으면 같은 선택지로 돌아온다: " + menu)
+	await _click(_view.get_node("Dialogue/QuickControls/Save"))
+	var quick_path := _view.slots_path.path_join("quick.json")
+	_check(FileAccess.file_exists(quick_path), "빠른 저장 버튼으로 저장한다")
+	await _key(KEY_ESCAPE)
+	await _tab_to(_view.get_node(MENU + "QuickLoad"))
 	await _key(KEY_ENTER)
+	_check(_view._confirm.visible, "시스템 메뉴의 빠른 불러오기로 확인창을 연다")
+	await _key(KEY_ESCAPE)
+	_check(DirAccess.remove_absolute(quick_path) == OK, "다음 모듈의 첫 빠른 저장을 위해 시험 슬롯을 비운다")
+	await _tab_to(choice)
+	await _key(KEY_ENTER)
+
+
+func _mouse_menu_restores(play_focus: Control) -> void:
+	await _until(play_focus.has_focus, "마우스로 메뉴를 열기 전 플레이 초점")
+	var menu: Button = _view.get_node("Dialogue/QuickControls/Menu")
+	await _click(menu)
+	var quit_button: Button = _view.get_node(MENU + "Quit")
+	var resume: Button = _view.get_node(MENU + "Resume")
+	await _move_mouse(quit_button.get_global_rect().get_center())
+	_check(quit_button.has_focus(), "포인터 이동은 시스템 메뉴 초점을 옮긴다")
+	await _key(KEY_DOWN)
+	_check(
+		(
+			resume.has_focus()
+			and quit_button.get_theme_stylebox("hover") == quit_button.get_theme_stylebox("normal")
+		),
+		"포인터를 그대로 둬도 키보드 항목 하나만 강조한다"
+	)
+	await _key(KEY_ESCAPE)
+	_check(play_focus.has_focus(), "마우스로 연 메뉴를 Esc로 닫으면 플레이 초점에 돌아간다")
+	await _click(menu)
+	await _click(resume)
+	_check(play_focus.has_focus(), "돌아가기 버튼으로 닫아도 플레이 초점에 돌아간다")
+
+
+func _click(button: Button) -> void:
+	var at := button.get_global_rect().get_center()
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = at
+		click.global_position = at
+		root.push_input(click, true)
+	await process_frame
 
 
 func _fork(branch: int) -> void:
@@ -167,12 +232,15 @@ func _fork(branch: int) -> void:
 	await _key(KEY_TAB)
 	_check(not _view._module_call.scene.has_focus(), "조각 뒤 지도에 Tab이 들어가지 않는다")
 	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
+	await _tab_to(_view.get_node(ADVANCE))
 	await _key(KEY_ENTER)
 	await _module("시연지도")
 	await _key(KEY_RIGHT)
 	var map: Control = _view._module_call.scene
 	_check(map.has_focus() and map.get_node("Trail").button_pressed, "오솔길로 이동")
 	await _key(KEY_TAB)
+	await _key(KEY_ESCAPE)
 	await _key(KEY_ESCAPE)
 	_check(map.has_focus(), "메뉴에서 갈림길로 복귀")
 	if branch == 4:
@@ -199,6 +267,8 @@ func _investigate() -> void:
 		await _line(key)
 	await _key(KEY_ENTER)
 	await _line("시연_조사안내")
+	await _module("시연수문조사")
+	await _menu_help()
 	for key in [KEY_RIGHT, KEY_LEFT]:
 		await _module("시연수문조사")
 		await _key(key)
@@ -221,8 +291,57 @@ func _investigate() -> void:
 	await _line("시연_수문통과")
 
 
+func _menu_help() -> void:
+	var hint: Label = _view.get_node("MenuHint")
+	_check(not hint.visible, "기본 빌드에는 개발용 조작 문구를 숨긴다")
+	hint.show()
+	var help: Label = hint.get_node("Help")
+	var module: Control = _view._module_call.scene
+	var copy := hint.tooltip_text
+	await _move_mouse(Vector2(460, 40))
+	_check(help.visible and help.text == copy and not copy.is_empty(), "감사 위치에서 제한 설명 표시")
+	var menu: Control = _view.get_node("Dialogue/PlaybackControls")
+	_check(help.get_global_rect().end.y <= menu.get_global_rect().position.y, "메뉴 위에 설명을 표시한다")
+	_check(module.has_focus(), "마우스 안내가 조사 초점을 뺏지 않는다")
+	await _key(KEY_TAB)
+	await _key(KEY_ESCAPE)
+	await _key(KEY_TAB)
+	_check(_view.get_node(MENU + "Rewind").has_focus(), "설명 중에도 Tab은 되감기로 간다")
+	await _key(KEY_ESCAPE)
+	_check(module.has_focus(), "설명 중에도 Esc는 조사로 돌아간다")
+	hint.tooltip_text += " 조사 결과를 확인한 뒤 원래 선택 위치에서 플레이를 이어갈 수 있습니다."
+	await process_frame
+	await process_frame
+	var font := help.get_theme_font(&"font")
+	var font_size := help.get_theme_font_size(&"font_size")
+	var width := font.get_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	_check(help.text == hint.tooltip_text and width <= help.size.x, "긴 제한 설명이 폭 안에 들어온다")
+	hint.tooltip_text = copy
+	_view._show_save_message("시험 저장 안내")
+	await process_frame
+	await process_frame
+	_check(not help.visible, "저장 알림을 가리지 않는다")
+	_view._show_save_message("")
+	await process_frame
+	await process_frame
+	_check(help.visible, "알림이 끝나면 설명이 돌아온다")
+	await _move_mouse(Vector2(460, 200))
+	_check(not help.visible, "포인터가 벗어나면 설명을 숨긴다")
+	hint.hide()
+
+
+func _move_mouse(at: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	root.push_input(motion, true)
+	await process_frame
+	await process_frame
+
+
 func _duel() -> void:
 	await _module("시험대련")
+	await _key(KEY_ESCAPE)
 	await _tab_to(_view.get_node(MENU + "OpenSlots"))
 	await _key(KEY_ENTER)
 	var slots: Window = _view.get_node("Slots")
@@ -234,17 +353,25 @@ func _duel() -> void:
 	_check(_view._module_call.scene._choice == [0, 1], "슬롯을 닫자마자 방향키로 심법 선택")
 	await _key(KEY_LEFT)
 	await _key(KEY_T)
-	for i in 7:
+	for i in 8:
 		await _key(KEY_ENTER)
+	await _key(KEY_ESCAPE)
 	await _tab_to(_view.get_node(MENU + "OpenBacklog"))
-	await _key(KEY_ENTER)
-	var scroll: ScrollContainer = _view.get_node("Backlog/Layout/Scroll")
 	# 글꼴에 관계없이 목록이 한 화면보다 길도록 한다.
 	_view.get_node("Backlog").anchor_bottom = 0.55
+	await _key(KEY_ENTER)
+	var scroll: ScrollContainer = _view.get_node("Backlog/Layout/Scroll")
 	await process_frame
-	await _key(KEY_DOWN)
-	_check(scroll.scroll_vertical > 0, "아래 키로 지난 대사를 더 읽는다")
+	var latest := scroll.scroll_vertical
+	_check(latest > 0, "최근 대사부터 읽는다")
 	await _key(KEY_UP)
+	_check(scroll.scroll_vertical < latest, "위 키로 앞선 대사를 더 읽는다")
+	await _key(KEY_DOWN)
+	_check(scroll.scroll_vertical == latest, "아래 키로 최근 대사까지 돌아온다")
+	for _step in 32:
+		if scroll.scroll_vertical == 0:
+			break
+		await _key(KEY_UP)
 	_check(scroll.scroll_vertical == 0, "위 키로 처음까지 돌아온다")
 	await _key(KEY_ESCAPE)
 	var copied: Array[String] = []
@@ -260,22 +387,29 @@ func _duel() -> void:
 
 func _to_title() -> void:
 	var button: Button = _view.get_node(MENU + "ReturnToTitle")
+	await _key(KEY_ESCAPE)
 	await _tab_to(button)
 	_check(button.has_focus(), "엔딩에서 타이틀로 이동할 수 있다")
 	await _key(KEY_ENTER)
+	_check(_view._confirm.visible, "시스템 메뉴의 타이틀 복귀로 확인창을 연다")
 	await _key(KEY_ESCAPE)
 	_check(not _view._confirm.visible and button.has_focus(), "복귀를 취소하면 타이틀로 버튼에 머문다")
+	# 수정 시각의 초 단위가 겹치지 않게 한 뒤 복귀 자동 저장을 만든다.
+	await create_timer(1.1, true, false, true).timeout
 	await _key(KEY_ENTER)
 	await _key(KEY_TAB)
 	await _key(KEY_ENTER)
-	await _until(func() -> bool: return _title.get_node("Menu/Buttons/NewGame").has_focus(), "타이틀")
+	await _until(func() -> bool: return _title.get_node("Menu/Buttons/Resume").has_focus(), "타이틀")
 
 
 func _continue() -> void:
 	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	var slots: Window = _title.get_node("Slots")
-	_check(slots.get_node(ROW + "Load").has_focus(), "이어하기에서 숨긴 저장을 건너뛴다")
+	_check(slots.get_node("Margin/Layout/Auto/Load").has_focus(), "최신 자동 슬롯에 초점을 둔다")
+	await _key(KEY_UP)
+	_check(slots.get_node(ROW + "Load").has_focus(), "빈 슬롯과 숨긴 저장 버튼을 건너뛰어 1번에 초점을 둔다")
 	await _key(KEY_ENTER)
 	_view = _title.get_node("DialogueView")
 	_check(_view.get_node("Dialogue")._choices.get_child(0).has_focus(), "선택을 불러온다")
@@ -292,6 +426,7 @@ func _river() -> void:
 		if i == 1 or i == 2:
 			await _key(KEY_RIGHT)
 			await _key(KEY_TAB)
+			await _key(KEY_ESCAPE)
 			await _key(KEY_ESCAPE)
 			_check(_view._module_call.scene.has_focus(), "강호 지도에서 포커스를 되찾는다")
 		await _key(KEY_ENTER)

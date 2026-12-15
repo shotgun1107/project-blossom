@@ -123,6 +123,7 @@ func _without_timing(entry: Dictionary) -> void:
 	_tap(KEY_DOWN)
 	_tap(KEY_RIGHT)
 	_tap(KEY_ENTER)
+	_check(duel._phase == Duel.Phase.RESULT and results.is_empty(), "최종 합을 표시하고 새 입력을 기다린다")
 	_tap(KEY_ENTER)
 	await process_frame
 	if not _check(results == [{"판정": "승리"}] and _at_result("승리"), "되치기와 집중에 축기를 더해 승리 한 번만 반환한다"):
@@ -131,6 +132,12 @@ func _without_timing(entry: Dictionary) -> void:
 		return
 	for i in 7:
 		_tap(KEY_ENTER)
+	duel = _view._module_call.scene
+	_check(
+		duel._phase == Duel.Phase.RESULT and duel._result_text() == "패배 · 양쪽 체력이 0",
+		"동시 0이 패배인 이유를 표시한다"
+	)
+	_click(Duel.CONFIRM.get_center())
 	await process_frame
 	_check(_at_result("패배"), "쳐내기를 끈 채 네 합 모두 첫 패를 내면 동시 0으로 패배한다")
 

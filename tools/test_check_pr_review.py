@@ -27,7 +27,9 @@ class ZoneTests(unittest.TestCase):
                     "game/scenes/title/title.tscn",
                     "game/docs/design/modules/map.md",
                     "game/scenes/title/menu/settings.tscn",
-                    "game/tests/title.png",
+                    "game/docs/story/ch01/원고.md",
+                    "web/index.html",
+                    "game/scenes/common/theme.tres",
                 ],
             ),
             (
@@ -36,6 +38,16 @@ class ZoneTests(unittest.TestCase):
                     "game/title.png",
                     "game/배경/밤 하늘.WEBP",
                     "game/scenes/title/배경.png",
+                    "game/tests/title.png",
+                    "game/tests/sample.png",
+                    "game/docs/story/ch01/sample.png",
+                    "game/scenes/common/frame.png",
+                    "web/logo.svg",
+                    "docs/sample.svg",
+                    "docs/cover.png",
+                    "game/docs/design/diagram.png",
+                    "game/addons/icon.svg",
+                    "tools/dialogue/fixtures/stage_effect/prop.svg",
                 ],
             ),
         ]:
@@ -54,7 +66,6 @@ class ZoneTests(unittest.TestCase):
 
     def test_operations_and_unassigned_paths_require_the_other_member(self):
         paths = [
-            "docs/cover.png",
             "AGENTS.md",
             "CLAUDE.md",
             "README.md",
@@ -64,16 +75,15 @@ class ZoneTests(unittest.TestCase):
             ".github/workflows/review-zones.yml",
             "tools/check_pr_review.py",
             "game/AGENTS.md",
-            "game/docs/design/diagram.png",
             "game/docs/charter.md",
             "game/docs/기획/게임-기획.md",
             "game/bgm.ogg",
             "game/소리/문.WAV",
             "game/곡.mp3",
+            "game/docs/story/ch01/sample.wav",
             "game/export_presets.cfg",
             "game/scenes/title_screen.tscn",
             "game/addons/plugin.gd",
-            "game/addons/icon.svg",
         ]
         for author, peer in [(CODE, ART), (ART, CODE)]:
             for path in paths:

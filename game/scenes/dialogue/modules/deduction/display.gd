@@ -61,7 +61,7 @@ func _draw() -> void:
 	_text(Vector2(121, 86), "두 번 울리는 문", 23)
 	_text(Vector2(310, 84), "초행" if board.page == 0 else "복기", 15, GOLD)
 	_box(Rect2(24, 108, 612, 330), PANEL)
-	_text(Vector2(42, 139), _hint(), 16, GOLD if board.pending != "" else MUTED)
+	_text(Vector2(42, 139), _hint(), 16, GOLD)
 	var slots := board.slots()
 	for id: String in TITLES:
 		_card(id, slots)
@@ -78,27 +78,42 @@ func _draw() -> void:
 		JADE if board.page else MUTED
 	)
 	_notes(slots)
-	_box(Rect2(24, 449, 912, 71), PANEL)
-	_text(Vector2(43, 478), "통과 수칙", 15, JADE)
-	_text(Vector2(43, 503), _rule(slots), 18)
+	_box(Board.HYPOTHESIS_PANEL, PANEL)
+	var status := "통과 수칙"
+	if "AB" not in board.threads or "BC" not in board.threads:
+		status = "연결 미완료"
+	elif slots[0] == "":
+		status = "조각 누락 · A 기준 소리"
+	_text(Vector2(43, 466), status, 15, JADE if board.can_register() else GOLD)
+	_text(Vector2(43, 491), _rule(slots), 18)
 	_button("등록", "가설 등록", board.can_register())
 
 
 func _hint() -> String:
+	if board.link_error != "":
+		return board.link_error + ("   ·   %s를 선택하세요." % _destination() if board.pending else "")
 	if board.pending != "":
-		var edge: String = {"A": "AB", "B": "BC", "D": "DB", "E": "EC"}[board.pending]
-		var action := "풀기" if edge in board.threads else "묶기"
-		return "%s → %s  실 %s     ·     출발점을 다시 선택하면 취소" % [edge[0], edge[1], action]
-	return "카드를 차례로 선택해 실을 묶거나 푸세요.       ← → 이동    Enter 선택"
+		var destination := _destination()
+		var action := "풀기" if board.pending + destination in board.threads else "묶기"
+		return "%s → %s 선택으로 실 %s    ·    출발점을 다시 선택하면 취소" % [board.pending, destination, action]
+	if board.page == 1 and board.focus_id == "A":
+		return "지난 가설: 첫소리에 바로 건넌다.   E의 새 기억을 살펴보세요."
+	if "AB" not in board.threads:
+		return "A → B 순서로 선택해 실을 묶으세요.    ← → 이동 / Enter 선택"
+	if "BC" not in board.threads:
+		return "B → C 순서로 선택해 실을 묶으세요.    ← → 이동 / Enter 선택"
+	return "오른쪽 A에서 기준 소리 조각을 고르세요." if board.piece == "" else "통과 수칙을 읽고 가설을 등록하세요."
+
+
+func _destination() -> String:
+	return {"A": "B", "B": "C", "D": "B", "E": "C"}.get(board.pending, "")
 
 
 func _rule(slots: Array) -> String:
+	if "AB" not in board.threads or "BC" not in board.threads:
+		return "A → B → C가 이어지면 소리에서 건너는 법을 추리합니다."
 	if slots[0] == "":
-		return "오른쪽에서 기준이 될 소리를 고르세요."
-	if slots[1] == "":
-		return "A에서 B로 실을 묶어 빗장이 풀릴 때를 짚으세요."
-	if slots[2] == "":
-		return "B에서 C로 실을 묶어 문턱을 넘는 법을 정하세요."
+		return "기준 소리를 고르면 B와 C의 빈 조각이 채워집니다."
 	return "첫소리에 바로 발을 내딛는다." if slots[2] == "내딛기" else "메아리가 울릴 때까지 기다렸다가 건넌다."
 
 
@@ -111,12 +126,19 @@ func _card(id: String, slots: Array) -> void:
 		return
 	var main := id in "ABC"
 	var accent := GOLD if main else JADE
-	var active := board.focus_id == id or board.pending == id
+	var active := board.focus_id == id
+	var marker := ""
+	if board.pending == id:
+		marker = "출발점"
+	elif _destination() == id:
+		marker = "연결 가능"
+	elif id == "E":
+		marker = "새 기억 · 문에 밀려난 뒤"
 	var fill := Color("2e4050").lerp(accent, _light.get(id, 0.0) * 0.35)
 	_box(
 		rect,
 		fill if board.pending != id else Color("47565b"),
-		accent if active else EDGE,
+		PAPER if active else EDGE,
 		2 if active else 1
 	)
 	_text(p + Vector2(13, 29), id, 18, accent)
@@ -126,13 +148,23 @@ func _card(id: String, slots: Array) -> void:
 		var value: String = slots["ABC".find(id)]
 		var empty: String = {"A": "조각 선택", "B": "A와 연결", "C": "B와 연결"}[id]
 		if value == "" and id != "A" and ("AB" if id == "B" else "BC") in board.threads:
-			empty = "앞 조각 대기"
+			empty = "조각 대기"
 		_text(
 			p + Vector2(14, 82), empty if value == "" else value, 19, MUTED if value == "" else GOLD
 		)
+	elif id == "D":
+		_text(
+			p + Vector2(13, 64),
+			"첫소리 뒤에도" if marker == "" else marker,
+			15,
+			accent if marker != "" else PAPER
+		)
+		_text(p + Vector2(13, 88), "종이가 끼어 있다", 15, JADE)
 	else:
-		_text(p + Vector2(13, 67), "첫소리 뒤에도" if id == "D" else "메아리가 울리자", 15)
-		_text(p + Vector2(13, 89), "종이가 끼어 있다" if id == "D" else "종이가 떨어졌다", 15, JADE)
+		_text(p + Vector2(13, 64), marker, 13, JADE)
+		_text(p + Vector2(13, 88), "종이가 떨어졌다", 15, JADE)
+	if main and marker != "":
+		_text(p + Vector2(13, 61), marker, 13, accent)
 
 
 func _thread(edge: String) -> void:
@@ -183,7 +215,7 @@ func _notes(slots: Array) -> void:
 
 func _button(id: String, label: String, chosen: bool) -> void:
 	var rect: Rect2 = Board.TARGETS[id]
-	var focus := board.focus_id == id
+	var focus := board.focus_id == id and (id != "등록" or chosen)
 	var accent := JADE if id == "등록" else GOLD
 	_box(rect, accent if chosen else INK, PAPER if focus else EDGE, 3 if focus else 1)
 	var pos := Vector2(rect.position.x, rect.position.y + 29)

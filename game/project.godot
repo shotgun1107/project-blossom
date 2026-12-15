@@ -14,6 +14,7 @@ DialogueSystemSettings="*res://scenes/dialogue/settings.runtime.gd"
 [blossom]
 
 community_url=""
+debug_ui=false
 
 [display]
 

@@ -9,18 +9,29 @@ const VERSION := 2
 const RESUME := "resume"
 const CHECKPOINT := "checkpoint"
 const SELF := "self"
+const LINK_CACHE_LIMIT := 128
 
 var _snapshots: Snapshots
 var _script_hash: String
 var _read_checkpoint: Callable
+var _verify_checkpoint: Callable
+var _checkpoint_links: Dictionary[Array, Array]
 # 강제회귀 한 번 동안 의존 사본까지 모두 통과한 해시와 선언 ID만 공유한다.
 var _completed: Dictionary[String, String] = {}
 
 
-func _init(snapshots: Snapshots, script_hash: String, read_checkpoint: Callable) -> void:
+func _init(
+	snapshots: Snapshots,
+	script_hash: String,
+	read_checkpoint: Callable,
+	checkpoint_links: Dictionary[Array, Array] = {},
+	verify_checkpoint := Callable()
+) -> void:
 	_snapshots = snapshots
 	_script_hash = script_hash
 	_read_checkpoint = read_checkpoint
+	_verify_checkpoint = verify_checkpoint if verify_checkpoint.is_valid() else read_checkpoint
+	_checkpoint_links = checkpoint_links
 
 
 func load_checkpoint(id: String, digest: String) -> Dictionary:
@@ -68,6 +79,7 @@ func read(contents: String, kind: String, id := "", digest := "") -> Dictionary:
 	var result := _decode(contents, kind, id, digest, pending)
 	if result.has("error"):
 		return result
+	var direct_count := pending.size()
 	var verified := {}
 	var reason := _verify_references(pending, verified)
 	if not reason.is_empty():
@@ -75,6 +87,9 @@ func read(contents: String, kind: String, id := "", digest := "") -> Dictionary:
 	if kind == CHECKPOINT:
 		_completed.merge(verified)
 		_completed[digest] = id
+		# 새 복귀점은 디스크에 쓰기 전에 이 경로를 지난다. 직후 자동 저장 때도 재사용한다.
+		if contents.sha256_text() == digest:
+			_remember_links([id, digest], pending, direct_count)
 	return result
 
 
@@ -167,6 +182,20 @@ func _restore_references(
 	return ""
 
 
+func _remember_links(key: Array, refs: Array[Array], count: int) -> void:
+	# 이력에 반복되는 같은 참조는 한 번만 둔다. 같은 ID의 옛 해시도 순서대로 검사한다.
+	if _checkpoint_links.has(key):
+		return
+	var unique: Dictionary[Array, bool] = {}
+	for index in range(count):
+		unique[refs[index]] = true
+		if unique.size() > LINK_CACHE_LIMIT:
+			return
+	if _checkpoint_links.size() >= LINK_CACHE_LIMIT:
+		_checkpoint_links.erase(_checkpoint_links.keys()[0])
+	_checkpoint_links[key] = unique.keys()
+
+
 func _verify_references(pending: Array[Array], verified: Dictionary) -> String:
 	# 경로마다 예전 사본도 참조한다. 같은 파일은 한 번만 검증하고 재귀 깊이에 기대지 않는다.
 	var index := 0
@@ -182,12 +211,23 @@ func _verify_references(pending: Array[Array], verified: Dictionary) -> String:
 		if _completed.get(digest) == id:
 			verified[digest] = id
 			continue
-		var contents: Dictionary = _read_checkpoint.call(id, digest)
+		var key := [id, digest]
+		var known := _checkpoint_links.has(key)
+		var read_file := _verify_checkpoint if known else _read_checkpoint
+		var contents: Dictionary = read_file.call(id, digest)
 		if contents.has("error"):
 			return contents["error"]
-		var result := _decode(contents["text"], CHECKPOINT, id, digest, pending)
-		if result.has("error"):
-			return "복귀점 %s (%s) · %s" % [id, digest, result["error"]]
+		# 원문 바이트의 해시를 이번 작업에서 확인한 뒤에만 파싱을 생략한다.
+		# 의존 파일은 바뀔 수 있으므로 재사용한 참조도 반드시 큐에 넣는다.
+		if known:
+			pending.append_array(_checkpoint_links[key])
+		else:
+			var refs: Array[Array] = []
+			var result := _decode(contents["text"], CHECKPOINT, id, digest, refs)
+			if result.has("error"):
+				return "복귀점 %s (%s) · %s" % [id, digest, result["error"]]
+			_remember_links(key, refs, refs.size())
+			pending.append_array(refs)
 		verified[digest] = id
 	return ""
 

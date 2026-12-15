@@ -155,8 +155,12 @@ func _fight(view: View, deck: int, opponent: int, path: Array) -> void:
 			_tap(KEY_RIGHT)
 		_tap(KEY_ENTER)
 		_check(duel._rules.history.back() == row, "선택한 두 장과 보정을 대전 기록과 대조한다")
-		if view._module_call.answered:
+		if duel._phase == Duel.Phase.RESULT:
 			_check(duel._rules.history == path, "승리까지 합 수와 수순이 같다")
+			_check(
+				not view._module_call.answered and not duel.can_save(), "최종 판정은 저장 없이 계속 입력을 기다린다"
+			)
+			_tap(KEY_ENTER)
 			break
 		if not _check(duel.can_save() and view._write_slot(1).is_empty(), "합을 마치고 저장한다"):
 			return

@@ -88,13 +88,21 @@ static func entry_only(point: Dictionary) -> Dictionary:
 	var saved: Dictionary = entry["module"]
 	if saved.has("current"):
 		entry["backlog"] = saved["entry_backlog"]
+		entry["backlog_marks"] = saved.get("entry_backlog_marks", [])
 		saved.erase("current")
 		saved.erase("entry_backlog")
+		saved.erase("entry_backlog_marks")
 	return entry
 
 
 static func save_active(
-	store: SlotStore, slot: int, history: History, entry: Dictionary, scene: Node, backlog: Array
+	store: SlotStore,
+	slot: int,
+	history: History,
+	entry: Dictionary,
+	scene: Node,
+	backlog: Array,
+	marks: Array
 ) -> String:
 	var current: Variant = capture(scene)
 	if current == null:
@@ -102,20 +110,22 @@ static func save_active(
 	var saved := History.new()
 	saved.previous = history.previous.duplicate()
 	saved.current = history.current
-	set_active_point(saved, entry, current, backlog)
+	set_active_point(saved, entry, current, backlog, marks)
 	return store.save_slot(slot, saved)
 
 
 # 저장용 이력에만 현재 사본을 넣는다. 되감기용 진입 사본과 백로그는 그대로 둔다.
 static func set_active_point(
-	saved: History, entry: Dictionary, snapshot: Dictionary, backlog: Array
+	saved: History, entry: Dictionary, snapshot: Dictionary, backlog: Array, marks: Array
 ) -> void:
 	if not saved.current.is_empty():
 		saved.remember_current()
 	saved.current = entry.duplicate(true)
 	saved.current["module"]["current"] = snapshot
 	saved.current["module"]["entry_backlog"] = saved.current["backlog"]
+	saved.current["module"]["entry_backlog_marks"] = saved.current.get("backlog_marks", [])
 	saved.current["backlog"] = backlog
+	saved.current["backlog_marks"] = marks
 
 
 static func is_prepared(value: Variant) -> bool:
