@@ -1,17 +1,19 @@
-from accounts.views import Signup, follow, profile
+from accounts.views import Login, Logout, Signup, follow, profile
 from ai.views import summary
 from community.views import ArticleDetail, Articles, CommentDelete, Comments, like
-from dj_rest_auth.views import LoginView, LogoutView
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from endings.views import Endings
 from novels.views import Novels, novel_detail, wish
 from recommendations.views import recommendations
 from rest_framework.permissions import IsAuthenticated
 
 api = [
+    path("schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("accounts/signup/", Signup.as_view()),
-    path("accounts/login/", LoginView.as_view()),
-    path("accounts/logout/", LogoutView.as_view(permission_classes=[IsAuthenticated])),
+    path("accounts/login/", Login.as_view()),
+    path("accounts/logout/", Logout.as_view(permission_classes=[IsAuthenticated])),
     path("accounts/<str:username>/", profile),
     path("accounts/<str:username>/follow/", follow),
     path("novels/", Novels.as_view()),
