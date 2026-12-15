@@ -5,6 +5,8 @@ signal save_allowed_changed(allowed: bool)
 signal slots_changed(before: Array, after: Array)
 
 const Condition = preload("res://dialogue/condition.gd")
+const Tokens = preload("res://scenes/common/blossom_theme.gd")
+const HYPOTHESIS_PANEL := Rect2(24, 444, 912, 540 - Tokens.MENU_ROW - Tokens.SM - 444)
 
 # 「두 번 울리는 문」 시험판. 두 연쇄 실만 슬롯을 쓰고 대조 실은 관찰을 덧붙인다.
 const TIMING := {"첫소리": "즉시", "메아리": "한 박자 뒤"}
@@ -20,7 +22,7 @@ const TARGETS := {
 	"E": Rect2(464, 318, 156, 104),
 	"첫소리": Rect2(678, 363, 111, 46),
 	"메아리": Rect2(801, 363, 111, 46),
-	"등록": Rect2(734, 461, 178, 47),
+	"등록": Rect2(734, 451, 178, 47),
 }
 
 var page := 0

@@ -63,7 +63,7 @@ func _style_menu() -> void:
 	for button: Button in $Menu/Buttons.get_children().filter(
 		func(child: Node) -> bool: return child is Button
 	):
-		button.theme_type_variation = &"TitleItem"
+		button.theme_type_variation = &"FocusMenuItem"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = Tokens.MENU_ROW
 		button.gui_input.connect(

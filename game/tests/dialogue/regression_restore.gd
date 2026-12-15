@@ -114,6 +114,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	ProjectSettings.set_setting("blossom/debug_ui", true)
 	await _failure_path("success")
 	await _failure_path("entry_ok")
 	for case_name: String in FAILURE_REASONS:

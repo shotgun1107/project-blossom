@@ -9,7 +9,7 @@
     ["module", "시연지도"], ["key", "ENTER"], ["advance", "시연_표식획득"],
     ["choose", "시연_표식선택"], ["advance", "시연_표식길도착"]
   ],
-  "_slots": ["_choices", ["click", "DialogueView/HistoryControls/OpenSlots"], ["visible", "DialogueView/Slots"]],
+  "_slots": ["menu", ["click", "DialogueView/HistoryControls/OpenSlots"], ["visible", "DialogueView/Slots"]],
   "_site": [
     "_fork", ["choose", "시연_수문길"],
     ["advance", "시연_조명겹침"], ["advance", "시연_조명교체"], ["advance", "시연_조명해제"],
@@ -46,10 +46,10 @@
   "dialogue-speaker": ["_speaker", ["visible", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
   "choices": ["_choices", ["choice", "시연_선택"]],
   "menu": [
-    "_choices", ["key", "ESCAPE"], ["key", "TAB"],
+    "_choices", ["key", "ESCAPE"],
     ["visible", "DialogueView/HistoryControls"], ["choice", "시연_선택"]
   ],
-  "backlog": ["_choices", ["click", "DialogueView/HistoryControls/OpenBacklog"], ["visible", "DialogueView/Backlog"]],
+  "backlog": ["_choices", ["click", "DialogueView/Dialogue/QuickControls/Backlog"], ["visible", "DialogueView/Backlog"]],
   "save": ["_slots", ["click", "DialogueView/Slots/Margin/Layout/Slot1/Save"], ["enabled", "DialogueView/Slots/Margin/Layout/Slot1/Load"]],
   "load": ["save", ["click", "DialogueView/Slots/Margin/Layout/Slot1/Load"], ["visible", "DialogueView/Slots/Confirm"]],
   "investigation-start": ["_site", ["checked", ""]],
