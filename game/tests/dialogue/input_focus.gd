@@ -137,8 +137,13 @@ func _menus() -> void:
 	await _line("시험_시작")
 	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
-	var choice: Button = _view.get_node("Dialogue")._choices.get_child(2)
-	_check(choice.has_focus(), "시연 선택지에 도달")
+	var choices: VBoxContainer = _view.get_node("Dialogue")._choices
+	var showcase: Button = choices.get_child(2)
+	_check(showcase.has_focus(), "시연 선택지에 도달")
+	# Tab으로 메뉴에 들어가기 직전의 선택지에 복귀하는지 확인한다.
+	var choice: Button = choices.get_child(3)
+	await _key(KEY_TAB)
+	_check(choice.has_focus(), "Tab으로 네 번째 WHAT 1 입구에 도달")
 	for menu in ["OpenSettings", "OpenBacklog", "OpenSlots"]:
 		await _tab_to(_view.get_node(MENU + menu))
 		await _key(KEY_ENTER)
@@ -157,6 +162,7 @@ func _menus() -> void:
 			_check(slots.visible and slots.get_node(ROW + "Load").has_focus(), "슬롯만 남긴다")
 		await _key(KEY_ESCAPE)
 		_check(choice.has_focus(), "닫으면 같은 선택지로 돌아온다: " + menu)
+	await _tab_to(showcase)
 	await _key(KEY_ENTER)
 
 
