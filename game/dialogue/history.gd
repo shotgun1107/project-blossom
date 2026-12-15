@@ -15,18 +15,7 @@ func arrive(
 ) -> void:
 	var backlog: Array = current.get("backlog", []).duplicate()
 	if event["op"] == "대사":
-		(
-			backlog
-			. append(
-				{
-					"name_key": event["name_key"],
-					"text_key": event["글"],
-					"substitutions": event.get("substitutions", {}).duplicate(true),
-				}
-			)
-		)
-		if backlog.size() > LIMIT:
-			backlog.pop_front()
+		append_line(backlog, event)
 	var context := checkpoint_context(current)
 	current = {
 		"cursor": cursor.duplicate(),
@@ -37,6 +26,17 @@ func arrive(
 		"backlog": backlog,
 	}
 	current.merge(context)
+
+
+static func append_line(backlog: Array, line: Dictionary) -> void:
+	var entry := {
+		"name_key": line["name_key"],
+		"text_key": line["글"],
+		"substitutions": line.get("substitutions", {}).duplicate(true),
+	}
+	backlog.append(entry)
+	if backlog.size() > LIMIT:
+		backlog.pop_front()
 
 
 static func checkpoint_context(point: Dictionary) -> Dictionary:

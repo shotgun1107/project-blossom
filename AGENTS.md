@@ -32,6 +32,7 @@
 | 새 기능 설계 | `game/docs/design/_template.md` |
 | 종료된 자연·신·괴이 연구 자료를 참고할 때(정본 아님) | `git show origin/research/nature-god-anomaly:research/nature-god-anomaly/INDEX.md`. 창작 가설은 작가 결정 없이 정본에 넣지 않는다 |
 | 게임 실행 검사 | `docs/workflow.md` "게임 실행 검사" |
+| Godot 웹 내보내기·Vue 게임 페이지 연결과 저장 검증 | `game/docs/design/web-export.md` |
 | 누구 승인이 필요한지 | `docs/workflow.md` "구역" |
 | 작업 방식을 정하거나 바꿀 때 | `docs/workflow.md` |
 

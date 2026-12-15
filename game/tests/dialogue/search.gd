@@ -22,6 +22,9 @@ func _initialize() -> void:
 	_test_cycles()
 	_test_errors()
 	_test_limits()
+	_test_scene_costs()
+	_test_growth(9, 25_599, 25_598, 512)
+	_test_growth(10, 50_000, 50_000, 1024)
 	if _failures == 0:
 		print("대사 분기 검사 통과")
 	quit(0 if _failures == 0 else 1)
@@ -141,7 +144,76 @@ func _expect_limit(
 func _explore(
 	fixture: String, nodes: int = Search.DEFAULT_NODE_LIMIT, edges: int = Search.DEFAULT_EDGE_LIMIT
 ) -> Dictionary:
-	return Search.explore(_programs[fixture], nodes, edges)
+	var report := Search.explore(_programs[fixture], nodes, edges)
+	var visited := 0
+	var attempts := 0
+	for row: Dictionary in report["scene_costs"]:
+		visited += row["visited"]
+		attempts += row["edges"]
+	_expect(visited == report["visited"] and attempts == report["edges"], "장면별 합계 일치: " + fixture)
+	return report
+
+
+func _test_scene_costs() -> void:
+	var report := _explore("complete")
+	var costs := _by_scene(report)
+	var order: Array = report["scene_costs"].map(
+		func(row: Dictionary) -> String: return row["scene"]
+	)
+	_expect(order == ["갈림", "기본", "조건", "시작"], "방문 수, 간선 수가 큰 장면부터 동률이면 이름순")
+	_expect(costs.size() == 4, "방문한 장면마다 한 행")
+	_expect(costs["시작"]["edges"] == 2 and costs["시작"]["growth"] == 1, "선택 간선은 출발 장면에 집계")
+	_expect(costs["갈림"]["peak_states"] == 2, "합류 뒤 같은 커서의 서로 다른 상태")
+	_expect(costs["기본"]["edges"] == 2 and costs["기본"]["growth"] == 0, "재방문은 간선만 집계")
+	_expect(costs["조건"]["visited"] == 2 and costs["조건"]["edges"] == 1, "엔딩은 방문만 집계")
+
+	report = _explore("errors")
+	_expect("진단 있음" in Search.cost_summary(report), "탐색 완료와 검사 성공 구분")
+	costs = _by_scene(report)
+	_expect(costs["선택오류"]["edges"] == 2 and costs["선택오류"]["growth"] == 0, "거절한 선택은 간선만 집계")
+	costs = _by_scene(_explore("complete", 2, 1))
+	_expect(costs["시작"]["edges"] == 1 and costs["갈림"]["edges"] == 0, "간선 한도 직전까지 집계")
+	costs = _by_scene(_explore("complete", 2, 8))
+	_expect(costs["시작"]["edges"] == 2 and costs["시작"]["growth"] == 0, "노드 한도에 막힌 전이는 간선만 집계")
+	_expect(_explore("complete", 0)["scene_costs"].is_empty(), "등록 전 중단하면 방문한 장면 없음")
+
+
+func _by_scene(report: Dictionary) -> Dictionary:
+	var costs := {}
+	for row: Dictionary in report["scene_costs"]:
+		costs[row["scene"]] = row
+	return costs
+
+
+# 구조 검토 #197과 같은 한 장면이다. 선택 결과가 이후 공통 서술 48줄까지 남는다.
+func _test_growth(count: int, visited: int, edges: int, combinations: int) -> void:
+	var variables := {}
+	var commands := []
+	for index in range(count):
+		var id := "기록%d" % index
+		variables[id] = {"타입": "논리", "기본값": false}
+		var options := [{"글": "기억%d" % index, "설정": {id: true}}, {"글": "통과%d" % index}]
+		commands.append({"op": "선택", "값": options})
+	for index in range(48):
+		commands.append({"op": "대사", "인물": null, "글": "공통%d" % index})
+	commands.append({"op": "엔딩", "값": "귀환"})
+	var program := {
+		"format": 0, "entry": "독립선택", "variables": variables, "scenes": {"독립선택": commands}
+	}
+	var report := Search.explore(program)
+	var summary := Search.cost_summary(report)
+	print(summary)
+	_expect(report["visited"] == visited and report["edges"] == edges, "구조 검토의 방문·간선 수")
+	if count == 9:
+		_expect(report["ok"] and report["complete"], "독립 선택 9개 완주")
+	else:
+		var limit := _diagnostic(report, "incomplete")
+		_expect(not report["ok"] and not report["complete"], "독립 선택 10개 미완료")
+		_expect(limit.get("limit") == "nodes" and limit.get("pending") == 1024, "노드 한도와 대기 수")
+		_expect("미완료" in summary, "중단 시점의 관측값으로 표시")
+	_expect("독립선택 · 방문 %d · 간선 %d" % [visited, edges] in summary, "원인 장면과 비용")
+	_expect("최다 %d조합 [%d]" % [combinations, count] in summary, "최초 공통 서술의 조합 수")
+	_expect("최대 증가 +%d [%d] 선택" % [combinations >> 1, count - 1] in summary, "마지막 선택에서 최대 증가")
 
 
 func _diagnostic(report: Dictionary, kind: String) -> Dictionary:

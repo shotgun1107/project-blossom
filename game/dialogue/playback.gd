@@ -6,6 +6,7 @@ enum SkipMode { READ_ONLY, ALL_LINES }
 
 const Runner = preload("res://dialogue/runner.gd")
 const Condition = preload("res://dialogue/condition.gd")
+const SaveFile = preload("res://dialogue/save_file.gd")
 
 
 class Settings:
@@ -184,7 +185,11 @@ func confirm(key: String) -> void:
 	var text := JSON.stringify({"version": 1, "read": keys})
 	var written := file.store_string(text)
 	file.close()
-	if written and FileAccess.get_file_as_string(temp_path) == text and _replace_history(temp_path):
+	if (
+		written
+		and FileAccess.get_file_as_string(temp_path) == text
+		and SaveFile.replace(temp_path, _path)
+	):
 		_dirty = false
 		return
 	DirAccess.remove_absolute(temp_path)
@@ -196,19 +201,3 @@ func _missing(path: String) -> bool:
 		FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
 		and not DirAccess.dir_exists_absolute(path)
 	)
-
-
-func _replace_history(temp_path: String) -> bool:
-	var backup := _path + ".bak"
-	# Windows의 DirAccess.rename은 대상 파일을 먼저 삭제한다.
-	if OS.get_name() == "Windows" and FileAccess.file_exists(_path):
-		if DirAccess.rename_absolute(_path, backup) != OK:
-			return false
-	if DirAccess.rename_absolute(temp_path, _path) != OK:
-		# 복구 이동도 실패하면 다음 실행에서 백업을 읽는다.
-		if not FileAccess.file_exists(_path) and FileAccess.file_exists(backup):
-			DirAccess.rename_absolute(backup, _path)
-		return false
-	if FileAccess.file_exists(backup):
-		DirAccess.remove_absolute(backup)
-	return true

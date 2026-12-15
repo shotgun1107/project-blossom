@@ -11,6 +11,7 @@ const CLOSED := "closed"
 
 var _phase := BRIEFING
 var _mouse_pressed_on: Button
+var _on_trail := false
 
 @onready var _briefing: Button = $Briefing
 @onready var _ferry: Button = $Ferry
@@ -25,6 +26,7 @@ func _ready() -> void:
 
 
 func start(_args: Dictionary) -> void:
+	_on_trail = false
 	_set_phase(BRIEFING)
 
 
@@ -45,7 +47,16 @@ func handle_play_input(event: InputEvent) -> void:
 			if target != null and target == pressed:
 				_activate(target)
 	elif event.is_action_released(&"ui_accept"):
-		_activate(_briefing if _phase == BRIEFING else _ferry)
+		if _phase == BRIEFING:
+			_activate(_briefing)
+		else:
+			_activate(_trail if _on_trail else _ferry)
+	elif (
+		_phase == ROUTES
+		and (event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"ui_right"))
+	):
+		_on_trail = not _on_trail
+		_sync_controls()
 	elif _phase == ROUTES and event is InputEventKey and not event.pressed:
 		match event.keycode:
 			KEY_1:
@@ -62,11 +73,13 @@ func _button_at(point: Vector2) -> Button:
 
 
 func pause_for_lines() -> void:
+	focus_mode = FOCUS_NONE
 	_set_phase(READING)
 
 
 func resume_after_lines() -> void:
 	_set_phase(ROUTES)
+	focus_mode = FOCUS_ALL
 	grab_focus()
 
 
@@ -75,16 +88,22 @@ func can_save() -> bool:
 
 
 func snapshot() -> Dictionary:
+	if _phase == ROUTES and _on_trail:
+		return {"phase": ROUTES, "trail": true}
 	return {"phase": _phase}
 
 
 func restore(args: Dictionary, point: Dictionary) -> bool:
 	# 진입 사본은 되감기용이며, 슬롯의 현재 사본은 경로 선택 대기 상태만 저장한다.
 	var phase: Variant = point.get("phase")
-	if not args.is_empty() or point.size() != 1 or not phase is String:
+	var trail: Variant = point.get("trail", false)
+	if not args.is_empty() or point.size() != 1 + int(point.has("trail")) or not phase is String:
+		return false
+	if not trail is bool or (point.has("trail") and phase != ROUTES):
 		return false
 	if phase != BRIEFING and phase != ROUTES:
 		return false
+	_on_trail = trail
 	_phase = phase
 	return true
 
@@ -117,4 +136,6 @@ func _sync_controls() -> void:
 		READING:
 			_hint.text = "안내를 읽는 중입니다."
 		ROUTES:
-			_hint.text = "갈 길을 고르세요. (1 / 2 · Enter: 나루)"
+			_hint.text = "← → 또는 1 / 2 · Enter로 %s 선택" % ("오솔길" if _on_trail else "나루")
+			_ferry.set_pressed_no_signal(not _on_trail)
+			_trail.set_pressed_no_signal(_on_trail)
