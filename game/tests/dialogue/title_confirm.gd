@@ -22,11 +22,16 @@ func _run() -> void:
 	root.add_child(title)
 	await process_frame
 
-	var intro: Label = title.get_node("Title/Introduction")
+	var logo: Label = title.get_node("Title")
 	var resume: Button = title.get_node("Menu/Buttons/Continue")
 	var quit_button: Button = title.get_node("Menu/Buttons/Quit")
 	_check(
-		intro.is_visible_in_tree() and intro.text == "무한 회귀 괴이 추리 미연시", "첫 화면에 확정 기획서의 작품 소개를 표시한다"
+		(
+			logo.is_visible_in_tree()
+			and logo.text == "Project Blossom"
+			and logo.get_child_count() == 0
+		),
+		"첫 화면에 작품 로고만 표시한다"
 	)
 	_check(resume.disabled, "처음에는 이어하기가 비활성이다")
 	quit_button.grab_focus()
@@ -41,7 +46,7 @@ func _run() -> void:
 	await process_frame
 	var view := title.get_node_or_null("DialogueView")
 	if _check(view != null, "대사 화면에서 새 게임을 시작한다"):
-		_check(not intro.is_visible_in_tree(), "대사 화면에서는 작품 소개를 숨긴다")
+		_check(not logo.is_visible_in_tree(), "대사 화면에서는 작품 로고를 숨긴다")
 		root.close_requested.emit()
 		_expect_question(view._confirm, PLAY_QUESTION)
 		view.get_node("HistoryControls/ReturnToTitle").pressed.emit()
@@ -50,7 +55,7 @@ func _run() -> void:
 		view._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
 		await process_frame
 		await process_frame
-		_check(intro.is_visible_in_tree() and not resume.disabled, "타이틀에서 작품 소개와 이어하기를 표시한다")
+		_check(logo.is_visible_in_tree() and not resume.disabled, "타이틀에서 작품 로고와 이어하기를 표시한다")
 		root.close_requested.emit()
 		_expect_question(title._confirm, TITLE_QUESTION)
 
