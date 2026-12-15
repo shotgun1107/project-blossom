@@ -139,19 +139,9 @@ func _exercise_menu(directory: String) -> void:
 	_check_time_boundaries(slot_window)
 	if not await _check_latest_slot(title, slot_window, slot_path, auto_before, requested):
 		return
-	_key(slot_window, KEY_ENTER)
-	view = title.get_node_or_null("DialogueView") as View
-	if not _check(view != null and not slot_window.visible, "성공하면 슬롯 창을 닫고 대사 화면을 연다"):
+	view = await _exercise_latest_entry_points(title, slot_window, requested)
+	if view == null:
 		return
-	_check(
-		(
-			view._history.current["cursor"]["scene"] == "우회"
-			and view._history.current["state"]["점수"] == 2
-			and view._history.previous.size() == 2
-		),
-		"백업 슬롯의 장면·상태·이력을 복원한다"
-	)
-	_check(requested == [3], "손상 슬롯은 요청하지 않고 3번 백업만 요청한다")
 	var backup_path := slot_path.get_base_dir().path_join("3.json.bak")
 	_check(
 		(
@@ -261,7 +251,7 @@ func _check_latest_slot(
 	)
 	title.get_node(BUTTONS + "Continue").pressed.emit()
 	# 헤드리스 창 크기와 관계없이 행을 배치한 뒤 방향키로 이동한다.
-	window.size = Vector2i(568, 380)
+	window.size = SlotsWindow.Tokens.SLOT_SIZE
 	await process_frame
 	var latest_load: Button = title.get_node(SLOT_UI + "Slot3/Load")
 	var latest_label: Label = title.get_node(SLOT_UI + "Slot3/Summary")
@@ -295,6 +285,40 @@ func _check_latest_slot(
 	_check(older_load.has_focus(), "위 방향키로 손상된 2번을 건너뛰고 1번으로 이동한다")
 	_key(window, KEY_DOWN)
 	return _check(latest_load.has_focus(), "아래 방향키로 3번 백업에 돌아온다")
+
+
+func _exercise_latest_entry_points(
+	title: Title, window: SlotsWindow, requested: Array[int]
+) -> View:
+	_key(window, KEY_ENTER)
+	var view := _check_latest_restore(title, window, requested, "불러오기 목록")
+	if view == null:
+		return null
+	# 같은 저장 파일로 다음 진입을 시험하도록 복귀 자동 저장 없이 타이틀을 연다.
+	title._return_to_title(view)
+	requested.clear()
+	await process_frame
+	_check(title.get_node(BUTTONS + "Resume").has_focus(), "이어하기에 타이틀 초점을 둔다")
+	_key(root, KEY_ENTER)
+	return _check_latest_restore(title, window, requested, "타이틀 이어하기")
+
+
+func _check_latest_restore(
+	title: Title, window: SlotsWindow, requested: Array[int], route: String
+) -> View:
+	var view := title.get_node_or_null("DialogueView") as View
+	if not _check(view != null and not window.visible, "%s에서 대사 화면으로 간다" % route):
+		return null
+	_check(requested == [3], "%s에서 정상 3번 백업만 요청한다" % route)
+	_check(
+		(
+			view._history.current["cursor"]["scene"] == "우회"
+			and view._history.current["state"]["점수"] == 2
+			and view._history.previous.size() == 2
+		),
+		"%s에서 백업 슬롯의 장면·상태·이력을 복원한다" % route
+	)
+	return view
 
 
 func _write_bytes(path: String, bytes: PackedByteArray) -> bool:

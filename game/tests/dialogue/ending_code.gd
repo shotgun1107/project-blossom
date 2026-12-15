@@ -52,11 +52,13 @@ func _test_community() -> void:
 			opened.append(address)
 			return ERR_CANT_OPEN
 		root.add_child(title)
-		var button: Button = title.get_node("Menu/Buttons/Community")
+		title._open_settings()
+		title._settings_window.find_child("데이터", true, false).pressed.emit()
+		var button: Button = title._community
 		_check(button.is_visible_in_tree() == (url == TEST_URL), "웹 주소일 때만 커뮤니티를 표시한다")
 		if url == TEST_URL:
 			button.pressed.emit()
-			_check(title.get_node("Menu/Buttons/CommunityError").visible, "외부 열기 실패를 알린다")
+			_check(title._community_error.visible, "외부 열기 실패를 알린다")
 		title.free()
 	ProjectSettings.set_setting(Title.COMMUNITY_URL, original)
 	_check(opened == [TEST_URL], "클릭할 때만 설정 주소를 그대로 연다")

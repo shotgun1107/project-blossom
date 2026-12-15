@@ -399,10 +399,11 @@ func _to_title() -> void:
 	await _key(KEY_ENTER)
 	await _key(KEY_TAB)
 	await _key(KEY_ENTER)
-	await _until(func() -> bool: return _title.get_node("Menu/Buttons/NewGame").has_focus(), "타이틀")
+	await _until(func() -> bool: return _title.get_node("Menu/Buttons/Resume").has_focus(), "타이틀")
 
 
 func _continue() -> void:
+	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	var slots: Window = _title.get_node("Slots")

@@ -12,7 +12,6 @@ var _origin: Control
 
 
 func configure() -> void:
-	$"../Dialogue".theme = UI_THEME
 	theme = UI_THEME
 	$"../MenuHint".visible = OS.is_debug_build() and ProjectSettings.get_setting(DEBUG_UI, false)
 	$"../SystemShade".color = Tokens.SCRIM

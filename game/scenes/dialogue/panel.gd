@@ -11,6 +11,7 @@ const Format = preload("res://dialogue/format.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const Progress = preload("res://scenes/dialogue/view.progress.gd")
+const Tokens = preload("res://scenes/common/blossom_theme.gd")
 const CHOICE_TOP := 0.6
 const CHOICE_SPLIT := 0.365
 const CHOICE_BUTTON_STYLES := [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]
@@ -323,23 +324,24 @@ func _build_choice_layout() -> void:
 
 	_context_panel = _choice_scroll("ChoiceContext", style)
 	add_child(_context_panel)
-	_context_panel.set_anchor_and_offset(SIDE_LEFT, 0.0, 32.0)
-	_context_panel.set_anchor_and_offset(SIDE_RIGHT, CHOICE_SPLIT, -8.0)
-	_context_panel.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -24.0)
-	_context_panel.set_anchor_and_offset(SIDE_TOP, CHOICE_TOP, 8.0)
+	_context_panel.set_anchor_and_offset(SIDE_LEFT, 0.0, Tokens.GUTTER)
+	_context_panel.set_anchor_and_offset(SIDE_RIGHT, CHOICE_SPLIT, -Tokens.MD)
+	_context_panel.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -Tokens.HUD_CLEARANCE)
+	_context_panel.set_anchor_and_offset(SIDE_TOP, CHOICE_TOP, Tokens.MD)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
+		margin.add_theme_constant_override("margin_" + side, Tokens.LG)
 	_context_panel.add_child(margin)
 	var text := VBoxContainer.new()
 	margin.add_child(text)
 	_choice_question = Label.new()
 	_choice_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_choice_question.add_theme_font_size_override("font_size", 20)
+	_choice_question.theme_type_variation = &"ScreenHeading"
 	text.add_child(_choice_question)
 	_choice_previous = Label.new()
 	_choice_previous.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_choice_previous.theme_type_variation = &"RecordMark"
 	text.add_child(_choice_previous)
 
 
@@ -360,15 +362,19 @@ func _layout_options(returned: bool) -> void:
 		Control.GROW_DIRECTION_BEGIN if returned else Control.GROW_DIRECTION_END
 	)
 	# 새 컨테이너는 오른쪽 앵커가 0이므로 왼쪽보다 먼저 확장한다.
-	_options.set_anchor_and_offset(SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -32.0)
-	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
-	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -24.0)
 	_options.set_anchor_and_offset(
-		SIDE_TOP, 1.0 if returned else CHOICE_TOP, -145.0 if returned else 8.0
+		SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
+	)
+	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
+	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -Tokens.HUD_CLEARANCE)
+	_options.set_anchor_and_offset(
+		SIDE_TOP,
+		1.0 if returned else CHOICE_TOP,
+		-Tokens.CHOICE_RETURN_HEIGHT if returned else Tokens.MD
 	)
 	var margin: MarginContainer = $Options/Margin
-	margin.add_theme_constant_override("margin_top", 16 if returned else 5)
-	margin.add_theme_constant_override("margin_bottom", 16 if returned else 5)
+	margin.add_theme_constant_override("margin_top", Tokens.XL if returned else Tokens.SM)
+	margin.add_theme_constant_override("margin_bottom", Tokens.XL if returned else Tokens.SM)
 
 
 func _show_choice_context() -> Dictionary:
@@ -387,21 +393,22 @@ func _style_ordinary_choice(button: Button, badge_text: String) -> void:
 	if not badge_text.is_empty():
 		var badge := Label.new()
 		badge.text = badge_text
+		badge.theme_type_variation = &"ChoiceBadge"
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(badge)
-		badge_width = badge.get_minimum_size().x + 8.0
+		badge_width = badge.get_minimum_size().x + Tokens.MD
 		badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		badge.set_anchor_and_offset(SIDE_LEFT, 1.0, -badge_width)
-		badge.offset_right = -8.0
+		badge.offset_right = -Tokens.MD
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for state: StringName in CHOICE_BUTTON_STYLES:
 		var style: StyleBox = button.get_theme_stylebox(state).duplicate()
-		style.set_content_margin(SIDE_TOP, 1.0)
-		style.set_content_margin(SIDE_BOTTOM, 1.0)
+		style.set_content_margin(SIDE_TOP, Tokens.RULE)
+		style.set_content_margin(SIDE_BOTTOM, Tokens.RULE)
 		if badge_width > 0.0:
-			style.set_content_margin(SIDE_RIGHT, badge_width + 8.0)
+			style.set_content_margin(SIDE_RIGHT, badge_width + Tokens.MD)
 		button.add_theme_stylebox_override(state, style)
 
 
@@ -416,11 +423,12 @@ func run_options(options: Array) -> int:
 	_layout_options(returned)
 	var badges := {} if returned else _show_choice_context()
 	if not returned:
-		choices.add_theme_constant_override("separation", 3)
+		choices.add_theme_constant_override("separation", Tokens.XS)
 	_choice_index = -1 if returned else 0
 	var next_choice: Button
 	for index in range(options.size()):
 		var button := Button.new()
+		button.theme_type_variation = &"ChoiceItem"
 		var text := tr(options[index])
 		button.text = Format.render(text, Format.capture(text, characters, tr))
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -466,22 +474,21 @@ func run_options(options: Array) -> int:
 func _mark_new_choice(button: Button) -> void:
 	var badge := Label.new()
 	badge.text = "새 선택"
+	badge.theme_type_variation = &"ChoiceBadge"
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge.add_theme_constant_override("outline_size", 4)
-	badge.add_theme_color_override("font_outline_color", Color.BLACK)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(badge)
 	badge.anchor_top = 0.5
 	badge.anchor_bottom = 0.5
-	badge.offset_top = -12.0
-	badge.offset_bottom = 12.0
-	badge.offset_left = 8.0
-	badge.offset_right = 72.0
+	badge.offset_top = -Tokens.LG
+	badge.offset_bottom = Tokens.LG
+	badge.offset_left = Tokens.MD
+	badge.offset_right = Tokens.MD + Tokens.CHOICE_BADGE_WIDTH
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]:
 		var style: StyleBox = button.get_theme_stylebox(state).duplicate()
-		style.set_content_margin(SIDE_LEFT, badge.offset_right + 8.0)
+		style.set_content_margin(SIDE_LEFT, badge.offset_right + Tokens.MD)
 		button.add_theme_stylebox_override(state, style)
 
 

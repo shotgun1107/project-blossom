@@ -80,9 +80,9 @@ func open(entries: Array, marks: Array) -> void:
 			var text: String = mark["text"]
 			if mark["kind"] == "section":
 				_entries.add_child(HSeparator.new())
-				_add_row("구간 · %s" % tr(SECTION_TITLES.get(text, text)), 16)
+				_add_row("구간 · %s" % tr(SECTION_TITLES.get(text, text)), &"RecordMark")
 			else:
-				_add_row("고른 선택 · %s" % text, 16)
+				_add_row("고른 선택 · %s" % text, &"RecordMark")
 		if index == entries.size():
 			break
 		var entry: Dictionary = entries[index]
@@ -90,7 +90,7 @@ func open(entries: Array, marks: Array) -> void:
 		var name_key: String = entry["name_key"]
 		if not name_key.is_empty():
 			text = "%s\n%s" % [tr(name_key), text]
-		_add_row(text, 17)
+		_add_row(text, &"DialogueText")
 	show()
 	_close.grab_focus()
 	# 줄바꿈과 컨테이너 배치가 스크롤 범위를 계산한 뒤 끝으로 이동한다.
@@ -104,10 +104,10 @@ func _show_latest() -> void:
 		_scroll.get_v_scroll_bar().set_as_ratio(1.0)
 
 
-func _add_row(text: String, font_size: int) -> void:
+func _add_row(text: String, variation: StringName) -> void:
 	var row := Label.new()
 	row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_theme_font_size_override("font_size", font_size)
+	row.theme_type_variation = variation
 	row.text = text
 	_entries.add_child(row)
 
