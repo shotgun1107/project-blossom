@@ -17,6 +17,13 @@ class SearchNode:
 	var automatic_next := -1
 
 
+class CommandCost:
+	var visited := 0
+	var edges := 0
+	var growth := 0
+	var operation := ""
+
+
 var _ids: Array[String] = []
 var _clue_ids: Array[String] = []
 var _entry: Dictionary
@@ -25,7 +32,7 @@ var _started_masks: Dictionary[int, bool] = {0: true}
 var _restored_paths: Dictionary[int, Array] = {}
 var _nodes: Array[SearchNode] = []
 var _visited: Dictionary[Array, int] = {}
-var _locations: Dictionary[Array, bool] = {}
+var _locations: Dictionary[Array, CommandCost] = {}
 var _branches: Dictionary[Array, Dictionary] = {}
 var _endings: Array[int] = []
 var _diagnostics: Array[Dictionary] = []
@@ -40,6 +47,29 @@ static func explore(
 	program: Dictionary, node_limit: int = DEFAULT_NODE_LIMIT, edge_limit: int = DEFAULT_EDGE_LIMIT
 ) -> Dictionary:
 	return new()._explore(program, node_limit, edge_limit)
+
+
+## 조합은 같은 명령에서 구별한 방문 키 수다. 한도에 걸리면 중단 시점까지의 관측값만 표시한다.
+static func cost_summary(report: Dictionary) -> String:
+	var status := "완료" if report["ok"] else "완료 · 진단 있음"
+	if not report["complete"]:
+		status = "미완료 · 중단 시점까지"
+	var lines := PackedStringArray()
+	lines.append(
+		"탐색 비용 · %s · 총 방문 %d · 간선 %d · 명령 번호는 0부터" % [status, report["visited"], report["edges"]]
+	)
+	lines.append("탐색 비용 · 조합은 같은 명령에 도달한 상태 수입니다. 각 노드에서 새로 찾은 후속 노드는 둘째부터 증가량에 셉니다.")
+	for row: Dictionary in report["scene_costs"]:
+		var text := (
+			"탐색 비용 · %s · 방문 %d · 간선 %d · 최다 %d조합 [%d]"
+			% [row["scene"], row["visited"], row["edges"], row["peak_states"], row["peak_index"]]
+		)
+		if row["growth"] > 0:
+			text += (
+				" · 최대 증가 +%d [%d] %s" % [row["growth"], row["growth_index"], row["growth_op"]]
+			)
+		lines.append(text)
+	return "\n".join(lines)
 
 
 # CI 진입점은 빈 집합으로 시작한다. 시험만 저장·획득·복원으로 재생한 대기점을 전달한다.
@@ -69,6 +99,8 @@ func _explore(
 	var head := 0
 	while head < _nodes.size():
 		var node := _nodes[head]
+		var cost := _locations[[node.cursor["scene"], node.cursor["index"]]]
+		var has_new_successor := false
 		var result := _step(program, node)
 		var event: Variant = result.get("event")
 		var op: String = event["op"] if event != null else ""
@@ -96,6 +128,7 @@ func _explore(
 						_path(head, choice)
 					)
 				_edges += 1
+				cost.edges += 1
 				var next := result
 				if response != null:
 					next = _step(program, node, response)
@@ -121,6 +154,11 @@ func _explore(
 							_path(head, choice)
 						)
 					_register(key, next, head, choice)
+					# 한 노드에서 처음 발견한 후속 노드가 N개면 분기로 N-1개가 더 생긴다.
+					if has_new_successor:
+						cost.growth += 1
+						cost.operation = op
+					has_new_successor = true
 				var target: int = _visited[key]
 				_nodes[target].predecessors.append(head)
 				# 무대 연출과 강제회귀는 탐색에서는 입력 없는 자동 간선이다.
@@ -245,7 +283,10 @@ func _register(key: Array, point: Dictionary, parent: int = -1, choice: Variant 
 	node.parent = parent
 	node.choice = choice
 	_visited[key] = _nodes.size()
-	_locations[[node.cursor["scene"], node.cursor["index"]]] = true
+	var location := [node.cursor["scene"], node.cursor["index"]]
+	if not _locations.has(location):
+		_locations[location] = CommandCost.new()
+	_locations[location].visited += 1
 	_nodes.append(node)
 
 
@@ -401,6 +442,49 @@ func _report(complete: bool) -> Dictionary:
 		"complete": complete,
 		"visited": _nodes.size(),
 		"edges": _edges,
+		"scene_costs": _scene_costs(),
 		"taken_branches": _branches.values(),
 		"diagnostics": _diagnostics,
 	}
+
+
+func _scene_costs() -> Array[Dictionary]:
+	var scenes: Dictionary[String, Dictionary] = {}
+	for location: Array in _locations:
+		var scene: String = location[0]
+		var index: int = location[1]
+		var cost := _locations[location]
+		if not scenes.has(scene):
+			scenes[scene] = {
+				"scene": scene,
+				"visited": 0,
+				"edges": 0,
+				"peak_states": 0,
+				"peak_index": index,
+				"growth": 0,
+				"growth_index": null,
+				"growth_op": null,
+			}
+		var row := scenes[scene]
+		row["visited"] += cost.visited
+		row["edges"] += cost.edges
+		# 같은 수라면 탐색에서 먼저 발견한 명령을 남긴다.
+		if cost.visited > row["peak_states"]:
+			row["peak_states"] = cost.visited
+			row["peak_index"] = index
+		if cost.growth > row["growth"]:
+			row["growth"] = cost.growth
+			row["growth_index"] = index
+			row["growth_op"] = cost.operation
+	var rows: Array[Dictionary] = []
+	rows.assign(scenes.values())
+	rows.sort_custom(_larger_cost)
+	return rows
+
+
+func _larger_cost(a: Dictionary, b: Dictionary) -> bool:
+	if a["visited"] != b["visited"]:
+		return a["visited"] > b["visited"]
+	if a["edges"] != b["edges"]:
+		return a["edges"] > b["edges"]
+	return a["scene"] < b["scene"]

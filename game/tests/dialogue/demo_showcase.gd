@@ -209,6 +209,8 @@ func _load_map_and_go_to_ferry(view: View) -> bool:
 
 
 func _rewind_map_and_quick_load(view: View) -> bool:
+	_click(view.get_node("Dialogue/QuickControls/Menu"))
+	await process_frame
 	_click(view.get_node("HistoryControls/Rewind"))
 	await process_frame
 	var rewound := view.get_node_or_null(MAP)
@@ -274,6 +276,8 @@ func _save_notice(view: View, map: Control, text: String) -> bool:
 
 
 func _open_slots(view: View) -> Window:
+	_click(view.get_node("Dialogue/QuickControls/Menu"))
+	await process_frame
 	_click(view.get_node("HistoryControls/OpenSlots"))
 	await process_frame
 	var window: Window = view.get_node("Slots")
@@ -281,6 +285,7 @@ func _open_slots(view: View) -> Window:
 
 
 func _close_slots_with_enter(view: View) -> bool:
+	_tap_key(KEY_ESCAPE)
 	if not _check(_tab_to(view.get_node("HistoryControls/OpenSlots")), "지도에서 Tab으로 세이브 슬롯에 간다"):
 		return false
 	_tap_key(KEY_ENTER)
@@ -288,9 +293,7 @@ func _close_slots_with_enter(view: View) -> bool:
 	var window: Window = view.get_node("Slots")
 	if not _check(window.visible, "지도에서 키보드로 슬롯 창을 연다"):
 		return false
-	window.get_node(SLOT_LAYOUT + "Slot3/Load").grab_focus()
-	_tap_key(KEY_TAB)
-	if not _check(window.get_node(SLOT_LAYOUT + "Close").has_focus(), "Tab으로 닫기 버튼에 포커스를 준다"):
+	if not _check(_tab_to(window.get_node(SLOT_LAYOUT + "Close")), "Tab으로 닫기 버튼에 포커스를 준다"):
 		return false
 	_tap_key(KEY_ENTER)
 	return _check(

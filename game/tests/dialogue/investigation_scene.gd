@@ -180,6 +180,7 @@ func _keyboard_route(with_optional: bool) -> void:
 
 
 func _close_slots(view: View) -> void:
+	_tap_key(KEY_ESCAPE)
 	var button: Button = view.get_node("HistoryControls/OpenSlots")
 	for press in range(16):
 		if button.has_focus():
