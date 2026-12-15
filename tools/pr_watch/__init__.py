@@ -73,20 +73,49 @@ def stamp(value):
     return value.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def watched_pulls(since):
+    # issues에는 PR도 들어 있다. since는 초과 조건이므로 경계 1초를 겹쳐 읽는다.
+    after = stamp(datetime.fromisoformat(since) - timedelta(seconds=1))
+    order = "sort=updated&direction=desc&per_page=100"
+    for _ in range(2):
+        opened = pages(f"{GITHUB}/pulls?state=open&{order}")
+        recent = pages(f"{GITHUB}/issues?state=all&since={after}&{order}")
+        remaining = {pull["number"]: pull for pull in opened}
+        # 페이지가 밀리면 같은 번호가 반복되거나, 앞에서 본 PR이 닫혀
+        # 다음 페이지 첫 항목을 건너뛸 수 있다. 리뷰를 읽기 전에 재조회한다.
+        issue_numbers = {issue["number"] for issue in recent}
+        if len(remaining) != len(opened) or len(issue_numbers) != len(recent):
+            continue
+        # 최근 변경 순서를 유지하고 열린 PR에는 재실행 판단용 head와 base를 남긴다.
+        pulls = []
+        for issue in recent:
+            if "pull_request" not in issue or issue["updated_at"] < since:
+                continue
+            number = issue["number"]
+            if (issue["state"] == "open") != (number in remaining):
+                break
+            if issue["state"] == "open":
+                pulls.append(remaining.pop(number))
+            else:
+                pulls.append({**issue, "merged_at": issue["pull_request"]["merged_at"]})
+        else:
+            # 오래된 열린 PR도 승인 대기 검사 재실행 대상이다.
+            return pulls + list(remaining.values())
+    raise CommandError("조회 중 PR 목록이 바뀌었습니다. 다음 주기에 다시 조회합니다.")
+
+
 def snapshot(since):
-    pulls = pages(f"{GITHUB}/pulls?state=all&sort=updated&direction=desc&per_page=100")
-    for pull in pulls:
-        if pull["state"] == "open" or pull["updated_at"] >= since:
-            number = pull["number"]
-            reviews = pages(f"{GITHUB}/pulls/{number}/reviews?per_page=100")
-            yield (
-                pull,
-                [
-                    review
-                    for review in reviews
-                    if (review["user"] or {}).get("login", "").casefold() == MEMBER
-                ],
-            )
+    for pull in watched_pulls(since):
+        number = pull["number"]
+        reviews = pages(f"{GITHUB}/pulls/{number}/reviews?per_page=100")
+        yield (
+            pull,
+            [
+                review
+                for review in reviews
+                if (review["user"] or {}).get("login", "").casefold() == MEMBER
+            ],
+        )
 
 
 def event(state, key, number, text, announce=True):

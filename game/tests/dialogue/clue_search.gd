@@ -17,6 +17,12 @@ func _initialize() -> void:
 	var report := Search.explore(program, 15, 14)
 	_expect(report["ok"] and report["complete"], "초행길·기억길·새 게임으로 모두 도달: " + str(report))
 	_expect(report["visited"] == 15 and report["edges"] == 14, "새 게임 노드·간선도 같은 예산을 사용")
+	var costs := {}
+	for row: Dictionary in report["scene_costs"]:
+		costs[row["scene"]] = row
+	_expect(costs["시작"]["peak_states"] == 2, "같은 시작 명령에 단서 마스크 두 가지")
+	_expect(costs["지도"]["growth"] == 1 and costs["지도"]["growth_op"] == "플레이", "모듈 두 행으로 조합 하나 증가")
+	_expect(costs["발견"]["growth"] == 0 and costs["발견"]["edges"] == 2, "단서 획득 뒤 새 게임은 분기 간선에서 제외")
 	_test_missing_clue(program)
 	_test_no_union(program)
 	_test_no_escape(program)

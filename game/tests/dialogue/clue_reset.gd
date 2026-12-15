@@ -6,7 +6,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const FIXTURE := "res://tests/dialogue/fixtures/clue_restore/program.json"
 const BUTTONS := "Menu/Buttons/"
 const SLOTS := "Slots/Margin/Layout/"
-const QUESTION := "모든 전역 단서를 지울까요? 세이브 슬롯·읽음 기록·설정은 유지됩니다."
+const QUESTION := "모든 전역 단서를 초기화할까요?\n세이브 슬롯·읽음 기록·설정은 유지됩니다."
 const KNOWN := {"표식": true}
 const KEPT_FILES := [
 	"saves/1.json", "saves/auto.json", "saves/quick.json", "read.json", "settings.json"
@@ -47,7 +47,7 @@ func _run() -> void:
 		await _closes_with_both_errors()
 	_cleanup(_directory)
 	if _failures == 0:
-		print("시연 단서 초기화 검사 통과")
+		print("전역 단서 초기화 검사 통과")
 	quit(0 if _failures == 0 else 1)
 
 
@@ -156,7 +156,7 @@ func _confirm_reset(before: Dictionary) -> void:
 	_check(_snapshot() == expected, "확인해도 단서 이외 모든 파일의 바이트는 같다")
 	_accept(_ask_reset(title))
 	_check(
-		title._clue_reset_message.text == "시연 단서를 초기화했습니다." and _snapshot() == expected,
+		title._clue_reset_message.text == "전역 단서를 초기화했습니다." and _snapshot() == expected,
 		"단서 파일이 이미 없으면 쓰기 없이 완료한다"
 	)
 	title.free()
@@ -199,22 +199,18 @@ func _closes_with_both_errors() -> void:
 	var title := _open_settings()
 	var settings := title._settings_window
 	# 헤드리스 DisplayServer가 줄인 팝업을 요청한 설정 크기로 돌린다.
-	settings.size = Vector2i(460, 460)
+	settings.size = settings.Tokens.SETTINGS_SIZE
 	settings.move_to_center()
 	_accept(_ask_reset(title))
 	await process_frame
 	await process_frame
 	var shown := Rect2(Vector2.ZERO, Vector2(settings.size))
-	var close: Button
-	for button: Button in settings.find_children("*", "Button", true, false):
-		if button.text == "닫기":
-			close = button
-			break
+	var close := settings.find_child("ReturnToMenu", true, false) as Button
 	_check("진행 설정 파일의 버전이 잘못되었습니다" in settings._error.text, "진행 설정의 읽기 실패 원인을 표시한다")
 	_check(_shows_error(title, "복구본이 남아"), "단서 초기화 실패 원인과 경로를 표시한다")
 	_check_full_label(settings._error, shown, "진행 설정 오류")
 	_check_full_label(title._clue_reset_message, shown, "단서 초기화 오류")
-	if _check(close != null and close.is_visible_in_tree(), "기존 닫기 버튼을 표시한다"):
+	if _check(close != null and close.is_visible_in_tree(), "메뉴 복귀 버튼을 표시한다"):
 		var rect := close.get_global_rect()
 		_check(shown.encloses(rect), "닫기 버튼 전체가 설정 창 안에 있다: %s (창 %s)" % [rect, shown])
 		_click(Vector2(settings.position) + rect.get_center())
@@ -262,12 +258,13 @@ func _open_title() -> Title:
 func _open_settings() -> Title:
 	var title := _open_title()
 	title.get_node(BUTTONS + "OpenSettings").pressed.emit()
+	title._settings_window.find_child("데이터", true, false).pressed.emit()
 	return title
 
 
 func _ask_reset(title: Title) -> Window:
 	var button: Button = title._clue_reset.get_node("Reset")
-	_check(button.is_visible_in_tree() and button.text == "시연 단서 초기화", "타이틀 설정에 초기화 버튼을 표시한다")
+	_check(button.is_visible_in_tree() and button.text == "전역 단서 초기화", "타이틀 설정에 초기화 버튼을 표시한다")
 	button.grab_focus()
 	button.pressed.emit()
 	_check(
@@ -334,7 +331,7 @@ func _cleanup(directory: String) -> void:
 
 
 func _timeout() -> void:
-	push_error("시연 단서 초기화 시험 시간 초과")
+	push_error("전역 단서 초기화 시험 시간 초과")
 	quit(1)
 
 

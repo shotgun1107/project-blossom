@@ -100,8 +100,14 @@ func _format_scene() -> void:
 	translation.add_message("format_second", "구름")
 	view.get_node("HistoryControls/OpenBacklog").pressed.emit()
 	var rows: VBoxContainer = view.get_node("Backlog/Layout/Scroll/Entries")
-	if _check(rows.get_child_count() == 1, "백로그에 대사 한 줄을 남긴다"):
-		_check(rows.get_child(0).text == expected, "백로그가 표시 당시의 이름과 조사를 보존한다")
+	var labels := rows.get_children().filter(func(node: Node) -> bool: return node is Label)
+	_check(
+		(
+			labels.map(func(row: Label) -> String: return row.text)
+			== ["구간 · 시작", expected, "고른 선택 · 채운으로 검색한다."]
+		),
+		"백로그의 구간과 선택, 표시 당시 이름과 조사를 보존한다"
+	)
 	_check(view.rewind() and view.rewind(), "대사까지 되감는다")
 	_check(body.text == expected, "되감은 대사도 표시 당시의 치환값을 쓴다")
 	_check_slot_restore(view, body, expected)
