@@ -1,6 +1,6 @@
 extends RefCounted
 
-const ClueStore = preload("res://dialogue/clues.gd")
+const DemoClues = preload("res://scenes/dialogue/demo_clues.gd")
 const History = preload("res://dialogue/history.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
 const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
@@ -20,7 +20,7 @@ static func read_start(path: String, directory: String, slot: int) -> Dictionary
 		return saved
 	# 타이틀과 같은 사용자 데이터 폴더에서 읽고, 검증을 마치기 전에는 화면을 바꾸지 않는다.
 	var clue_path := directory.get_base_dir().path_join("clues.json")
-	var clue_store := ClueStore.new(clue_path, program.get("clues", {}))
+	var clue_store := DemoClues.new(clue_path, program.get("clues", {}))
 	var loaded := clue_store.load_clues()
 	if loaded.has("error"):
 		return loaded

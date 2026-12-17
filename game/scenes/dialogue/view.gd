@@ -8,6 +8,7 @@ const Settings = preload("res://dialogue/settings.gd")
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const Board = preload("res://dialogue/board.gd")
 const ClueStore = preload("res://dialogue/clues.gd")
+const DemoClues = preload("res://scenes/dialogue/demo_clues.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
@@ -293,7 +294,7 @@ func _sync_settings_error(system_error: String) -> void:
 
 
 func _load_clues(program: Dictionary) -> String:
-	var store := ClueStore.new(clues_path, program.get("clues", {}))
+	var store := DemoClues.new(clues_path, program.get("clues", {}))
 	var loaded := store.load_clues()
 	if loaded.has("error"):
 		return loaded["error"]

@@ -95,6 +95,7 @@ func _run() -> void:
 	timeout.timeout.connect(_timeout)
 	_runner()
 	await _round_trip(_directory.path_join("clues.json"))
+	_demo_clues(_directory.path_join("clues.json"))
 	_preserve_known_clues(_directory.path_join("known.json"))
 	await _failed_install(_directory.path_join("blocked.json"))
 	await _retry_music(_directory.path_join("music.json"))
@@ -175,6 +176,55 @@ func _round_trip(path: String) -> void:
 	)
 	view.free()
 	_check(DirAccess.remove_absolute(path) == OK, "정상 저장 시험 파일을 정리한다")
+
+
+func _demo_clues(path: String) -> void:
+	var data := View.SlotRestore.read_program(View.PROGRAM_PATH)
+	if not _check(not data.has("error"), "시연 대본을 읽는다"):
+		return
+	var slots := _directory.path_join("saves")
+	for ids: Array in [
+		["시연표식", "시험종이"],
+		["시연표식", "시험반동"],
+		["시연강호흔적", "시연수문방향", "시연표식", "시험반동", "시험종이"],
+	]:
+		var old := JSON.stringify({"version": 1, "clues": ids})
+		if not _write(path, old):
+			return
+		var view := _new_view(path)
+		view.slots_path = slots
+		view.play(data.program, data.hash)
+		var kept := {"시연표식": true}
+		if ids.has("시연강호흔적"):
+			kept.merge({"시연강호흔적": true, "시연수문방향": true})
+		if not _check(
+			view._history.current.get("event", {}).get("글") == "시험_시작" and view._clues == kept,
+			"구판 단서로 새 게임을 시작하고 현행 단서를 유지한다: %s" % [ids]
+		):
+			view.free()
+			continue
+		_check(view._write_slot(1).is_empty(), "첫 대사를 저장한다")
+		var saved := View.SlotRestore.read_start(View.PROGRAM_PATH, slots, 1)
+		_check(saved.get("clues") == kept, "타이틀에서 불러올 때도 현행 단서만 읽는다")
+		_check(FileAccess.get_file_as_string(path) == old, "시작과 복원으로 원본을 바꾸지 않는다")
+		var next := kept.merged({"시연강공박자": true})
+		_check(view._clue_store.save_clues(kept, next).is_empty(), "구판 파일에 새 단서를 저장한다")
+		var store := ClueStore.new(path, data.program.clues)
+		_check(store.load_clues().get("clues") == next, "새 단서 획득 시 폐기된 ID만 정리한다")
+		view.free()
+	for id: String in ["미등록", "시험종이"]:
+		var old := JSON.stringify({"version": 1, "clues": ["시연표식", "시험종이", id]})
+		if not _write(path, old):
+			return
+		var view := _new_view(path)
+		view.play(data.program, data.hash)
+		var reason := "중복된 ID" if id == "시험종이" else "선언되지 않은 ID"
+		_check(reason in view.status.text and id in view.status.text, "구판 단서와 섞인 손상 진단: " + id)
+		_check(FileAccess.get_file_as_string(path) == old, "손상 파일을 보존한다")
+		view.free()
+	_check(DirAccess.remove_absolute(path) == OK, "시연 단서 파일을 정리한다")
+	_check(DirAccess.remove_absolute(slots.path_join("1.json")) == OK, "시연 슬롯을 지운다")
+	_check(DirAccess.remove_absolute(slots) == OK, "시연 슬롯 폴더를 지운다")
 
 
 func _preserve_known_clues(path: String) -> void:
