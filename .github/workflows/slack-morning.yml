@@ -17,6 +17,7 @@ jobs:
   clock:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       day: ${{ steps.clock.outputs.day }}
       at: ${{ steps.clock.outputs.at }}
@@ -32,6 +33,7 @@ jobs:
   publish:
     needs: clock
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency:
       group: slack-morning-${{ needs.clock.outputs.day }}
       cancel-in-progress: false
@@ -42,6 +44,8 @@ jobs:
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: '3.14'
+          cache: pip
+          cache-dependency-path: tools/slack_bot/requirements.txt
       - name: 한글 글꼴과 렌더러 준비
         run: |
           sudo apt-get update -q
