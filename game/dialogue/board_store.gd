@@ -84,4 +84,8 @@ static func _validate_edits(model: Board, edits: Variant) -> String:
 	var failure := model.restore(edits)
 	if not failure.is_empty():
 		return "보드 · " + failure.error
+	# 이력과 모듈 진입 사본도 이후 저장할 때 해제된 참조를 다시 쓰지 않는다.
+	var normalized: Dictionary = model.snapshot().choices
+	if normalized.size() != edits.choices.size():
+		edits.choices = normalized
 	return ""

@@ -41,6 +41,8 @@ func _test_acquisition(program: Dictionary) -> void:
 	_expect(view.board.acquired() == ["A", "B", "C"], "실제 대사 도착 전에 카드 획득")
 	_expect(view._clues.is_empty(), "전역 단서와 분리")
 	_expect(view.board.choose("A.범인", {"고정": "갑"}).is_empty(), "고정 선택")
+	_expect(view.board.view().cards.A.name == "먹물이름", "카드 이름 글 키 전달")
+	_expect(view.board.set_thread("A", "B", true).is_empty(), "참조할 카드 연결")
 	_expect(view.board.choose("B.주인", {"참조": "A.범인"}).is_empty(), "참조 선택")
 	_expect(view.board.set_thread("A", "C", true).is_empty(), "실 연결")
 	var edits := view.board.view()

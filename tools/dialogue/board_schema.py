@@ -1,4 +1,4 @@
-"""추리 카드의 관찰 글 키와 해석 칸별 선지를 검사한다."""
+"""추리 카드의 이름·관찰 글 키와 해석 칸별 선지를 검사한다."""
 
 from pathlib import Path
 from typing import TypedDict
@@ -21,6 +21,7 @@ class Slot(TypedDict):
 
 
 class Card(TypedDict):
+    이름: str
     관찰: str
     칸: dict[str, Slot]
 
@@ -76,7 +77,9 @@ def load_cards(directory: Path, keys: TextKeys) -> dict[str, Card]:
     references: list[tuple[FieldPath, str, str]] = []
     for card, raw in _mapping(doc, (), doc.data).items():
         _id(doc, (card,), card, key=True)
-        record = _record(doc, (card,), raw, ("관찰", "칸"))
+        record = _record(doc, (card,), raw, ("이름", "관찰", "칸"))
+        name = _string(doc, (card, "이름"), record["이름"])
+        keys.require(name, doc.location((card, "이름")), name=True)
         observation = _string(doc, (card, "관찰"), record["관찰"])
         keys.require(observation, doc.location((card, "관찰")))
         slots: dict[str, Slot] = {}
@@ -94,7 +97,7 @@ def load_cards(directory: Path, keys: TextKeys) -> dict[str, Card]:
                     references.append(
                         ((*path, "선지", i, "참조"), kind, choice["참조"])
                     )
-        cards[card] = {"관찰": observation, "칸": slots}
+        cards[card] = {"이름": name, "관찰": observation, "칸": slots}
 
     # 뒤에 선언한 칸도 후보가 될 수 있다. 순환 여부는 실제로 선택할 때 판정한다.
     for location, kind, address in references:

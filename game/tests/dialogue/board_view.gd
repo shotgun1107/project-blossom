@@ -28,8 +28,8 @@ func _run() -> void:
 	quit(0 if _failures == 0 else 1)
 
 
-func _card(text: String, options: Array) -> Dictionary:
-	return {"관찰": text, "칸": {"색": {"종류": "색", "선지": options}}}
+func _card(title: String, text: String, options: Array) -> Dictionary:
+	return {"이름": title, "관찰": text, "칸": {"색": {"종류": "색", "선지": options}}}
 
 
 func _exercise() -> void:
@@ -38,14 +38,16 @@ func _exercise() -> void:
 	root.add_child(_view)
 	_view.play_file("res://tests/dialogue/fixtures/view/program.json")
 	_window = _view.get_node("Board")
+	var envelope := _card("봉투", "봉투의 밀랍", [{"고정": "빨강"}, {"고정": "파랑"}, {"참조": "C.색"}])
+	envelope["칸"]["추가"] = {"종류": "색", "선지": [{"참조": "B.색"}]}
 	var board := (
 		Board
 		. new(
 			{
-				"A": _card("봉투의 밀랍", [{"고정": "빨강"}, {"고정": "파랑"}, {"참조": "C.색"}]),
-				"B": _card("소매에 묻은 자국", [{"참조": "A.색"}, {"참조": "D.색"}]),
-				"C": _card("찢긴 편지의 얼룩", [{"참조": "B.색"}]),
-				"D": _card("미획득", [{"고정": "검정"}]),
+				"A": envelope,
+				"B": _card("소매", "소매에 묻은 자국", [{"참조": "A.색"}, {"참조": "D.색"}]),
+				"C": _card("편지", "찢긴 편지의 얼룩", [{"참조": "B.색"}]),
+				"D": _card("미획득", "미획득 관찰", [{"고정": "검정"}]),
 			}
 		)
 	)
@@ -63,37 +65,51 @@ func _exercise() -> void:
 		_click(_view.get_node("Dialogue/QuickControls/OpenBoard"))
 	await process_frame
 	_check(_has("봉투의 밀랍") and not _has("미획득"), "획득한 관찰만 표시")
-	await _press("A")
+	await _press("색", false, 1)
+	_check(not _has("참조 봉투.색"), "잇기 전에는 획득한 카드도 후보에서 제외")
+	await _cancel()
+	await _press("봉투")
 	await _press("잇기")
 	await _cancel()
 	_check(board.snapshot().threads.is_empty(), "상대 선택 취소")
-	for pair: Array in [["A", "B"], ["B", "C"]]:
+	for pair: Array in [["봉투", "소매"], ["소매", "편지"], ["편지", "봉투"]]:
 		await _press(pair[0])
 		await _press("잇기")
 		await _press(pair[1], true)
-	_check(board.snapshot().threads == [["A", "B"], ["B", "C"]], "실 잇기")
+	_check(board.snapshot().threads == [["A", "B"], ["A", "C"], ["B", "C"]], "실 잇기")
+	_check(_has("실   봉투 — 소매"), "메모용 실은 방향 없음")
 	await _press("색", false, 1)
-	_check(not _has("참조 D.색"), "미획득 후보 제외")
+	_check(not _has("참조 미획득.색"), "미획득 후보 제외")
 	await _cancel()
 	_check(board.snapshot().choices.is_empty(), "선지 취소")
 	await _press("색", false, 1)
-	await _press("참조 A.색", true)
+	await _press("참조 봉투.색", true)
 	await _press("색", false, 2)
-	await _press("참조 B.색", true)
+	await _press("참조 소매.색", true)
 	for value: String in ["빨강", "파랑"]:
 		await _press("색")
 		await _press("고정 " + value, true)
-		for source: String in ["참조 A.색", "참조 B.색"]:
+		for source: String in ["참조 봉투.색", "참조 소매.색"]:
 			_check(_has(source + "   →   " + value + " 〈변경됨〉"), "두 참조의 표시값 연쇄 변경")
 	await _press("색")
-	await _press("참조 C.색", true)
-	_check(_has("순환 참조입니다.") and _has("A.색 → C.색 → B.색 → A.색"), "순환 경로")
+	await _press("참조 편지.색", true)
+	_check(_has("순환 참조입니다.") and _has("봉투.색 → 편지.색 → 소매.색 → 봉투.색"), "순환 경로")
 	_check(_has("고정 파랑   →   파랑"), "이전 선택 보존")
 	await _cancel()
 	await _press("색")
 	await _press("미선택", true)
-	_check(_has("참조 B.색   →   미선택"), "미선택 전파")
-	for pair: Array in [["C", "B"], ["B", "A"]]:
+	_check(_has("참조 소매.색   →   미선택"), "미선택 전파")
+	_check(_has("실   봉투 → 소매") and _has("실   소매 → 편지"), "미선택 전파 방향")
+	await _press("추가")
+	await _press("참조 소매.색", true)
+	_check(_has("실   봉투 ↔ 소매"), "서로 다른 칸의 양방향 전파")
+	await _press("봉투")
+	await _press("끊기")
+	_check(_has("소매\n직접 참조 2개가 풀립니다") and not _has("편지\n직접"), "직접 참조 수 예고")
+	await _press("소매", true)
+	_check(not _has("참조 봉투.색") and not _has("실   봉투 ↔ 소매"), "미선택인 참조와 방향 해제")
+	_check(_has("참조 소매.색") and _has("실   소매 → 편지"), "하류의 참조와 방향 유지")
+	for pair: Array in [["편지", "소매"], ["봉투", "편지"]]:
 		await _press(pair[0])
 		await _press("끊기")
 		await _press(pair[1], true)
@@ -171,7 +187,7 @@ func _module() -> void:
 	root.add_child(_view)
 	_view.play_file("res://tests/dialogue/fixtures/investigation/program.json")
 	_window = _view.get_node("Board")
-	_view.board = Board.new({"A": _card("봉투", [{"고정": "빨강"}])})
+	_view.board = Board.new({"A": _card("봉투", "밀랍", [{"고정": "빨강"}])})
 	_view.board.acquire("A")
 	await process_frame
 	var call := _view._module_call

@@ -17,9 +17,9 @@ const PROGRAM := {
 	"variables": {},
 	"cards":
 	{
-		"A": {"관찰": "글A", "칸": {"주인": {"종류": "인물", "선지": [FIRST, SECOND, FROM_B]}}},
-		"B": {"관찰": "글B", "칸": {"주인": {"종류": "인물", "선지": [FROM_A]}}},
-		"C": {"관찰": "글C", "칸": {"주인": {"종류": "인물", "선지": [FIRST]}}},
+		"A": {"이름": "이름A", "관찰": "글A", "칸": {"주인": {"종류": "인물", "선지": [FIRST, SECOND, FROM_B]}}},
+		"B": {"이름": "이름B", "관찰": "글B", "칸": {"주인": {"종류": "인물", "선지": [FROM_A]}}},
+		"C": {"이름": "이름C", "관찰": "글C", "칸": {"주인": {"종류": "인물", "선지": [FIRST]}}},
 	},
 	"scenes":
 	{
@@ -65,8 +65,8 @@ func _run() -> void:
 	_view.play_file(_program)
 	await _advance()
 	_view.board.choose("A.주인", FIRST)
-	_view.board.choose("B.주인", FROM_A)
 	_view.board.set_thread("A", "B", true)
+	_check(_view.board.choose("B.주인", FROM_A).is_empty(), "연결 뒤 참조")
 	var original := _view.board.snapshot()
 	await _advance()
 	_check(_view._write_slot(1).is_empty(), "번호 저장")
@@ -92,7 +92,7 @@ func _run() -> void:
 	_expect(original, "갑", "되감기")
 	_check(_view._history.current.cursor.index == 3, "직전 이력 커서")
 	_check(_view._restore_slot(Slots.AUTO).is_empty(), "자동 복원")
-	_expect(auto, "을", "자동")
+	_expect(auto, null, "실을 끊고 자동 저장")
 	_check(_view._restore_slot(1).is_empty(), "번호 복원")
 	_expect(original, "갑", "번호")
 	var cards := FileAccess.get_file_as_bytes(_cards)
@@ -139,12 +139,13 @@ func _module_restore() -> void:
 	_open()
 	_view.play_file(_program)
 	_view.board.choose("A.주인", FIRST)
-	_view.board.choose("B.주인", FROM_A)
+	_view.board.set_thread("A", "B", true)
+	_check(_view.board.choose("B.주인", FROM_A).is_empty(), "모듈 진입 전 참조")
 	var entry := _view.board.snapshot()
 	await _advance()
 	_view._module_call.scene.set_phase("between", 4)
 	_view.board.choose("A.주인", SECOND)
-	_view.board.set_thread("A", "B", true)
+	_view.board.set_thread("A", "C", true)
 	var current := _view.board.snapshot()
 	_check(_view._write_slot(2).is_empty(), "모듈 도중 저장")
 	_view._save_slot(1, true)
@@ -260,6 +261,22 @@ func _corruption() -> void:
 			),
 			"손상 사본 거절 · " + str(broken)
 		)
+	var unlinked := raw.duplicate(true)
+	unlinked.current.board.threads = []
+	unlinked.history[1].board.threads = []
+	var text_before := JSON.stringify(unlinked)
+	_write(path, text_before)
+	_check(_view._restore_slot(1).is_empty(), "실 없는 옛 사본 복원")
+	var migrated := {"threads": [], "choices": {"A.주인": FIRST}}
+	_expect(migrated, null, "실 없는 직접 참조만 해제")
+	_check(
+		(
+			_view._history.current.board == migrated
+			and _view._history.previous[1].board == migrated
+			and FileAccess.get_file_as_string(path) == text_before
+		),
+		"현재와 이력의 실 없는 참조를 메모리에서만 이전"
+	)
 	raw.erase("board_version")
 	for point: Dictionary in raw.history + [raw.current]:
 		point.erase("board")
