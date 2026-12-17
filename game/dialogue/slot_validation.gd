@@ -131,9 +131,15 @@ func _migrate_board(data: Dictionary, legacy: bool) -> String:
 			return "보드 저장 버전이 다릅니다."
 		return ""
 	for point: Dictionary in data["history"] + [data["current"]]:
-		if point.has("board") and not (legacy and point.board == History.EMPTY_BOARD):
+		var module: Dictionary = point.get("module", {})
+		if (
+			module.has("entry_board")
+			or (point.has("board") and not (legacy and point.board == History.EMPTY_BOARD))
+		):
 			return "보드 저장 버전이 없습니다."
 		point["board"] = History.EMPTY_BOARD.duplicate(true)
+		if module.has("current"):
+			module["entry_board"] = History.EMPTY_BOARD.duplicate(true)
 	return ""
 
 

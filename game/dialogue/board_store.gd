@@ -56,12 +56,32 @@ func validation_board() -> Dictionary:
 	return {"board": draft}
 
 
+# 진행 중인 모듈 슬롯에서만 현재 편집과 되감기용 진입 편집을 함께 둔다.
+func module_save_point(entry: Dictionary) -> Dictionary:
+	var point := entry.duplicate()
+	point["module"] = entry.module.duplicate()
+	point.module["entry_board"] = entry.board
+	point["board"] = board.snapshot()
+	return point
+
+
 static func validate(draft: Dictionary, point: Dictionary) -> String:
 	if draft.has("error"):
 		return draft.error
-	if not point.get("board") is Dictionary:
+	var module: Dictionary = point.get("module", {})
+	if module.has("current"):
+		var error := _validate_edits(draft.board, module.get("entry_board"))
+		if not error.is_empty():
+			return "모듈 진입 · " + error
+	elif module.has("entry_board"):
+		return "모듈 이력에 추가 진입 보드가 있습니다."
+	return _validate_edits(draft.board, point.get("board"))
+
+
+static func _validate_edits(model: Board, edits: Variant) -> String:
+	if not edits is Dictionary:
 		return "보드 사본이 없거나 형식이 잘못되었습니다."
-	var failure: Dictionary = draft.board.restore(point.board)
+	var failure := model.restore(edits)
 	if not failure.is_empty():
 		return "보드 · " + failure.error
 	return ""

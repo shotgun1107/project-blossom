@@ -79,12 +79,11 @@ static func use_boards(view: Control, store: BoardStore) -> void:
 
 
 static func _record_edit(edit: Dictionary, view: Control) -> void:
+	# 모듈 중에는 진입 사본과 직전 대본 대기점을 모두 고정한다.
+	if view._module_call != null or view._history.current.is_empty():
+		return
 	if edit.has("cell") or edit.has("thread"):
-		var point: Dictionary = (
-			view._history.current if view._module_call == null else view._module_call.entry
-		)
-		if not point.is_empty():
-			point["board"] = view.board.snapshot()
+		view._history.current["board"] = view.board.snapshot()
 
 
 static func prepare_rewind(view: Control, point: Dictionary) -> String:

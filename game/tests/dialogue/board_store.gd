@@ -4,6 +4,7 @@ const View = preload("res://scenes/dialogue/view.gd")
 const Scene = preload("res://scenes/dialogue/view.tscn")
 const Slots = preload("res://dialogue/slots.gd")
 const Store = preload("res://dialogue/board_store.gd")
+const Duel = preload("res://tests/dialogue/fixtures/module_restore/duel.gd")
 const EMPTY := {"threads": [], "choices": {}}
 const FIRST := {"고정": "갑"}
 const SECOND := {"고정": "을"}
@@ -109,11 +110,74 @@ func _run() -> void:
 	_view.play_file(_program)
 	_expect(EMPTY, null, "새 게임")
 	_view.free()
+	await _module_restore()
 	for dir: String in [_slots.path_join("checkpoints"), _slots, _root]:
 		for name in DirAccess.get_files_at(dir):
 			_check(DirAccess.remove_absolute(dir.path_join(name)) == OK, "시험 파일 정리")
 		_check(DirAccess.remove_absolute(dir) == OK, "시험 경로 정리")
 	quit(1 if _failed else 0)
+
+
+func _module_restore() -> void:
+	var program := PROGRAM.duplicate(true)
+	program["modules"] = {
+		"비무":
+		{
+			"씬": "res://tests/dialogue/fixtures/module_restore/duel.tscn",
+			"인자형": {"층": "정수"},
+			"결과": [Duel.WIN, Duel.LOSE],
+			"저장판": 1,
+		}
+	}
+	program.scenes["시작"] = [
+		{"op": "대사", "인물": null, "글": "진입"},
+		{"op": "플레이", "값": {"모듈": "비무", "인자": {"층": 2}, "받기": {}}},
+		{"op": "대사", "인물": null, "글": "반환"},
+		{"op": "엔딩", "값": "끝"},
+	]
+	_write(_program, JSON.stringify(program))
+	_open()
+	_view.play_file(_program)
+	_view.board.choose("A.주인", FIRST)
+	_view.board.choose("B.주인", FROM_A)
+	var entry := _view.board.snapshot()
+	await _advance()
+	_view._module_call.scene.set_phase("between", 4)
+	_view.board.choose("A.주인", SECOND)
+	_view.board.set_thread("A", "B", true)
+	var current := _view.board.snapshot()
+	_check(_view._write_slot(2).is_empty(), "모듈 도중 저장")
+	_view._save_slot(1, true)
+	_check(_view._confirm.visible, "모듈 도중 덮어쓰기 확인")
+	_view.board.choose("A.주인", FIRST)
+	_view._confirm._yes.pressed.emit()
+	_view.board.choose("A.주인", SECOND)
+	for slot: int in [0, 2, 1]:
+		if slot != 0:
+			_check(_view._restore_slot(slot).is_empty(), "모듈 도중 슬롯 불러오기")
+			_check(_view._module_call.scene.progress.turn == 4, "모듈 현재 턴 복원")
+			_expect(current, "을", "모듈 현재 편집 복원")
+		_view._module_call.scene.finished.emit(Duel.WIN)
+		await process_frame
+		_check(_view._module_call == null, "모듈 완료")
+		_expect(current, "을", "모듈 완료 후 편집 유지")
+		_check(_view.rewind() and _view._module_call.scene.progress.turn == 1, "모듈 진입 턴 복원")
+		_expect(entry, "갑", "모듈 진입 편집으로 되감기 · 슬롯 " + str(slot))
+	var path := _slots.path_join("2.json")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data.current.module.erase("entry_board")
+	_write(path, JSON.stringify(data))
+	_check("모듈 진입" in _view._restore_slot(2), "새 판에서 모듈 진입 편집 누락 거절")
+	_expect(entry, "갑", "거절 후 진입 편집 보존")
+	data.erase("board_version")
+	for point: Dictionary in data.history + [data.current]:
+		point.erase("board")
+	_write(path, JSON.stringify(data))
+	_check(_view._restore_slot(2).is_empty(), "구판 모듈 슬롯 이전")
+	_check(
+		_view._module_call.entry.board == EMPTY and _view.board.snapshot() == EMPTY, "구판 모듈 편집 초기화"
+	)
+	_view.free()
 
 
 func _failed_install() -> void:

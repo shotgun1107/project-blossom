@@ -415,8 +415,9 @@ func _write_slot(slot: int) -> String:
 	if not _slots_available():
 		return "플레이 모듈을 저장할 슬롯 경로와 실행 대본이 필요합니다."
 	var call := _module_call
+	var point := _board_store.module_save_point(call.entry)
 	return ModuleCheckpoint.save_active(
-		_slot_store, slot, _history, call.entry, call.scene, call.backlog, call.backlog_marks
+		_slot_store, slot, _history, point, call.scene, call.backlog, call.backlog_marks
 	)
 
 
@@ -438,7 +439,10 @@ func _request_write(slot: int, report: Callable, ask: bool) -> void:
 	if save.has("error"):
 		report.call(save["error"])
 	else:
-		var write := Restore.write_frozen.bind(_slot_store, slot, save["history"], report)
+		var frozen: History = save["history"]
+		if _module_call != null:
+			frozen.current = _board_store.module_save_point(frozen.current)
+		var write := Restore.write_frozen.bind(_slot_store, slot, frozen, report)
 		var target: String = $Slots.describe(slot)
 		_ask_confirmation(Confirm.OVERWRITE, write, target + "\n이 저장을 덮어쓸까요?")
 
@@ -715,6 +719,9 @@ func _play_module(
 				call.entry["board"] = board.snapshot()
 		else:
 			call.entry = ModuleCheckpoint.entry_only(resume)
+			if resume.module.has("current"):
+				call.entry["board"] = call.entry.module["entry_board"]
+				call.entry.module.erase("entry_board")
 		if call.is_live():
 			preload("res://scenes/dialogue/wuxia_route.gd").attach(scene, waiting_step["state"])
 			if not call.entry.is_empty():
