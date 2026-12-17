@@ -6,11 +6,13 @@ const Condition = preload("res://dialogue/condition.gd")
 const History = preload("res://dialogue/history.gd")
 const Snapshots = preload("res://dialogue/slot_snapshots.gd")
 const VERSION := 2
+const BOARD_VERSION := 1
 const RESUME := "resume"
 const CHECKPOINT := "checkpoint"
 const SELF := "self"
 const LINK_CACHE_LIMIT := 128
 
+var _draft: Dictionary
 var _snapshots: Snapshots
 var _script_hash: String
 var _read_checkpoint: Callable
@@ -21,12 +23,14 @@ var _completed: Dictionary[String, String] = {}
 
 
 func _init(
+	draft: Dictionary,
 	snapshots: Snapshots,
 	script_hash: String,
 	read_checkpoint: Callable,
 	checkpoint_links: Dictionary[Array, Array] = {},
 	verify_checkpoint := Callable()
 ) -> void:
+	_draft = draft
 	_snapshots = snapshots
 	_script_hash = script_hash
 	_read_checkpoint = read_checkpoint
@@ -110,6 +114,13 @@ func _decode(
 	if result.has("error"):
 		return result
 	var legacy := int(data["save_version"]) == 1
+	if not data.has("board_version"):
+		for point: Dictionary in data["history"] + [data["current"]]:
+			if point.has("board") and not (legacy and point.board == History.EMPTY_BOARD):
+				return {"error": "보드 저장 버전이 없습니다."}
+			point["board"] = History.EMPTY_BOARD.duplicate(true)
+	elif not Condition.is_script_integer(data.board_version) or data.board_version != BOARD_VERSION:
+		return {"error": "보드 저장 버전이 다릅니다."}
 	reason = _restore_history_refs(result["history"], legacy, pending, id, digest)
 	return result if reason.is_empty() else {"error": reason}
 
@@ -154,6 +165,13 @@ func _restore_history_refs(
 func _restore_references(
 	point: Dictionary, legacy: bool, pending: Array[Array], owner := "", digest := ""
 ) -> String:
+	if _draft.has("error"):
+		return _draft.error
+	if not point.get("board") is Dictionary:
+		return "보드 사본이 없거나 형식이 잘못되었습니다."
+	var failure: Dictionary = _draft.board.restore(point.board)
+	if not failure.is_empty():
+		return "보드 · " + failure.error
 	if legacy:
 		point["current_checkpoint"] = null
 		point["checkpoint_refs"] = {}
