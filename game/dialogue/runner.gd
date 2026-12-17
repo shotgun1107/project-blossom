@@ -6,6 +6,8 @@ const Condition = preload("res://dialogue/condition.gd")
 ## 컴파일된 format 0 대본의 명령 하나를 실행한다. 입력 자료를 수정하지 않는다.
 ## 커서는 {scene, index}다. 성공 시 다음 커서, 상태, 단서 집합, 이벤트를 반환한다.
 ## 단서 집합은 획득한 ID만 키로 가진다. 파일 저장은 호출자가 맡는다.
+## 카드획득에서는 acquired_cards에 획득 후 ID 목록을 담는다. 선조회 중에는 보드를 바꾸지 않는다.
+## 호출자는 실제 명령 차례에 저장 성공 뒤 이벤트의 ID를 보드에 반영한다.
 ## 선택·플레이 대기 때는 같은 커서를, 엔딩 때는 null을 돌려준다.
 ## 선택은 options의 글 키, 플레이는 값의 모듈·인자를 내고 각각 글 키·결과 묶음을 받는다.
 ## 분기 이벤트의 index는 간선 순번이다. 실패 시 현재 커서와 상태, 오류 원인을 반환한다.
@@ -20,7 +22,8 @@ static func step(
 	response: Variant = null,
 	clues: Dictionary = {},
 	current_checkpoint: Variant = null,
-	checkpoints: Dictionary = {}
+	checkpoints: Dictionary = {},
+	acquired_cards: Array = []
 ) -> Dictionary:
 	if not cursor is Dictionary:
 		return _failure(cursor, state, "잘못된 커서입니다.")
@@ -52,6 +55,11 @@ static func step(
 		"설정", "더함":
 			changes = value
 			add = op == "더함"
+		"카드획득":
+			var cards: Variant = program.get("cards")
+			if not value is String or not cards is Dictionary or not cards.has(value):
+				return _failure(cursor, state, "선언되지 않은 카드입니다: %s" % str(value))
+			event = command.duplicate(true)
 		"단서획득":
 			if not value is String or not definitions.has(value):
 				return _failure(cursor, state, "선언되지 않은 전역 단서입니다: %s" % str(value))
@@ -170,7 +178,14 @@ static func step(
 	var next_clues := clues.duplicate()
 	if not acquired.is_empty():
 		next_clues[acquired] = true
-	return _success({"scene": scene, "index": next_index}, next_state, event, next_clues)
+	var result := _success({"scene": scene, "index": next_index}, next_state, event, next_clues)
+	if op == "카드획득":
+		var ids := acquired_cards.duplicate()
+		if not ids.has(value):
+			ids.append(value)
+			ids.sort()
+		result["acquired_cards"] = ids
+	return result
 
 
 static func _regress(

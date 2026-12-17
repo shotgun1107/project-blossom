@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
+from .board_schema import Card, load_cards
 from .condition import Condition, parse_condition
 from .investigation_schema import load_investigations
 from .keys import SourceText, TextKeys, yaml_files
@@ -140,6 +141,7 @@ class _SceneCompiler:
         destinations: set[str],
         keys: TextKeys,
         *,
+        cards: dict[str, Card],
         modules: dict[str, Module],
         investigation_numbers: dict[str, int | None],
         stage_defaults: StageDefaults | None,
@@ -150,6 +152,7 @@ class _SceneCompiler:
         self.definitions = definitions
         self.destinations = destinations
         self.keys = keys
+        self.cards = cards
         self.modules = modules
         self.investigation_numbers = investigation_numbers
         self.stage_defaults = stage_defaults
@@ -213,6 +216,13 @@ class _SceneCompiler:
             compiled = self._stage_effect(field, argument)
         elif op in _CHANGES:
             compiled = self._change(field, argument, op)
+        elif op == "카드획득":
+            compiled = _id(self.doc, field, _string(self.doc, field, argument))
+            if compiled not in self.cards:
+                raise DialogueError(
+                    self.doc.location(field),
+                    f"카드 {compiled!r}가 선언되지 않았습니다. 카드.yml에 선언된 ID를 쓰세요.",
+                )
         elif op == "단서획득":
             compiled = self._clue(field, argument)
         elif op == "복귀점":
@@ -516,6 +526,7 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
     }
     for actor, name_key in name_keys.items():
         keys.require(name_key, characters.location((actor, "이름")), name=True)
+    cards = load_cards(defs_dir, keys)
     checkpoints = _Checkpoints()
     scenes = {
         scene: _SceneCompiler(
@@ -523,6 +534,7 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
             definitions,
             destinations,
             keys,
+            cards=cards,
             modules=modules,
             investigation_numbers=investigation_numbers,
             stage_defaults=stage_defaults,
@@ -547,6 +559,8 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
         bundle["modules"] = modules
     if investigations:
         bundle["investigations"] = investigations
+    if cards:
+        bundle["cards"] = cards
     if definitions.clues:
         bundle["clues"] = definitions.clues
     if stage_defaults is not None:
