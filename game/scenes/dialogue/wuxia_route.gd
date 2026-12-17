@@ -1,10 +1,6 @@
 extends Control
 
 const MapScene = preload("res://scenes/dialogue/modules/wuxia_map/map.gd")
-const HYPOTHESES := {
-	"바로넘기": "첫소리에 바로 건넌다",
-	"기다렸다넘기": "메아리가 울릴 때까지 기다린다",
-}
 
 var _visited: Array[Rect2] = []
 
@@ -31,10 +27,8 @@ func _show_progress(map: MapScene, floor: int, state: Dictionary) -> void:
 			places.append(place)
 	if not places.is_empty():
 		_label("Trail", 175, "지나온 길  ·  " + " → ".join(places), MapScene.JADE)
-	if floor == 4:
-		var hypothesis: String = HYPOTHESES.get(state.get("시험.가설"), "")
-		var text := "등록된 가설 없음" if hypothesis.is_empty() else "등록한 가설  ·  " + hypothesis
-		_label("Hypothesis", 447, "결전 준비  ·  " + text, MapScene.SOFT)
+	if floor == 4 and state.has("강호.대응"):
+		_label("Response", 447, "결전 준비  ·  " + state["강호.대응"], MapScene.SOFT)
 
 
 func _label(id: String, top: float, text: String, color: Color) -> void:

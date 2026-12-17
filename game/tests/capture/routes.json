@@ -29,17 +29,6 @@
     "_regression_failure", ["advance", "시연_수문실패"],
     ["visible", "DialogueView/Dialogue/Regression"], ["choice", "시연_수문열기"]
   ],
-  "_board": [
-    "_fork", ["choose", "문_추리선택"],
-    ["advance", "문_안내"], ["advance", "문_울림"], ["advance", "문_조사"],
-    ["module", "시험문틈조사"], ["area", "문고리"], ["advance", "문_문고리"],
-    ["module", "시험문틈조사"], ["area", "문틈"], ["advance", "문_끼인종이"],
-    ["choose", "문_엮기"], ["module", "시험문"]
-  ],
-  "_board_linked": [
-    "_board", ["board_click", "A"], ["board_click", "B"],
-    ["board_click", "B"], ["board_click", "C"]
-  ],
   "title": [["visible", "Menu/Buttons/NewGame"]],
   "settings": [["click", "Menu/Buttons/OpenSettings"], ["visible", "Settings"]],
   "dialogue-narration": ["_start", ["line", "시험_시작"], ["hidden", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
@@ -55,19 +44,6 @@
   "investigation-start": ["_site", ["checked", ""]],
   "investigation-progress": ["_site_checked"],
   "investigation-complete": ["_site_complete", ["choice", "시연_수문시험"]],
-  "deduction-start": ["_board", ["board_state", {"threads": [], "slots": ["", "", ""], "register": false}]],
-  "deduction-missing": [
-    "_board_linked", ["board_click", "등록"],
-    ["board_state", {"threads": ["AB", "BC"], "slots": ["", "", ""], "register": false}]
-  ],
-  "deduction-ready": [
-    "_board_linked", ["board_click", "첫소리"],
-    ["board_state", {"threads": ["AB", "BC"], "slots": ["첫소리", "즉시", "내딛기"], "register": true}]
-  ],
-  "deduction-registered": [
-    "deduction-ready",
-    ["board_click", "등록"], ["line", "문_발을딛다"]
-  ],
   "wuxia-map": ["_fork", ["choose", "강호시연_선택"], ["module", "강호1층"]],
   "duel": [
     "_fork", ["choose", "시연_비무선택"], ["choose", "비무_누적형"], ["choose", "비무_누적형정공형"],

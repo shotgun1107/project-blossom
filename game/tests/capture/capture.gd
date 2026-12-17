@@ -2,7 +2,6 @@ extends Node
 
 const TITLE := preload("res://scenes/title/title.tscn")
 const VIEW := preload("res://scenes/dialogue/view.gd")
-const BOARD := preload("res://scenes/dialogue/modules/deduction/board.gd")
 const SITE := preload("res://scenes/dialogue/modules/investigation/investigation.gd")
 const SIZE := Vector2i(1920, 1080)
 const LINE := "Dialogue/Line/Margin/Text"
@@ -156,25 +155,12 @@ func _module_step(op: String, arg: Variant) -> bool:
 				)
 			"checked":
 				return scene is SITE and scene.get_checked_ids() == ([] if arg == "" else [arg])
-			"board_click":
-				return scene is BOARD and BOARD.TARGETS.has(arg)
-			"board_state":
-				return (
-					scene is BOARD
-					and scene.can_save()
-					and scene.threads == arg["threads"]
-					and scene.slots() == arg["slots"]
-					and scene.can_register() == arg["register"]
-				)
 		return false
 	if not await _wait(ready):
 		return false
 	var scene := _module()
 	if op == "area":
 		await _mouse(scene.get_area_rect(arg).get_center())
-	elif op == "board_click":
-		var local: Vector2 = BOARD.TARGETS[arg].get_center()
-		await _mouse(scene.get_global_transform_with_canvas() * local)
 	return true
 
 

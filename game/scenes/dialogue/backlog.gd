@@ -17,9 +17,7 @@ const SECTION_TITLES := {
 	"시연강호수련": "수련",
 	"시연강호3층": "강호 3층",
 	"시연강호사건": "사건 조사",
-	"시험울림": "문의 메아리",
-	"시험종이조사": "문틈의 종이",
-	"시험문앞": "문 앞",
+	"시연강호누각": "누각 조사",
 }
 
 @onready var _scroll: ScrollContainer = $Layout/Scroll
