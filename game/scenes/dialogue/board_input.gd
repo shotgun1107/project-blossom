@@ -65,6 +65,8 @@ func _open(host: Node = _view) -> void:
 		_layer.close_requested.connect(close)
 		reparent(_layer, false)
 		_layer.popup_centered(Vector2i(_view.size))
+	if has_node("Content"):
+		$Content.display(_view.board)
 	show()
 	$Close.grab_focus()
 
@@ -119,5 +121,19 @@ func _route_input(event: InputEvent, viewport: Viewport) -> void:
 				_open(_view if viewport == _view.get_viewport() else viewport)
 	elif visible and not event is InputEventMouse:
 		viewport.set_input_as_handled()
-		if $Close.has_focus() and event.is_action_pressed(&"ui_accept", false, true):
-			close()
+		if event.is_action_pressed(&"ui_cancel") and has_node("Content"):
+			$Content.cancel()
+		elif event.is_action_pressed(&"ui_focus_next", false, true):
+			_move_focus(viewport, 1)
+		elif event.is_action_pressed(&"ui_focus_prev", false, true):
+			_move_focus(viewport, -1)
+		elif event.is_action_pressed(&"ui_accept", false, true):
+			var focus := viewport.gui_get_focus_owner()
+			if focus is Button and is_ancestor_of(focus) and not focus.disabled:
+				focus.pressed.emit()
+
+
+func _move_focus(viewport: Viewport, step: int) -> void:
+	var buttons := find_children("*", "Button", true, false)
+	var index := buttons.find(viewport.gui_get_focus_owner())
+	buttons[posmod(index + step, buttons.size())].grab_focus()

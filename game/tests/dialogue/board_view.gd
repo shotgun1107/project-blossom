@@ -1,0 +1,184 @@
+extends SceneTree
+
+const ViewScene = preload("res://scenes/dialogue/view.tscn")
+const View = preload("res://scenes/dialogue/view.gd")
+const Board = preload("res://dialogue/board.gd")
+
+var _view: View
+var _window: Panel
+var _keyboard: bool
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	root.size = Vector2i(960, 540)
+	await process_frame
+	for keyboard: bool in [false, true]:
+		_keyboard = keyboard
+		await _exercise()
+		_view.free()
+	await _module()
+	await create_timer(0.15).timeout
+	if _failures == 0:
+		print("추리 보드 마우스·키보드 편집 검사 통과")
+	quit(0 if _failures == 0 else 1)
+
+
+func _card(text: String, options: Array) -> Dictionary:
+	return {"관찰": text, "칸": {"색": {"종류": "색", "선지": options}}}
+
+
+func _exercise() -> void:
+	_view = ViewScene.instantiate()
+	_view.autostart = false
+	root.add_child(_view)
+	_view.play_file("res://tests/dialogue/fixtures/view/program.json")
+	_window = _view.get_node("Board")
+	var board := (
+		Board
+		. new(
+			{
+				"A": _card("봉투의 밀랍", [{"고정": "빨강"}, {"고정": "파랑"}, {"참조": "C.색"}]),
+				"B": _card("소매에 묻은 자국", [{"참조": "A.색"}, {"참조": "D.색"}]),
+				"C": _card("찢긴 편지의 얼룩", [{"참조": "B.색"}]),
+				"D": _card("미획득", [{"고정": "검정"}]),
+			}
+		)
+	)
+	_view.board = board
+	for id: String in ["A", "B", "C"]:
+		board.acquire(id)
+	await process_frame
+	var body: Label = _view.get_node("Dialogue")._body
+	var count := body.visible_characters
+	if _keyboard:
+		_key(KEY_B)
+		_key(KEY_TAB, true)
+		_check(root.gui_get_focus_owner().text.begins_with("색"), "역순으로 마지막 칸에 도착")
+	else:
+		_click(_view.get_node("Dialogue/QuickControls/OpenBoard"))
+	await process_frame
+	_check(_has("봉투의 밀랍") and not _has("미획득"), "획득한 관찰만 표시")
+	await _press("A")
+	await _press("잇기")
+	await _cancel()
+	_check(board.snapshot().threads.is_empty(), "상대 선택 취소")
+	for pair: Array in [["A", "B"], ["B", "C"]]:
+		await _press(pair[0])
+		await _press("잇기")
+		await _press(pair[1], true)
+	_check(board.snapshot().threads == [["A", "B"], ["B", "C"]], "실 잇기")
+	await _press("색", false, 1)
+	_check(not _has("참조 D.색"), "미획득 후보 제외")
+	await _cancel()
+	_check(board.snapshot().choices.is_empty(), "선지 취소")
+	await _press("색", false, 1)
+	await _press("참조 A.색", true)
+	await _press("색", false, 2)
+	await _press("참조 B.색", true)
+	for value: String in ["빨강", "파랑"]:
+		await _press("색")
+		await _press("고정 " + value, true)
+		for source: String in ["참조 A.색", "참조 B.색"]:
+			_check(_has(source + "   →   " + value + " 〈변경됨〉"), "두 참조의 표시값 연쇄 변경")
+	await _press("색")
+	await _press("참조 C.색", true)
+	_check(_has("순환 참조입니다.") and _has("A.색 → C.색 → B.색 → A.색"), "순환 경로")
+	_check(_has("고정 파랑   →   파랑"), "이전 선택 보존")
+	await _cancel()
+	await _press("색")
+	await _press("미선택", true)
+	_check(_has("참조 B.색   →   미선택"), "미선택 전파")
+	for pair: Array in [["C", "B"], ["B", "A"]]:
+		await _press(pair[0])
+		await _press("끊기")
+		await _press(pair[1], true)
+	_check(board.snapshot().threads.is_empty(), "실 끊기")
+	await _press("닫기")
+	_check(not _window.visible and body.visible_characters == count, "대사 위치를 보존하고 닫기")
+
+
+func _cancel() -> void:
+	if _keyboard:
+		_key(KEY_ESCAPE)
+	else:
+		await _press("취소")
+	_check(not _has("취소"), "중간 선택 해제")
+
+
+func _has(fragment: String) -> bool:
+	for node: Node in _window.find_children("*", "Control", true, false):
+		if (node is Label or node is Button) and fragment in node.text:
+			return true
+	return false
+
+
+func _press(prefix: String, editor := false, skip := 0) -> void:
+	await process_frame
+	await process_frame
+	var area := _window.get_node("Content/Editor") if editor else _window
+	for button: Button in area.find_children("*", "Button", true, false):
+		if not button.text.begins_with(prefix):
+			continue
+		if skip > 0:
+			skip -= 1
+			continue
+		if not _keyboard:
+			_click(button)
+			return
+		for i in range(24):
+			if button.has_focus():
+				_key(KEY_ENTER)
+				return
+			_key(KEY_TAB)
+		break
+	_check(false, "버튼 도달 실패 " + prefix)
+
+
+func _key(code: Key, shift := false) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.shift_pressed = shift
+		event.pressed = down
+		root.push_input(event, true)
+
+
+func _click(button: Button) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = button.get_global_rect().get_center()
+		event.global_position = event.position
+		event.pressed = down
+		root.push_input(event, true)
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		_failures += 1
+		push_error(("키보드 " if _keyboard else "마우스 ") + message)
+
+
+func _module() -> void:
+	_view = ViewScene.instantiate()
+	_view.autostart = false
+	root.add_child(_view)
+	_view.play_file("res://tests/dialogue/fixtures/investigation/program.json")
+	_window = _view.get_node("Board")
+	_view.board = Board.new({"A": _card("봉투", [{"고정": "빨강"}])})
+	_view.board.acquire("A")
+	await process_frame
+	var call := _view._module_call
+	_key(KEY_B)
+	await _press("색")
+	await _press("고정 빨강", true)
+	_key(KEY_B)
+	_check(_view.board.snapshot().choices.has("A.색"), "모듈 도중 편집")
+	_check(_view._module_call == call and call.can_play() and call.scene.has_focus(), "조사 재개")
+	_view.free()

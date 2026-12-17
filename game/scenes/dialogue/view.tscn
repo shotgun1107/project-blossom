@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scenes/dialogue/menu_hint.gd" id="menu_hint"]
 [ext_resource type="Script" path="res://scenes/dialogue/system_menu.gd" id="system_menu"]
 [ext_resource type="Script" path="res://scenes/dialogue/board_input.gd" id="board_input"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue/board_view.tscn" id="board_view"]
 [ext_resource type="Theme" path="res://scenes/common/blossom_theme.tres" id="theme"]
 
 [sub_resource type="StyleBoxFlat" id="EndingPanel"]
@@ -493,7 +494,18 @@ text = "닫기"
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
+theme = ExtResource("theme")
 script = ExtResource("board_input")
+
+[node name="Background" type="PanelContainer" parent="Board"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Title" type="Label" parent="Board"]
+offset_left = 16.0
+offset_bottom = 40.0
+text = "추리 보드"
+vertical_alignment = 1
 
 [node name="Close" type="Button" parent="Board"]
 anchor_left = 1.0
@@ -501,3 +513,5 @@ anchor_right = 1.0
 offset_left = -112.0
 offset_bottom = 40.0
 text = "닫기 (B)"
+
+[node name="Content" parent="Board" instance=ExtResource("board_view")]
