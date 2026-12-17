@@ -6,6 +6,7 @@ const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
 const Settings = preload("res://dialogue/settings.gd")
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
+const Board = preload("res://dialogue/board.gd")
 const ClueStore = preload("res://dialogue/clues.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Runner = preload("res://dialogue/runner.gd")
@@ -40,6 +41,7 @@ var slots_path := ""
 var clues_path := ""
 # 실제 게임 세션에서만 장면 진입과 타이틀 복귀를 자동 저장한다.
 var autosave_enabled := false
+var board: Board
 var _settings_store: Settings
 var _playback_settings_error := ""
 var _slot_store: SlotStore
@@ -181,6 +183,7 @@ func play_file(path: String) -> Dictionary:
 
 func prepare_slot_start(saved: Dictionary) -> void:
 	_program = saved["program"]
+	board = Board.new(_program.get("cards", {}))
 	_slot_store = saved["store"]
 	_history = saved["history"]
 	_prepared_module = saved.get("prepared")
@@ -303,6 +306,7 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 		return {"error": error}
 	_history = History.new()
 	_program = program
+	board = Board.new(program.get("cards", {}))
 	$Dialogue.characters = program["characters"]
 	_slot_store = (
 		null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
