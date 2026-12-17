@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scenes/dialogue/ending.gd" id="ending"]
 [ext_resource type="Script" path="res://scenes/dialogue/menu_hint.gd" id="menu_hint"]
 [ext_resource type="Script" path="res://scenes/dialogue/system_menu.gd" id="system_menu"]
+[ext_resource type="Script" path="res://scenes/dialogue/board_input.gd" id="board_input"]
 [ext_resource type="Theme" path="res://scenes/common/blossom_theme.tres" id="theme"]
 
 [sub_resource type="StyleBoxFlat" id="EndingPanel"]
@@ -174,11 +175,18 @@ popup/item_1/text = "전체 대사"
 popup/item_1/id = 1
 
 [node name="QuickControls" type="HBoxContainer" parent="Dialogue"]
+grow_horizontal = 0
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 alignment = 2
+
+[node name="OpenBoard" type="Button" parent="Dialogue/QuickControls"]
+theme_type_variation = &"MenuItem"
+action_mode = 0
+text = "보드"
+tooltip_text = "추리 보드 (B)"
 
 [node name="Backlog" type="Button" parent="Dialogue/QuickControls"]
 theme_type_variation = &"MenuItem"
@@ -480,3 +488,16 @@ offset_bottom = 40.0
 text = "닫기"
 
 [node name="Confirm" parent="." instance=ExtResource("confirm")]
+
+[node name="Board" type="Panel" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("board_input")
+
+[node name="Close" type="Button" parent="Board"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -112.0
+offset_bottom = 40.0
+text = "닫기 (B)"
