@@ -68,6 +68,12 @@ static func _previous_choice_context(current: Dictionary, translate: Callable) -
 	return Format.render(translate.call(line["text_key"]), line["substitutions"])
 
 
+## 대사 선조회와 분리한 실제 획득 적용 지점이다.
+static func _acquire_card(view: Control, id: String) -> String:
+	var result: Dictionary = view.board.acquire(id)
+	return result.get("error", "")
+
+
 static func step_to_wait(
 	view: Control,
 	cursor: Variant,
@@ -149,6 +155,10 @@ static func step_to_wait(
 					if view.autosave_enabled and entering_scene and event["op"] != "엔딩":
 						view._save_auto_slot()
 					return {}
+				"카드획득":
+					error = _acquire_card(view, event["값"])
+					if not error.is_empty():
+						break
 				"복귀점":
 					declaration = result
 				"플레이":

@@ -36,12 +36,16 @@ class BoardCompileTests(unittest.TestCase):
             self.write(file, "{}\n")
         self.write(
             "글/ko/첫장.yml",
-            "흔적: 먹이 묻었다.\n발자국: 발자국이 있다.\n증언: 누군가 보았다.\n",
+            "흔적: 먹이 묻었다.\n발자국: 발자국이 있다.\n증언: 누군가 보았다.\n확인: 다시 살핀다.\n",
         )
         self.write(CARDS, SOURCE)
+        defaults = Path(__file__).parent / "fixtures/stage_effect/연출기본값.yml"
+        self.write("정의/연출기본값.yml", defaults.read_text(encoding="utf-8"))
         self.write(
             ENTRY,
-            "- 카드획득: A\n- 카드획득: B\n- 카드획득: C\n- 카드획득: A\n- 엔딩: 끝\n",
+            "- 무대 연출: {종류: 대기, 시간: 100000}\n"
+            "- 카드획득: A\n- 카드획득: B\n- 카드획득: C\n"
+            "- 서술: 확인\n- 카드획득: A\n- 엔딩: 끝\n",
         )
 
     def write(self, path, text):
