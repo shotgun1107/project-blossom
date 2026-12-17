@@ -2,6 +2,7 @@ extends RefCounted
 
 ## 한 작업에서 슬롯의 형식과 참조를 검증한다. 사본의 원문은 호출자가 읽어서 제공한다.
 
+const BoardStore = preload("res://dialogue/board_store.gd")
 const Condition = preload("res://dialogue/condition.gd")
 const History = preload("res://dialogue/history.gd")
 const Snapshots = preload("res://dialogue/slot_snapshots.gd")
@@ -114,15 +115,26 @@ func _decode(
 	if result.has("error"):
 		return result
 	var legacy := int(data["save_version"]) == 1
-	if not data.has("board_version"):
-		for point: Dictionary in data["history"] + [data["current"]]:
-			if point.has("board") and not (legacy and point.board == History.EMPTY_BOARD):
-				return {"error": "보드 저장 버전이 없습니다."}
-			point["board"] = History.EMPTY_BOARD.duplicate(true)
-	elif not Condition.is_script_integer(data.board_version) or data.board_version != BOARD_VERSION:
-		return {"error": "보드 저장 버전이 다릅니다."}
+	reason = _migrate_board(data, legacy)
+	if not reason.is_empty():
+		return {"error": reason}
 	reason = _restore_history_refs(result["history"], legacy, pending, id, digest)
 	return result if reason.is_empty() else {"error": reason}
+
+
+func _migrate_board(data: Dictionary, legacy: bool) -> String:
+	if data.has("board_version"):
+		if (
+			not Condition.is_script_integer(data.board_version)
+			or data.board_version != BOARD_VERSION
+		):
+			return "보드 저장 버전이 다릅니다."
+		return ""
+	for point: Dictionary in data["history"] + [data["current"]]:
+		if point.has("board") and not (legacy and point.board == History.EMPTY_BOARD):
+			return "보드 저장 버전이 없습니다."
+		point["board"] = History.EMPTY_BOARD.duplicate(true)
+	return ""
 
 
 func _validate_header(data: Dictionary, kind: String, id: String) -> String:
@@ -165,17 +177,12 @@ func _restore_history_refs(
 func _restore_references(
 	point: Dictionary, legacy: bool, pending: Array[Array], owner := "", digest := ""
 ) -> String:
-	if _draft.has("error"):
-		return _draft.error
-	if not point.get("board") is Dictionary:
-		return "보드 사본이 없거나 형식이 잘못되었습니다."
-	var failure: Dictionary = _draft.board.restore(point.board)
-	if not failure.is_empty():
-		return "보드 · " + failure.error
-	if legacy:
-		point["current_checkpoint"] = null
-		point["checkpoint_refs"] = {}
-		return ""
+	var error := BoardStore.validate(_draft, point)
+	if legacy or not error.is_empty():
+		if legacy:
+			point["current_checkpoint"] = null
+			point["checkpoint_refs"] = {}
+		return error
 	var refs: Variant = point.get("checkpoint_refs")
 	var current: Variant = point.get("current_checkpoint")
 	if not refs is Dictionary or not point.has("current_checkpoint"):

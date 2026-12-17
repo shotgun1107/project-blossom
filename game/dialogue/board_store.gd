@@ -54,3 +54,14 @@ func validation_board() -> Dictionary:
 	for id: String in board.acquired():
 		draft.acquire(id)
 	return {"board": draft}
+
+
+static func validate(draft: Dictionary, point: Dictionary) -> String:
+	if draft.has("error"):
+		return draft.error
+	if not point.get("board") is Dictionary:
+		return "보드 사본이 없거나 형식이 잘못되었습니다."
+	var failure: Dictionary = draft.board.restore(point.board)
+	if not failure.is_empty():
+		return "보드 · " + failure.error
+	return ""
