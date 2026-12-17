@@ -123,6 +123,7 @@ func _ready() -> void:
 	)
 	if OS.is_debug_build():
 		add_child(load("res://scenes/dev/jump.gd").new())
+		move_child($Board, -1)
 	_update_history_controls()
 	if not _history.current.is_empty():
 		$Dialogue.characters = _program["characters"]
@@ -349,6 +350,7 @@ func rewind() -> bool:
 
 
 func request_quit() -> void:
+	$Board.close()
 	_ask_confirmation(Confirm.QUIT, _quit_game)
 
 
@@ -593,6 +595,7 @@ func _run(error: String, restored := false) -> Dictionary:
 			_skip.set_pressed_no_signal(false)
 			_running = false
 			status.text = "엔딩 · %s" % event["값"]
+			$Dialogue/QuickControls/OpenBoard.hide()
 			_ending.present(event["값"], current["state"])
 			return {"ending": event["값"]}
 		if event["op"] == "플레이":
@@ -958,6 +961,7 @@ func _save_clues_with_retry(next: Dictionary) -> void:
 
 
 func _update_history_controls() -> void:
+	$Dialogue/QuickControls/OpenBoard.visible = _running and not _waiting_for_clue_retry
 	_menu.update_actions()
 
 
