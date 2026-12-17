@@ -17,7 +17,7 @@ const CHOICE_SPLIT := 0.365
 const CHOICE_BUTTON_STYLES := [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]
 const REGRESSION_DETAILS := {
 	"시연수문": ["수문 앞", "시연수문방향", "작은 손잡이 아래의 왼쪽 화살표"],
-	"시험문앞": ["두 번 울리는 문 앞", "시험반동", "메아리가 울릴 때 떨어진 종이"],
+	"시연강호대응": ["누각 앞", "시연강공박자", "두 번째 울림에 맞춰 들어오는 강공"],
 }
 const REPEAT_HINT := "↑ ↓ 방향키로 선택 · Enter로 확정"
 

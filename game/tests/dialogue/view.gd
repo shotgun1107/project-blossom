@@ -243,7 +243,7 @@ func _add_choice_context_routes(scenes: Dictionary) -> void:
 	var routes: Array = scenes["시연기억길"][1]["값"]
 	routes.resize(3)
 	routes[2]["이동"] = "시연덱선택"
-	for key: String in ["강호시연_선택", "시연_비무장행", "문_추리선택"]:
+	for key: String in ["강호시연_선택", "시연_비무장행", "강호시연_도전"]:
 		routes.append({"글": key})
 	scenes["시연덱선택"] = [
 		{

@@ -178,14 +178,14 @@ func _backlog_position() -> void:
 	var lines: Array[Dictionary] = []
 	for index in range(16):
 		lines.append({"text_key": "기록 %d" % index, "name_key": "", "substitutions": {}})
-	var latest := "첫소리가 그친 뒤에도 종이는 문틈에 단단히 물려 있다. ".repeat(5)
+	var latest := "수문에 걸린 작은 손잡이 아래로 왼쪽 화살표가 보인다. ".repeat(5)
 	lines.append({"text_key": latest, "name_key": "", "substitutions": {}})
 	view._history.current = {
 		"backlog": lines,
 		"backlog_marks":
 		[
 			{"row": "0", "kind": "choice", "text": "첫 선택"},
-			{"row": str(lines.size()), "kind": "section", "text": "시험문앞"},
+			{"row": str(lines.size()), "kind": "section", "text": "시연수문앞"},
 		],
 	}
 	view._open_backlog()
@@ -200,7 +200,7 @@ func _backlog_position() -> void:
 			and scroll.get_global_rect().encloses(last_line.get_global_rect())
 			and scroll.get_global_rect().encloses(last_section.get_global_rect())
 			and last_line.text == latest
-			and last_section.text == "구간 · 문 앞"
+			and last_section.text == "구간 · 수문 앞"
 		),
 		"긴 최신 문장과 그 뒤의 마지막 구간이 처음부터 보인다"
 	)
