@@ -11,14 +11,17 @@ PROGRAM = ROOT / "game/tests/dialogue/fixtures/board_compile/program.json"
 CARDS = "정의/카드.yml"
 ENTRY = "장면/시작.yml"
 SOURCE = """A:
+  이름: 먹물이름
   관찰: 흔적
   칸:
     범인: {종류: 인물, 선지: [{고정: 갑}, {고정: 을}, {참조: C.목격자}]}
 B:
+  이름: 신발이름
   관찰: 발자국
   칸:
     주인: {종류: 인물, 선지: [{참조: A.범인}, {고정: 갑}]}
 C:
+  이름: 목격담이름
   관찰: 증언
   칸:
     목격자: {종류: 인물, 선지: [{참조: B.주인}]}
@@ -36,6 +39,7 @@ class BoardCompileTests(unittest.TestCase):
             self.write(file, "{}\n")
         self.write(
             "글/ko/첫장.yml",
+            "먹물이름: 먹물\n신발이름: 신발\n목격담이름: 목격담\n"
             "흔적: 먹이 묻었다.\n발자국: 발자국이 있다.\n증언: 누군가 보았다.\n확인: 다시 살핀다.\n",
         )
         self.write(CARDS, SOURCE)
@@ -88,6 +92,7 @@ class BoardCompileTests(unittest.TestCase):
         for old, new, field, message in [
             ("B:", "A:", ("A",), "중복 키"),
             ("    범인:", "    범인: {}\n    범인:", slot, "중복 키"),
+            ("먹물이름", "없는글", ("A", "이름"), "원문 키"),
             ("흔적", "없는글", ("A", "관찰"), "원문 키"),
             ("고정: 을", "고정: 갑", (*slot, "선지", 1, "고정"), "중복"),
             ("고정: 을", "고정: A.범인", (*slot, "선지", 1, "고정"), "ID"),

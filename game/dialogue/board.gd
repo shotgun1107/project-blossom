@@ -12,7 +12,7 @@ var _values: Dictionary = {}
 var _dependents: Dictionary = {}
 
 
-## 컴파일한 카드 ID → 관찰·칸 표를 받는다. 칸 주소는 카드ID.칸ID다.
+## 컴파일한 카드 ID → 이름·관찰·칸 표를 받는다. 칸 주소는 카드ID.칸ID다.
 func _init(cards: Dictionary) -> void:
 	_cards = cards.duplicate(true)
 
@@ -37,15 +37,27 @@ func acquired() -> Array:
 	return ids
 
 
+func _pair(a: String, b: String) -> Array:
+	return [a, b] if a < b else [b, a]
+
+
+func _reference_pair(address: String, target: String) -> Array:
+	return _pair(address.get_slice(".", 0), target.get_slice(".", 0))
+
+
+func _available(address: String, option: Dictionary) -> bool:
+	return not option.has("참조") or _threads.has(_reference_pair(address, option["참조"]))
+
+
 func candidates(address: String) -> Array:
 	var result := []
 	for option: Dictionary in _cells.get(address, {}).get("선지", []):
-		if not option.has("참조") or _cells.has(option["참조"]):
+		if _available(address, option):
 			result.append(option.duplicate())
 	return result
 
 
-## 화면에는 미획득 카드로 향하는 선지도 내보내지 않는다.
+## 직접 이은 카드만 참조 선지로 내보낸다.
 func view() -> Dictionary:
 	var cards := {}
 	for id: String in acquired():
@@ -57,25 +69,53 @@ func view() -> Dictionary:
 				"choice": _choices.get(address),
 				"value": _values[address],
 			}
-		cards[id] = {"observation": _cards[id]["관찰"], "cells": cells}
+		cards[id] = {"name": _cards[id]["이름"], "observation": _cards[id]["관찰"], "cells": cells}
 	return {"cards": cards, "threads": _threads}.duplicate(true)
 
 
 func set_thread(a: String, b: String, linked: bool) -> Dictionary:
 	if a == b or not _acquired.has(a) or not _acquired.has(b):
 		return {"error": "획득한 서로 다른 카드 두 장을 고르세요."}
-	var pair := [a, b]
-	pair.sort()
-	if _threads.has(pair) != linked:
-		if linked:
-			_threads.insert(_threads.bsearch(pair), pair)
-		else:
-			_threads.erase(pair)
-		changed.emit({"thread": pair.duplicate(), "linked": linked})
+	var pair := _pair(a, b)
+	if _threads.has(pair) == linked:
+		return {}
+	var edit := {"thread": pair.duplicate(), "linked": linked}
+	if linked:
+		_threads.insert(_threads.bsearch(pair), pair)
+	else:
+		var cleared := []
+		for address: String in _choices.keys():
+			var choice: Dictionary = _choices[address]
+			if choice.has("참조") and _reference_pair(address, choice["참조"]) == pair:
+				_replace(address, null)
+				cleared.append(address)
+		_threads.erase(pair)
+		edit["cleared"] = cleared
+		edit["changed"] = _recalculate(cleared.duplicate())
+	changed.emit(edit)
 	return {}
 
 
 func choose(address: String, option: Variant) -> Dictionary:
+	var failure := _validate_choice(address, option)
+	if not failure.is_empty():
+		return failure
+	if option != null and not _available(address, option):
+		return {"error": "실로 직접 이은 카드만 참조할 수 있습니다."}
+	if _choices.get(address) != option:
+		_replace(address, option)
+		changed.emit(
+			{
+				"cell": address,
+				"choice": option.duplicate() if option != null else null,
+				"changed": _recalculate([address])
+			}
+		)
+	return {}
+
+
+# 구 사본도 실 유무와 별개로 선언, 획득 여부와 순환을 먼저 검사한다.
+func _validate_choice(address: String, option: Variant) -> Dictionary:
 	if not _cells.has(address):
 		return {"error": "획득한 카드의 칸이 아닙니다."}
 	if option != null:
@@ -84,14 +124,10 @@ func choose(address: String, option: Variant) -> Dictionary:
 		var target: Variant = option.get("참조")
 		if target is String and target == address:
 			return _cycle(address, target)
-		if not candidates(address).has(option):
+		if not _cells[address]["선지"].has(option) or (target != null and not _cells.has(target)):
 			return {"error": "고를 수 없는 선지입니다."}
 		if target != null:
-			var failure := _cycle(address, target)
-			if not failure.is_empty():
-				return failure
-	if _choices.get(address) != option:
-		_replace(address, option)
+			return _cycle(address, target)
 	return {}
 
 
@@ -118,19 +154,10 @@ func _replace(address: String, option: Variant) -> void:
 		_choices[address] = option.duplicate()
 		if option.has("참조"):
 			_dependents[option["참조"]][address] = true
-	var updates := _recalculate(address)
-	changed.emit(
-		{
-			"cell": address,
-			"choice": option.duplicate() if option != null else null,
-			"changed": updates
-		}
-	)
 
 
-func _recalculate(address: String) -> Array:
+func _recalculate(pending: Array) -> Array:
 	var updates := []
-	var pending := [address]
 	while not pending.is_empty():
 		var current: String = pending.pop_back()
 		var choice: Dictionary = _choices.get(current, {})
@@ -184,7 +211,19 @@ func _load_edits(data: Dictionary) -> Dictionary:
 	for address: Variant in data.choices:
 		if not address is String or data.choices[address] == null:
 			return {"error": "칸의 선택 형식이 잘못되었습니다."}
-		var result: Dictionary = choose(address, data.choices[address])
+		var option: Variant = data.choices[address]
+		var result := _validate_choice(address, option)
 		if not result.is_empty():
 			return result
+		_replace(address, option)
+	# 전체 검증 뒤에만 실 없는 참조를 풀고 고정값에서부터 전파한다.
+	var roots := []
+	for address: String in _choices.keys():
+		var choice: Dictionary = _choices[address]
+		if choice.has("고정"):
+			roots.append(address)
+		elif not _available(address, choice):
+			push_warning("보드 사본에 실이 없어 참조를 해제합니다. %s → %s" % [address, choice["참조"]])
+			_replace(address, null)
+	_recalculate(roots)
 	return {}

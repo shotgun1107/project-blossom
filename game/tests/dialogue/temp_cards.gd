@@ -62,17 +62,20 @@ class Route:
 		var board := view.board
 		if board.acquired().size() != 3:
 			return "획득 수 불일치"
-		for id: String in ["임시_숟가락", "임시_감정가표", "임시_감정서"]:
-			if not _shown(id):
-				return "카드 미표시 · " + id
-		if not await _capture("board"):
-			return "획득 화면 저장 실패"
+		for title: String in ["숟가락", "감정가표", "감정서"]:
+			if not _shown(title):
+				return "카드 이름 미표시 · " + title
+		if not _press("적용") or not _shown("고정 잡식기") or _shown("참조 숟가락.분류"):
+			return "잇기 전 선지 오류"
+		if not await _capture("before-link"):
+			return "잇기 전 선지 저장 실패"
 		return await _chain()
 
 	func _chain() -> String:
 		var board := _view().board
-		if not board.set_thread("임시_숟가락", "임시_감정서", true).is_empty():
-			return "실 연결 실패"
+		for pair: Array in [["임시_숟가락", "임시_감정가표"], ["임시_감정가표", "임시_감정서"]]:
+			if not board.set_thread(pair[0], pair[1], true).is_empty():
+				return "실 연결 실패"
 		if (
 			not board.choose(SPOON, {"고정": "잡식기"}).is_empty()
 			or not board.choose(PRICE, {"참조": SPOON}).is_empty()
@@ -80,16 +83,20 @@ class Route:
 			or not board.choose(SPOON, {"고정": "은제식기"}).is_empty()
 		):
 			return "해석 선택 실패"
-		for source: String in [SPOON, PRICE]:
+		for source: String in ["숟가락.분류", "감정가표.적용"]:
 			if not _shown("참조 " + source + "   →   은제식기 〈변경됨〉"):
 				return "연쇄 변경 미표시 · " + source
-		if not await _capture("changed"):
-			return "연쇄 화면 저장 실패"
+		if not _press("감정가표") or not _press("끊기") or not _shown("숟가락\n직접 참조 1개가 풀립니다"):
+			return "끊기 예고 미표시"
+		if not await _capture("before-cut"):
+			return "끊기 예고 저장 실패"
 		return await _cycle_and_save()
 
 	func _cycle_and_save() -> String:
 		var view := _view()
 		var board := view.board
+		if not board.set_thread("임시_숟가락", "임시_감정서", true).is_empty():
+			return "순환 시험용 실 연결 실패"
 		var expected := board.view()
 		var cycle := board.choose(SPOON, {"참조": FORM})
 		if (
@@ -109,6 +116,13 @@ class Route:
 		if not view._restore_slot(1).is_empty() or view.board.view() != expected:
 			return "카드·실·선택과 표시값 복원 실패"
 		return ""
+
+	func _press(prefix: String) -> bool:
+		for button: Button in _view().get_node("Board").find_children("*", "Button", true, false):
+			if button.is_visible_in_tree() and button.text.begins_with(prefix):
+				button.pressed.emit()
+				return true
+		return false
 
 	func _shown(fragment: String) -> bool:
 		for button: Button in _view().get_node("Board").find_children("*", "Button", true, false):
