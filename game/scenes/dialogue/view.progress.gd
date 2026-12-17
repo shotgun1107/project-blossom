@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BoardStore = preload("res://dialogue/board_store.gd")
 const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
 const Playback = preload("res://dialogue/playback.gd")
@@ -68,9 +69,58 @@ static func _previous_choice_context(current: Dictionary, translate: Callable) -
 	return Format.render(translate.call(line["text_key"]), line["substitutions"])
 
 
+static func use_boards(view: Control, store: BoardStore) -> void:
+	var record := _record_edit.bind(view)
+	if view.board != null and view.board.changed.is_connected(record):
+		view.board.changed.disconnect(record)
+	view._board_store = store
+	view.board = store.board
+	view.board.changed.connect(record)
+
+
+static func _record_edit(edit: Dictionary, view: Control) -> void:
+	# 모듈 중에는 진입 사본과 직전 대본 대기점을 모두 고정한다.
+	if view._module_call != null or view._history.current.is_empty():
+		return
+	if edit.has("cell") or edit.has("thread"):
+		view._history.current["board"] = view.board.snapshot()
+
+
+static func prepare_rewind(view: Control, point: Dictionary) -> String:
+	var error := BoardStore.validate(view._board_store.validation_board(), point)
+	if not error.is_empty():
+		return error
+	return SlotRestore.refresh_choice(view._program, point, view._clues)
+
+
+static func _wait_for_retry(view: Control, error: String, caption: String) -> void:
+	var stage: Node = view.get_node("Stage")
+	var retry: Button = view.get_node("RetryClue")
+	var has_wait: bool = not view._history.current.is_empty()
+	var stage_at_failure: Dictionary = stage.snapshot()
+	if has_wait:
+		stage.redraw(view._history.current["stage"], view._program["characters"])
+	view.get_node("Dialogue").stop_playback()
+	view._waiting_for_clue_retry = true
+	view._update_history_controls()
+	retry.text = caption
+	retry.show()
+	view.status.text = error
+	retry.grab_focus()
+	await retry.pressed
+	retry.hide()
+	view.status.text = ""
+	if has_wait:
+		stage.redraw(stage_at_failure, view._program["characters"])
+	view._waiting_for_clue_retry = false
+
+
 ## 대사 선조회와 분리한 실제 획득 적용 지점이다.
-static func _acquire_card(view: Control, id: String) -> String:
-	var result: Dictionary = view.board.acquire(id)
+static func _acquire_card(id: String, view: Control) -> String:
+	# 개발 세션은 사용자 파일에 쓰지 않는다.
+	var result: Dictionary = (
+		view.board.acquire(id) if view.slots_path.is_empty() else view._board_store.acquire(id)
+	)
 	return result.get("error", "")
 
 
@@ -102,13 +152,17 @@ static func step_to_wait(
 		)
 	var section: String = source.get("cursor", {}).get("scene", "")
 	var context := History.checkpoint_context(source)
+	var acquire := _acquire_card.bind(view)
 	var regress := SlotRestore.regress.bind(view._program, view._slot_store, context)
 	var initial_stage: Dictionary = stage.snapshot()
 	var pending: History = view._history
 	var declaration := {}
 	var error := ""
 	while true:
-		var result := segment.take_step(regress)
+		var result := segment.take_step(regress, acquire)
+		if result.has("retry_card"):
+			await _wait_for_retry(view, result.error, "카드 저장 다시 시도")
+			continue
 		if result.has("history"):
 			var returned: History = result["history"]
 			var previous_options: Array = result["previous_options"]
@@ -127,7 +181,10 @@ static func step_to_wait(
 		var next_clues: Dictionary = result["clues"]
 		if next_clues != view._clues:
 			# 쓰기를 재시도하는 동안 이 전이의 커서와 상태를 그대로 둔다.
-			await view._save_clues_with_retry(next_clues)
+			var reason: String = view._clue_store.save_clues(view._clues, next_clues)
+			while not reason.is_empty():
+				await _wait_for_retry(view, reason, "단서 저장 다시 시도")
+				reason = view._clue_store.save_clues(view._clues, next_clues)
 			view._clues = next_clues
 		var event: Variant = result["event"]
 		if event != null:
@@ -146,6 +203,7 @@ static func step_to_wait(
 					next.arrive(
 						result["from"], result["cursor"], result["state"], stage.snapshot(), event
 					)
+					next.current["board"] = view.board.snapshot()
 					next.current["backlog_marks"] = marks
 					if not declaration.is_empty():
 						error = SlotRestore.capture_checkpoint(view._slot_store, next, declaration)
@@ -155,10 +213,6 @@ static func step_to_wait(
 					if view.autosave_enabled and entering_scene and event["op"] != "엔딩":
 						view._save_auto_slot()
 					return {}
-				"카드획득":
-					error = _acquire_card(view, event["값"])
-					if not error.is_empty():
-						break
 				"복귀점":
 					declaration = result
 				"플레이":

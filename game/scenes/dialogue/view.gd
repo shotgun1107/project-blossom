@@ -42,6 +42,7 @@ var clues_path := ""
 # 실제 게임 세션에서만 장면 진입과 타이틀 복귀를 자동 저장한다.
 var autosave_enabled := false
 var board: Board
+var _board_store: SlotStore.BoardStore
 var _settings_store: Settings
 var _playback_settings_error := ""
 var _slot_store: SlotStore
@@ -186,8 +187,11 @@ func play_file(path: String) -> Dictionary:
 
 func prepare_slot_start(saved: Dictionary) -> void:
 	_program = saved["program"]
-	board = Board.new(_program.get("cards", {}))
 	_slot_store = saved["store"]
+	if _slot_store != null:
+		Progress.use_boards(self, _slot_store.boards)
+	else:
+		board = Board.new(_program.get("cards", {}))
 	_history = saved["history"]
 	_prepared_module = saved.get("prepared")
 	_clue_store = saved["clue_store"]
@@ -303,17 +307,19 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 		return {"error": "이미 대본이 진행 중입니다."}
 	_ending.hide()
 	status.text = ""
-	var error := _load_clues(program)
+	var slots := null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
+	var store := slots.boards if slots != null else SlotStore.BoardStore.new(slots_path, program)
+	var error := store.start()
+	if error.is_empty():
+		error = _load_clues(program)
 	if not error.is_empty():
 		status.text = error
 		return {"error": error}
 	_history = History.new()
 	_program = program
-	board = Board.new(program.get("cards", {}))
+	Progress.use_boards(self, store)
 	$Dialogue.characters = program["characters"]
-	_slot_store = (
-		null if script_hash.is_empty() else SlotStore.new(slots_path, program, script_hash)
-	)
+	_slot_store = slots
 	_close_backlog()
 	$Stage.start_game(program["characters"], program.get("stage_defaults", {}))
 	var state: Dictionary = {}
@@ -339,7 +345,7 @@ func rewind() -> bool:
 	var target: Dictionary = _history.current if use_current else _history.previous.back()
 	if target.is_empty():
 		return false
-	var error := SlotRestore.refresh_choice(_program, target, _clues)
+	var error := Progress.prepare_rewind(self, target)
 	if not error.is_empty():
 		_show_save_message("되감기 · " + error)
 		return false
@@ -409,8 +415,9 @@ func _write_slot(slot: int) -> String:
 	if not _slots_available():
 		return "플레이 모듈을 저장할 슬롯 경로와 실행 대본이 필요합니다."
 	var call := _module_call
+	var point := _board_store.module_save_point(call.entry)
 	return ModuleCheckpoint.save_active(
-		_slot_store, slot, _history, call.entry, call.scene, call.backlog, call.backlog_marks
+		_slot_store, slot, _history, point, call.scene, call.backlog, call.backlog_marks
 	)
 
 
@@ -432,7 +439,10 @@ func _request_write(slot: int, report: Callable, ask: bool) -> void:
 	if save.has("error"):
 		report.call(save["error"])
 	else:
-		var write := Restore.write_frozen.bind(_slot_store, slot, save["history"], report)
+		var frozen: History = save["history"]
+		if _module_call != null:
+			frozen.current = _board_store.module_save_point(frozen.current)
+		var write := Restore.write_frozen.bind(_slot_store, slot, frozen, report)
 		var target: String = $Slots.describe(slot)
 		_ask_confirmation(Confirm.OVERWRITE, write, target + "\n이 저장을 덮어쓸까요?")
 
@@ -562,6 +572,11 @@ func _sync_menu_pause() -> void:
 
 
 func _restore_current(in_run := false) -> void:
+	if board.snapshot() != _history.current.board:
+		var failure := board.restore(_history.current.board)
+		if failure.has("error"):
+			_show_save_message(failure.error)
+			return
 	_show_save_message("")
 	_restoring = true
 	var point: WaitPoint = _cancel_module()
@@ -701,8 +716,12 @@ func _play_module(
 				)
 				call.entry["backlog_marks"] = entry_marks
 				call.entry.merge(History.checkpoint_context(_history.current))
+				call.entry["board"] = board.snapshot()
 		else:
 			call.entry = ModuleCheckpoint.entry_only(resume)
+			if resume.module.has("current"):
+				call.entry["board"] = call.entry.module["entry_board"]
+				call.entry.module.erase("entry_board")
 		if call.is_live():
 			preload("res://scenes/dialogue/wuxia_route.gd").attach(scene, waiting_step["state"])
 			if not call.entry.is_empty():
@@ -940,30 +959,6 @@ func _on_effect_completed(point: WaitPoint) -> void:
 		await _confirm.dismissed
 	if _effect_wait == point and not point.invalidated:
 		point.complete()
-
-
-func _save_clues_with_retry(next: Dictionary) -> void:
-	var error := _clue_store.save_clues(_clues, next)
-	if error.is_empty():
-		return
-	var has_wait := not _history.current.is_empty()
-	var stage_at_failure: Dictionary = $Stage.snapshot()
-	if has_wait:
-		$Stage.redraw(_history.current["stage"], _program["characters"])
-	$Dialogue.stop_playback()
-	_waiting_for_clue_retry = true
-	_update_history_controls()
-	$RetryClue.show()
-	while not error.is_empty():
-		status.text = error
-		$RetryClue.grab_focus()
-		await $RetryClue.pressed
-		error = _clue_store.save_clues(_clues, next)
-	$RetryClue.hide()
-	status.text = ""
-	if has_wait:
-		$Stage.redraw(stage_at_failure, _program["characters"])
-	_waiting_for_clue_retry = false
 
 
 func _update_history_controls() -> void:
