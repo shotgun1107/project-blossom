@@ -65,6 +65,7 @@ var _waiting_for_clue_retry := false
 @onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 @onready var _skip: Button = $Dialogue/PlaybackControls/Skip
 @onready var _popup: PropPopup = $PropPopup
+@onready var _board: Panel = $Board
 @onready var _menu: SystemMenu = $HistoryControls
 
 
@@ -123,7 +124,8 @@ func _ready() -> void:
 	)
 	if OS.is_debug_build():
 		add_child(load("res://scenes/dev/jump.gd").new())
-		move_child($Board, -1)
+		move_child(_board, -1)
+	_board.configure()
 	_update_history_controls()
 	if not _history.current.is_empty():
 		$Dialogue.characters = _program["characters"]
@@ -350,7 +352,7 @@ func rewind() -> bool:
 
 
 func request_quit() -> void:
-	$Board.close()
+	_board.close()
 	_ask_confirmation(Confirm.QUIT, _quit_game)
 
 

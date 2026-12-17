@@ -20,6 +20,8 @@ func _run() -> void:
 	await process_frame
 	await _dialogue()
 	await _investigation()
+	await _windows()
+	await create_timer(0.15).timeout
 	if _failures == 0:
 		print("추리 보드 입력·정지·복원 검사 통과")
 	quit(0 if _failures == 0 else 1)
@@ -146,13 +148,69 @@ func _investigation() -> void:
 	_view.free()
 
 
+func _windows() -> void:
+	await _start("fixtures/view/program.json")
+	var wait := _view._wait
+	_click("Dialogue/QuickControls/Menu")
+	var resume: Button = _view.get_node("HistoryControls/Resume")
+	_check(resume.has_focus(), "메뉴를 연다")
+	_tap(KEY_B)
+	_check(_view._board.visible and _view._menu.visible, "메뉴 위에 보드를 연다")
+	_tap(KEY_B)
+	_check(resume.has_focus() and _view._wait == wait, "메뉴와 대기점을 유지한다")
+	_tap(KEY_ESCAPE)
+	var slots: Window = _view.get_node("Slots")
+	slots.open()
+	await _window_round_trip(slots)
+	_view.request_quit()
+	await _window_round_trip(_view._confirm)
+	_view._confirm.hide()
+	slots.hide()
+	_view._open_settings()
+	await _window_round_trip(_view.get_node("Settings"))
+	_view.get_node("Settings").hide()
+
+	var sheet := "res://tests/dialogue/fixtures/stage_prop_popup/sheet.tres"
+	_view._program.assets["종이"] = {"종류": "소품", "경로": sheet}
+	_view._play_popup("종이")
+	var point := _view._popup.point
+	_tap(KEY_B)
+	_check(point != null and _view._board.visible, "소품 팝업 위에 보드를 연다")
+	_tap(KEY_ENTER)
+	_check(
+		_view._popup.point == point and _view.get_node("PropPopup/Close").has_focus(),
+		"보드 닫기가 소품으로 새지 않는다"
+	)
+	_tap(KEY_ENTER)
+	_check(_view._popup.point == null, "새 입력으로 소품을 닫는다")
+	_view.free()
+
+
+func _window_round_trip(host: Window) -> void:
+	await process_frame
+	var origin := host.gui_get_focus_owner()
+	_key(KEY_B, true)
+	await process_frame
+	_check(
+		_view._board.visible and host.get_last_exclusive_window() == _view._board.get_viewport(),
+		"독점 창 위에 보드를 연다"
+	)
+	_key(KEY_B, false)
+	_key(KEY_ENTER, true)
+	_key(KEY_ENTER, true, true)
+	_key(KEY_ENTER, false)
+	await process_frame
+	_check(host.visible and origin.has_focus() and not _view._board.visible, "독점 창의 기존 포커스를 복원한다")
+
+
 func _key(code: Key, down: bool, echo := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
 	event.physical_keycode = code
 	event.pressed = down
 	event.echo = echo
-	root.push_input(event, true)
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _tap(code: Key) -> void:
