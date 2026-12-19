@@ -78,7 +78,9 @@ func _exercise() -> void:
 		await _press(pair[1], true)
 	_check(board.snapshot().threads == [["A", "B"], ["A", "C"], ["B", "C"]], "실 잇기")
 	_check(_has("실   봉투 — 소매"), "메모용 실은 방향 없음")
-	if not _keyboard:
+	if _keyboard:
+		await _key_move(board)
+	else:
 		await _move(board)
 	await _press("색", false, 1)
 	_check(not _has("참조 미획득.색"), "미획득 후보 제외")
@@ -116,8 +118,127 @@ func _exercise() -> void:
 		await _press("끊기")
 		await _press(pair[1], true)
 	_check(board.snapshot().threads.is_empty(), "실 끊기")
+	if not _keyboard:
+		await _drag_threads(board)
+	else:
+		await _new_card(board)
 	await _press("닫기")
 	_check(not _window.visible and body.visible_characters == count, "대사 위치를 보존하고 닫기")
+
+
+func _new_card(board: Board) -> void:
+	var canvas := _window.get_node("Content")
+	var before: Dictionary = board.snapshot().positions
+	board.acquire("D")
+	await process_frame
+	await process_frame
+	var added: Control = canvas._panels.D
+	for id: String in before:
+		_check(before[id] == board.snapshot().positions[id], "새 카드가 기존 위치 보존")
+		_check(not added.get_rect().intersects(canvas._panels[id].get_rect()), "빈 자리에 새 카드 배치")
+	for i in range(16):
+		if canvas._buttons.D.has_focus():
+			break
+		_key(KEY_TAB)
+	var plane: Control = canvas.get_node("Plane")
+	var title: Button = canvas._buttons.D
+	_check(
+		title.has_focus() and plane.get_global_rect().encloses(title.get_global_rect()),
+		"판 밖 카드로 Tab 이동"
+	)
+
+
+func _key_move(board: Board) -> void:
+	await process_frame
+	await process_frame
+	var canvas := _window.get_node("Content")
+	for i in range(12):
+		if canvas._buttons.A.has_focus():
+			break
+		_key(KEY_TAB)
+	_check(canvas._buttons.A.has_focus(), "이동할 카드 선택")
+	var initial: Vector2 = canvas._panels.A.position
+	var anchor: Vector2 = canvas._panels.B.position
+	var end: Vector2 = canvas._endpoint("A", "B")
+	_key(KEY_DOWN)
+	var moved: Vector2 = canvas._panels.A.position
+	_check(moved.y > initial.y and canvas._panels.B.position == anchor, "방향키로 한 장만 이동")
+	_check(canvas._endpoint("A", "B") != end, "키보드 이동 후 실 끝점 갱신")
+	var saved := board.snapshot()
+	_check(saved.positions.A == [moved.x, moved.y], "키보드로 옮긴 위치 저장")
+	var origin: Vector2 = canvas._cards.position
+	_key(KEY_LEFT, true)
+	_check(canvas._cards.position.x < origin.x and board.snapshot() == saved, "키보드 판 이동")
+	_key(KEY_RIGHT, true)
+	_key(KEY_UP)
+	_check(canvas._panels.A.position == initial, "방향키로 제자리")
+	_key(KEY_ENTER)
+	_key(KEY_RIGHT)
+	_check(_has("잇기") and canvas._panels.A.position.x > initial.x, "이름으로 선택한 카드 이동")
+	_key(KEY_LEFT)
+	_key(KEY_ESCAPE)
+	_check(canvas._buttons.A.has_focus() and not _has("취소"), "이동 후 편집 취소")
+
+
+func _drag_threads(board: Board) -> void:
+	await process_frame
+	await process_frame
+	var canvas := _window.get_node("Content")
+	var pan := Vector2(20, 28)
+	var space := Vector2(420, 180)
+	_mouse(space, true)
+	_motion(space + pan)
+	_mouse(space + pan, false)
+	_check(canvas._cards.position == pan, "실 편집 전 판 이동")
+	var start: Vector2 = canvas._handles.A.get_global_rect().get_center()
+	var target: Vector2 = canvas._panels.B.get_global_rect().get_center()
+	var blank := Vector2(470, 240)
+	var preview: Line2D = canvas.get_node("Plane/Preview")
+	for point: Vector2 in [blank, canvas._buttons.A.get_global_rect().get_center(), target]:
+		_mouse(start, true)
+		_motion(blank)
+		_check(
+			(
+				preview.get_point_count() == 2
+				and preview.points[0] + preview.global_position == start
+				and preview.points[1] + preview.global_position == blank
+			),
+			"임시 선"
+		)
+		if point == target:
+			_key(KEY_ESCAPE)
+		_mouse(point, false)
+		_check(board.snapshot().threads.is_empty() and preview.get_point_count() == 0, "잇기 취소")
+	_mouse(start, true)
+	_motion(target)
+	_mouse(target, false)
+	_check(board.snapshot().threads == [["A", "B"]], "손잡이에서 끌어 잇기")
+	await process_frame
+	await process_frame
+	var unused: Vector2 = (
+		canvas._cards.global_position
+		+ (canvas._endpoint("A", "B") + canvas._endpoint("B", "A")) / 2
+	)
+	_mouse(unused, true)
+	_mouse(unused, false)
+	_check(_has("끊기") and not _has("직접 참조"), "메모용 실은 예고 없이 끊기")
+	await _cancel()
+	_check(board.snapshot().threads == [["A", "B"]], "선택 취소 후 실 보존")
+	await _press("색", false, 1)
+	await _press("참조 봉투.색", true)
+	await _press("추가")
+	await _press("참조 소매.색", true)
+	await process_frame
+	await process_frame
+	var a: Vector2 = canvas._endpoint("A", "B")
+	var b: Vector2 = canvas._endpoint("B", "A")
+	var mid: Vector2 = canvas._cards.global_position + (a + b) / 2
+	_mouse(mid, true)
+	_mouse(mid, false)
+	_check(_has("끊기\n직접 참조 2개가 풀립니다"), "실을 누르면 양방향 직접 참조 수 표시")
+	await _press("끊기", true)
+	_check(board.snapshot().threads.is_empty(), "선택한 실 끊기")
+	_check(not _has("참조 봉투.색") and not _has("참조 소매.색"), "양방향 직접 참조 해제")
 
 
 func _move(board: Board) -> void:

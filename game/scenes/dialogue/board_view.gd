@@ -12,12 +12,16 @@ var _buttons: Dictionary[String, Button] = {}
 var _source := ""
 
 var _panels: Dictionary[String, Control] = {}
+var _handles: Dictionary[String, Label] = {}
+var _link := ""
+var _selected: Array = []
 var _moving: Control
 var _start: Vector2
 var _origin: Vector2
 var _dragged := false
 
 @onready var _cards: Control = $Plane/Cards
+@onready var _preview: Line2D = $Plane/Preview
 @onready var _editor: Control = $Editor
 @onready var _actions: VBoxContainer = $Editor/Scroll/Actions
 
@@ -62,6 +66,7 @@ func _render() -> void:
 	_clear(_cards)
 	_buttons.clear()
 	_panels.clear()
+	_handles.clear()
 	_names.clear()
 	_flows.clear()
 	for id: String in data.cards:
@@ -82,7 +87,16 @@ func _render() -> void:
 			panel.position = Vector2(-512, 0)
 		var column := VBoxContainer.new()
 		panel.add_child(column)
-		_buttons[id] = _button(column, _names[id], _select_card.bind(id))
+		var header := HBoxContainer.new()
+		column.add_child(header)
+		_buttons[id] = _button(header, _names[id], _select_card.bind(id))
+		_buttons[id].size_flags_horizontal = SIZE_EXPAND_FILL
+		_handles[id] = Label.new()
+		_handles[id].text = "＋ 실"
+		_handles[id].mouse_filter = MOUSE_FILTER_STOP
+		_handles[id].mouse_default_cursor_shape = CURSOR_CROSS
+		_handles[id].tooltip_text = "다른 카드로 끌어 잇기"
+		header.add_child(_handles[id])
 		_label(column, card.observation)
 		for key: String in card.cells:
 			var address := id + "." + key
@@ -128,21 +142,34 @@ func _arrange() -> void:
 		_panels[id].position = rect.position
 		_board.place(id, rect.position)
 	_cards.queue_redraw()
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is Button:
+		_reveal(focus, true)
 
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event is InputEventKey:
+	if event is InputEventKey and event.pressed and _moving == null:
 		_dragged = false
+		_key_move(event)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_begin(event.position)
+		elif not _link.is_empty():
+			var target := _card_at(event.position)
+			var source := _link
+			_link = ""
+			_preview.clear_points()
+			if not target.is_empty() and target != source:
+				_connect_cards(source, target, true)
 		elif _moving != null:
 			if _dragged and _moving != _cards:
 				_board.place(_panels.find_key(_moving), _moving.position)
 			_moving = null
 			set_deferred("_dragged", false)
+	elif event is InputEventMouseMotion and not _link.is_empty():
+		_preview.set_point_position(1, event.position - _preview.global_position)
 	elif event is InputEventMouseMotion and _moving != null:
 		var delta: Vector2 = event.position - _start
 		if _dragged or delta.length() >= 5:
@@ -151,10 +178,55 @@ func _input(event: InputEvent) -> void:
 			if _moving == _cards:
 				_limit_pan()
 			else:
-				var low := -_cards.position - _moving.size + Vector2(32, 32)
-				var high: Vector2 = $Plane.size - _cards.position - Vector2(32, 32)
-				_moving.position = _moving.position.clamp(low, high)
+				_limit_card(_moving)
 			_cards.queue_redraw()
+
+
+func _limit_card(panel: Control) -> void:
+	var low := -_cards.position - panel.size + Vector2(32, 32)
+	var high: Vector2 = $Plane.size - _cards.position - Vector2(32, 32)
+	panel.position = panel.position.clamp(low, high)
+
+
+func _key_move(event: InputEventKey) -> void:
+	var keys := {
+		KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN
+	}
+	if not keys.has(event.keycode) or not _link.is_empty():
+		return
+	var delta: Vector2 = keys[event.keycode] * 16
+	if event.shift_pressed:
+		if _editor.visible:
+			cancel()
+		_cards.position += delta
+		_limit_pan()
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if not _buttons.values().has(focus):
+		if not _panels.has(_source) or not _selected.is_empty():
+			return
+		focus = _buttons[_source]
+	_reveal(focus)
+	var address: String = _buttons.find_key(focus)
+	var id := address.get_slice(".", 0)
+	var panel := _panels[id]
+	panel.position += delta
+	_limit_card(panel)
+	_board.place(id, panel.position)
+	if _editor.visible:
+		_open_editor(id)
+	_cards.queue_redraw()
+
+
+func _reveal(button: Button, arranged := false) -> void:
+	if _moving != null or not _cards.is_ancestor_of(button):
+		return
+	if not arranged and get_tree().process_frame.is_connected(_arrange):
+		# 아직 줄바꿈과 기본 배치가 끝나지 않았다.
+		return
+	var plane: Rect2 = $Plane.get_global_rect()
+	var rect := button.get_global_rect()
+	_cards.position += rect.position.clamp(plane.position, plane.end - rect.size) - rect.position
 
 
 func _limit_pan() -> void:
@@ -175,11 +247,57 @@ func _begin(point: Vector2) -> void:
 		return
 	cancel()
 	_start = point
-	_moving = _cards
-	for panel: Control in _cards.get_children():
-		if panel.get_global_rect().has_point(point):
-			_moving = panel
+	var id := _card_at(point)
+	if id.is_empty():
+		if _select_thread(point - _cards.global_position):
+			return
+		_moving = _cards
+	elif _handles[id].get_global_rect().has_point(point):
+		_link = id
+		_preview.default_color = get_theme_color("font_color", "Label")
+		_preview.add_point(_handles[id].get_global_rect().get_center() - _preview.global_position)
+		_preview.add_point(point - _preview.global_position)
+		return
+	else:
+		_moving = _panels[id]
 	_origin = _moving.position
+
+
+func _card_at(point: Vector2) -> String:
+	if $Plane.get_global_rect().has_point(point):
+		for i in range(_cards.get_child_count() - 1, -1, -1):
+			var panel: Control = _cards.get_child(i)
+			if panel.get_global_rect().has_point(point):
+				return _panels.find_key(panel)
+	return ""
+
+
+func _select_thread(point: Vector2) -> bool:
+	var distance := 8.0
+	for pair: Array in _threads:
+		var a := _endpoint(pair[0], pair[1])
+		var b := _endpoint(pair[1], pair[0])
+		if a.is_equal_approx(b):
+			continue
+		var closest := Geometry2D.get_closest_point_to_segment(point, a, b)
+		if point.distance_to(closest) < distance:
+			distance = point.distance_to(closest)
+			_selected = pair
+	if _selected.is_empty():
+		return false
+	var a: String = _selected[0]
+	var b: String = _selected[1]
+	_source = a
+	var near: Vector2 = _cards.position + point + $Plane.position
+	near.x -= _editor.size.x / 2
+	near.y += -146 if near.y >= 146 else 16
+	_editor.position = near.clamp(Vector2.ZERO, size - Vector2(_editor.size.x, 144))
+	_editor.show()
+	_label(_actions, _names[a] + " — " + _names[b])
+	_button(_actions, _cut_text("끊기", a, b), _connect_cards.bind(a, b, false)).grab_focus()
+	_button(_actions, "취소", cancel)
+	_cards.queue_redraw()
+	return true
 
 
 func _draw_threads() -> void:
@@ -189,7 +307,9 @@ func _draw_threads() -> void:
 		if a.is_equal_approx(b):
 			continue
 		var direction := a.direction_to(b)
-		_cards.draw_line(a, b, get_theme_color("font_color", "Label"), 2.0)
+		_cards.draw_line(
+			a, b, get_theme_color("font_color", "Label"), 4.0 if pair == _selected else 2.0
+		)
 		if _flows.has(pair):
 			_arrow(b, direction)
 		if _flows.has([pair[1], pair[0]]):
@@ -213,12 +333,16 @@ func _endpoint(id: String, other: String) -> Vector2:
 
 
 func cancel() -> void:
+	_link = ""
+	_preview.clear_points()
+	_selected = []
+	_cards.queue_redraw()
 	_clear(_actions)
 	_editor.hide()
 	if _buttons.is_empty():
 		$Status.text = "획득한 카드가 없습니다."
 	else:
-		$Status.text = "카드 이동 · 빈 곳을 끌어 판 이동 · 이름을 눌러 실 편집"
+		$Status.text = "＋ 실 끌어 잇기 · 실 눌러 끊기 · 방향키로 카드 이동 · Shift+방향키로 판 이동"
 		for pair: Array in _threads:
 			var forward := _flows.has(pair)
 			var backward := _flows.has([pair[1], pair[0]])
@@ -251,6 +375,11 @@ func _select_card(id: String) -> void:
 	_button(_actions, "취소", cancel)
 
 
+func _cut_text(text: String, a: String, b: String) -> String:
+	var count: int = _flows.get([a, b], 0) + _flows.get([b, a], 0)
+	return text + ("\n직접 참조 %d개가 풀립니다" % count if count > 0 else "")
+
+
 func _targets(id: String, link: bool) -> void:
 	_clear(_actions)
 	_label(_actions, _names[id] + (" · 이을 카드" if link else " · 끊을 카드"))
@@ -258,10 +387,7 @@ func _targets(id: String, link: bool) -> void:
 		var pair := [id, other]
 		pair.sort()
 		if other != id and _threads.has(pair) != link:
-			var text := _names[other]
-			var count: int = _flows.get([id, other], 0) + _flows.get([other, id], 0)
-			if not link and count > 0:
-				text += "\n직접 참조 %d개가 풀립니다" % count
+			var text := _names[other] if link else _cut_text(_names[other], id, other)
 			_button(_actions, text, _connect_cards.bind(id, other, link))
 	if _actions.get_child_count() == 1:
 		_label(_actions, "해당하는 카드가 없습니다.")
@@ -327,6 +453,7 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.text = text
+	button.focus_entered.connect(_reveal.bind(button))
 	button.pressed.connect(
 		func() -> void:
 			if not _dragged:
