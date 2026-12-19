@@ -82,7 +82,7 @@ static func _record_edit(edit: Dictionary, view: Control) -> void:
 	# 모듈 중에는 진입 사본과 직전 대본 대기점을 모두 고정한다.
 	if view._module_call != null or view._history.current.is_empty():
 		return
-	if edit.has("cell") or edit.has("thread"):
+	if edit.has("cell") or edit.has("thread") or edit.has("positions"):
 		view._history.current["board"] = view.board.snapshot()
 
 

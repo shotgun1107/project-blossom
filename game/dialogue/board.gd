@@ -3,6 +3,7 @@ extends RefCounted
 ## 선택 편집은 cell, choice(미선택은 null), changed(표시가 바뀐 주소 목록)를 함께 보낸다.
 signal changed(edit: Dictionary)
 
+var _positions: Dictionary = {}
 var _cards: Dictionary
 var _acquired: Dictionary = {}
 var _cells: Dictionary = {}
@@ -172,15 +173,49 @@ func _recalculate(pending: Array) -> Array:
 	return updates
 
 
-## 슬롯에는 선택한 칸만 기록한다. 획득 집합은 전역에서 따로 복원한다.
+## 화면 좌표가 아닌 판 위의 좌표를 JSON 배열로 보관한다.
+func place(id: String, point: Vector2) -> void:
+	var xy := [point.x, point.y]
+	if _acquired.has(id) and _positions.get(id) != xy:
+		_positions[id] = xy
+		changed.emit({"positions": id})
+
+
+func _restore_positions(points: Variant) -> void:
+	_positions.clear()
+	if not points is Dictionary:
+		push_warning("보드 위치 표가 잘못되어 기본 위치를 사용합니다.")
+		return
+	for id: Variant in points:
+		var xy: Variant = points[id]
+		if (
+			_acquired.has(id)
+			and xy is Array
+			and xy.size() == 2
+			and _coordinate(xy[0])
+			and _coordinate(xy[1])
+		):
+			_positions[id] = xy.duplicate()
+		else:
+			push_warning("보드 카드 %s의 위치가 잘못되어 기본 위치를 사용합니다." % str(id))
+
+
+func _coordinate(value: Variant) -> bool:
+	return (value is int or value is float) and absf(value) <= 1000000.0
+
+
+## 획득 집합은 전역에서 따로 복원한다.
 func snapshot() -> Dictionary:
-	return {"threads": _threads, "choices": _choices}.duplicate(true)
+	var data := {"threads": _threads, "choices": _choices}
+	if not _positions.is_empty():
+		data["positions"] = _positions
+	return data.duplicate(true)
 
 
 ## 현재 획득 집합으로 임시 보드를 구성해 전체 검증을 마친 뒤 한 번에 교체한다.
 func restore(data: Dictionary) -> Dictionary:
 	if (
-		data.size() != 2
+		data.size() != (3 if data.has("positions") else 2)
 		or not data.get("threads") is Array
 		or not data.get("choices") is Dictionary
 	):
@@ -191,6 +226,7 @@ func restore(data: Dictionary) -> Dictionary:
 	var failure: Dictionary = draft._load_edits(data)
 	if not failure.is_empty():
 		return failure
+	_restore_positions(data.get("positions", {}))
 	_threads = draft._threads
 	_choices = draft._choices
 	_values = draft._values
