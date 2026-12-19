@@ -20,9 +20,19 @@
 |---|---|
 | 모든 작업 | 이 문서, 해당 이슈 본문과 댓글(`gh issue view N --comments`) |
 | 게임의 방향·범위 판단 | `game/docs/charter.md`, `game/docs/concept.md` |
+| 판단이 갈릴 때 무엇을 우선할지(창작 기원·상위 방향성) | `game/docs/direction.md` |
+| 두 근본 연구를 지나 도달한 창작적 사유(0~3축 에세이). 설정·지침·확정 철학이 아니다. 동의·반대·다른 가능성 모두 열려 있다 | `game/docs/essays.md` |
 | 대사 엔진·대본 | `game/docs/design/dialogue-engine.md` |
+| 대본의 화면·소리 연출 | `game/docs/design/stage-effects.md` |
+| 장별 게임성 모듈과 대본 연결 | `game/docs/design/chapter-module.md` |
+| 현장조사 정의·클릭 영역·완료 판정 | `game/docs/design/investigation-module.md` |
+| 원고·대본 변환 | `game/docs/design/script-conversion.md` |
+| 회귀·세이브와 전역 단서 | `game/docs/design/global-clues.md` |
+| 강제 구간 회귀·저장 슬롯 3종 | `game/docs/design/regression-slots.md` |
 | 새 기능 설계 | `game/docs/design/_template.md` |
+| 종료된 자연·신·괴이 연구 자료를 참고할 때(정본 아님) | `git show origin/research/nature-god-anomaly:research/nature-god-anomaly/INDEX.md`. 창작 가설은 작가 결정 없이 정본에 넣지 않는다 |
 | 게임 실행 검사 | `docs/workflow.md` "게임 실행 검사" |
+| Godot 웹 내보내기·Vue 게임 페이지 연결과 저장 검증 | `game/docs/design/web-export.md` |
 | 누구 승인이 필요한지 | `docs/workflow.md` "구역" |
 | 작업 방식을 정하거나 바꿀 때 | `docs/workflow.md` |
 

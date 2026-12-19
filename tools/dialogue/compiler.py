@@ -6,8 +6,10 @@ from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
+from .board_schema import Card, load_cards
 from .condition import Condition, parse_condition
-from .keys import TextKeys, yaml_files
+from .investigation_schema import load_investigations
+from .keys import SourceText, TextKeys, yaml_files
 from .loader import (
     DialogueError,
     FieldPath,
@@ -16,19 +18,31 @@ from .loader import (
     YamlValue,
     load_yaml,
 )
+from .module_schema import Module, compile_play, load_modules
 from .schema import (
-    _ASSET_KINDS,
+    _ASSET_COMMANDS,
+    _CLUE_PREFIX,
     _ID,
-    _LOGICAL,
     Definitions,
+    Literal,
+    _check_assignment,
     _id,
-    _integer,
+    _literal,
     _mapping,
+    _record,
     _string,
+    load_clues,
     validate_assets,
     validate_characters,
-    validate_texts,
     validate_variables,
+)
+from .stage_effect import (
+    DEFAULTS_FILE,
+    OPTIONAL_FIELDS,
+    REQUIRED_FIELDS,
+    StageDefaults,
+    load_stage_defaults,
+    stage_literal,
 )
 
 _ENTRY = "시작"
@@ -37,20 +51,15 @@ _BRACES = re.compile(r"\{[^{}]*\}|[{}]")
 _PARTICLES = frozenset("이/가 은/는 을/를 과/와 으로/로 이나/나 이랑/랑 아/야".split())
 
 
-def _check_placeholders(directory: Path, name_keys: dict[str, str]) -> None:
-    texts: dict[str, tuple[str, SourceLocation]] = {}
-    for file in yaml_files(directory):
-        doc = load_yaml(file)
-        texts.update(
-            (key, (text, doc.location((key,))))
-            for key, text in validate_texts(doc).items()
-        )
-
+def _check_placeholders(
+    texts: dict[str, SourceText], name_keys: dict[str, str]
+) -> None:
     names = set(name_keys.values())
-    for key, (text, location) in texts.items():
+    for key, source in texts.items():
         if key in names:
             continue
-        for match in _BRACES.finditer(text):
+        location = source.value_location
+        for match in _BRACES.finditer(source.value):
             token = match[0]
             position = f"글 안 {match.start() + 1}번째 문자"
             if token in ("{", "}"):
@@ -70,12 +79,12 @@ def _check_placeholders(directory: Path, name_keys: dict[str, str]) -> None:
                     location,
                     f"{position}의 치환 자리 {token!r}에 지원하지 않는 조사 쌍 {pair!r}가 있습니다.",
                 )
-            name, name_location = texts[name_keys[actor]]
-            if not "가" <= name[-1] <= "힣":
+            name = texts[name_keys[actor]]
+            if not "가" <= name.value[-1] <= "힣":
                 raise DialogueError(
                     location,
                     f"{position}의 치환 자리 {token!r}에서 받침을 판단할 수 없습니다. "
-                    f"{name_location}의 이름 {name!r}은 한글 음절로 끝나야 합니다.",
+                    f"{name.value_location}의 이름 {name.value!r}은 한글 음절로 끝나야 합니다.",
                 )
 
 
@@ -102,24 +111,69 @@ def _scene_files(directory: Path) -> dict[str, Path]:
     return scenes
 
 
+class _Checkpoints:
+    def __init__(self) -> None:
+        self.declarations: dict[str, SourceLocation] = {}
+        self.references: list[tuple[str, SourceLocation]] = []
+
+    def declare(self, checkpoint: str, location: SourceLocation) -> None:
+        if checkpoint in self.declarations:
+            raise DialogueError(
+                location,
+                f"복귀점 ID {checkpoint!r}가 {self.declarations[checkpoint]}에 이미 선언됐습니다. 다른 ID를 쓰세요.",
+            )
+        self.declarations[checkpoint] = location
+
+    def check_references(self) -> None:
+        for checkpoint, location in self.references:
+            if checkpoint not in self.declarations:
+                raise DialogueError(
+                    location,
+                    f"강제회귀의 대상 {checkpoint!r}이 선언되지 않았습니다. 복귀점에 선언된 ID를 쓰세요.",
+                )
+
+
 class _SceneCompiler:
     def __init__(
         self,
         doc: YamlDocument,
         definitions: Definitions,
-        scenes: dict[str, Path],
+        destinations: set[str],
         keys: TextKeys,
+        *,
+        cards: dict[str, Card],
+        modules: dict[str, Module],
+        investigation_numbers: dict[str, int | None],
+        stage_defaults: StageDefaults | None,
+        checkpoints: _Checkpoints,
+        fragment: bool,
     ):
         self.doc = doc
         self.definitions = definitions
-        self.scenes = scenes
+        self.destinations = destinations
         self.keys = keys
+        self.cards = cards
+        self.modules = modules
+        self.investigation_numbers = investigation_numbers
+        self.stage_defaults = stage_defaults
+        self.checkpoints = checkpoints
+        self.fragment = fragment
 
     def compile(self) -> list[dict[str, object]]:
-        return [
-            self._command((index,), value)
-            for index, value in enumerate(self._array((), self.doc.data))
+        commands = self._array((), self.doc.data, minimum=1 if self.fragment else 0)
+        compiled = [
+            self._command((index,), value) for index, value in enumerate(commands)
         ]
+        for index, command in enumerate(compiled):
+            if command["op"] == "복귀점" and (
+                index + 1 == len(compiled)
+                or compiled[index + 1]["op"] not in ("대사", "선택")
+            ):
+                raise DialogueError(
+                    self.doc.location((index, "복귀점"), key=True),
+                    "복귀점 바로 다음에 같은 장면의 대사(서술 포함)나 선택을 쓰세요.",
+                )
+        return compiled
 
     def _array(
         self, field: FieldPath, value: YamlValue, *, minimum: int = 0
@@ -131,29 +185,6 @@ class _SceneCompiler:
                 f"{count}배열이 필요합니다. 항목들을 배열로 작성하세요.",
             )
         return value
-
-    def _record(
-        self,
-        field: FieldPath,
-        value: YamlValue,
-        required: tuple[str, ...],
-        optional: tuple[str, ...] = (),
-    ) -> dict[str, YamlValue]:
-        record = _mapping(self.doc, field, value)
-        allowed = (*required, *optional)
-        for key in record:
-            if key not in allowed:
-                raise DialogueError(
-                    self.doc.location((*field, key), key=True),
-                    f"허용되지 않는 필드입니다. {', '.join(allowed)}만 쓰세요.",
-                )
-        for key in required:
-            if key not in record:
-                location = replace(self.doc.location(field), field=(*field, key))
-                raise DialogueError(
-                    location, f"필수 필드 {key!r}이 빠졌습니다. 이 항목에 추가하세요."
-                )
-        return record
 
     def _command(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
         command = _mapping(self.doc, field, value)
@@ -170,14 +201,35 @@ class _SceneCompiler:
                 "인물": None if op == "서술" else op,
                 "글": self._text(field, argument),
             }
-        if op in _ASSET_KINDS:
+        if self.fragment:
+            raise DialogueError(
+                self.doc.location(field, key=True),
+                "대사 조각에는 정의된 인물의 대사와 서술만 쓸 수 있습니다.",
+            )
+        if op in _ASSET_COMMANDS:
             compiled: object = self._asset(field, argument, op)
         elif op == "등장":
             compiled = self._appearance(field, argument)
         elif op == "퇴장":
             compiled = self._actor(field, argument)
+        elif op == "무대 연출":
+            compiled = self._stage_effect(field, argument)
         elif op in _CHANGES:
             compiled = self._change(field, argument, op)
+        elif op == "카드획득":
+            compiled = _id(self.doc, field, _string(self.doc, field, argument))
+            if compiled not in self.cards:
+                raise DialogueError(
+                    self.doc.location(field),
+                    f"카드 {compiled!r}가 선언되지 않았습니다. 카드.yml에 선언된 ID를 쓰세요.",
+                )
+        elif op == "단서획득":
+            compiled = self._clue(field, argument)
+        elif op == "복귀점":
+            compiled = _id(self.doc, field, _string(self.doc, field, argument))
+            self.checkpoints.declare(compiled, self.doc.location(field))
+        elif op == "강제회귀":
+            compiled = self._regression(field, argument)
         elif op == "분기":
             compiled = self._branch(field, argument)
         elif op == "이동":
@@ -187,6 +239,15 @@ class _SceneCompiler:
                 self._choice((*field, index), item)
                 for index, item in enumerate(self._array(field, argument, minimum=1))
             ]
+        elif op == "플레이":
+            compiled = compile_play(
+                self.doc,
+                field,
+                argument,
+                self.modules,
+                self.definitions.variables,
+                investigation_numbers=self.investigation_numbers,
+            )
         elif op == "엔딩":
             compiled = _id(self.doc, field, _string(self.doc, field, argument))
         else:
@@ -221,74 +282,152 @@ class _SceneCompiler:
         return actor
 
     def _appearance(self, field: FieldPath, value: YamlValue) -> dict[str, str]:
-        record = self._record(field, value, ("인물", "표정"))
+        record = _record(self.doc, field, value, ("인물", "표정"))
         actor = self._actor((*field, "인물"), record["인물"])
-        pose_field = (*field, "표정")
-        pose = _string(self.doc, pose_field, record["표정"])
+        pose = self._pose((*field, "표정"), record["표정"], actor)
+        return {"인물": actor, "표정": pose}
+
+    def _pose(self, field: FieldPath, value: YamlValue, actor: str) -> str:
+        pose = _string(self.doc, field, value)
         if pose not in self.definitions.characters[actor]["표정"]:
             raise DialogueError(
-                self.doc.location(pose_field),
+                self.doc.location(field),
                 f"{actor!r}에 표정 {pose!r}이 없습니다. 이 인물의 표정 ID를 쓰세요.",
             )
-        return {"인물": actor, "표정": pose}
+        return pose
+
+    def _stage_effect(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
+        record = _mapping(self.doc, field, value)
+        kind_field = (*field, "종류")
+        if "종류" not in record:
+            raise DialogueError(
+                replace(self.doc.location(field), field=kind_field),
+                "필수 필드 '종류'가 빠졌습니다. 연출 종류를 지정하세요.",
+            )
+        kind = _string(self.doc, kind_field, record["종류"])
+        if kind not in REQUIRED_FIELDS:
+            raise DialogueError(
+                self.doc.location(kind_field),
+                f"무대 연출 종류 {kind!r}을 알 수 없습니다.",
+            )
+        required = REQUIRED_FIELDS[kind]
+        optional = OPTIONAL_FIELDS.get(kind, ())
+        if kind != "팝업":
+            if "시간" not in optional:
+                required += ("시간",)
+            if kind != "대기":
+                optional += ("기다림",)
+        _record(self.doc, field, value, ("종류", *required), optional)
+        if kind == "팝업":
+            return {
+                "종류": kind,
+                "소품": self._asset((*field, "소품"), record["소품"], "소품"),
+            }
+        if self.stage_defaults is None:
+            raise DialogueError(
+                self.doc.location(field),
+                f"무대 연출을 쓰려면 정의/{DEFAULTS_FILE}을 추가하세요.",
+            )
+        if kind == "필터" and kind not in self.stage_defaults:
+            raise DialogueError(
+                self.doc.location(kind_field),
+                f"필터를 쓰려면 정의/{DEFAULTS_FILE}에 필터.농도를 추가하세요.",
+            )
+
+        result: dict[str, object] = {"종류": kind}
+        for name in (*required, *optional):
+            path = (*field, name)
+            if name not in record:
+                group = "공통" if name == "기다림" else kind
+                result[name] = self.stage_defaults[group][name]
+            elif name in ("배경", "음악"):
+                result[name] = self._asset(path, record[name], name)
+            elif name == "인물":
+                result[name] = self._actor(path, record[name])
+            elif name == "표정":
+                result[name] = self._pose(path, record[name], cast(str, result["인물"]))
+            else:
+                result[name] = stage_literal(self.doc, path, record[name])
+        return result
+
+    def _clue(self, field: FieldPath, value: YamlValue) -> str:
+        clue = _id(self.doc, field, _string(self.doc, field, value))
+        if clue not in self.definitions.clues:
+            raise DialogueError(
+                self.doc.location(field),
+                f"전역 단서 {clue!r}가 선언되지 않았습니다. 전역단서.yml에 선언된 ID를 쓰세요.",
+            )
+        return clue
+
+    def _regression(self, field: FieldPath, value: YamlValue) -> dict[str, str | bool]:
+        target_field = field
+        past = isinstance(value, dict)
+        if past:
+            record = _record(self.doc, field, value, ("구간", "과거"))
+            past_field = (*field, "과거")
+            if _string(self.doc, past_field, record["과거"]) != "true":
+                raise DialogueError(
+                    self.doc.location(past_field),
+                    "명시형 강제회귀의 과거에는 소문자 true만 쓸 수 있습니다.",
+                )
+            target_field = (*field, "구간")
+            value = record["구간"]
+        checkpoint = _id(self.doc, target_field, _string(self.doc, target_field, value))
+        self.checkpoints.references.append(
+            (checkpoint, self.doc.location(target_field))
+        )
+        return {"구간": checkpoint, "과거": past}
 
     def _change(
         self, field: FieldPath, value: YamlValue, op: str
-    ) -> dict[str, int | bool]:
+    ) -> dict[str, Literal]:
         record = _mapping(self.doc, field, value)
         if not record:
             raise DialogueError(
                 self.doc.location(field),
                 f"{op}에 바꿀 상태가 없습니다. 상태 ID와 값을 하나 이상 쓰세요.",
             )
-        changes: dict[str, int | bool] = {}
+        changes: dict[str, Literal] = {}
         for state, literal in record.items():
             item = (*field, state)
+            if state.startswith(_CLUE_PREFIX):
+                raise DialogueError(
+                    self.doc.location(item, key=True),
+                    "전역 단서는 일반 대입으로 바꿀 수 없습니다. 단서획득 명령을 쓰세요.",
+                )
             definition = self.definitions.variables.get(state)
             if definition is None:
                 raise DialogueError(
                     self.doc.location(item, key=True),
                     f"상태 {state!r}이 없습니다. 상태.yml에 선언된 ID를 쓰세요.",
                 )
-            if definition["타입"] == "논리":
-                if op == "더함":
-                    raise DialogueError(
-                        self.doc.location(item),
-                        "논리 상태에는 더할 수 없습니다. 설정으로 바꾸거나 정수 상태를 쓰세요.",
-                    )
-                boolean = _string(self.doc, item, literal)
-                if boolean not in _LOGICAL:
-                    raise DialogueError(
-                        self.doc.location(item),
-                        "논리값 형식이 아닙니다. 소문자 true 또는 false를 쓰세요.",
-                    )
-                changes[state] = _LOGICAL[boolean]
-                continue
-            number = _integer(self.doc, item, literal)
-            minimum, maximum = (
-                cast(int, definition["최소"]),
-                cast(int, definition["최대"]),
-            )
-            if op == "설정" and not minimum <= number <= maximum:
+            kind = cast(str, definition["타입"])
+            if op == "더함" and kind != "정수":
                 raise DialogueError(
                     self.doc.location(item),
-                    f"설정값 {number}이 범위를 벗어났습니다. {minimum}~{maximum} 사이 값을 쓰세요.",
+                    f"{kind} 상태에는 더할 수 없습니다. 설정으로 바꾸거나 정수 상태를 쓰세요.",
                 )
-            changes[state] = number
+            parsed = _literal(self.doc, item, literal, kind)
+            if op == "설정":
+                _check_assignment(self.doc, item, definition, parsed)
+            changes[state] = parsed
         return changes
 
     def _destination(self, field: FieldPath, value: YamlValue) -> str:
         scene = _string(self.doc, field, value)
-        if scene not in self.scenes:
+        if scene not in self.destinations:
             raise DialogueError(
                 self.doc.location(field),
-                f"장면 {scene!r}이 없습니다. 이동에 장면 파일의 확장자를 뺀 이름을 쓰세요.",
+                f"본편 장면 {scene!r}이 없습니다. 이동에 조각이 아닌 장면 파일의 확장자를 뺀 이름을 쓰세요.",
             )
         return scene
 
     def _condition(self, field: FieldPath, value: YamlValue) -> Condition:
         return parse_condition(
-            value, self.definitions.variables, self.doc.location(field)
+            value,
+            self.definitions.variables,
+            self.doc.location(field),
+            clues=self.definitions.clues,
         )
 
     def _branch(self, field: FieldPath, value: YamlValue) -> list[dict[str, object]]:
@@ -302,7 +441,7 @@ class _SceneCompiler:
         for index, item in enumerate(items):
             path = (*field, index)
             last = index == len(items) - 1
-            record = self._record(path, item, ("이동",), ("조건",))
+            record = _record(self.doc, path, item, ("이동",), ("조건",))
             entry: dict[str, object] = {}
             if last and "조건" in record:
                 raise DialogueError(
@@ -321,7 +460,7 @@ class _SceneCompiler:
         return result
 
     def _choice(self, field: FieldPath, value: YamlValue) -> dict[str, object]:
-        record = self._record(field, value, ("글",), ("조건", *_CHANGES, "이동"))
+        record = _record(self.doc, field, value, ("글",), ("조건", *_CHANGES, "이동"))
         if all(op in record for op in _CHANGES):
             raise DialogueError(
                 self.doc.location((*field, "더함"), key=True),
@@ -340,6 +479,12 @@ class _SceneCompiler:
 
 def compile_dialogue(game_dir: Path | str) -> bytes:
     """game/의 정의·장면·한국어 원문을 검사하고 UTF-8 JSON 바이트를 반환한다."""
+    program, _ = compile_with_texts(game_dir)
+    return program
+
+
+def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceText]]:
+    """파일마다 처음 읽은 원문으로 검사하고, 같은 빌드의 CSV에 쓸 원문도 반환한다."""
     game_dir = Path(game_dir)
     script = game_dir / "대본"
     defs_dir = script / "정의"
@@ -348,23 +493,60 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         characters=validate_characters(characters),
         variables=validate_variables(load_yaml(defs_dir / "상태.yml")),
         assets=validate_assets(load_yaml(defs_dir / "자원.yml"), game_dir),
+        clues=load_clues(defs_dir),
     )
+    stage_defaults = load_stage_defaults(defs_dir)
     scene_files = _scene_files(script / "장면")
-    text_dir = script / "글" / "ko"
-    keys = TextKeys(text_dir)
+    modules = load_modules(game_dir, scene_files.keys())
+    investigations = load_investigations(defs_dir, modules, definitions.assets)
+    defined_numbers = {
+        definition["모듈"]: number for number, definition in investigations.items()
+    }
+    investigation_scenes = {modules[name]["씬"] for name in defined_numbers}
+    # 조사 씬을 공유하는 등록에서 정의가 빠져도 일반 모듈 호출로 넘기지 않는다.
+    investigation_numbers = {
+        name: defined_numbers.get(name)
+        for name, module in modules.items()
+        if module["씬"] in investigation_scenes
+    }
+    # 폴더가 아닌 등록된 장면 ID만 표시 전용 조각이 된다.
+    fragments = {
+        fragment for module in modules.values() for fragment in module["대사조각"]
+    }
+    if _ENTRY in fragments:
+        raise DialogueError(
+            SourceLocation(scene_files[_ENTRY]),
+            "본편 시작 장면은 대사 조각으로 등록할 수 없습니다. 대사조각에서 시작을 빼세요.",
+        )
+    destinations = scene_files.keys() - fragments
+    keys = TextKeys(script / "글" / "ko")
     name_keys = {
         actor: cast(str, record["이름"])
         for actor, record in definitions.characters.items()
     }
     for actor, name_key in name_keys.items():
         keys.require(name_key, characters.location((actor, "이름")), name=True)
+    cards = load_cards(defs_dir, keys)
+    checkpoints = _Checkpoints()
     scenes = {
-        scene: _SceneCompiler(load_yaml(file), definitions, scene_files, keys).compile()
+        scene: _SceneCompiler(
+            load_yaml(file),
+            definitions,
+            destinations,
+            keys,
+            cards=cards,
+            modules=modules,
+            investigation_numbers=investigation_numbers,
+            stage_defaults=stage_defaults,
+            checkpoints=checkpoints,
+            fragment=scene in fragments,
+        ).compile()
         for scene, file in scene_files.items()
     }
+    checkpoints.check_references()
     keys.check_orphans()
-    _check_placeholders(text_dir, name_keys)
-    bundle = {
+    _check_placeholders(keys.texts, name_keys)
+    bundle: dict[str, object] = {
         "format": 0,
         "entry": _ENTRY,
         "characters": definitions.characters,
@@ -372,7 +554,19 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         "assets": definitions.assets,
         "scenes": scenes,
     }
-    return (
+    # 확장 정의가 없는 기존 대본은 v0 JSON 바이트를 유지한다.
+    if modules:
+        bundle["modules"] = modules
+    if investigations:
+        bundle["investigations"] = investigations
+    if cards:
+        bundle["cards"] = cards
+    if definitions.clues:
+        bundle["clues"] = definitions.clues
+    if stage_defaults is not None:
+        bundle["stage_defaults"] = {"music_volume": stage_defaults["음량"]["초기값"]}
+    program = (
         json.dumps(bundle, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         + "\n"
     ).encode("utf-8")
+    return program, keys.texts

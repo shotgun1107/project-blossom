@@ -1,0 +1,36 @@
+name: 배포 빌드
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows 실행 파일
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: 대본 검사기 의존성 설치
+        run: python -m pip install -r tools/dialogue/requirements.txt
+      - name: 대본 변환과 Windows 내보내기 및 실행 검사
+        shell: bash
+        run: python -B tools/check_game.py --release
+      - name: 결과물 이름 정하기
+        id: artifact
+        shell: bash
+        run: echo "name=ProjectBlossom-windows-$(git rev-parse --short=8 HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Windows 실행 파일 올리기
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: build/release-build/ProjectBlossom.exe
+          if-no-files-found: error

@@ -9,11 +9,21 @@
     "game/export_presets.cfg": "shared"
   },
   "directories": [
+    {
+      "path": "",
+      "zone": "art",
+      "suffixes": [".png", ".jpg", ".jpeg", ".webp", ".svg"],
+      "note": "그림은 어느 폴더에 있어도 이채운 구역으로 먼저 판정한다."
+    },
     {"path": "game/대본/", "zone": "code_story"},
     {"path": "tools/dialogue/", "zone": "code_story"},
+    {"path": "game/docs/design/", "zone": "code_story", "suffixes": [".md"]},
+    {"path": "game/docs/story/", "zone": "code_story", "suffixes": [".md"]},
+    {"path": "game/scenes/common/", "zone": "code_story", "suffixes": [".gd", ".gd.uid", ".tres", ".tscn"]},
     {"path": "game/docs/", "zone": "shared"},
     {"path": "game/tests/", "zone": "code_story"},
     {"path": "game/scenes/dialogue/", "zone": "code_story"},
+    {"path": "game/scenes/title/", "zone": "code_story", "suffixes": [".tscn"]},
     {"path": "game/addons/", "zone": "shared"},
     {
       "path": "game/",
@@ -22,6 +32,6 @@
       "note": "소리 주인은 미정이다. 담당이 정해지면 이 항목의 zone만 고친다."
     },
     {"path": "game/", "zone": "code_story", "suffixes": [".gd", ".gd.uid"]},
-    {"path": "game/", "zone": "art", "suffixes": [".png", ".jpg", ".jpeg", ".webp", ".svg"]}
+    {"path": "web/", "zone": "code_story"}
   ]
 }

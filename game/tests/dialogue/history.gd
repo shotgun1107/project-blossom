@@ -1,5 +1,6 @@
 extends SceneTree
 
+const SlotStore = preload("res://dialogue/slots.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const Part = preload("res://scenes/dialogue/part.gd")
@@ -37,6 +38,7 @@ func _run() -> void:
 	var program: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
 	if _check(program is Dictionary, "되감기 시험 대본을 읽을 수 있다"):
 		await _branches(program)
+	await _backlog_position()
 	await _limit()
 	await create_timer(0.3).timeout
 	if _failures == 0:
@@ -102,13 +104,19 @@ func _branches(program: Dictionary) -> void:
 
 	TranslationServer.set_locale("en")
 	var backlog: Button = view.get_node("HistoryControls/OpenBacklog")
+	var focused_choice := _choice(view, 1)
+	focused_choice.grab_focus()
 	backlog.pressed.emit()
 	var entries: VBoxContainer = view.get_node("Backlog/Layout/Scroll/Entries")
-	if _check(entries.get_child_count() == 1, "되감기 이후의 대사를 백로그에서 버린다"):
-		_check(entries.get_child(0).text == "A · Score 1", "열 때 화자와 대사를 번역하고 당시 치환값을 사용한다")
+	var rows := entries.get_children().filter(func(node: Node) -> bool: return node is Label)
+	_check(
+		rows.map(func(row: Label) -> String: return row.text) == ["구간 · 시작", "A\nScore 1"],
+		"되감기 이후 대사·선택을 버리고 열 때 화자와 대사를 번역한다"
+	)
 	_choice(view, 0).pressed.emit()
 	_check(view._history.current == current, "백로그를 보는 중에는 뒤의 선택지가 반응하지 않는다")
 	view.get_node("Backlog/Layout/Close").pressed.emit()
+	_check(focused_choice.has_focus(), "백로그를 닫으면 같은 선택지로 돌아간다")
 
 	panel.instant_text = true
 	_choice(view, 0).pressed.emit()
@@ -122,10 +130,101 @@ func _branches(program: Dictionary) -> void:
 	_check(view.status.text == "엔딩 · 직행", "선택 직전으로 되감고 다른 엔딩에 도착한다")
 	for request in probe.requests:
 		request.sent.emit(-1)
+	await _legacy_backlog(view, program, current)
 	view.queue_free()
 	TranslationServer.set_locale(locale)
 	TranslationServer.remove_translation(ko)
 	TranslationServer.remove_translation(en)
+
+
+func _legacy_backlog(view: View, program: Dictionary, point: Dictionary) -> void:
+	var saved_point := point.duplicate(true)
+	for key in ["backlog_marks", "current_checkpoint", "checkpoint_refs"]:
+		saved_point.erase(key)
+	# 이력 시험 대본은 무대 자원을 선언하지 않는다.
+	saved_point["stage"]["background"] = ""
+	saved_point["stage"]["music"] = ""
+	var script_hash := FileAccess.get_sha256(FIXTURE)
+	var slot := {
+		"save_version": 1, "script_hash": script_hash, "current": saved_point, "history": []
+	}
+	var store := SlotStore.new("", program, script_hash)
+	var loaded := store.begin_validation().read(JSON.stringify(slot), SlotStore.RESUME)
+	if not _check(not loaded.has("error"), "구판 슬롯을 읽는다: " + loaded.get("error", "")):
+		return
+	view._apply_loaded_slot(loaded)
+	view._open_backlog()
+	await process_frame
+	await process_frame
+	var scroll: ScrollContainer = view.get_node("Backlog/Layout/Scroll")
+	var entries: VBoxContainer = scroll.get_node("Entries")
+	_check(
+		(
+			scroll.is_visible_in_tree()
+			and scroll.scroll_vertical == 0
+			and entries.get_child_count() == 1
+			and entries.get_child(0).text == "A\nScore 1"
+		),
+		"구간 표시가 없는 짧은 옛 슬롯에서도 대사를 바로 읽는다"
+	)
+	view._close_backlog()
+
+
+func _backlog_position() -> void:
+	var view := _new_view()
+	var backlog: Control = view.get_node("Backlog")
+	var scroll: ScrollContainer = backlog.get_node("Layout/Scroll")
+	var entries: VBoxContainer = scroll.get_node("Entries")
+	var lines: Array[Dictionary] = []
+	for index in range(16):
+		lines.append({"text_key": "기록 %d" % index, "name_key": "", "substitutions": {}})
+	var latest := "수문에 걸린 작은 손잡이 아래로 왼쪽 화살표가 보인다. ".repeat(5)
+	lines.append({"text_key": latest, "name_key": "", "substitutions": {}})
+	view._history.current = {
+		"backlog": lines,
+		"backlog_marks":
+		[
+			{"row": "0", "kind": "choice", "text": "첫 선택"},
+			{"row": str(lines.size()), "kind": "section", "text": "시연수문앞"},
+		],
+	}
+	view._open_backlog()
+	await process_frame
+	await process_frame
+	var first_choice: Label = entries.get_child(0)
+	var last_line: Label = entries.get_child(-3)
+	var last_section: Label = entries.get_child(-1)
+	_check(
+		(
+			scroll.scroll_vertical > 0
+			and scroll.get_global_rect().encloses(last_line.get_global_rect())
+			and scroll.get_global_rect().encloses(last_section.get_global_rect())
+			and last_line.text == latest
+			and last_section.text == "구간 · 수문 앞"
+		),
+		"긴 최신 문장과 그 뒤의 마지막 구간이 처음부터 보인다"
+	)
+	var up := InputEventKey.new()
+	up.keycode = KEY_UP
+	up.pressed = true
+	for _index in range(30):
+		root.push_input(up)
+	await process_frame
+	_check(
+		(
+			scroll.scroll_vertical == 0
+			and scroll.get_global_rect().encloses(first_choice.get_global_rect())
+			and first_choice.text == "고른 선택 · 첫 선택"
+		),
+		"위 키로 첫 선택을 다시 읽을 수 있다"
+	)
+	view._close_backlog(false)
+	view._open_backlog()
+	await process_frame
+	await process_frame
+	_check(scroll.scroll_vertical > 0, "위로 올려 읽은 뒤 다시 열어도 최신 기록부터 보인다")
+	view.queue_free()
+	await process_frame
 
 
 func _limit() -> void:

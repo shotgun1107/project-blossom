@@ -1,24 +1,45 @@
 extends RefCounted
 
-const Condition = preload("res://dialogue/condition.gd")
+const BoardStore = preload("res://dialogue/board_store.gd")
 const History = preload("res://dialogue/history.gd")
-const Runner = preload("res://dialogue/runner.gd")
-const VERSION := 1
+const SaveFile = preload("res://dialogue/save_file.gd")
+const Snapshots = preload("res://dialogue/slot_snapshots.gd")
+const Validation = preload("res://dialogue/slot_validation.gd")
+const VERSION := Validation.VERSION
+const RESUME := Validation.RESUME
+const CHECKPOINT := Validation.CHECKPOINT
+const SELF := Validation.SELF
+const LEGACY_MUSIC_VOLUME := Snapshots.LEGACY_MUSIC_VOLUME
+const HISTORY_ERROR := Snapshots.HISTORY_ERROR
+const BACKLOG_ERROR := Snapshots.BACKLOG_ERROR
+const AUTO := -1
+const QUICK := -2
 
+var boards: BoardStore
 var _directory: String
-var _program: Dictionary
 var _script_hash: String
-var _speakers: Dictionary = {}
+var _snapshots: Snapshots
+# 이 저장소의 대본에서 검증한 불변 사본의 직접 참조만 남긴다. 파일과 이력은 보관하지 않는다.
+var _checkpoint_links: Dictionary[Array, Array] = {}
 
 
 func _init(directory: String, program: Dictionary, script_hash: String) -> void:
+	boards = BoardStore.new(directory, program)
 	_directory = directory
-	_program = program
 	_script_hash = script_hash
-	for commands: Array in program["scenes"].values():
-		for command: Dictionary in commands:
-			if command["op"] == "대사":
-				_speakers[command["글"]] = _speaker(command["인물"])
+	_snapshots = Snapshots.new(program)
+
+
+# 대기 중 디스크가 바뀔 수 있으므로 저장·읽기·확인 승인마다 새로 시작한다.
+func begin_validation() -> Validation:
+	return Validation.new(
+		boards.validation_board(),
+		_snapshots,
+		_script_hash,
+		_load_checkpoint_text,
+		_checkpoint_links,
+		_load_checkpoint_text.bind(true)
+	)
 
 
 func save_slot(slot: int, history: History) -> String:
@@ -27,289 +48,240 @@ func save_slot(slot: int, history: History) -> String:
 		return _error(slot, reason)
 	if history.current.is_empty():
 		return _error(slot, "저장할 대기점이 없습니다.")
-	var path := _path(slot)
-	if (
-		DirAccess.make_dir_recursive_absolute(_directory) != OK
-		or DirAccess.dir_exists_absolute(path)
-	):
-		return _error(slot, "슬롯 파일을 만들 수 없습니다.")
-	var contents := (
-		JSON
-		. stringify(
-			{
-				"save_version": VERSION,
-				"script_hash": _script_hash,
-				"current": history.current,
-				"history": history.previous,
-			},
-			"",
-			true,
-			true
-		)
-	)
-	var temp := "%s.%d.%d.tmp" % [path, OS.get_process_id(), Time.get_ticks_usec()]
-	var file := FileAccess.open(temp, FileAccess.WRITE)
-	if file == null:
-		return _error(slot, "임시 파일을 열 수 없습니다.")
-	var written := file.store_string(contents)
-	file.close()
-	if not written or FileAccess.get_file_as_string(temp) != contents or not _replace(temp, path):
-		DirAccess.remove_absolute(temp)
-		return _error(slot, "슬롯 파일을 교체할 수 없습니다.")
-	return ""
+	reason = _snapshots.validate_resume(history)
+	if reason.is_empty():
+		reason = validate_checkpoint_refs(history)
+	if not reason.is_empty():
+		return _error(slot, reason)
+	var contents := _encode(history.current, history.previous, RESUME)
+	reason = _snapshots.verify_module_round_trip(history, contents)
+	if reason.is_empty():
+		reason = _write_file(_path(_directory, slot), contents)
+	return "" if reason.is_empty() else _error(slot, reason)
+
+
+# 호출자는 이 함수가 해시를 반환한 뒤에만 방문 맵을 교체한다.
+func save_checkpoint(id: String, history: History) -> Dictionary:
+	var label := "복귀점 %s · " % id
+	if _directory.is_empty() or _script_hash.is_empty() or not _snapshots.has_checkpoint(id):
+		return {"error": label + "저장 경로 또는 대본의 복귀점 선언이 없습니다."}
+	if not history.current.get("checkpoint_refs") is Dictionary:
+		return {"error": label + "저장할 대기점 또는 복귀점 참조 맵이 없습니다."}
+	var current := history.current.duplicate(true)
+	current["current_checkpoint"] = id
+	current["checkpoint_refs"][id] = SELF
+	var contents := _encode(current, history.previous, CHECKPOINT, id)
+	var digest := contents.sha256_text()
+	var reason := _snapshots.verify_module_round_trip(history, contents)
+	if reason.is_empty():
+		reason = begin_validation().read(contents, CHECKPOINT, id, digest).get("error", "")
+	if reason.is_empty():
+		var path := _checkpoint_path(digest)
+		if FileAccess.file_exists(path):
+			reason = _checkpoint_text(path, digest).get("error", "")
+		else:
+			reason = _write_file(path, contents)
+	return {"hash": digest} if reason.is_empty() else {"error": label + reason}
+
+
+func load_checkpoint(id: String, digest: String) -> Dictionary:
+	return begin_validation().load_checkpoint(id, digest)
+
+
+func validate_checkpoint_refs(history: History) -> String:
+	return begin_validation().validate_checkpoint_refs(history)
 
 
 func load_slot(slot: int) -> Dictionary:
 	var reason := _availability(slot)
 	if not reason.is_empty():
 		return {"error": _error(slot, reason)}
-	var path := _path(slot)
+	var path := _path(_directory, slot)
+	var file := _open_slot(path)
+	if file == null:
+		var open_error := FileAccess.get_open_error()
+		var message := _error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(open_error))
+		if (
+			slot == QUICK
+			and open_error == ERR_FILE_NOT_FOUND
+			and not DirAccess.dir_exists_absolute(path)
+		):
+			message = "빠른 저장 파일이 없습니다."
+		return {"error": message}
+	var result := _read_slot_text(file)
+	if not result.has("error"):
+		result = begin_validation().read(result["text"], RESUME)
+	if result.has("error"):
+		result["error"] = _error(slot, result["error"])
+	return result
+
+
+# 표시할 커서와 실제로 읽은 파일의 시각만 꺼낸다. 복원 검사는 불러올 때 한다.
+static func summarize_slot(directory: String, slot: int) -> Dictionary:
+	if directory.is_empty():
+		return {}
+	var path := _path(directory, slot)
+	var file := _open_slot(path)
+	if file == null:
+		var missing := (
+			FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
+			and not DirAccess.dir_exists_absolute(path)
+			and not DirAccess.dir_exists_absolute(path + ".bak")
+		)
+		return {} if missing else {"error": true}
+	var modified := FileAccess.get_modified_time(file.get_path())
+	var decoded := _read_slot_text(file)
+	var json := JSON.new()
+	if not decoded.has("text") or json.parse(decoded["text"]) != OK or not json.data is Dictionary:
+		return {"error": true}
+	var current: Variant = json.data.get("current")
+	var cursor: Variant = current.get("cursor") if current is Dictionary else null
+	if not cursor is Dictionary or not cursor.get("scene") is String or cursor["scene"].is_empty():
+		return {"error": true}
+	return {"scene": cursor["scene"], "modified": modified}
+
+
+static func _open_slot(path: String) -> FileAccess:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if (
 		file == null
 		and FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
 		and not DirAccess.dir_exists_absolute(path)
 	):
-		file = FileAccess.open(path + ".bak", FileAccess.READ)
-	if file == null:
-		return {
-			"error":
-			_error(slot, "슬롯 파일을 열 수 없습니다. (%s)" % error_string(FileAccess.get_open_error()))
-		}
-	var parser := JSON.new()
-	var parsed := parser.parse(file.get_as_text())
+		return FileAccess.open(path + ".bak", FileAccess.READ)
+	return file
+
+
+static func _read_slot_text(file: FileAccess) -> Dictionary:
+	var size := file.get_length()
+	var bytes := file.get_buffer(size)
 	file.close()
-	if parsed != OK:
-		var detail := "%d행 · %s" % [parser.get_error_line(), parser.get_error_message()]
-		return {"error": _error(slot, "JSON 오류 (%s)" % detail)}
-	if not parser.data is Dictionary:
-		return {"error": _error(slot, "슬롯의 루트는 객체여야 합니다.")}
-	var data: Dictionary = parser.data
-	var version: Variant = data.get("save_version")
-	if not Condition.is_script_integer(version) or version != VERSION:
-		return {"error": _error(slot, "저장 버전이 다릅니다. (%s)" % str(version))}
-	return _restore_history(slot, data)
+	if bytes.size() != size:
+		return {"error": "슬롯 파일을 끝까지 읽을 수 없습니다."}
+	return _decode_utf8(bytes)
 
 
-func _restore_history(slot: int, data: Dictionary) -> Dictionary:
-	if not data.get("script_hash") is String or data["script_hash"] != _script_hash:
-		return {"error": _error(slot, "대본 해시가 다릅니다.")}
-	var history := History.new()
-	var reason := _validate_snapshot(data.get("current"), true)
-	if not reason.is_empty():
-		return {"error": _error(slot, "current · " + reason)}
-	var previous: Variant = data.get("history")
-	if not previous is Array or previous.size() > History.LIMIT:
-		return {"error": _error(slot, "history의 형식 또는 길이가 잘못되었습니다.")}
-	for index in range(previous.size()):
-		reason = _validate_snapshot(previous[index], false)
-		if not reason.is_empty():
-			return {"error": _error(slot, "history[%d] · %s" % [index, reason])}
-		history.previous.append(previous[index])
-	history.current = data["current"]
-	return {"history": history}
+func _encode(current: Dictionary, previous: Array[Dictionary], kind: String, id := "") -> String:
+	var data := {
+		"save_version": VERSION,
+		"board_version": Validation.BOARD_VERSION,
+		"kind": kind,
+		"script_hash": _script_hash,
+		"current": current,
+		"history": previous,
+	}
+	if kind == CHECKPOINT:
+		data["checkpoint_id"] = id
+	return JSON.stringify(data, "", true, true)
 
 
-func _validate_snapshot(snapshot: Variant, allow_ending: bool) -> String:
+func _write_file(path: String, contents: String) -> String:
 	if (
-		not snapshot is Dictionary
-		or not snapshot.has_all(["cursor", "next_cursor", "state", "stage", "event", "backlog"])
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir()) != OK
+		or DirAccess.dir_exists_absolute(path)
 	):
-		return "스냅샷 형식이 잘못되었습니다."
-	var cursor: Variant = snapshot["cursor"]
-	if not _valid_cursor(cursor):
-		return "커서의 형식 또는 범위가 잘못되었습니다."
-	var command: Dictionary = _program["scenes"][cursor["scene"]][int(cursor["index"])]
-	if command["op"] not in ["대사", "선택", "엔딩"]:
-		return "커서가 대기점이나 엔딩을 가리키지 않습니다."
-	if command["op"] == "엔딩" and not allow_ending:
-		return "이력에는 대사와 선택 대기점만 저장할 수 있습니다."
-	var state: Variant = snapshot["state"]
-	var reason := _validate_state(state)
-	if not reason.is_empty():
-		return reason
-	return _validate_snapshot_step(snapshot, cursor, state)
-
-
-func _validate_snapshot_step(snapshot: Dictionary, cursor: Dictionary, state: Dictionary) -> String:
-	# 대기 명령만 순수 전이로 확인한다. 저장된 상태와 표시 효과는 적용하지 않는다.
-	var expected := Runner.step(_program, cursor, state)
-	if not expected["ok"]:
-		return "대기점이 유효하지 않습니다. " + expected["error"]
-	var next: Variant = snapshot["next_cursor"]
-	var expected_next: Variant = expected["cursor"]
-	if expected_next == null:
-		if next != null:
-			return "엔딩의 다음 커서는 비어 있어야 합니다."
-	elif (
-		not _valid_cursor(next)
-		or next["scene"] != expected_next["scene"]
-		or int(next["index"]) != expected_next["index"]
-	):
-		return "다음 커서가 대기점과 일치하지 않습니다."
-	var reason := _validate_snapshot_view(snapshot, expected["event"])
-	if not reason.is_empty():
-		return reason
-	cursor["index"] = int(cursor["index"])
-	if next != null:
-		next["index"] = int(next["index"])
+		return "슬롯 파일을 만들 수 없습니다."
+	var temp := "%s.%d.%d.tmp" % [path, OS.get_process_id(), Time.get_ticks_usec()]
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		return "임시 파일을 열 수 없습니다."
+	var bytes := contents.to_utf8_buffer()
+	var written := file.store_buffer(bytes)
+	file.close()
+	if not written or FileAccess.get_file_as_bytes(temp) != bytes or not _replace(temp, path):
+		DirAccess.remove_absolute(temp)
+		return "슬롯 파일을 교체할 수 없습니다."
 	return ""
 
 
-func _validate_snapshot_view(snapshot: Dictionary, event: Dictionary) -> String:
-	var saved_event: Variant = snapshot["event"]
-	if not saved_event is Dictionary:
-		return "표시 이벤트가 대기점과 일치하지 않습니다."
-	if event["op"] == "대사":
-		event["name_key"] = _speaker(event["인물"])
-		# 표시 당시 치환값은 아래에서 검증한 마지막 백로그 항목과 대조한다.
-		if saved_event.has("substitutions"):
-			event["substitutions"] = saved_event["substitutions"]
-	if saved_event != event:
-		return "표시 이벤트가 대기점과 일치하지 않습니다."
-	if not _valid_stage(snapshot["stage"]):
-		return "무대의 자원, 표정 또는 인물 순서가 잘못되었습니다."
-	return _validate_snapshot_backlog(snapshot["backlog"], event)
+func _load_checkpoint_text(id: String, digest: String, verify_only := false) -> Dictionary:
+	var label := "복귀점 %s (%s) · " % [id, digest]
+	if _directory.is_empty() or _script_hash.is_empty() or not _snapshots.has_checkpoint(id):
+		return {"error": label + "저장 경로 또는 대본의 복귀점 선언이 없습니다."}
+	if not Validation.valid_hash(digest):
+		return {"error": label + "참조 해시가 잘못되었습니다."}
+	var result := _checkpoint_text(_checkpoint_path(digest), digest)
+	# 개발 세션은 메모리의 text를 돌려준다. 디스크와 마찬가지로 해시를 대조한다.
+	if result.has("text") and result["text"].sha256_text() != digest:
+		return {"error": label + "복귀점 파일 바이트의 해시가 참조와 다릅니다."}
+	# 디스크의 전체 바이트는 이미 해시를 대조했다. 원문이 필요할 때만 변환한다.
+	if result.has("bytes") and not verify_only:
+		result = _decode_utf8(result["bytes"])
+	if result.has("error"):
+		result["error"] = label + result["error"]
+	return result
 
 
-func _validate_snapshot_backlog(backlog: Variant, event: Dictionary) -> String:
-	if not backlog is Array or backlog.size() > History.LIMIT:
-		return "백로그의 형식 또는 길이가 잘못되었습니다."
-	for entry: Variant in backlog:
-		if not _valid_entry(entry):
-			return "백로그 항목의 화자, 글 키 또는 치환값이 잘못되었습니다."
+func _checkpoint_text(path: String, digest: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {"error": "복귀점 파일을 열 수 없습니다. (%s)" % error_string(FileAccess.get_open_error())}
+	var size := file.get_length()
+	var bytes := file.get_buffer(size)
+	file.close()
+	var hash := HashingContext.new()
 	if (
-		event["op"] == "대사"
-		and (
-			backlog.is_empty()
-			or (
-				backlog.back()
-				!= {
-					"name_key": event["name_key"],
-					"text_key": event["글"],
-					"substitutions": event.get("substitutions", {}),
-				}
-			)
-		)
+		bytes.is_empty()
+		or bytes.size() != size
+		or hash.start(HashingContext.HASH_SHA256) != OK
+		or hash.update(bytes) != OK
+		or hash.finish().hex_encode() != digest
 	):
-		return "백로그 마지막 항목이 현재 대사와 일치하지 않습니다."
-	return ""
+		return {"error": "복귀점 파일 바이트의 해시가 참조와 다릅니다."}
+	return {"bytes": bytes}
 
 
-func _validate_state(state: Variant) -> String:
-	var variables: Dictionary = _program["variables"]
-	if not state is Dictionary or state.size() != variables.size():
-		return "상태 형식이 잘못되었습니다."
-	for id: String in variables:
-		var definition: Dictionary = variables[id]
-		var value: Variant = state.get(id)
-		if definition["타입"] == "논리":
-			if not value is bool:
-				return "논리 상태의 타입이 잘못되었습니다. (%s)" % id
-		elif (
-			not Condition.is_script_integer(value)
-			or value < definition["최소"]
-			or value > definition["최대"]
-		):
-			return "정수 상태의 타입 또는 범위가 잘못되었습니다. (%s)" % id
-		else:
-			state[id] = int(value)
-	return ""
+static func _decode_utf8(bytes: PackedByteArray) -> Dictionary:
+	# 기존 슬롯의 선두 서명 하나만 본문과 구별한다. 복귀점 해시는 그 앞에서 전체를 검사한다.
+	if bytes.size() >= 3 and bytes[0] == 0xef and bytes[1] == 0xbb and bytes[2] == 0xbf:
+		bytes = bytes.slice(3)
+	# 텍스트 변환은 NUL 뒤를 잃거나 잘못된 UTF-8을 대체 문자로 바꿀 수 있다.
+	if bytes.has(0):
+		return {"error": "JSON 파일에 NUL 바이트가 있습니다."}
+	var contents := bytes.get_string_from_utf8()
+	if contents.to_utf8_buffer() != bytes:
+		return {"error": "JSON 파일의 UTF-8이 손상되었습니다."}
+	return {"text": contents}
 
 
-func _valid_cursor(cursor: Variant) -> bool:
-	if (
-		not cursor is Dictionary
-		or not cursor.get("scene") is String
-		or not Condition.is_script_integer(cursor.get("index"))
-	):
-		return false
-	var scenes: Dictionary = _program["scenes"]
-	return (
-		scenes.has(cursor["scene"])
-		and cursor["index"] >= 0
-		and cursor["index"] < scenes[cursor["scene"]].size()
-	)
-
-
-func _valid_stage(stage: Variant) -> bool:
-	if (
-		not stage is Dictionary
-		or not stage.get("expressions") is Dictionary
-		or not stage.get("order") is Array
-	):
-		return false
-	if (
-		not _valid_asset(stage.get("background"), "배경")
-		or not _valid_asset(stage.get("music"), "음악")
-	):
-		return false
-	var expressions: Dictionary = stage["expressions"]
-	var order: Array = stage["order"]
-	if order.size() != expressions.size():
-		return false
-	var characters: Dictionary = _program["characters"]
-	var seen: Dictionary = {}
-	for id: Variant in order:
-		if not id is String or not characters.has(id) or seen.has(id):
-			return false
-		var pose: Variant = expressions.get(id)
-		if not pose is String or pose not in characters[id]["표정"]:
-			return false
-		seen[id] = true
-	return true
-
-
-func _valid_asset(id: Variant, kind: String) -> bool:
-	return id is String and (id.is_empty() or _program["assets"].get(id, {}).get("종류") == kind)
-
-
-func _valid_entry(entry: Variant) -> bool:
-	if (
-		not entry is Dictionary
-		or not entry.get("name_key") is String
-		or not entry.get("text_key") is String
-		or not entry.get("substitutions") is Dictionary
-	):
-		return false
-	if _speakers.get(entry["text_key"]) != entry["name_key"]:
-		return false
-	for value: Variant in entry["substitutions"].values():
-		if not value is String:
-			return false
-	return true
-
-
-func _speaker(actor: Variant) -> String:
-	return "" if actor == null else _program["characters"][actor]["이름"]
+func _checkpoint_path(digest: String) -> String:
+	return _directory.path_join("checkpoints/%s.json" % digest)
 
 
 func _availability(slot: int) -> String:
-	if slot < 1:
+	if slot < 1 and slot not in [AUTO, QUICK]:
 		return "슬롯 번호는 양의 정수여야 합니다."
 	if _directory.is_empty() or _script_hash.is_empty():
 		return "파일에서 읽은 실행 대본과 저장 경로가 필요합니다."
 	return ""
 
 
-func _path(slot: int) -> String:
-	return _directory.path_join("%d.json" % slot)
+static func has_slot(directory: String, slot: int) -> bool:
+	var path := _path(directory, slot)
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+
+
+static func slot_label(slot: int) -> String:
+	match slot:
+		AUTO:
+			return "자동"
+		QUICK:
+			return "빠른"
+	return "슬롯 %d" % slot
+
+
+static func _path(directory: String, slot: int) -> String:
+	match slot:
+		AUTO:
+			return directory.path_join("auto.json")
+		QUICK:
+			return directory.path_join("quick.json")
+	return directory.path_join("%d.json" % slot)
 
 
 func _error(slot: int, reason: String) -> String:
-	return "슬롯 %d · %s" % [slot, reason]
+	return "%s · %s" % [slot_label(slot), reason]
 
 
 func _replace(temp: String, path: String) -> bool:
-	var backup := path + ".bak"
-	# Windows의 rename은 대상을 먼저 지우므로 교체 실패나 중단에 대비한다.
-	if OS.get_name() == "Windows" and FileAccess.file_exists(path):
-		if DirAccess.rename_absolute(path, backup) != OK:
-			return false
-	if DirAccess.rename_absolute(temp, path) != OK:
-		if not FileAccess.file_exists(path) and FileAccess.file_exists(backup):
-			DirAccess.rename_absolute(backup, path)
-		return false
-	if FileAccess.file_exists(backup):
-		DirAccess.remove_absolute(backup)
-	return true
+	return SaveFile.replace(temp, path)
