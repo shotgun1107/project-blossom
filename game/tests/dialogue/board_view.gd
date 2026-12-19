@@ -78,6 +78,8 @@ func _exercise() -> void:
 		await _press(pair[1], true)
 	_check(board.snapshot().threads == [["A", "B"], ["A", "C"], ["B", "C"]], "실 잇기")
 	_check(_has("실   봉투 — 소매"), "메모용 실은 방향 없음")
+	if not _keyboard:
+		await _move(board)
 	await _press("색", false, 1)
 	_check(not _has("참조 미획득.색"), "미획득 후보 제외")
 	await _cancel()
@@ -116,6 +118,67 @@ func _exercise() -> void:
 	_check(board.snapshot().threads.is_empty(), "실 끊기")
 	await _press("닫기")
 	_check(not _window.visible and body.visible_characters == count, "대사 위치를 보존하고 닫기")
+
+
+func _move(board: Board) -> void:
+	await process_frame
+	await process_frame
+	var canvas := _window.get_node("Content")
+	var card: Control = canvas._panels.A
+	var other: Control = canvas._panels.B
+	var initial := card.position
+	var anchor := other.position
+	var end: Vector2 = canvas._endpoint("A", "B")
+	var start: Vector2 = canvas._buttons.A.get_global_rect().get_center()
+	var delta := Vector2(40, 70)
+	_mouse(start, true)
+	_motion(start + delta)
+	_check(card.position == initial + delta and other.position == anchor, "한 장만 끌기")
+	_check(canvas._endpoint("A", "B") != end, "끌고 있는 동안 실 끝점 이동")
+	_mouse(start + delta, false)
+	_check(not _has("취소"), "끌기 후 카드 선택 방지")
+	var saved := board.snapshot()
+	_check(saved.positions.A == [card.position.x, card.position.y], "놓은 위치 저장")
+	var blank := Vector2(470, 120)
+	_mouse(blank, true)
+	_motion(blank + delta)
+	_mouse(blank + delta, false)
+	_check(canvas._cards.position == delta and board.snapshot() == saved, "판만 이동")
+	_mouse(blank + delta, true)
+	_motion(blank)
+	_mouse(blank, false)
+	_check(board.restore(saved).is_empty(), "위치 복원")
+	_check(canvas._panels.A.position == initial + delta, "복원한 카드 위치")
+	saved.erase("positions")
+	_check(board.restore(saved).is_empty(), "위치 없는 이전 사본")
+	await process_frame
+	await process_frame
+	_check(canvas._panels.A.position == initial, "이전 사본은 기본 배치")
+	_check(canvas._panels.B.position == anchor, "같은 획득 순서의 배치 유지")
+	_mouse(start, true)
+	_motion(Vector2(-900, -900))
+	_mouse(Vector2(-900, -900), false)
+	var plane: Control = canvas.get_node("Plane")
+	var moved: Control = canvas._panels.A
+	_check(plane.get_global_rect().intersects(moved.get_global_rect()), "판 안에 카드 일부 유지")
+	_check(board.restore(saved).is_empty(), "기본 배치로 복귀")
+
+
+func _motion(point: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	event.position = point
+	event.global_position = point
+	root.push_input(event, true)
+
+
+func _mouse(point: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = point
+	event.global_position = point
+	event.pressed = down
+	root.push_input(event, true)
 
 
 func _cancel() -> void:
@@ -167,12 +230,7 @@ func _key(code: Key, shift := false) -> void:
 
 func _click(button: Button) -> void:
 	for down: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = button.get_global_rect().get_center()
-		event.global_position = event.position
-		event.pressed = down
-		root.push_input(event, true)
+		_mouse(button.get_global_rect().get_center(), down)
 
 
 func _check(ok: bool, message: String) -> void:

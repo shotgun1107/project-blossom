@@ -71,7 +71,9 @@ func _run() -> void:
 	await _advance()
 	_check(_view._write_slot(1).is_empty(), "번호 저장")
 	_view.board.choose("A.주인", SECOND)
+	_view.board.place("A", Vector2(130, 80))
 	var quick := _view.board.snapshot()
+	_check(quick.positions.A == [130.0, 80.0], "위치 편집 사본")
 	_check(_view._write_slot(Slots.QUICK).is_empty(), "빠른 저장")
 	_view.board.set_thread("A", "B", false)
 	var auto := _view.board.snapshot()
@@ -261,6 +263,11 @@ func _corruption() -> void:
 			),
 			"손상 사본 거절 · " + str(broken)
 		)
+	var damaged := raw.duplicate(true)
+	damaged.current.board["positions"] = {"A": [10, 20], "B": ["x", 30]}
+	_write(path, JSON.stringify(damaged))
+	_check(_view._restore_slot(1).is_empty(), "손상 위치만 무시")
+	_check(_view.board.snapshot().positions == {"A": [10.0, 20.0]}, "정상 위치 보존")
 	var unlinked := raw.duplicate(true)
 	unlinked.current.board.threads = []
 	unlinked.history[1].board.threads = []

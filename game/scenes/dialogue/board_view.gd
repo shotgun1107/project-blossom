@@ -1,4 +1,4 @@
-extends HBoxContainer
+extends Control
 
 const Board = preload("res://dialogue/board.gd")
 
@@ -11,14 +11,25 @@ var _flows: Dictionary = {}
 var _buttons: Dictionary[String, Button] = {}
 var _source := ""
 
-@onready var _lines: MarginContainer = $Scroll/Lines
-@onready var _cards: VBoxContainer = $Scroll/Lines/Cards
-@onready var _actions: VBoxContainer = $Editor/Actions
+var _panels: Dictionary[String, Control] = {}
+var _moving: Control
+var _start: Vector2
+var _origin: Vector2
+var _dragged := false
+
+@onready var _cards: Control = $Plane/Cards
+@onready var _editor: Control = $Editor
+@onready var _actions: VBoxContainer = $Editor/Scroll/Actions
 
 
 func _ready() -> void:
-	_lines.draw.connect(_draw_threads)
-	_cards.sort_children.connect(_lines.queue_redraw)
+	_cards.draw.connect(_draw_threads)
+	_actions.minimum_size_changed.connect(_fit_editor)
+
+
+func _fit_editor() -> void:
+	_editor.size.y = minf(320, _actions.get_combined_minimum_size().y + 24)
+	_editor.position.y = minf(_editor.position.y, size.y - _editor.size.y)
 
 
 func display(board: Board) -> void:
@@ -29,10 +40,15 @@ func display(board: Board) -> void:
 		_board.changed.connect(_update)
 		_changed = []
 	_source = ""
+	_moving = null
+	_dragged = false
+	_cards.position = Vector2.ZERO
 	_render()
 
 
 func _update(edit: Dictionary) -> void:
+	if edit.has("positions"):
+		return
 	if edit.has("changed") or edit.has("restored"):
 		_changed = edit.get("changed", [])
 	if is_visible_in_tree():
@@ -40,19 +56,30 @@ func _update(edit: Dictionary) -> void:
 
 
 func _render() -> void:
+	_moving = null
 	var data := _board.view()
 	_threads = data.threads
 	_clear(_cards)
 	_buttons.clear()
+	_panels.clear()
 	_names.clear()
 	_flows.clear()
 	for id: String in data.cards:
 		_names[id] = tr(data.cards[id].name)
-	_lines.add_theme_constant_override("margin_left", 16 + 16 * mini(10, _threads.size()))
+	var saved: Dictionary = _board.snapshot().get("positions", {})
 	for id: String in data.cards:
 		var card: Dictionary = data.cards[id]
 		var panel := PanelContainer.new()
+		panel.theme_type_variation = &"RecordsPanel"
 		_cards.add_child(panel)
+		_panels[id] = panel
+		panel.custom_minimum_size.x = 264
+		panel.minimum_size_changed.connect(panel.reset_size)
+		panel.resized.connect(_cards.queue_redraw)
+		if saved.has(id):
+			panel.position = Vector2(saved[id][0], saved[id][1])
+		else:
+			panel.position = Vector2(-512, 0)
 		var column := VBoxContainer.new()
 		panel.add_child(column)
 		_buttons[id] = _button(column, _names[id], _select_card.bind(id))
@@ -68,54 +95,150 @@ func _render() -> void:
 			if address in _changed:
 				text += " 〈변경됨〉"
 			_buttons[address] = _button(column, text, _select_cell.bind(address, cell.options))
-	_lines.queue_redraw()
+	# 줄바꿈에 따른 카드 높이가 확정된 뒤 빈 자리를 찾는다.
+	if not get_tree().process_frame.is_connected(_arrange):
+		get_tree().process_frame.connect(_arrange, CONNECT_ONE_SHOT)
 	cancel()
 
 
+func _arrange() -> void:
+	if not is_visible_in_tree():
+		return
+	var saved: Dictionary = _board.snapshot().get("positions", {})
+	var taken: Array[Rect2] = []
+	for id: String in saved:
+		var occupied := _panels[id].get_rect()
+		occupied.size.y = maxf(184, occupied.size.y)
+		taken.append(occupied)
+	var index := 0
+	for id: String in _panels:
+		if saved.has(id):
+			continue
+		var rect := _panels[id].get_rect()
+		rect.size.y = maxf(184, rect.size.y)
+		while true:
+			var slot := index % 3
+			rect.position = Vector2([24, 640, 332][slot], 16 + floori(index / 3.0) * 436)
+			if slot == 2:
+				rect.position.y += 218
+			index += 1
+			if not taken.any(func(other: Rect2) -> bool: return rect.grow(12).intersects(other)):
+				break
+		taken.append(rect)
+		_panels[id].position = rect.position
+		_board.place(id, rect.position)
+	_cards.queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event is InputEventKey:
+		_dragged = false
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_begin(event.position)
+		elif _moving != null:
+			if _dragged and _moving != _cards:
+				_board.place(_panels.find_key(_moving), _moving.position)
+			_moving = null
+			set_deferred("_dragged", false)
+	elif event is InputEventMouseMotion and _moving != null:
+		var delta: Vector2 = event.position - _start
+		if _dragged or delta.length() >= 5:
+			_dragged = true
+			_moving.position = _origin + delta
+			if _moving == _cards:
+				_limit_pan()
+			else:
+				var low := -_cards.position - _moving.size + Vector2(32, 32)
+				var high: Vector2 = $Plane.size - _cards.position - Vector2(32, 32)
+				_moving.position = _moving.position.clamp(low, high)
+			_cards.queue_redraw()
+
+
+func _limit_pan() -> void:
+	var bounds := Rect2(Vector2.ZERO, $Plane.size)
+	for panel: Control in _panels.values():
+		bounds = bounds.merge(panel.get_rect())
+	var margin := Vector2(160, 120)
+	_cards.position = _cards.position.clamp(
+		$Plane.size - bounds.end - margin, margin - bounds.position
+	)
+
+
+func _begin(point: Vector2) -> void:
+	_dragged = false
+	if not $Plane.get_global_rect().has_point(point):
+		return
+	if _editor.visible and _editor.get_global_rect().has_point(point):
+		return
+	cancel()
+	_start = point
+	_moving = _cards
+	for panel: Control in _cards.get_children():
+		if panel.get_global_rect().has_point(point):
+			_moving = panel
+	_origin = _moving.position
+
+
 func _draw_threads() -> void:
-	var x := 8.0
 	for pair: Array in _threads:
-		var a := _endpoint(pair[0]) + Vector2.DOWN * 5
-		var b := _endpoint(pair[1]) + Vector2.UP * 5
-		var points := PackedVector2Array([a, Vector2(x, a.y), Vector2(x, b.y), b])
-		_lines.draw_polyline(points, get_theme_color("font_color", "Label"), 2.0)
+		var a := _endpoint(pair[0], pair[1])
+		var b := _endpoint(pair[1], pair[0])
+		var direction := a.direction_to(b)
+		_cards.draw_line(a, b, get_theme_color("font_color", "Label"), 2.0)
 		if _flows.has(pair):
-			_arrow(Vector2(x, b.y - 18), Vector2.DOWN)
+			_arrow(b, direction)
 		if _flows.has([pair[1], pair[0]]):
-			_arrow(Vector2(x, a.y + 18), Vector2.UP)
-		x += minf(16.0, 160.0 / _threads.size())
+			_arrow(a, -direction)
 
 
 func _arrow(tip: Vector2, direction: Vector2) -> void:
-	var base := tip - direction * 9
-	var points := PackedVector2Array([base + Vector2.LEFT * 5, tip, base + Vector2.RIGHT * 5])
-	_lines.draw_polyline(points, get_theme_color("font_color", "Label"), 2.0)
+	var base := tip - direction * 12
+	var side := direction.orthogonal() * 6
+	var points := PackedVector2Array([base + side, tip, base - side])
+	_cards.draw_polyline(points, get_theme_color("font_color", "Label"), 2.0)
 
 
-func _endpoint(id: String) -> Vector2:
-	var rect := _buttons[id].get_global_rect()
-	return Vector2(_cards.position.x, rect.get_center().y - _lines.global_position.y)
+func _endpoint(id: String, other: String) -> Vector2:
+	var rect := _panels[id].get_rect()
+	var delta := _panels[other].get_rect().get_center() - rect.get_center()
+	var ratio := delta.abs() / rect.size.max(Vector2.ONE)
+	return rect.get_center() + delta * (0.5 / maxf(1.0, maxf(ratio.x, ratio.y)))
 
 
 func cancel() -> void:
 	_clear(_actions)
+	_editor.hide()
 	if _buttons.is_empty():
-		_label(_actions, "획득한 카드가 없습니다.")
+		$Status.text = "획득한 카드가 없습니다."
 	else:
-		_label(_actions, "카드를 선택해 실을 편집하거나 해석 칸을 선택하세요.")
+		$Status.text = "카드 이동 · 빈 곳을 끌어 판 이동 · 이름을 눌러 실 편집"
 		for pair: Array in _threads:
 			var forward := _flows.has(pair)
 			var backward := _flows.has([pair[1], pair[0]])
 			var mark := "→" if forward else "—"
 			if backward:
 				mark = "↔" if forward else "←"
-			_label(_actions, "실   %s %s %s" % [_names[pair[0]], mark, _names[pair[1]]])
+			$Status.text += "      실   %s %s %s" % [_names[pair[0]], mark, _names[pair[1]]]
 	if _buttons.has(_source):
 		_buttons[_source].grab_focus()
 	_source = ""
 
 
+func _open_editor(id: String) -> void:
+	var rect := _panels[id].get_global_rect()
+	var point := rect.position - global_position
+	var x := point.x + rect.size.x + 8
+	if x + _editor.size.x > size.x:
+		x = point.x - _editor.size.x - 8
+	_editor.position = Vector2(x, point.y).clamp(Vector2.ZERO, size - _editor.size)
+	_editor.show()
+
+
 func _select_card(id: String) -> void:
+	_open_editor(id)
 	_source = id
 	_clear(_actions)
 	_label(_actions, _names[id])
@@ -149,6 +272,7 @@ func _connect_cards(id: String, other: String, link: bool) -> void:
 
 
 func _select_cell(address: String, options: Array) -> void:
+	_open_editor(address.get_slice(".", 0))
 	_source = address
 	_clear(_actions)
 	var status := _label(_actions, _address_text(address))
@@ -163,7 +287,7 @@ func _choose(address: String, option: Variant, status: Label) -> void:
 	if result.has("error"):
 		var path: Array = result.get("path", [])
 		status.text = result.error + "\n" + " → ".join(path.map(_address_text))
-		$Editor.scroll_vertical = 0
+		$Editor/Scroll.scroll_vertical = 0
 	elif not _source.is_empty():
 		# 같은 선택은 변경 신호가 없다.
 		cancel()
@@ -199,6 +323,10 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.text = text
-	button.pressed.connect(action)
+	button.pressed.connect(
+		func() -> void:
+			if not _dragged:
+				action.call()
+	)
 	parent.add_child(button)
 	return button
