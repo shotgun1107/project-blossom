@@ -23,6 +23,9 @@ offset_top = 28.0
 
 [node name="Cards" type="Control" parent="Plane"]
 
+[node name="Preview" type="Line2D" parent="Plane"]
+width = 2.0
+
 [node name="Editor" type="PanelContainer" parent="."]
 visible = false
 theme_type_variation = &"RecordsPanel"
