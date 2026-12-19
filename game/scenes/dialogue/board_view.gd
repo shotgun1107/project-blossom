@@ -186,6 +186,8 @@ func _draw_threads() -> void:
 	for pair: Array in _threads:
 		var a := _endpoint(pair[0], pair[1])
 		var b := _endpoint(pair[1], pair[0])
+		if a.is_equal_approx(b):
+			continue
 		var direction := a.direction_to(b)
 		_cards.draw_line(a, b, get_theme_color("font_color", "Label"), 2.0)
 		if _flows.has(pair):
@@ -204,8 +206,10 @@ func _arrow(tip: Vector2, direction: Vector2) -> void:
 func _endpoint(id: String, other: String) -> Vector2:
 	var rect := _panels[id].get_rect()
 	var delta := _panels[other].get_rect().get_center() - rect.get_center()
+	if delta.is_zero_approx():
+		return rect.get_center()
 	var ratio := delta.abs() / rect.size.max(Vector2.ONE)
-	return rect.get_center() + delta * (0.5 / maxf(1.0, maxf(ratio.x, ratio.y)))
+	return rect.get_center() + delta * (0.5 / maxf(ratio.x, ratio.y))
 
 
 func cancel() -> void:

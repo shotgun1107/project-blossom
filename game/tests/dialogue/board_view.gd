@@ -155,6 +155,10 @@ func _move(board: Board) -> void:
 	await process_frame
 	_check(canvas._panels.A.position == initial, "이전 사본은 기본 배치")
 	_check(canvas._panels.B.position == anchor, "같은 획득 순서의 배치 유지")
+	_close_gap(canvas)
+	_check(board.restore(saved).is_empty(), "끝점 검사 뒤 기본 배치")
+	await process_frame
+	await process_frame
 	_mouse(start, true)
 	_motion(Vector2(-900, -900))
 	_mouse(Vector2(-900, -900), false)
@@ -162,6 +166,31 @@ func _move(board: Board) -> void:
 	var moved: Control = canvas._panels.A
 	_check(plane.get_global_rect().intersects(moved.get_global_rect()), "판 안에 카드 일부 유지")
 	_check(board.restore(saved).is_empty(), "기본 배치로 복귀")
+
+
+func _close_gap(canvas: Node) -> void:
+	var a: Rect2 = canvas._panels.A.get_rect()
+	var b: Rect2 = canvas._panels.B.get_rect()
+	_check(a.size.y > b.size.y, "위 카드가 더 높음")
+	var start: Vector2 = canvas._buttons.B.get_global_rect().get_center()
+	var below := Vector2(a.position.x, a.end.y + 4)
+	var target := start + below - b.position
+	_mouse(start, true)
+	_motion(start + a.get_center() - b.get_center())
+	_check(canvas._endpoint("A", "B") == a.get_center(), "중심이 일치하는 카드")
+	_motion(target)
+	for released: bool in [false, true]:
+		if released:
+			_mouse(target, false)
+		_check(canvas._panels.B.position == below, "두 카드의 세로 간격 4px")
+		_check(
+			canvas._endpoint("A", "B").is_equal_approx(Vector2(a.get_center().x, a.end.y)),
+			"위 카드 아래 테두리"
+		)
+		_check(
+			canvas._endpoint("B", "A").is_equal_approx(Vector2(a.get_center().x, below.y)),
+			"아래 카드 위 테두리"
+		)
 
 
 func _motion(point: Vector2) -> void:
