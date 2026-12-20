@@ -142,7 +142,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		get_viewport().set_input_as_handled()
-		_on_advance()
+		_advance.pressed.emit()
 
 
 func configure_playback(settings: Playback.Settings, read_history: Playback) -> void:
@@ -239,7 +239,7 @@ func _process(delta: float) -> void:
 
 func _on_line_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		_on_advance()
+		_advance.pressed.emit()
 
 
 func _on_advance() -> void:
