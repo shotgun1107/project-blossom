@@ -25,6 +25,7 @@ func decorate(button: Button, badge: String) -> void:
 		kit.changed.connect(func() -> void: _align(row, mark))
 		_align(row, mark)
 	button.self_modulate = Color.TRANSPARENT
+	button.add_theme_font_size_override("font_size", T.DETAIL)
 	button.focus_entered.connect(_aim.bind(rows.size() - 1))
 	button.gui_input.connect(_hover.bind(button))
 	row.minimum_size_changed.connect(_fit.bind(button, row))
@@ -53,4 +54,7 @@ func _place() -> void:
 		return
 	super()
 	var pivot := rows[rows.size() >> 1]
-	_dial.position.y += pivot.get_parent().position.y
+	var width := minf(58, 3.2 * pivot.em)
+	_dial.size.x = width
+	_dial.position.x = size.x - width if kit.right else 0.0
+	_dial.position.y += pivot.get_parent().position.y + (58 - width) * 60 / 162

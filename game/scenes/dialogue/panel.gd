@@ -97,9 +97,12 @@ func _fit_reading() -> void:
 	var speech: Control = $Line/Margin/Text
 	speech.em = 36 if tall else Tokens.SPEECH
 	if _choices is Replies:
-		_layout_replies(_choices.get_child_count())
+		var count := _choices.get_child_count()
+		_layout_replies(count)
+		# 여섯 갈래까지 있는 견본에서도 인물을 가리지 않고 각 답을 누를 수 있게 한다.
+		var room := (size.y * (1 - CHOICE_TOP) - 56) / (2.4 * maxi(count, 1))
 		for row: Control in _choices.rows:
-			row.em = speech.em
+			row.em = clampi(floori(room), Tokens.DETAIL, speech.em)
 
 
 func _update_shade() -> void:
@@ -464,7 +467,8 @@ func _layout_replies(count: int) -> void:
 		_options.set_anchor_and_offset(SIDE_LEFT, 0, 40)
 		_options.set_anchor_and_offset(SIDE_RIGHT, 1, -40)
 		_options.set_anchor_and_offset(SIDE_TOP, .8, -count * 1.2 * $Line/Margin/Text.em)
-	_options.offset_bottom = -44
+	_options.offset_bottom = -Tokens.HUD_CLEARANCE if count > 3 else -44
+	$Options/Margin.add_theme_constant_override("margin_bottom", 0)
 	$Options/Margin.add_theme_constant_override("margin_top", 0)
 
 
