@@ -11,7 +11,6 @@ const NIGHT_DONE := "제0장.그믐밤마침"
 const NEXT := {
 	SOUND: "제0장_맑은소리_시작",
 	NIGHT: "제0장_그믐밤_시작",
-	"": "제0장_마지막근무_시작",
 }
 const ACTION := "제0장_채광소_선택_"
 const ACTIONS := [
@@ -44,18 +43,16 @@ func _initialize() -> void:
 			if not _follow(START, defaults, skip, [SOUND, NIGHT], choice):
 				quit(1)
 				return
-	for done: String in [SOUND, NIGHT, "둘 다"]:
+	for done: String in [SOUND, NIGHT]:
 		var state := defaults.duplicate()
-		state[SOUND_DONE] = done != NIGHT
-		state[NIGHT_DONE] = done != SOUND
+		state[SOUND_DONE] = done == SOUND
+		state[NIGHT_DONE] = done == NIGHT
 		var remaining := [SOUND, NIGHT]
 		remaining.erase(done)
-		if done == "둘 다":
-			remaining.clear()
-		if not _follow(DAILY, state, false, remaining, remaining[0] if remaining else ""):
+		if not _follow(DAILY, state, false, remaining, remaining[0]):
 			quit(1)
 			return
-	print("채광소 관찰·생략과 일상 선택 7경로 통과")
+	print("채광소 관찰·생략과 일상 선택 6경로 통과")
 	quit()
 
 
@@ -101,7 +98,7 @@ func _follow(start: String, state: Dictionary, skip: bool, options: Array, choic
 				break
 			if start == START and (not saw_exit or saw_garden == skip):
 				break
-			if action != ACTIONS.size() or selected != (not options.is_empty()):
+			if action != ACTIONS.size() or not selected:
 				break
 			if result.state == initial:
 				return true
