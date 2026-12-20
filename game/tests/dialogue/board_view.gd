@@ -59,21 +59,28 @@ func _exercise() -> void:
 	var count := body.visible_characters
 	if _keyboard:
 		_key(KEY_B)
+		_key(KEY_F)
+		_window.get_node("Close").grab_focus()
 		_key(KEY_TAB, true)
 		_check(root.gui_get_focus_owner().text.begins_with("색"), "역순으로 마지막 칸에 도착")
 	else:
 		_click(_view.get_node("Dialogue/QuickControls/OpenBoard"))
+		await process_frame
+		_check(not _has("봉투의 밀랍"), "앞면에서는 관찰을 가림")
+		_click(_window.get_node("Content")._buttons.A)
+		_check(_has("봉투의 밀랍") and not _has("소매에 묻은 자국"), "한 장 뒤집기")
+		_click(_window.get_node("Content/Flip"))
 	await process_frame
 	_check(_has("봉투의 밀랍") and not _has("미획득"), "획득한 관찰만 표시")
 	await _press("색", false, 1)
 	_check(not _has("참조 봉투.색"), "잇기 전에는 획득한 카드도 후보에서 제외")
 	await _cancel()
-	await _press("봉투")
+	await _press("···")
 	await _press("잇기")
 	await _cancel()
 	_check(board.snapshot().threads.is_empty(), "상대 선택 취소")
 	for pair: Array in [["봉투", "소매"], ["소매", "편지"], ["편지", "봉투"]]:
-		await _press(pair[0])
+		await _press("···", false, ["봉투", "소매", "편지"].find(pair[0]))
 		await _press("잇기")
 		await _press(pair[1], true)
 	_check(board.snapshot().threads == [["A", "B"], ["A", "C"], ["B", "C"]], "실 잇기")
@@ -93,28 +100,28 @@ func _exercise() -> void:
 	for value: String in ["빨강", "파랑"]:
 		await _press("색")
 		await _press("고정 " + value, true)
-		for source: String in ["참조 봉투.색", "참조 소매.색"]:
-			_check(_has(source + "   →   " + value + " 〈변경됨〉"), "두 참조의 표시값 연쇄 변경")
+		_check(_note("B.색", value, "봉투.색 참조", true), "직접 참조 표시값 변경")
+		_check(_note("C.색", value, "소매.색 참조", true), "두 참조의 표시값 연쇄 변경")
 	await _press("색")
 	await _press("참조 편지.색", true)
 	_check(_has("순환 참조입니다.") and _has("봉투.색 → 편지.색 → 소매.색 → 봉투.색"), "순환 경로")
-	_check(_has("고정 파랑   →   파랑"), "이전 선택 보존")
+	_check(_note("A.색", "파랑", "직접 지정"), "이전 선택 보존")
 	await _cancel()
 	await _press("색")
 	await _press("미선택", true)
-	_check(_has("참조 소매.색   →   미선택"), "미선택 전파")
+	_check(_note("C.색", "미선택", "소매.색 참조"), "미선택 전파")
 	_check(_has("실   봉투 → 소매") and _has("실   소매 → 편지"), "미선택 전파 방향")
 	await _press("추가")
 	await _press("참조 소매.색", true)
 	_check(_has("실   봉투 ↔ 소매"), "서로 다른 칸의 양방향 전파")
-	await _press("봉투")
+	await _press("···")
 	await _press("끊기")
 	_check(_has("소매\n직접 참조 2개가 풀립니다") and not _has("편지\n직접"), "직접 참조 수 예고")
 	await _press("소매", true)
-	_check(not _has("참조 봉투.색") and not _has("실   봉투 ↔ 소매"), "미선택인 참조와 방향 해제")
-	_check(_has("참조 소매.색") and _has("실   소매 → 편지"), "하류의 참조와 방향 유지")
+	_check(not _has("봉투.색 참조") and not _has("실   봉투 ↔ 소매"), "미선택인 참조와 방향 해제")
+	_check(_has("소매.색 참조") and _has("실   소매 → 편지"), "하류의 참조와 방향 유지")
 	for pair: Array in [["편지", "소매"], ["봉투", "편지"]]:
-		await _press(pair[0])
+		await _press("···", false, ["봉투", "소매", "편지"].find(pair[0]))
 		await _press("끊기")
 		await _press(pair[1], true)
 	_check(board.snapshot().threads.is_empty(), "실 끊기")
@@ -173,6 +180,10 @@ func _key_move(board: Board) -> void:
 	_key(KEY_UP)
 	_check(canvas._panels.A.position == initial, "방향키로 제자리")
 	_key(KEY_ENTER)
+	_check(not _has("봉투의 밀랍"), "Enter로 앞면 보기")
+	_key(KEY_ENTER)
+	_key(KEY_TAB)
+	_key(KEY_ENTER)
 	_key(KEY_RIGHT)
 	_check(_has("잇기") and canvas._panels.A.position.x > initial.x, "이름으로 선택한 카드 이동")
 	_key(KEY_LEFT)
@@ -185,14 +196,14 @@ func _drag_threads(board: Board) -> void:
 	await process_frame
 	var canvas := _window.get_node("Content")
 	var pan := Vector2(20, 28)
-	var space := Vector2(420, 180)
+	var space := Vector2(300, 180)
 	_mouse(space, true)
 	_motion(space + pan)
 	_mouse(space + pan, false)
 	_check(canvas._cards.position == pan, "실 편집 전 판 이동")
 	var start: Vector2 = canvas._handles.A.get_global_rect().get_center()
 	var target: Vector2 = canvas._panels.B.get_global_rect().get_center()
-	var blank := Vector2(470, 240)
+	var blank := Vector2(320, 240)
 	var preview: Line2D = canvas.get_node("Plane/Preview")
 	for point: Vector2 in [blank, canvas._buttons.A.get_global_rect().get_center(), target]:
 		_mouse(start, true)
@@ -238,7 +249,7 @@ func _drag_threads(board: Board) -> void:
 	_check(_has("끊기\n직접 참조 2개가 풀립니다"), "실을 누르면 양방향 직접 참조 수 표시")
 	await _press("끊기", true)
 	_check(board.snapshot().threads.is_empty(), "선택한 실 끊기")
-	_check(not _has("참조 봉투.색") and not _has("참조 소매.색"), "양방향 직접 참조 해제")
+	_check(not _has("봉투.색 참조") and not _has("소매.색 참조"), "양방향 직접 참조 해제")
 
 
 func _move(board: Board) -> void:
@@ -260,7 +271,7 @@ func _move(board: Board) -> void:
 	_check(not _has("취소"), "끌기 후 카드 선택 방지")
 	var saved := board.snapshot()
 	_check(saved.positions.A == [card.position.x, card.position.y], "놓은 위치 저장")
-	var blank := Vector2(470, 120)
+	var blank := Vector2(300, 120)
 	_mouse(blank, true)
 	_motion(blank + delta)
 	_mouse(blank + delta, false)
@@ -339,6 +350,17 @@ func _cancel() -> void:
 	_check(not _has("취소"), "중간 선택 해제")
 
 
+func _note(address: String, value: String, source: String, recent := false) -> bool:
+	var button: Button = _window.get_node("Content")._buttons[address]
+	var labels := button.find_children("*", "Label", false, false)
+	return (
+		labels.size() == 2
+		and labels[0].text == value
+		and labels[1].text == source
+		and (not recent or "〈변경됨〉" in button.text)
+	)
+
+
 func _has(fragment: String) -> bool:
 	for node: Node in _window.find_children("*", "Control", true, false):
 		if (node is Label or node is Button) and fragment in node.text:
@@ -400,6 +422,7 @@ func _module() -> void:
 	await process_frame
 	var call := _view._module_call
 	_key(KEY_B)
+	_key(KEY_F)
 	await _press("색")
 	await _press("고정 빨강", true)
 	_key(KEY_B)

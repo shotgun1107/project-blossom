@@ -1,7 +1,7 @@
 """추리 카드의 이름·관찰 글 키와 해석 칸별 선지를 검사한다."""
 
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from .keys import TextKeys
 from .loader import (
@@ -22,6 +22,7 @@ class Slot(TypedDict):
 
 class Card(TypedDict):
     이름: str
+    그림: NotRequired[str]
     관찰: str
     칸: dict[str, Slot]
 
@@ -77,7 +78,7 @@ def load_cards(directory: Path, keys: TextKeys) -> dict[str, Card]:
     references: list[tuple[FieldPath, str, str]] = []
     for card, raw in _mapping(doc, (), doc.data).items():
         _id(doc, (card,), card, key=True)
-        record = _record(doc, (card,), raw, ("이름", "관찰", "칸"))
+        record = _record(doc, (card,), raw, ("이름", "관찰", "칸"), ("그림",))
         name = _string(doc, (card, "이름"), record["이름"])
         keys.require(name, doc.location((card, "이름")), name=True)
         observation = _string(doc, (card, "관찰"), record["관찰"])
@@ -98,6 +99,14 @@ def load_cards(directory: Path, keys: TextKeys) -> dict[str, Card]:
                         ((*path, "선지", i, "참조"), kind, choice["참조"])
                     )
         cards[card] = {"이름": name, "관찰": observation, "칸": slots}
+
+        if "그림" in record:
+            image = _string(doc, (card, "그림"), record["그림"])
+            if image and (not image.startswith("res://") or ".." in image.split("/")):
+                raise DialogueError(
+                    doc.location((card, "그림")), "res:// 그림 경로가 필요합니다."
+                )
+            cards[card]["그림"] = image
 
     # 뒤에 선언한 칸도 후보가 될 수 있다. 순환 여부는 실제로 선택할 때 판정한다.
     for location, kind, address in references:
