@@ -645,6 +645,7 @@ func _slot_input(view: View, quick: bool, action: String) -> void:
 		_key(KEY_F5 if action == "Save" else KEY_F9)
 	else:
 		view.get_node("HistoryControls/OpenSlots").pressed.emit()
+		_key(KEY_S if action == "Save" else KEY_L, view.get_node("Slots"))
 		var button: Button = view.get_node(SLOT_UI + "Slot1/" + action)
 		button.grab_focus()
 		_key(KEY_ENTER, view.get_node("Slots"))

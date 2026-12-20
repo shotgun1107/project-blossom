@@ -53,6 +53,8 @@ func _run() -> void:
 		_cleanup()
 		await _special_slots()
 		_cleanup()
+		await _pages()
+		_cleanup()
 	await create_timer(0.3).timeout
 	if _failures == 0:
 		print("세이브 슬롯 검사 통과")
@@ -352,12 +354,13 @@ func _quick_corruption_cases(view: View, path: String, contents: String) -> void
 		)
 
 
-func _press_key(key: Key) -> void:
+func _press_key(key: Key, window: Window = root) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.physical_keycode = key
+		event.keycode = key
 		event.pressed = pressed
-		root.push_input(event, true)
+		window.push_input(event, true)
 
 
 func _restore_in_new_process() -> bool:
@@ -540,3 +543,41 @@ func _check(condition: bool, message: String) -> bool:
 		_failures += 1
 		push_error(message)
 	return condition
+
+
+func _pages() -> void:
+	await process_frame
+	var view := _new_view()
+	view.play_file(FIXTURE)
+	var window: Window = view.get_node("Slots")
+	var row := window.get_node("Margin/Layout/Slot4")
+	_press_key(KEY_S)
+	_check(window.visible and window.title == "저장" and not row.visible, "S는 첫 번호 탭을 연다")
+	_press_key(KEY_RIGHT, window)
+	_check(row.visible and row.save.has_focus() and row.identifier == "04", "다음 탭은 04부터 시작한다")
+	_press_key(KEY_ENTER, window)
+	_check(FileAccess.file_exists(_slot_path(4)) and row.action == "덮어쓰기", "4번 칸 저장 결과를 바로 본다")
+	_press_key(KEY_ESCAPE, window)
+	var before := view._history.current.duplicate(true)
+	var bad: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(4)))
+	bad.current.cursor.index = 999
+	var file := FileAccess.open(_slot_path(5), FileAccess.WRITE)
+	file.store_string(JSON.stringify(bad))
+	file.close()
+	var bytes := FileAccess.get_file_as_bytes(_slot_path(5))
+	_press_key(KEY_L)
+	_check(window.visible and row.restore.has_focus(), "L은 저장된 4번 칸을 연다")
+	var broken := window.get_node("Margin/Layout/Slot5")
+	var empty := window.get_node("Margin/Layout/Slot6")
+	_check(broken.damaged and broken.restore.disabled and broken.reason != "", "읽기 실패와 원인을 표시한다")
+	_press_key(KEY_S, window)
+	_check(row.action == "덮어쓰기" and empty.action == "저장", "기존 칸과 빈 칸을 구별한다")
+	_check(broken.damaged and broken.save.disabled and broken.action == "", "손상 칸을 덮어쓰지 않는다")
+	_press_key(KEY_ESCAPE, window)
+	_check(not window.visible, "Esc로 돌아간다")
+	_check(
+		view._history.current == before and FileAccess.get_file_as_bytes(_slot_path(5)) == bytes,
+		"커서 오류 뒤 진행과 파일을 보존한다"
+	)
+	view.queue_free()
+	await process_frame
