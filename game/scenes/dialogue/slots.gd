@@ -6,6 +6,7 @@ signal load_requested(slot: int)
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
+const SlotPrompt = preload("res://scenes/dialogue/slot_prompt.gd")
 const Surface = preload("res://scenes/dialogue/archive_surface.gd")
 const Tabs = preload("res://scenes/common/kit/tabs.gd")
 const Record = preload("res://scenes/dialogue/record.gd")
@@ -13,6 +14,7 @@ const COUNT := 6
 const KST_OFFSET := 9 * 60 * 60
 
 var save_directory := ""
+var fingerprints: Dictionary[int, String] = {}
 var _message := Label.new()
 var _save_buttons: Array[Button] = []
 var _loads: Dictionary[int, Button] = {}
@@ -76,7 +78,7 @@ func _ready() -> void:
 
 
 func _present(confirm: Window) -> void:
-	preload("res://scenes/dialogue/slot_prompt.gd").present(confirm, self)
+	SlotPrompt.present(confirm, self)
 
 
 func _screen() -> void:
@@ -223,6 +225,8 @@ func _refresh_rows() -> void:
 	_resume_focus = null
 	for slot in _loads:
 		var summary := SlotStore.summarize_slot(directory, slot)
+		if slot > 0 and preview != null:
+			fingerprints[slot] = SlotPrompt.fingerprint_of(directory, slot)
 		var load_button := _loads[slot]
 		var unavailable := slot < 0 and not _special_load_allowed
 		var text := _summary_text(summary)

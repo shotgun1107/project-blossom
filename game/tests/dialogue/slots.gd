@@ -603,6 +603,7 @@ func _compare() -> void:
 	_press_key(KEY_S)
 	_press_key(KEY_ENTER, window)
 	var old := FileAccess.get_file_as_bytes(_slot_path(1))
+	await _damage_before_prompt(view, window, old)
 	_press_key(KEY_ESCAPE, window)
 	await process_frame
 	_press_key(KEY_ENTER)
@@ -672,3 +673,32 @@ func _click_slot(button: Button) -> void:
 		event.global_position = event.position
 		event.pressed = down
 		root.push_input(event, true)
+
+
+func _damage_before_prompt(view: View, window: Window, old: PackedByteArray) -> void:
+	var before := view._history.current.duplicate(true)
+	var bad: Dictionary = JSON.parse_string(old.get_string_from_utf8())
+	bad.current.cursor.index = 999
+	var path := _slot_path(1)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(bad))
+	file.close()
+	var damaged := FileAccess.get_file_as_bytes(path)
+	_press_key(KEY_ENTER, window)
+	await process_frame
+	var prompt := view._confirm
+	var yes: Button = prompt.get_node("Layout/Buttons/Yes")
+	_check(prompt.visible and not yes.visible and yes.disabled, "목록을 연 뒤 손상된 기록은 승인할 수 없다")
+	var reason := false
+	for label in prompt.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree() and "커서" in label.text:
+			reason = true
+	_check(reason, "덮어쓰기 대신 커서 오류를 보인다")
+	_press_key(KEY_RIGHT, prompt)
+	_press_key(KEY_ENTER, prompt)
+	_check(not prompt.visible and window.visible, "닫으면 목록으로 돌아간다")
+	_check(FileAccess.get_file_as_bytes(path) == damaged, "손상된 파일의 바이트를 보존한다")
+	_check(view._history.current == before, "손상된 파일을 확인해도 진행을 보존한다")
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(old)
+	file.close()
