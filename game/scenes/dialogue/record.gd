@@ -49,9 +49,19 @@ func display(mark: String, saving: bool, line: String, failed: bool) -> void:
 	else:
 		var verb := "불러오기" if not saving else ("저장" if parts.size() == 1 else "덮어쓰기")
 		var date := parts[1] if parts.size() > 1 else ""
-		var preview := line if line.length() <= 32 else line.left(31) + "…"
-		present(mark, parts[0], date, preview, "" if active.disabled else verb)
+		var place := _fit(parts[0], kit.voice, 18, 210)
+		var preview := _fit(line, kit.default_font, T.DETAIL, 465)
+		present(mark, place, date, preview, "" if active.disabled else verb)
 	active.accessibility_name = accessibility_name
+
+
+func _fit(value: String, font: Font, px: int, limit: int) -> String:
+	var words := value.left(80).replace("\n", " ")
+	if words.length() == value.length() and width_of(words, px, font) <= limit:
+		return words
+	while not words.is_empty() and width_of(words + "…", px, font) > limit:
+		words = words.left(-1)
+	return words + "…"
 
 
 # 목록에 표시할 마지막 말만 읽는다. 실제 복원은 기존 검증과 승인 경로를 거친다.
