@@ -1,20 +1,118 @@
 extends Theme
 
 # 960×540 논리 해상도에서는 시안의 1920×1080 치수를 절반으로 쓴다.
-const BACKGROUND := Color("#0b0e10")
-const PANEL := Color("#161b1f")
-const SURFACE := Color("#1c2227")
-const HOVER := Color("#262e34")
-const TEXT := Color("#e9e4d8")
-const MUTED := Color("#a3a9b0")
-const DISABLED := Color("#6e7780")
-const SCRIM := Color(BACKGROUND, 0.90)
-const ACCENT := Color("#d2ac66")
-const DANGER := Color("#db7a5e")
-const SUCCESS := Color("#6fb3a3")
-const LINE := Color(TEXT, 0.12)
-const FOCUS := Color("#e6c98f")
+# proof.html과 game.html이 공유하는 list/tokens.css 및 견본의 글자 단계
+const FACE := ["Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR"]
+const VOICE := ["Noto Serif KR", "Batang", "Nanum Myeongjo", "Noto Serif CJK KR"]
+const BACKGROUND := Color("#0b0d11")
+const INK := Color("#090b0f")
+const PANEL := Color("#101317")
+const TEXT := Color("#fff9ec")
+const COPY := Color("#ede9e2")
+const MUTED := Color("#d5cfc3")
+const DISABLED := Color("#b6b5b5")
+const ACCENT := Color("#ffd15a")
+const FOCUS := ACCENT
+const TOUCH := Color("#fff1c9")
+const DANGER := Color("#ffbb9e")
+const LINE := Color("#f7efdc", 0.38)
+const SCRIM := Color("#030509", 0.73)
+const DETAIL := 12
+const LABEL := 15
+const COMMAND := 17
+const SPEECH := 21
+const ENTRY := 22
 
+# kit/tokens.css 원색과 치수. 기존 화면의 여백 이름은 배치가 바뀌지 않게 유지한다.
+const NIGHT := Color("#090e14")
+const COAL := Color("#0c1219")
+const FLOOR := Color("#101820")
+const SHADOW := Color("#060b11")
+const STONE := Color("#1c2730")
+const TIDE := Color("#2a3942")
+const FOG := Color("#92a3ad")
+const PALE := Color("#e1e6e6")
+const MIST := Color("#bdc8cc")
+const ASH := Color("#a5b2b8")
+const IVORY := Color("#fff7e9")
+const WHITE := Color("#fffdf6")
+const FIRE := Color("#ff9362")
+const GOLD := Color("#ffc596")
+const GLINT := Color("#fff2cc")
+const RUST := Color("#963523")
+const LIGHTNESS := Color("#f3eee6")
+const DEEP := Color("#111920")
+const DARK_SUB := Color("#384651")
+const DARK_MUTE := Color("#4d5960")
+const DARK_TRACK := Color("#53616a")
+const CINDER := Color("#ef6027")
+const VAPOR := Color("#5d94a5")
+const SLATE := Color("#090f16")
+const POOL := Color("#e4eae7")
+const SHADOW_INK := Color("#050a0f")
+const BEAM_COLD := Color("#182932")
+const BEAM_WARM := Color("#aa5426")
+const BEAM_PEAK := Color("#e8a755")
+const BODY_LOW := Color("#26343e")
+const BODY_HIGH := Color("#212e38")
+const STEEL := Color("#b6cbd0")
+const TARNISH := Color("#66828c")
+const LIFTED := Color("#384c58")
+const IDLE := Color("#151f28")
+const STRIKE := Color("#fff6e5")
+const RETURN := Color("#f2e6d5")
+const PREVIEW_HOT := Color("#ffe0a7")
+const PREVIEW_WARM := Color("#de763d")
+const CONTACT_LIGHT := Color("#ffd392")
+const CONTACT := Color("#ee7134")
+const PRESSED := Color("#c8d9d9")
+const PRESSED_LOW := Color("#adbec2")
+const SHUT := Color("#182631")
+const HINGE_SHADE := Color("#416578")
+const EDGE_COLOR := Color(POOL, .19)
+const VEIL := Color(SLATE, .95)
+const FILL := Color(POOL, .072)
+const WARM := Color(CINDER, .19)
+const GLOW := Color(CINDER, .45)
+const MIST_GLOW := Color(VAPOR, .16)
+const LIGHT := {
+	"strike": Color("#132431"),
+	"return": Color("#1c3240"),
+	"body_low": Color("#cbcfc9"),
+	"body_high": Color("#c4c9c9"),
+	"steel": Color("#354958"),
+	"tarnish": Color("#778184"),
+	"lifted": Color("#b1bfc1"),
+	"idle": Color("#dadecf"),
+	"pressed": Color("#354b56"),
+	"pressed_low": Color("#273e47"),
+	"contact_light": Color("#ce7135"),
+	"contact": Color("#973522"),
+	"preview_warm": Color("#8e361b"),
+	"preview_hot": Color("#a35524"),
+	"shut": Color("#d8e2d9"),
+	"hinge_shade": Color("#98abad"),
+	"edge": Color(SHADOW_INK, .22),
+	"fill": Color(SHADOW_INK, .075),
+	"warm": Color(CINDER, .12),
+}
+const SURFACE := STONE
+const HOVER := TIDE
+const SUCCESS := IVORY
+const TYPE_SCALE := [10.0, 11.04, 12.48, 14.56, 15.12, 17.04, 19.52, 31.2]
+const SPACING := [2, 4, 8, 12, 16, 24, 36]
+const GUTTER_X := 76
+const GAP := 48
+const BAR := 40
+const HEADER := 92
+const BUTTON := 38
+const ROW := 48
+const THUMB := 12
+const DIALOG := 384
+const COMPACT := 1.32
+const LEADING := 1.54
+const TRACKING := -0.026
+const PROSE_SPACE := -0.012
 const CAPTION := 11
 const BODY := 14
 const DIALOGUE_TEXT := 16
@@ -44,8 +142,23 @@ const RADIUS := 1
 const RULE := 1
 const FOCUS_RULE := 2
 
+var right := false:
+	set(value):
+		right = value
+		emit_changed()
+
+var voice := _font(VOICE, 590)
+
+
+static func _font(names: PackedStringArray, weight: int) -> SystemFont:
+	var font := SystemFont.new()
+	font.font_names = names
+	font.font_weight = weight
+	return font
+
 
 func _init() -> void:
+	default_font = _font(FACE, 500)
 	default_font_size = BODY
 	set_color("font_color", &"Label", TEXT)
 	_label(&"GameLogo", LOGO, TEXT)
