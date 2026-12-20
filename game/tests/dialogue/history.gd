@@ -39,6 +39,7 @@ func _run() -> void:
 	if _check(program is Dictionary, "되감기 시험 대본을 읽을 수 있다"):
 		await _branches(program)
 		await _log_input(program)
+		await _long_speaker(program)
 	await _backlog_position()
 	await _limit()
 	await create_timer(0.3).timeout
@@ -338,3 +339,29 @@ func _log_input(program: Dictionary) -> void:
 	await _key(KEY_PAGEUP)
 	_check(view._history.current == choice, "Page Up은 한 대기점만 되감는다")
 	view.queue_free()
+
+
+func _long_speaker(program: Dictionary) -> void:
+	var locale := TranslationServer.get_locale()
+	var speaker := "야간 기록 보관소 담당자"
+	var translation := _install_translation("ko", speaker, "네.")
+	TranslationServer.set_locale("ko")
+	var view := _new_view()
+	view.play(program)
+	view._open_backlog()
+	var row := view.get_node("Backlog/Layout/Scroll/Entries").get_child(-1)
+	var original: bool = row.kit.right
+	for right in [false, true]:
+		row.kit.right = right
+		await process_frame
+		await process_frame
+		var name_column: TextParagraph = row._speaker_paragraph()
+		_check(row.speaker == speaker and row.words == "네.", "긴 번역 이름과 짧은 본문을 읽는다")
+		_check(name_column.get_line_count() > 1, "긴 이름을 화자 열 안에서 줄바꿈한다")
+		for i in name_column.get_line_count():
+			_check(row.SPEAKER_X + name_column.get_line_size(i).x < row.BODY_X, "화자와 본문이 겹치지 않는다")
+		_check(row.size.y >= name_column.get_size().y + 32, "화자 문단 높이와 위아래 여백을 확보한다")
+	row.kit.right = original
+	view.queue_free()
+	TranslationServer.set_locale(locale)
+	TranslationServer.remove_translation(translation)
