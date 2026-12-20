@@ -267,6 +267,22 @@ func _failure_path(case_name: String) -> void:
 		_view._history.current == a and root.gui_get_focus_owner() == option,
 		"복귀 직후 Enter는 선택지로만 이동하고 선택을 실행하지 않는다"
 	)
+	var replies: Control = panel._choices
+	# 복귀 직후에는 새 컨테이너가 아직 버튼을 배치하지 않았다.
+	await process_frame
+	await process_frame
+	var motion := InputEventMouseMotion.new()
+	motion.position = retry.get_global_rect().get_center()
+	root.push_input(motion, true)
+	_check(
+		retry.has_focus() and not replies._dial.visible and not replies.rows[0].current,
+		"마우스로 안내에 돌아가면 답 표시를 지운다"
+	)
+	_tap(root, KEY_ENTER)
+	_check(
+		option.has_focus() and replies._dial.visible and replies.rows[0].current,
+		"답에 다시 가면 바늘과 강조가 되살아난다"
+	)
 	_choose()
 	_check(
 		(

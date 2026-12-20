@@ -115,6 +115,19 @@ func _style_notices() -> void:
 	)
 	preload("res://scenes/title/pen.gd").attach(_choose_again)
 	_choose_again.custom_minimum_size = _choose_again.get_child(0).get_minimum_size()
+	_choose_again.focus_entered.connect(_clear_answer_marker)
+	_repeat_hint.focus_entered.connect(_clear_answer_marker)
+
+
+func _clear_answer_marker() -> void:
+	var replies := _choices as Replies
+	if replies == null or replies._index < 0:
+		return
+	var row := replies.rows[replies._index]
+	row.current = false
+	row.queue_redraw()
+	replies._index = -1
+	replies._dial.hide()
 
 
 func _fit_reading() -> void:
@@ -552,10 +565,6 @@ func run_options(options: Array) -> int:
 		choices.get_child(0).focus_neighbor_top = NodePath(".")
 		choices.get_child(-1).focus_neighbor_bottom = NodePath(".")
 	if returned:
-		# 복귀 안내에 초점이 있는 동안은 아직 아무 대답도 짚지 않았다.
-		choices.rows[0].current = false
-		choices._index = -1
-		choices._dial.hide()
 		if next_choice == null:
 			_repeat_hint.focus_neighbor_top = _repeat_hint.get_path_to(choices.get_child(-1))
 			_repeat_hint.focus_neighbor_bottom = _repeat_hint.get_path_to(choices.get_child(0))
