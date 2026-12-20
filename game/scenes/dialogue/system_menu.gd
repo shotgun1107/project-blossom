@@ -62,12 +62,7 @@ func configure() -> void:
 
 func _open_slots(saving: bool) -> void:
 	enter_page()
-	$"../Slots".open()
-	if not saving:
-		return
-	var save: Button = $"../Slots/Margin/Layout/Slot1/Save"
-	if save.is_visible_in_tree() and not save.disabled:
-		save.grab_focus()
+	$"../Slots".open(saving)
 
 
 func _style_quick(button: Button) -> void:
