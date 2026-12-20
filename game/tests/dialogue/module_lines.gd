@@ -99,7 +99,7 @@ func _read_and_return() -> void:
 	)
 	view._open_backlog()
 	var entries := view.get_node("Backlog/Layout/Scroll/Entries")
-	var labels := entries.get_children().filter(func(node: Node) -> bool: return node is Label)
+	var labels := entries.get_children().filter(func(node: Node) -> bool: return node is BaseButton)
 	_check(labels.size() == 4 and labels[2].text == "설화\n설화가 안내한다.", "기존 백로그에 화자와 치환값으로 한 번씩 표시한다")
 	view._close_backlog()
 	await process_frame

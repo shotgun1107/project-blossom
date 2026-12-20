@@ -38,6 +38,7 @@ func _run() -> void:
 	var program: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
 	if _check(program is Dictionary, "되감기 시험 대본을 읽을 수 있다"):
 		await _branches(program)
+		await _log_input(program)
 	await _backlog_position()
 	await _limit()
 	await create_timer(0.3).timeout
@@ -108,9 +109,9 @@ func _branches(program: Dictionary) -> void:
 	focused_choice.grab_focus()
 	backlog.pressed.emit()
 	var entries: VBoxContainer = view.get_node("Backlog/Layout/Scroll/Entries")
-	var rows := entries.get_children().filter(func(node: Node) -> bool: return node is Label)
+	var rows := entries.get_children().filter(func(node: Node) -> bool: return node is BaseButton)
 	_check(
-		rows.map(func(row: Label) -> String: return row.text) == ["구간 · 시작", "A\nScore 1"],
+		rows.map(func(row: BaseButton) -> String: return row.text) == ["구간 · 시작", "A\nScore 1"],
 		"되감기 이후 대사·선택을 버리고 열 때 화자와 대사를 번역한다"
 	)
 	_choice(view, 0).pressed.emit()
@@ -191,9 +192,9 @@ func _backlog_position() -> void:
 	view._open_backlog()
 	await process_frame
 	await process_frame
-	var first_choice: Label = entries.get_child(0)
-	var last_line: Label = entries.get_child(-3)
-	var last_section: Label = entries.get_child(-1)
+	var first_choice: BaseButton = entries.get_child(0)
+	var last_line: BaseButton = entries.get_child(-3)
+	var last_section: BaseButton = entries.get_child(-1)
 	_check(
 		(
 			scroll.scroll_vertical > 0
@@ -294,3 +295,46 @@ func _check(condition: bool, message: String) -> bool:
 		_failures += 1
 		push_error(message)
 	return condition
+
+
+func _key(code: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+	await process_frame
+
+
+func _log_input(program: Dictionary) -> void:
+	var view := _new_view()
+	var panel: Control = view.get_node("Dialogue")
+	panel.instant_text = true
+	view.play(program)
+	var first := view._history.current
+	await _key(KEY_ENTER)
+	var choice := view._history.current
+	await _key(KEY_ENTER)
+	var line := view._history.current
+	var open: Button = panel.get_node("QuickControls/Backlog")
+	open.grab_focus()
+	await _key(KEY_ENTER)
+	await _key(KEY_UP)
+	var selected := root.gui_get_focus_owner()
+	if not _check(selected != null and "first" in selected.text, "이전 행은 실제로 선택한 답이다"):
+		view.queue_free()
+		return
+	await _key(KEY_ENTER)
+	await _key(KEY_ESCAPE)
+	_check(selected.has_focus() and view._history.current == line, "취소하면 답으로 돌아가고 이력을 보존한다")
+	await _key(KEY_UP)
+	await _key(KEY_ENTER)
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	_check(view._history.current == first and panel.visible, "확인하면 선택 전 첫 대사까지 되감는다")
+	await _key(KEY_ENTER)
+	await _key(KEY_ENTER)
+	await _key(KEY_PAGEUP)
+	_check(view._history.current == choice, "Page Up은 한 대기점만 되감는다")
+	view.queue_free()
