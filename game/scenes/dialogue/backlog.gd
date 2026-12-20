@@ -20,6 +20,12 @@ const SECTION_TITLES := {
 	"시연강호누각": "누각 조사",
 }
 
+const Surface = preload("res://scenes/dialogue/archive_surface.gd")
+const Row = preload("res://scenes/dialogue/archive_line.gd")
+const Prompt = preload("res://scenes/common/kit/prompt.gd")
+
+var _step := Button.new()
+
 @onready var _scroll: ScrollContainer = $Layout/Scroll
 @onready var _entries: VBoxContainer = $Layout/Scroll/Entries
 @onready var _close: Button = $Layout/Close
@@ -66,6 +72,20 @@ static func before_line(marks: Array, entries: Array) -> void:
 			marks[index] = {"row": str(row - 1), "kind": mark["kind"], "text": mark["text"]}
 
 
+func _ready() -> void:
+	Surface.style(self, 595, "대사 기록", _close)
+	$Layout/Heading.hide()
+	$Layout.add_theme_constant_override("separation", 14)
+	_entries.add_theme_constant_override("separation", 0)
+	_scroll.follow_focus = true
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	Surface.caption(_step, "한 줄 되감기")
+	_step.size_flags_horizontal = SIZE_SHRINK_END
+	_step.custom_minimum_size.y = 26
+	_step.pressed.connect(_rewind.bind(1))
+	$Layout.add_child(_step)
+
+
 func open(entries: Array, marks: Array) -> void:
 	for child in _entries.get_children():
 		_entries.remove_child(child)
@@ -73,25 +93,34 @@ func open(entries: Array, marks: Array) -> void:
 	var by_row := {}
 	for mark: Dictionary in marks:
 		by_row.get_or_add(int(mark["row"]), []).append(mark)
+	var rows: Array[Row] = []
 	for index in range(entries.size() + 1):
 		for mark: Dictionary in by_row.get(index, []):
 			var text: String = mark["text"]
 			if mark["kind"] == "section":
 				_entries.add_child(HSeparator.new())
-				_add_row("구간 · %s" % tr(SECTION_TITLES.get(text, text)), &"RecordMark")
+				_add_row("구간", tr(SECTION_TITLES.get(text, text)), " · ")
 			else:
-				_add_row("고른 선택 · %s" % text, &"RecordMark")
+				rows.append(_add_row("고른 선택", text, " · "))
 		if index == entries.size():
 			break
 		var entry: Dictionary = entries[index]
-		var text := Format.render(tr(entry["text_key"]), entry["substitutions"])
-		var name_key: String = entry["name_key"]
-		if not name_key.is_empty():
-			text = "%s\n%s" % [tr(name_key), text]
-		_add_row(text, &"DialogueText")
+		var words := Format.render(tr(entry["text_key"]), entry["substitutions"])
+		var key: String = entry["name_key"]
+		var line := _add_row(tr(key) if key else "", words, "\n")
+		line.key = entry["text_key"]
+		rows.append(line)
+	_link_points(rows)
+	_step.visible = not $"../HistoryControls/Rewind".disabled
 	show()
-	_close.grab_focus()
-	# 줄바꿈과 컨테이너 배치가 스크롤 범위를 계산한 뒤 끝으로 이동한다.
+	if rows.is_empty():
+		_close.grab_focus()
+	else:
+		var last := rows.back() as Row
+		last.current = true
+		last.disabled = false
+		last.pressed.connect(_close.pressed.emit)
+		last.grab_focus()
 	var frame := get_tree().process_frame
 	if not frame.is_connected(_show_latest):
 		frame.connect(_show_latest, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
@@ -102,21 +131,104 @@ func _show_latest() -> void:
 		_scroll.get_v_scroll_bar().set_as_ratio(1.0)
 
 
-func _add_row(text: String, variation: StringName) -> void:
-	var row := Label.new()
-	row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.theme_type_variation = variation
-	row.text = text
+func _add_row(speaker: String, words: String, separator: String) -> Row:
+	var row := Row.new()
+	row.speaker = speaker
+	row.words = words
+	row.text = speaker + separator + words if speaker else words
+	row.gui_input.connect(_navigate.bind(row))
+	row.disabled = true
 	_entries.add_child(row)
+	return row
+
+
+func _link_points(rows: Array[Row]) -> void:
+	var view := get_parent()
+	if view._module_call != null or $"../HistoryControls/Rewind".disabled:
+		return
+	# 선택 대기점에는 고른 답이 아직 없다. 다음 대기점부터 답이 기록된다.
+	var history: History = view._history
+	var index := rows.size() - 1
+	if history.current.get("event", {}).get("op") == "대사":
+		index -= 1
+	for step in range(1, history.previous.size() + 1):
+		var point: Dictionary = history.previous[-step]
+		if index < 0 or point.has("module"):
+			break
+		var row := rows[index]
+		var event: Dictionary = point["event"]
+		if event.op == "대사":
+			if row.key != event["글"]:
+				break
+		elif event.op != "선택" or not row.key.is_empty():
+			break
+		if index < rows.size() - 1:
+			row.disabled = false
+			row.pressed.connect(_confirm.bind(row, step))
+		index -= 1
+
+
+func _confirm(row: Row, steps: int) -> void:
+	var prompt := Prompt.new()
+	prompt.kit = Surface.fixed
+	prompt.cancel.kit = Surface.fixed
+	prompt.accept.kit = Surface.fixed
+	prompt.configure("여기로 되감을까요?", "되감기", row.words, "이후 대화는 기록에서 사라집니다. 저장한 칸과 읽음 표시는 남습니다.")
+	prompt.answered.connect(
+		func(accept: bool) -> void:
+			if accept and visible:
+				_rewind(steps)
+	)
+	prompt.ask(row)
+
+
+func _rewind(steps: int) -> void:
+	for i in steps:
+		if not get_parent().rewind():
+			break
+
+
+func _navigate(event: InputEvent, row: Row) -> void:
+	if not event is InputEventKey or not event.pressed or event.keycode not in [KEY_UP, KEY_DOWN]:
+		return
+	row.accept_event()
+	var direction := -1 if event.keycode == KEY_UP else 1
+	_scroll.scroll_vertical += roundi(row.size.y) * direction
+	var index := row.get_index() + direction
+	while index >= 0 and index < _entries.get_child_count():
+		var next := _entries.get_child(index) as Row
+		if next != null and not next.disabled:
+			next.grab_focus()
+			if next.current:
+				_show_latest()
+			return
+		index += direction
+	if direction > 0 and _step.visible and row.current and _scroll.get_v_scroll_bar().ratio >= 1.0:
+		_step.grab_focus()
+	elif direction < 0 and _scroll.scroll_vertical == 0:
+		_close.grab_focus()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or not _close.has_focus():
+	if not event is InputEventKey or event.keycode != KEY_PAGEUP or not event.pressed or event.echo:
 		return
-	if event.is_action_pressed(&"ui_down", true):
-		_scroll.scroll_vertical += 48
-	elif event.is_action_pressed(&"ui_up", true):
-		_scroll.scroll_vertical -= 48
+	if not $"../Dialogue".is_visible_in_tree() or $"../HistoryControls".visible:
+		return
+	if get_parent()._module_call != null or $"../HistoryControls/Rewind".disabled:
+		return
+	get_viewport().set_input_as_handled()
+	_rewind(1)
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			_close.pressed.emit()
+	elif event is InputEventKey and event.pressed and event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
+		var direction := -1 if event.keycode == KEY_PAGEUP else 1
+		_scroll.scroll_vertical += roundi(direction * .8 * _scroll.size.y)
 	else:
 		return
 	get_viewport().set_input_as_handled()
