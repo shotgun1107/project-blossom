@@ -1,10 +1,12 @@
 extends Control
 
+const Card = preload("res://scenes/dialogue/board_card.gd")
 const Board = preload("res://dialogue/board.gd")
 
 var _board: Board
 var _changed: Array = []
 var _threads: Array = []
+var _backs: Dictionary[String, bool] = {}
 var _names: Dictionary[String, String] = {}
 # [값을 주는 카드, 받는 카드]별 직접 참조 수. 미선택도 방향이 있다.
 var _flows: Dictionary = {}
@@ -27,6 +29,7 @@ var _dragged := false
 
 
 func _ready() -> void:
+	$Flip.pressed.connect(_flip)
 	_cards.draw.connect(_draw_threads)
 	_actions.minimum_size_changed.connect(_fit_editor)
 
@@ -40,6 +43,7 @@ func display(board: Board) -> void:
 	if board != _board:
 		if _board != null:
 			_board.changed.disconnect(_update)
+		_backs.clear()
 		_board = board
 		_board.changed.connect(_update)
 		_changed = []
@@ -74,45 +78,68 @@ func _render() -> void:
 	var saved: Dictionary = _board.snapshot().get("positions", {})
 	for id: String in data.cards:
 		var card: Dictionary = data.cards[id]
-		var panel := PanelContainer.new()
-		panel.theme_type_variation = &"RecordsPanel"
+		var panel := Card.new()
 		_cards.add_child(panel)
 		_panels[id] = panel
-		panel.custom_minimum_size.x = 264
-		panel.minimum_size_changed.connect(panel.reset_size)
-		panel.resized.connect(_cards.queue_redraw)
-		if saved.has(id):
-			panel.position = Vector2(saved[id][0], saved[id][1])
-		else:
-			panel.position = Vector2(-512, 0)
-		var column := VBoxContainer.new()
-		panel.add_child(column)
-		var header := HBoxContainer.new()
-		column.add_child(header)
-		_buttons[id] = _button(header, _names[id], _select_card.bind(id))
-		_buttons[id].size_flags_horizontal = SIZE_EXPAND_FILL
+		var back := _backs.has(id)
+		panel.setup(id, _board._cards[id].get("그림", ""), back, card.cells.size())
+		panel.position = Vector2(saved[id][0], saved[id][1]) if saved.has(id) else Vector2(-512, 0)
+		_buttons[id] = _button(panel, "", _flip.bind(id))
+		var recent := _changed.any(func(key: String) -> bool: return key.begins_with(id + "."))
+		panel.face(_buttons[id], _names[id], card.observation, recent)
+		if back:
+			panel.manage(_button(panel, "···", _select_card.bind(id)))
 		_handles[id] = Label.new()
-		_handles[id].text = "＋ 실"
+		_handles[id].text = "＋"
+		_handles[id].add_theme_color_override("font_color", Card.RIM if back else Card.BRASS)
+		_handles[id].position = Vector2(panel.size.x - 18, panel.size.y / 2 - 10)
 		_handles[id].mouse_filter = MOUSE_FILTER_STOP
 		_handles[id].mouse_default_cursor_shape = CURSOR_CROSS
 		_handles[id].tooltip_text = "다른 카드로 끌어 잇기"
-		header.add_child(_handles[id])
-		_label(column, card.observation)
+		panel.add_child(_handles[id])
 		for key: String in card.cells:
 			var address := id + "." + key
 			var cell: Dictionary = card.cells[key]
 			if cell.choice != null and cell.choice.has("참조"):
 				var flow := [cell.choice["참조"].get_slice(".", 0), id]
 				_flows[flow] = _flows.get(flow, 0) + 1
+			if not back:
+				continue
 			var value: String = "미선택" if cell.value == null else cell.value
-			var text := "%s   %s   →   %s" % [key, _option(cell.choice), value]
-			if address in _changed:
-				text += " 〈변경됨〉"
-			_buttons[address] = _button(column, text, _select_cell.bind(address, cell.options))
-	# 줄바꿈에 따른 카드 높이가 확정된 뒤 빈 자리를 찾는다.
+			var source := ""
+			if cell.choice != null:
+				source = "직접 지정"
+				if cell.choice.has("참조"):
+					source = _address_text(cell.choice["참조"]) + " 참조"
+			_buttons[address] = _button(panel, key, _select_cell.bind(address, cell.options))
+			panel.note(_buttons[address], value, source, address in _changed)
+	$Flip.text = "모두 앞면  F" if _backs.size() == _panels.size() else "모두 뒷면  F"
+	$Flip.disabled = _panels.is_empty()
 	if not get_tree().process_frame.is_connected(_arrange):
 		get_tree().process_frame.connect(_arrange, CONNECT_ONE_SHOT)
 	cancel()
+
+
+func _flip(id := "") -> void:
+	if _moving != null or not _link.is_empty():
+		return
+	if id.is_empty():
+		var show_back := _backs.size() < _panels.size()
+		_backs.clear()
+		if show_back:
+			for key: String in _panels:
+				_backs[key] = true
+		_source = ""
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus != null and _cards.is_ancestor_of(focus):
+			_source = _panels.find_key(focus.get_parent())
+		else:
+			$Flip.grab_focus()
+	else:
+		if not _backs.erase(id):
+			_backs[id] = true
+		_source = id
+	_render()
 
 
 func _arrange() -> void:
@@ -132,9 +159,9 @@ func _arrange() -> void:
 		rect.size.y = maxf(184, rect.size.y)
 		while true:
 			var slot := index % 3
-			rect.position = Vector2([24, 640, 332][slot], 16 + floori(index / 3.0) * 436)
-			if slot == 2:
-				rect.position.y += 218
+			rect.position = Vector2([24, 360, 696][slot], 10 + floori(index / 3.0) * 452)
+			if slot == 1:
+				rect.position.y += 64
 			index += 1
 			if not taken.any(func(other: Rect2) -> bool: return rect.grow(12).intersects(other)):
 				break
@@ -152,6 +179,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and _moving == null:
 		_dragged = false
+		if (
+			KEY_F in [event.keycode, event.physical_keycode]
+			and not event.echo
+			and not _editor.visible
+		):
+			_flip()
 		_key_move(event)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -206,8 +239,10 @@ func _key_move(event: InputEventKey) -> void:
 		if not _panels.has(_source) or not _selected.is_empty():
 			return
 		focus = _buttons[_source]
-	_reveal(focus)
 	var address: String = _buttons.find_key(focus)
+	if not _panels.has(address):
+		return
+	_reveal(focus)
 	var id := address.get_slice(".", 0)
 	var panel := _panels[id]
 	panel.position += delta

@@ -11,6 +11,15 @@ offset_right = -16.0
 offset_bottom = -16.0
 script = ExtResource("1")
 
+[node name="Flip" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -263.0
+offset_right = -112.0
+offset_top = -44.0
+offset_bottom = -6.0
+text = "모두 뒷면  F"
+
 [node name="Status" type="Label" parent="."]
 anchor_right = 1.0
 text_overrun_behavior = 3
