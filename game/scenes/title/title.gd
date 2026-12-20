@@ -76,7 +76,9 @@ func _style_menu() -> void:
 
 func _fit_window() -> void:
 	var window := get_window()
-	var tall := _menu.visible and window.size.x <= 1.2 * window.size.y
+	var view := get_node_or_null("DialogueView") as View
+	var reading := view != null and view._module_call == null
+	var tall := (_menu.visible or reading) and window.size.x <= 1.2 * window.size.y
 	var aspect := Window.CONTENT_SCALE_ASPECT_KEEP_WIDTH if tall else _aspect
 	if window.content_scale_aspect != aspect:
 		window.content_scale_aspect = aspect
@@ -205,6 +207,8 @@ func _show_dialogue(view: View) -> void:
 	_fit_window()
 	view.title_requested.connect(_return_to_title.bind(view), CONNECT_DEFERRED)
 	add_child(view)
+	view.get_node("Dialogue/Shade").visibility_changed.connect(_fit_window)
+	_fit_window()
 
 
 func _return_to_title(view: View) -> void:
