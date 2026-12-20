@@ -8,6 +8,7 @@ const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
 
 const Surface = preload("res://scenes/dialogue/archive_surface.gd")
+const Replies = preload("res://scenes/dialogue/replies.gd")
 const Tabs = preload("res://scenes/common/kit/tabs.gd")
 const Switch = preload("res://scenes/common/kit/switch.gd")
 
@@ -84,6 +85,9 @@ func _ready() -> void:
 	)
 	_display_switch(_large, "큰 글자", _set_large)
 	_reduce_shake_flash = _toggle("동작 줄이기", "reduce_shake_flash")
+	_reduce_shake_flash.disabled = _system_settings.reduced_by_device()
+	if _reduce_shake_flash.disabled:
+		_reduce_shake_flash.tooltip_text = "기기 설정 적용 중"
 	_display_switch(_side, "오른쪽 배치", _set_right)
 	_duel_timing = _toggle("합 쳐내기 타이밍 입력", "duel_timing")
 	_add_field("화면 모드", _fullscreen)
@@ -105,6 +109,7 @@ func _ready() -> void:
 	if get_parent().has_node("Dialogue"):
 		_kit.changed.connect(_apply_size)
 		$"../Dialogue/Line".visibility_changed.connect(_apply_size)
+		$"../Dialogue/Options".visibility_changed.connect(_apply_size)
 		get_parent().resized.connect(_apply_size, CONNECT_DEFERRED)
 		_apply_size()
 
@@ -159,6 +164,23 @@ func _apply_size() -> void:
 	var area := get_node("../Dialogue") as Control
 	var base := 36 if area.size.x <= area.size.y * 1.2 else Tokens.SPEECH
 	line.em = roundi(base * 1.15) if _system_settings.large else base
+	var choices: Control = area._choices
+	if not choices is Replies or not $"../Dialogue/Options".visible:
+		return
+	var count: int = choices.rows.size()
+	area._layout_replies(count)
+	var room: float = (area.size.y * (1 - area.CHOICE_TOP) - 56) / (2.4 * maxi(count, 1))
+	for i in count:
+		var row: Control = choices.rows[i]
+		row.em = clampi(floori(room), Tokens.DETAIL, line.em)
+		var button := row.get_parent()
+		if not button.focus_entered.is_connected(_reduce_motion):
+			button.focus_entered.connect(_reduce_motion.bind(choices, i))
+
+
+func _reduce_motion(choices: Control, index: int) -> void:
+	if _system_settings.value("reduce_shake_flash"):
+		choices._dial.point(index, choices.rows.size(), false)
 
 
 func _input(event: InputEvent) -> void:

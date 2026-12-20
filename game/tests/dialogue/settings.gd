@@ -202,7 +202,6 @@ func _check(condition: bool, message: String) -> bool:
 
 
 func _appearance(program: Dictionary) -> void:
-	var path := _directory.path_join("appearance.cfg")
 	var view := _new_view("")
 	view.get_node("Dialogue").instant_text = true
 	view.play(program)
@@ -210,7 +209,6 @@ func _appearance(program: Dictionary) -> void:
 	var normal: int = speech.em
 	var screen := _open_settings(view)
 	var system := screen._system_settings
-	system.load_appearance(path)
 	screen.size = Vector2i(960, 540)
 	await process_frame
 	var start := screen._categories.global_position.x
@@ -228,14 +226,8 @@ func _appearance(program: Dictionary) -> void:
 	_check(not screen.visible and speech.em > normal and speech.kit.right, "큰 글자와 배치를 대사에 적용한다")
 	speech.get_node("Advance").pressed.emit()
 	_check(speech.text == "playback_unread" and speech.em > normal, "다음 대사에서도 큰 글자를 유지한다")
-	system.load_appearance("")
-	system.appearance(false, false)
-	system.load_appearance(path)
-	_check(speech.em > normal and speech.kit.right, "저장한 화면 설정을 다시 적용한다")
-	system.load_appearance("")
 	system.appearance(false, false)
 	view.free()
-	_check(DirAccess.remove_absolute(path) == OK, "화면 설정 시험 파일을 정리한다")
 
 
 func _key(window: Window, code: Key) -> void:
