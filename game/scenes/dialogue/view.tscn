@@ -170,9 +170,8 @@ anchor_right = 1.0
 mouse_filter = 2
 texture = SubResource("reading")
 
-[node name="PlaybackControls" type="HBoxContainer" parent="Dialogue"]
-anchor_top = 1.0
-anchor_bottom = 1.0
+[node name="PlaybackControls" type="Control" parent="Dialogue"]
+mouse_filter = 2
 
 [node name="Skip" type="Button" parent="Dialogue/PlaybackControls"]
 layout_mode = 2
@@ -195,13 +194,8 @@ popup/item_0/id = 0
 popup/item_1/text = "전체 대사"
 popup/item_1/id = 1
 
-[node name="QuickControls" type="HBoxContainer" parent="Dialogue"]
-grow_horizontal = 0
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-alignment = 2
+[node name="QuickControls" type="Control" parent="Dialogue"]
+mouse_filter = 2
 
 [node name="OpenBoard" type="Button" parent="Dialogue/QuickControls"]
 theme_type_variation = &"MenuItem"
@@ -224,9 +218,18 @@ visible = false
 layout_mode = 2
 text = "빠른 불러오기 (F9)"
 
+[node name="Write" type="Button" parent="Dialogue/QuickControls"]
+text = "저장"
+
+[node name="Read" type="Button" parent="Dialogue/QuickControls"]
+text = "불러오기"
+
+[node name="Preferences" type="Button" parent="Dialogue/QuickControls"]
+text = "설정"
+
 [node name="Menu" type="Button" parent="Dialogue/QuickControls"]
 theme_type_variation = &"MenuItem"
-text = "메뉴"
+text = "＝ 메뉴"
 tooltip_text = "시스템 메뉴 (Esc)"
 
 [node name="Line" type="PanelContainer" parent="Dialogue"]
@@ -370,22 +373,22 @@ visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="HistoryControls" type="VBoxContainer" parent="."]
+[node name="HistoryControls" type="Control" parent="."]
 visible = false
-anchor_top = 0.14
-anchor_bottom = 0.14
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 script = ExtResource("system_menu")
 
 [node name="Resume" type="Button" parent="HistoryControls"]
-text = "돌아가기"
+text = "계속하기"
 
 [node name="Rewind" type="Button" parent="HistoryControls"]
 layout_mode = 2
 text = "되감기"
 
 [node name="OpenBacklog" type="Button" parent="HistoryControls"]
-layout_mode = 2
-text = "기록"
+text = "대사 기록"
 
 [node name="OpenSettings" type="Button" parent="HistoryControls"]
 layout_mode = 2
@@ -393,10 +396,16 @@ text = "설정"
 
 [node name="OpenSlots" type="Button" parent="HistoryControls"]
 layout_mode = 2
-text = "저장 · 불러오기"
+text = "불러오기"
+
+[node name="Write" type="Button" parent="HistoryControls"]
+text = "저장"
+
+[node name="QuickSave" type="Button" parent="HistoryControls"]
+text = "빠른 저장"
 
 [node name="QuickLoad" type="Button" parent="HistoryControls"]
-text = "빠른 불러오기 (F9)"
+text = "빠른 불러오기"
 
 [node name="ReturnToTitle" type="Button" parent="HistoryControls"]
 layout_mode = 2
@@ -407,7 +416,7 @@ text = "게임 종료"
 
 [node name="Keys" type="Label" parent="HistoryControls"]
 theme_type_variation = &"Hint"
-text = "Esc 돌아가기 · F5 빠른 저장 · F9 빠른 불러오기"
+visible = false
 
 [node name="Backlog" type="PanelContainer" parent="."]
 visible = false

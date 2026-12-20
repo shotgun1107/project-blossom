@@ -175,6 +175,8 @@ func _menus() -> void:
 			await _key(KEY_ESCAPE)
 			_check(slots.visible and slots.get_node(ROW + "Load").has_focus(), "슬롯만 남긴다")
 		await _key(KEY_ESCAPE)
+		_check(_view.get_node(MENU + menu).has_focus(), "닫으면 출발한 메뉴로 돌아온다 " + menu)
+		await _key(KEY_ESCAPE)
 		_check(choice.has_focus(), "닫으면 같은 선택지로 돌아온다: " + menu)
 	await _click(_view.get_node("Dialogue/QuickControls/Save"))
 	var quick_path := _view.slots_path.path_join("quick.json")
@@ -374,6 +376,8 @@ func _duel() -> void:
 			break
 		await _key(KEY_UP)
 	_check(scroll.scroll_vertical == 0, "위 키로 처음까지 돌아온다")
+	await _key(KEY_ESCAPE)
+	_check(_view.get_node(MENU + "OpenBacklog").has_focus(), "기록을 닫으면 대사 기록에 돌아온다")
 	await _key(KEY_ESCAPE)
 	var copied: Array[String] = []
 	_view._ending._copy_text = func(text: String) -> bool:

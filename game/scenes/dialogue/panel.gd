@@ -167,8 +167,10 @@ func sync_playback_controls() -> void:
 	_auto.set_pressed_no_signal(_settings.auto_advance)
 	_skip_mode.select(_settings.skip_mode)
 	var paused := _skip.disabled
-	_auto.text = "자동 · " + ("대기" if paused and _settings.auto_advance else _toggle_text(_auto))
-	_skip.text = "넘기기 · " + ("미독 정지" if _skip_unread else _toggle_text(_skip))
+	_auto.text = "자동"
+	_auto.tooltip_text = "대기" if paused and _settings.auto_advance else _toggle_text(_auto)
+	_skip.text = "넘기기"
+	_skip.tooltip_text = "미독 정지" if _skip_unread else _toggle_text(_skip)
 	if _settings.instant_text and $Line.visible:
 		_reveal_all()
 

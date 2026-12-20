@@ -106,11 +106,6 @@ func _ready() -> void:
 	$Dialogue.quick_load_requested.connect(_quick_load)
 	$Settings.setting_changed.connect(_change_setting)
 	$HistoryControls/OpenSettings.pressed.connect(_open_settings)
-	$HistoryControls/OpenSlots.pressed.connect(
-		func() -> void:
-			_menu.close(false)
-			$Slots.open()
-	)
 	$Slots.save_requested.connect(_save_slot.bind(true))
 	$Slots.load_requested.connect(_load_slot.bind(true))
 	$Settings.visibility_changed.connect(_on_menu_visibility_changed.bind($Settings))
@@ -208,7 +203,7 @@ func _show_read_error(message: String) -> void:
 
 
 func _open_settings() -> void:
-	_menu.close(false)
+	_menu.enter_page()
 	$Settings.open(playback_settings)
 
 
@@ -481,6 +476,7 @@ func _restore_slot(slot: int, ask := false, show_error := Callable()) -> String:
 
 
 func _apply_loaded_slot(result: Dictionary) -> void:
+	_menu.forget_page()
 	_prepared_module = result.get("prepared")
 	_history = result["history"]
 	_restore_current()
@@ -552,6 +548,8 @@ func _on_menu_visibility_changed(window: Window) -> void:
 			if focus != null:
 				focus.release_focus()
 	elif window in [$Slots, $Settings] and not _confirm.visible:
+		if _menu.leave_page():
+			return
 		if not $Dialogue.focus_current() and _running:
 			var opener: Button = (
 				$HistoryControls/OpenSlots if window == $Slots else $HistoryControls/OpenSettings
@@ -589,7 +587,7 @@ func _restore_current(in_run := false) -> void:
 			point = _wait
 	if point != null:
 		point.invalidated = true
-	_close_backlog()
+	_close_backlog(false)
 	$Dialogue.cancel_line()
 	if point != null and point.is_options:
 		for part in parts:
@@ -977,7 +975,7 @@ func _open_backlog() -> void:
 	var marks := Backlog.marks_from(point)
 	if entries.is_empty() and marks.is_empty():
 		return
-	_menu.close(false)
+	_menu.enter_page()
 	$Dialogue.hide()
 	$Backlog.open(entries, marks)
 
@@ -986,7 +984,9 @@ func _close_backlog(restore_focus := true) -> void:
 	if $Backlog.visible:
 		$Backlog.hide()
 		$Dialogue.show()
-		if restore_focus and not $Dialogue.focus_current():
+		if not restore_focus:
+			_menu.forget_page()
+		elif not _menu.leave_page() and not $Dialogue.focus_current():
 			$Dialogue/QuickControls/Backlog.grab_focus()
 
 
