@@ -587,7 +587,7 @@ func _restore_current(in_run := false) -> void:
 			point = _wait
 	if point != null:
 		point.invalidated = true
-	_close_backlog()
+	_close_backlog(false)
 	$Dialogue.cancel_line()
 	if point != null and point.is_options:
 		for part in parts:

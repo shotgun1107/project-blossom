@@ -11,7 +11,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	create_timer(5).timeout.connect(quit.bind(2))
+	create_timer(10).timeout.connect(quit.bind(2))
 	_title.program_path = "res://tests/dialogue/fixtures/slots/program.json"
 	_title.data_directory = "user://pause-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	root.size = Vector2i(960, 540)
@@ -66,6 +66,31 @@ func _run() -> void:
 	view = _title.get_node("DialogueView")
 	panel = view.get_node("Dialogue")
 	_check(panel._options.visible, "이어하기로 동일한 선택지를 복원한다")
+	menu = view.get_node("HistoryControls")
+	var logbook: Control = view.get_node("Backlog")
+	for previous: bool in [false, true]:
+		_click(panel._choices.get_child(0))
+		await process_frame
+		_check(view._history.current.cursor.scene == "우회", "복원한 선택지에서 답을 고른다")
+		_click(panel._body, MOUSE_BUTTON_RIGHT)
+		_click(menu.get_node("OpenBacklog"))
+		await process_frame
+		if previous:
+			for row in logbook._entries.get_children():
+				if row is BaseButton and row.text == "고른 선택 · first":
+					_click(row)
+					break
+			for frame in 3:
+				await process_frame
+			var cancel := root.get_last_exclusive_window().gui_get_focus_owner()
+			_click(cancel.get_parent().get_child(1))
+		else:
+			_click(logbook._step)
+		await process_frame
+		_check(
+			not menu.visible and not logbook.visible and not panel.playback_blocked, "되감기는 메뉴를 닫는다"
+		)
+		_check(panel._options.visible and panel._choices.get_child(0).has_focus(), "답으로 초점 복귀")
 	_click(panel._choices.get_child(1))
 	await process_frame
 	_check(view.status.text == "엔딩 · 직행", "마우스만으로 재개 후 끝까지 진행한다")
