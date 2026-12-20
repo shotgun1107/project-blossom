@@ -204,6 +204,7 @@ func _check(condition: bool, message: String) -> bool:
 func _appearance(program: Dictionary) -> void:
 	var path := _directory.path_join("appearance.cfg")
 	var view := _new_view("")
+	view.get_node("Dialogue").instant_text = true
 	view.play(program)
 	var speech := view.get_node("Dialogue/Line/Margin/Text")
 	var normal: int = speech.em
@@ -225,6 +226,8 @@ func _appearance(program: Dictionary) -> void:
 	_check(screen._categories.global_position.x > start and screen._kit.right, "설정 열을 오른쪽으로 이동한다")
 	_key(screen, KEY_ESCAPE)
 	_check(not screen.visible and speech.em > normal and speech.kit.right, "큰 글자와 배치를 대사에 적용한다")
+	speech.get_node("Advance").pressed.emit()
+	_check(speech.text == "playback_unread" and speech.em > normal, "다음 대사에서도 큰 글자를 유지한다")
 	system.load_appearance("")
 	system.appearance(false, false)
 	system.load_appearance(path)

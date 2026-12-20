@@ -104,6 +104,7 @@ func _ready() -> void:
 	visibility_changed.connect(_screen)
 	if get_parent().has_node("Dialogue"):
 		_kit.changed.connect(_apply_size)
+		$"../Dialogue/Line".visibility_changed.connect(_apply_size)
 		get_parent().resized.connect(_apply_size, CONNECT_DEFERRED)
 		_apply_size()
 
