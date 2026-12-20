@@ -275,7 +275,10 @@ func _port_at(point: Vector2, drop := false) -> Dictionary:
 		for side: Vector2 in Ports.SIDES:
 			var pin := Ports.pin(rect, side)
 			var delta := (point - pin) * get_viewport().get_screen_transform().get_scale()
-			if not plane.has_point(pin) or not Ports.hit(delta, side, _touch >= 0, drop):
+			if (
+				pin != pin.clamp(plane.position, plane.end)
+				or not Ports.hit(delta, side, _touch >= 0, drop)
+			):
 				continue
 			if delta.length() < best and _card_at(pin - side) == id:
 				best = delta.length()
@@ -287,10 +290,20 @@ func _drop(point: Vector2) -> void:
 	var spot := _port_at(point, true)
 	var target: String = spot.get("id", _card_at(point))
 	var source := _link
+	var distance := _distance(_preview.points[0] + _preview.global_position)
 	_link = ""
 	_light({})
 	_preview.clear_points()
 	if not _dragged and _distance(point) < 5:
+		if distance > 10:
+			for child: Node in _panels[source].get_children():
+				if (
+					child is Button
+					and child != _buttons[source]
+					and child.get_global_rect().has_point(_start)
+				):
+					child.pressed.emit()
+					return
 		if _card_at(point).is_empty() and _select_thread(point - _cards.global_position):
 			return
 		_source = source

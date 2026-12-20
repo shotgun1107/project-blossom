@@ -466,6 +466,12 @@ func _pointer(point: Vector2, state: int, touch: bool) -> void:
 	root.push_input(event, true)
 
 
+func _gesture(a: Vector2, b: Vector2, touch: bool) -> void:
+	_pointer(a, 1, touch)
+	_pointer(b, 0, touch)
+	_pointer(b, -1, touch)
+
+
 func _small(touch: bool) -> void:
 	_keyboard = false
 	root.size = Vector2i(640, 360)
@@ -489,9 +495,7 @@ func _small(touch: bool) -> void:
 	start.y += canvas._panels.A.size.y / 2 - 30
 	var delta := Vector2(40, 42)
 	var before: Vector2 = canvas._panels.A.position
-	_pointer(start, 1, touch)
-	_pointer(start + delta, 0, touch)
-	_pointer(start + delta, -1, touch)
+	_gesture(start, start + delta, touch)
 	await process_frame
 	_check(canvas._panels.A.position == before + delta and not _has("밀랍"), "이름을 끌어 이동")
 	var rect: Rect2 = canvas._panels.A.get_global_rect()
@@ -503,8 +507,7 @@ func _small(touch: bool) -> void:
 			var at := pin + side * d / scale
 			_pointer(at, 1, touch)
 			_check(
-				(canvas._link == "A") == (d >= -inset and d <= radius),
-				"연결점 경계 %s %s %s" % [touch, side, d]
+				(canvas._link == "A") == (d >= -inset and d <= radius), "연결점 경계 %s %d" % [side, d]
 			)
 			_key(KEY_ESCAPE)
 			_pointer(at, -1, touch)
@@ -514,29 +517,32 @@ func _small(touch: bool) -> void:
 	var drop := end + Vector2(1, 1) * (radius - 1) / scale
 	var pos: Dictionary = board.snapshot().positions
 	var outside := end + Vector2.RIGHT * (radius + 1) / scale + Vector2.UP * 2
-	_pointer(bottom, 1, touch)
-	_pointer(outside, 0, touch)
-	_pointer(outside, -1, touch)
+	_gesture(bottom, outside, touch)
 	_check(board.snapshot().threads.is_empty(), "놓기 폭 바깥은 연결하지 않음")
-	_pointer(bottom, 1, touch)
-	_pointer(drop, 0, touch)
-	_pointer(drop, -1, touch)
-	_check(
-		(
-			board.snapshot().threads == [["A", "B"]]
-			and board.snapshot().positions == pos
-			and canvas._cards.position == Vector2.ZERO
-		),
-		"아래 점에서 상대 점으로 연결"
-	)
+	_gesture(bottom, drop, touch)
+	_check(board.snapshot().threads == [["A", "B"]], "아래 점에서 상대 점으로 연결")
+	_check(board.snapshot().positions == pos and canvas._cards.position == Vector2.ZERO, "판·카드 고정")
 	_pointer(start + delta, 1, touch)
 	_pointer(start + delta, -1, touch)
 	_check(_has("밀랍") and not _has("얼룩"), "이름 눌러 한 장 뒤집기")
-	_check(
-		(
-			canvas._endpoint("A", "B") + canvas._cards.global_position == bottom
-			and canvas._endpoint("B", "A") + canvas._cards.global_position == end
-		),
-		"양면의 양끝 유지"
-	)
+	var origin: Vector2 = canvas._cards.global_position
+	_check(canvas._endpoint("A", "B") + origin == bottom, "뒤집어도 시작점 유지")
+	_check(canvas._endpoint("B", "A") + origin == end, "뒤집어도 끝점 유지")
+	board.set_thread("A", "B", false)
+	var overlap := bottom + Vector2(27, -17)
+	_gesture(overlap, overlap, touch)
+	_check(canvas._source == "A.색", "아래 점과 겹친 칸 탭")
+	_key(KEY_ESCAPE)
+	if touch:
+		_gesture(overlap, end, touch)
+		_check(board.snapshot().threads == [["A", "B"]], "같은 곳에서 끌면 실 잇기")
+	var corner: Vector2 = canvas.get_node("Plane").size - target.size
+	canvas._panels.B.position = corner
+	for side: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+		var at := origin + corner + target.size * (Vector2.ONE + side) / 2 - side * 4 / scale
+		_pointer(at, 1, touch)
+		_pointer(at - side * 32, 0, touch)
+		_check(canvas._link == "B" and canvas._moving == null, "판 경계에서는 실만 잡음")
+		_key(KEY_ESCAPE)
+		_pointer(at, -1, touch)
 	_view.free()
