@@ -1,0 +1,73 @@
+extends SceneTree
+
+const Runner = preload("res://dialogue/runner.gd")
+const Source = preload("res://scenes/dialogue/program_source.gd")
+const PREFIX := "제0장_맑은소리_"
+const DONE := "제0장.맑은소리마침"
+const REQUIRED := ["배정서", "반납품", "달걀", "수조", "타진음"]
+
+
+func _initialize() -> void:
+	var data := Source.new().read("res://generated/dialogue/program.json")
+	if data.has("error"):
+		push_error(data["error"])
+		quit(1)
+		return
+	for observe: bool in [true, false]:
+		var error := _play(data["program"], observe)
+		if not error.is_empty():
+			push_error("맑은 소리 · 송수관 관찰 %s · %s" % [observe, error])
+			quit(1)
+			return
+	print("맑은 소리 · 송수관 관찰과 건너뛰기 모두 완주")
+	quit()
+
+
+func _play(program: Dictionary, observe: bool) -> String:
+	var state := {}
+	for id: String in program["variables"]:
+		state[id] = program["variables"][id]["기본값"]
+	if state.get(DONE) != false:
+		return "마침 상태는 꺼진 채 시작해야 합니다."
+
+	var cursor := {"scene": PREFIX + "시작", "index": 0}
+	var lines: Array[String] = []
+	var choices := 0
+	var pipes := 0
+	for step in range(500):
+		var result := Runner.step(program, cursor, state)
+		if not result["ok"]:
+			return result["error"]
+		var event: Variant = result["event"]
+		if event != null and event["op"] == "대사":
+			lines.append(event["글"])
+			if cursor["scene"] == PREFIX + "송수관":
+				pipes += 1
+		elif event != null and event["op"] == "선택":
+			var options: Array = event["options"]
+			if options != _options(choices):
+				return "예상 밖 선택 · %s" % str(options)
+			var answer: String = options.back() if not observe else options.front()
+			result = Runner.step(program, cursor, state, answer)
+			if not result["ok"]:
+				return result["error"]
+			choices += 1
+		elif event != null and event["op"] == "엔딩":
+			if event["값"] != "제0장진행중" or not state[DONE]:
+				return "마침 상태 또는 임시 엔딩 오류"
+			if choices != REQUIRED.size() + 1 or pipes != (10 if observe else 0):
+				return "선택 또는 송수관 관찰 분량 오류"
+			if lines.size() != 246 + pipes or lines.back() != PREFIX + "광장_425":
+				return "광장 마지막 줄까지 진행하지 못했습니다."
+			return ""
+		state = result["state"]
+		if state[DONE] and (lines.is_empty() or lines.back() != PREFIX + "광장_425"):
+			return "광장 마지막 줄 전에 마침 상태가 켜졌습니다."
+		cursor = result["cursor"]
+	return "진행 한도 초과"
+
+
+func _options(index: int) -> Array:
+	if index < REQUIRED.size():
+		return [PREFIX + "선택_" + REQUIRED[index]]
+	return [PREFIX + "선택_송수관", PREFIX + "선택_건너뛰기"]
