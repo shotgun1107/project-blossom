@@ -26,6 +26,7 @@ func _run() -> void:
 		return
 	await process_frame
 	_round_trip(program)
+	await _appearance(program)
 	_corrupt_files()
 	_check(DirAccess.remove_absolute(_directory) == OK, "시험 경로를 정리한다")
 	if _failures == 0:
@@ -109,7 +110,14 @@ func _round_trip(program: Dictionary) -> void:
 		),
 		"복원 후 다음 저장으로 설정 파일을 교체한다"
 	)
-	screen.find_child("RestoreDefaults", true, false).pressed.emit()
+	var reset := screen.find_child("RestoreDefaults", true, false)
+	reset.pressed.emit()
+	_key(screen.get_last_exclusive_window(), KEY_ESCAPE)
+	_check(view.playback_settings.auto_delay == 5.0, "복원 취소는 설정을 바꾸지 않는다")
+	reset.pressed.emit()
+	var prompt := screen.get_last_exclusive_window()
+	_key(prompt, KEY_RIGHT)
+	_key(prompt, KEY_ENTER)
 	var defaults: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	_check(
 		(
@@ -191,3 +199,45 @@ func _check(condition: bool, message: String) -> bool:
 		_failures += 1
 		push_error(message)
 	return condition
+
+
+func _appearance(program: Dictionary) -> void:
+	var path := _directory.path_join("appearance.cfg")
+	var view := _new_view("")
+	view.play(program)
+	var speech := view.get_node("Dialogue/Line/Margin/Text")
+	var normal: int = speech.em
+	var screen := _open_settings(view)
+	var system := screen._system_settings
+	system.load_appearance(path)
+	screen.size = Vector2i(960, 540)
+	await process_frame
+	var start := screen._categories.global_position.x
+	_check(not view.get_node("Dialogue").is_processing(), "설정에 머물 때 대사 출력과 자동 진행을 멈춘다")
+	_key(screen, KEY_PAGEUP)
+	_check(screen._side.is_visible_in_tree(), "읽기에서 Page Up으로 화면 탭까지 이동한다")
+	screen._side.grab_focus()
+	_key(screen, KEY_RIGHT)
+	screen._large.grab_focus()
+	_key(screen, KEY_RIGHT)
+	await process_frame
+	await process_frame
+	_check(screen._categories.global_position.x > start and screen._kit.right, "설정 열을 오른쪽으로 이동한다")
+	_key(screen, KEY_ESCAPE)
+	_check(not screen.visible and speech.em > normal and speech.kit.right, "큰 글자와 배치를 대사에 적용한다")
+	system.load_appearance("")
+	system.appearance(false, false)
+	system.load_appearance(path)
+	_check(speech.em > normal and speech.kit.right, "저장한 화면 설정을 다시 적용한다")
+	system.load_appearance("")
+	system.appearance(false, false)
+	view.free()
+	_check(DirAccess.remove_absolute(path) == OK, "화면 설정 시험 파일을 정리한다")
+
+
+func _key(window: Window, code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		window.push_input(event, true)
