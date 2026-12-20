@@ -70,6 +70,13 @@ func _ready() -> void:
 	_switch = _add_button(footer, "Switch", "저장", _change_mode)
 	close_requested.connect(hide)
 	visibility_changed.connect(_screen)
+	if get_parent().has_node("Dialogue"):
+		var confirm := $"../Confirm" as Window
+		confirm.about_to_popup.connect(_present.bind(confirm))
+
+
+func _present(confirm: Window) -> void:
+	preload("res://scenes/dialogue/slot_prompt.gd").present(confirm, self)
 
 
 func _screen() -> void:
@@ -194,6 +201,13 @@ func _directory() -> String:
 	return title_directory.path_join("saves") if title_directory is String else ""
 
 
+func preview_store() -> SlotStore:
+	var view := get_parent()
+	if save_directory.is_empty() or view._slot_store == null:
+		return null
+	return SlotStore.new(_directory(), view._program, view._slot_store._script_hash)
+
+
 func _refresh_rows() -> void:
 	var directory := _directory()
 	var program_path: Variant = (
@@ -201,9 +215,7 @@ func _refresh_rows() -> void:
 	)
 	# 목록 미리보기에서 실제 승인용 저장소의 복귀점 캐시를 바꾸지 않는다.
 	var view := get_parent()
-	var preview: SlotStore
-	if not save_directory.is_empty() and view._slot_store != null:
-		preview = SlotStore.new(directory, view._program, view._slot_store._script_hash)
+	var preview := preview_store()
 	var latest: Array[int] = []
 	var latest_time := 0
 	var redirect_focus := false
