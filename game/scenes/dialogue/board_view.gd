@@ -1,5 +1,6 @@
 extends Control
 
+const Ports = preload("res://scenes/dialogue/board_ports.gd")
 const Card = preload("res://scenes/dialogue/board_card.gd")
 const Board = preload("res://dialogue/board.gd")
 
@@ -14,7 +15,10 @@ var _buttons: Dictionary[String, Button] = {}
 var _source := ""
 
 var _panels: Dictionary[String, Control] = {}
-var _handles: Dictionary[String, Label] = {}
+var _pins: Dictionary[Array, Vector2] = {}
+var _side: Vector2
+var _picked := Vector2.ZERO
+var _touch := -1
 var _link := ""
 var _selected: Array = []
 var _moving: Control
@@ -44,10 +48,12 @@ func display(board: Board) -> void:
 		if _board != null:
 			_board.changed.disconnect(_update)
 		_backs.clear()
+		_pins.clear()
 		_board = board
 		_board.changed.connect(_update)
 		_changed = []
 	_source = ""
+	_touch = -1
 	_moving = null
 	_dragged = false
 	_cards.position = Vector2.ZERO
@@ -57,6 +63,8 @@ func display(board: Board) -> void:
 func _update(edit: Dictionary) -> void:
 	if edit.has("positions"):
 		return
+	if edit.has("restored"):
+		_pins.clear()
 	if edit.has("changed") or edit.has("restored"):
 		_changed = edit.get("changed", [])
 	if is_visible_in_tree():
@@ -67,10 +75,12 @@ func _render() -> void:
 	_moving = null
 	var data := _board.view()
 	_threads = data.threads
+	for pair: Array in _pins.keys():
+		if not _threads.has(pair) and not _threads.has([pair[1], pair[0]]):
+			_pins.erase(pair)
 	_clear(_cards)
 	_buttons.clear()
 	_panels.clear()
-	_handles.clear()
 	_names.clear()
 	_flows.clear()
 	for id: String in data.cards:
@@ -89,14 +99,6 @@ func _render() -> void:
 		panel.face(_buttons[id], _names[id], card.observation, recent)
 		if back:
 			panel.manage(_button(panel, "···", _select_card.bind(id)))
-		_handles[id] = Label.new()
-		_handles[id].text = "＋"
-		_handles[id].add_theme_color_override("font_color", Card.RIM if back else Card.BRASS)
-		_handles[id].position = Vector2(panel.size.x - 18, panel.size.y / 2 - 10)
-		_handles[id].mouse_filter = MOUSE_FILTER_STOP
-		_handles[id].mouse_default_cursor_shape = CURSOR_CROSS
-		_handles[id].tooltip_text = "다른 카드로 끌어 잇기"
-		panel.add_child(_handles[id])
 		for key: String in card.cells:
 			var address := id + "." + key
 			var cell: Dictionary = card.cells[key]
@@ -177,6 +179,12 @@ func _arrange() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_touch_input(event)
+		return
+	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and _moving == null:
 		_dragged = false
 		if (
@@ -190,22 +198,22 @@ func _input(event: InputEvent) -> void:
 		if event.pressed:
 			_begin(event.position)
 		elif not _link.is_empty():
-			var target := _card_at(event.position)
-			var source := _link
-			_link = ""
-			_preview.clear_points()
-			if not target.is_empty() and target != source:
-				_connect_cards(source, target, true)
+			get_viewport().set_input_as_handled()
+			_drop(event.position)
 		elif _moving != null:
 			if _dragged and _moving != _cards:
 				_board.place(_panels.find_key(_moving), _moving.position)
 			_moving = null
 			set_deferred("_dragged", false)
 	elif event is InputEventMouseMotion and not _link.is_empty():
-		_preview.set_point_position(1, event.position - _preview.global_position)
+		var spot := _port_at(event.position, true)
+		var point: Vector2 = spot.get("point", event.position)
+		_light(spot)
+		_preview.set_point_position(1, point - _preview.global_position)
+		_dragged = _dragged or _distance(event.position) >= 5
 	elif event is InputEventMouseMotion and _moving != null:
 		var delta: Vector2 = event.position - _start
-		if _dragged or delta.length() >= 5:
+		if _dragged or _distance(event.position) >= 5:
 			_dragged = true
 			_moving.position = _origin + delta
 			if _moving == _cards:
@@ -213,6 +221,104 @@ func _input(event: InputEvent) -> void:
 			else:
 				_limit_card(_moving)
 			_cards.queue_redraw()
+	elif event is InputEventMouseMotion and not _editor.visible:
+		_light(_port_at(event.position))
+
+
+func _light(spot: Dictionary) -> void:
+	for id: String in _panels:
+		var card: Card = _panels[id]
+		var side := _side if _link == id else Vector2.ZERO
+		card.hot = spot.side if spot.get("id") == id else side
+
+
+# 첫 손가락만 마우스와 같은 GUI 경로를 거치게 한다.
+func _touch_input(event: InputEvent) -> void:
+	get_viewport().set_input_as_handled()
+	if event is InputEventScreenTouch and event.pressed and _touch < 0:
+		_touch = event.index
+	if event.index != _touch:
+		return
+	var mouse: InputEventMouse
+	if event is InputEventScreenTouch:
+		mouse = InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.pressed = event.pressed
+		if event.canceled:
+			cancel()
+			mouse.canceled = true
+	else:
+		mouse = InputEventMouseMotion.new()
+		mouse.button_mask = MOUSE_BUTTON_MASK_LEFT
+	mouse.position = event.position
+	mouse.global_position = event.position
+	get_viewport().push_input(mouse, true)
+	if event is InputEventScreenTouch and not event.pressed:
+		_touch = -1
+
+
+func _distance(point: Vector2) -> float:
+	return ((point - _start) * get_viewport().get_screen_transform().get_scale()).length()
+
+
+func _port_at(point: Vector2, drop := false) -> Dictionary:
+	var plane: Rect2 = $Plane.get_global_rect()
+	if not get_parent().get_global_rect().has_point(point):
+		return {}
+	var face := _card_at(point)
+	var nearest := {}
+	var best := INF
+	for id: String in _panels:
+		if not face.is_empty() and id != face:
+			continue
+		var rect := _panels[id].get_global_rect()
+		for side: Vector2 in Ports.SIDES:
+			var pin := Ports.pin(rect, side)
+			var delta := (point - pin) * get_viewport().get_screen_transform().get_scale()
+			if (
+				pin != pin.clamp(plane.position, plane.end)
+				or not Ports.hit(delta, side, _touch >= 0, drop)
+			):
+				continue
+			if delta.length() < best and _card_at(pin - side) == id:
+				best = delta.length()
+				nearest = {"id": id, "side": side, "point": pin}
+	return nearest
+
+
+func _drop(point: Vector2) -> void:
+	var spot := _port_at(point, true)
+	var target: String = spot.get("id", _card_at(point))
+	var source := _link
+	var distance := _distance(_preview.points[0] + _preview.global_position)
+	_link = ""
+	_light({})
+	_preview.clear_points()
+	if not _dragged and _distance(point) < 5:
+		if distance > 10:
+			for child: Node in _panels[source].get_children():
+				if (
+					child is Button
+					and child != _buttons[source]
+					and child.get_global_rect().has_point(_start)
+				):
+					child.pressed.emit()
+					return
+		if _card_at(point).is_empty() and _select_thread(point - _cards.global_position):
+			return
+		_source = source
+		_picked = _side
+		_open_editor(source)
+		_targets(source, true)
+	elif not target.is_empty() and target != source:
+		var pair := [source, target]
+		pair.sort()
+		if not _threads.has(pair):
+			_pins[[source, target]] = _side
+			if not spot.is_empty():
+				_pins[[target, source]] = spot.side
+			_connect_cards(source, target, true)
+	_dragged = false
 
 
 func _limit_card(panel: Control) -> void:
@@ -276,23 +382,31 @@ func _limit_pan() -> void:
 
 func _begin(point: Vector2) -> void:
 	_dragged = false
+	if point.y < global_position.y:
+		return
+	if _editor.visible:
+		if not _editor.get_global_rect().has_point(point):
+			cancel()
+			get_viewport().set_input_as_handled()
+		return
+	_start = point
+	var spot := _port_at(point)
+	if not spot.is_empty():
+		get_viewport().set_input_as_handled()
+		_link = spot.id
+		_side = spot.side
+		_light(spot)
+		_preview.default_color = Card.BRASS
+		_preview.add_point(spot.point - _preview.global_position)
+		_preview.add_point(point - _preview.global_position)
+		return
 	if not $Plane.get_global_rect().has_point(point):
 		return
-	if _editor.visible and _editor.get_global_rect().has_point(point):
-		return
-	cancel()
-	_start = point
 	var id := _card_at(point)
 	if id.is_empty():
 		if _select_thread(point - _cards.global_position):
 			return
 		_moving = _cards
-	elif _handles[id].get_global_rect().has_point(point):
-		_link = id
-		_preview.default_color = get_theme_color("font_color", "Label")
-		_preview.add_point(_handles[id].get_global_rect().get_center() - _preview.global_position)
-		_preview.add_point(point - _preview.global_position)
-		return
 	else:
 		_moving = _panels[id]
 	_origin = _moving.position
@@ -308,16 +422,16 @@ func _card_at(point: Vector2) -> String:
 
 
 func _select_thread(point: Vector2) -> bool:
-	var distance := 8.0
+	var distance := (
+		(18.0 if _touch >= 0 else 12.0) / get_viewport().get_screen_transform().get_scale().x
+	)
 	for pair: Array in _threads:
-		var a := _endpoint(pair[0], pair[1])
-		var b := _endpoint(pair[1], pair[0])
-		if a.is_equal_approx(b):
-			continue
-		var closest := Geometry2D.get_closest_point_to_segment(point, a, b)
-		if point.distance_to(closest) < distance:
-			distance = point.distance_to(closest)
-			_selected = pair
+		var path := _path(pair)
+		for i in range(1, path.size()):
+			var closest := Geometry2D.get_closest_point_to_segment(point, path[i - 1], path[i])
+			if point.distance_to(closest) < distance:
+				distance = point.distance_to(closest)
+				_selected = pair
 	if _selected.is_empty():
 		return false
 	var a: String = _selected[0]
@@ -335,20 +449,26 @@ func _select_thread(point: Vector2) -> bool:
 	return true
 
 
+func _path(pair: Array) -> PackedVector2Array:
+	var a := _endpoint(pair[0], pair[1])
+	var b := _endpoint(pair[1], pair[0])
+	return Ports.route(a, b, _panels.values())
+
+
 func _draw_threads() -> void:
+	for card: Card in _panels.values():
+		card.linked.clear()
+		card.queue_redraw()
 	for pair: Array in _threads:
-		var a := _endpoint(pair[0], pair[1])
-		var b := _endpoint(pair[1], pair[0])
-		if a.is_equal_approx(b):
-			continue
-		var direction := a.direction_to(b)
-		_cards.draw_line(
-			a, b, get_theme_color("font_color", "Label"), 4.0 if pair == _selected else 2.0
-		)
+		var path := _path(pair)
+		for index in 2:
+			var card: Card = _panels[pair[index]]
+			card.linked.append(Ports.facing(card.get_rect(), path[0 if index == 0 else -1]))
+		_cards.draw_polyline(path, Card.T.MUTED, 4 if pair == _selected else 2, true)
 		if _flows.has(pair):
-			_arrow(b, direction)
+			_arrow(path[-1], path[-2].direction_to(path[-1]))
 		if _flows.has([pair[1], pair[0]]):
-			_arrow(a, -direction)
+			_arrow(path[0], path[1].direction_to(path[0]))
 
 
 func _arrow(tip: Vector2, direction: Vector2) -> void:
@@ -360,15 +480,18 @@ func _arrow(tip: Vector2, direction: Vector2) -> void:
 
 func _endpoint(id: String, other: String) -> Vector2:
 	var rect := _panels[id].get_rect()
-	var delta := _panels[other].get_rect().get_center() - rect.get_center()
-	if delta.is_zero_approx():
-		return rect.get_center()
-	var ratio := delta.abs() / rect.size.max(Vector2.ONE)
-	return rect.get_center() + delta * (0.5 / maxf(ratio.x, ratio.y))
+	var side := Ports.facing(rect, _panels[other].get_rect().get_center())
+	return Ports.pin(rect, _pins.get([id, other], side))
 
 
 func cancel() -> void:
+	_picked = Vector2.ZERO
+	_dragged = _moving != null
+	if _moving != null:
+		_moving.position = _origin
+		_moving = null
 	_link = ""
+	_light({})
 	_preview.clear_points()
 	_selected = []
 	_cards.queue_redraw()
@@ -377,7 +500,7 @@ func cancel() -> void:
 	if _buttons.is_empty():
 		$Status.text = "획득한 카드가 없습니다."
 	else:
-		$Status.text = "＋ 실 끌어 잇기 · 실 눌러 끊기 · 방향키로 카드 이동 · Shift+방향키로 판 이동"
+		$Status.text = "점에서 끌어 잇기 · 실 눌러 끊기 · 방향키로 카드 이동 · Shift+방향키로 판 이동"
 		for pair: Array in _threads:
 			var forward := _flows.has(pair)
 			var backward := _flows.has([pair[1], pair[0]])
@@ -431,6 +554,8 @@ func _targets(id: String, link: bool) -> void:
 
 
 func _connect_cards(id: String, other: String, link: bool) -> void:
+	if link and _picked != Vector2.ZERO:
+		_pins[[id, other]] = _picked
 	var result := _board.set_thread(id, other, link)
 	if result.has("error"):
 		_label(_actions, result.error)

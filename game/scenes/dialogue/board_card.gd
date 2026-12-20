@@ -10,6 +10,12 @@ const SUITS := {
 	"임시_감정서": ["Ⅲ", Color("#291923")],
 }
 
+var hot := Vector2.ZERO:
+	set(value):
+		if hot != value:
+			hot = value
+			queue_redraw()
+var linked: Array[Vector2] = []
 var _kit: T = preload("res://scenes/common/blossom_theme.tres")
 var _suit: Array
 var _picture: Texture2D
@@ -35,6 +41,12 @@ func _draw() -> void:
 	var rim := T.box(Color.TRANSPARENT, RIM)
 	rim.set_corner_radius_all(5)
 	draw_style_box(rim, Rect2(Vector2.ONE * 3, size - Vector2.ONE * 6))
+	for side: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var at := size / 2 + side * size / 2
+		var edge := side.orthogonal() * 11
+		draw_colored_polygon([at - edge, at + side * 6, at + edge, at - side * 6], RIM)
+		var ink := T.TEXT if side in linked else BRASS
+		draw_circle(at, 5 if hot == side else 3, T.FOCUS if hot == side else ink, true, -1, true)
 	if _back:
 		_mark(Vector2(size.x / 2, 82), RIM)
 		return
