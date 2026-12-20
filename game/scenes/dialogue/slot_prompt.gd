@@ -58,7 +58,7 @@ func _show_records(
 	window: Confirm, slots: Window, slot: int, point: Dictionary, saving: bool
 ) -> void:
 	var row: Control = slots._rows[slot]
-	var name_text := "%02d번 칸" % slot if slot > 0 else Store.slot_label(slot)
+	var name_text := "%02d번 칸" % slot if slot > 0 else Store.slot_label(slot) + " 저장"
 	var summary := Store.summarize_slot(slots._directory(), slot)
 	var meta: String = slots._summary_text(summary).replace("\n", "　")
 	var records: Array[Dictionary] = []
