@@ -20,6 +20,8 @@ var _floor := 0
 var _focus := 0
 var _pressed := -1
 
+@onready var _settings: Node = get_node("/root/DialogueSystemSettings")
+
 
 func _ready() -> void:
 	theme = _kit
@@ -129,7 +131,7 @@ func handle_play_input(event: InputEvent) -> void:
 			var step := 1 if event.keycode in [KEY_RIGHT, KEY_DOWN] else -1
 			_focus = posmod(_focus + step, _layers[_floor - 1].size())
 	if can_save() and _answers:
-		_answers._aim(_focus)
+		_point()
 	queue_redraw()
 
 
@@ -185,7 +187,13 @@ func _show_answers() -> void:
 		row.focus_mode = FOCUS_NONE
 		row.mouse_filter = MOUSE_FILTER_IGNORE
 	_answers.add_theme_constant_override("separation", 8)
+	_point(true)
+
+
+func _point(initial := false) -> void:
 	_answers._aim(_focus)
+	if initial or _settings.value("reduce_shake_flash"):
+		_answers._dial.point(_focus, _answers.rows.size(), false)
 
 
 func _text(center: Vector2, value: String, pixels: int, color: Color) -> void:

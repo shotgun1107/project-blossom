@@ -206,6 +206,15 @@ func _win_showdown() -> void:
 
 
 func _save_and_load(scene: MapScene) -> void:
+	var settings := _view._system_settings
+	var old: bool = settings.value("reduce_shake_flash")
+	_check(settings.change("reduce_shake_flash", true), "동작 줄이기를 켠다")
+	_tap(KEY_DOWN)
+	_check_dial(scene, 1, "키보드")
+	var move := InputEventMouseMotion.new()
+	move.position = scene._candidate_rect(0).get_center()
+	root.push_input(move, true)
+	_check_dial(scene, 0, "마우스")
 	_tap(KEY_RIGHT)
 	var saved := scene.snapshot()
 	_check(_view._write_slot(1).is_empty(), "둘째 후보에서 저장한다")
@@ -224,6 +233,8 @@ func _save_and_load(scene: MapScene) -> void:
 	var restored: MapScene = _view._module_call.scene
 	_check(not scene.can_save() and restored.snapshot() == saved, "기존 입력을 취소하고 수련으로 복원한다")
 	_check_progress(restored, ["객잔"])
+	_check_dial(restored, 1, "두 번째 후보 복원")
+	_check(settings.change("reduce_shake_flash", old), "동작 줄이기를 되돌린다")
 	for patch: Dictionary in [{"초점": "비무"}, {"층": 1}, {"단계": "반환"}, {"층": 2.5}, {"추가": 0}]:
 		var wrong := saved.merged(patch, true)
 		_check(
@@ -403,4 +414,15 @@ func _nested_pause(path: String) -> void:
 			and FileAccess.get_file_as_bytes(path) == before
 		),
 		"불러오기를 확정하면 이전 시계를 버린다"
+	)
+
+
+func _check_dial(scene: MapScene, index: int, source: String) -> void:
+	var dial := scene._answers._dial
+	_check(
+		(
+			dial.angles == Vector2(6, 30) * (1 if index else -1)
+			and (dial._motion == null or not dial._motion.is_running())
+		),
+		source + "에서 동작을 줄이면 이동 후보 바늘이 즉시 멈춘다"
 	)
