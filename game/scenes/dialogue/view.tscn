@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
@@ -26,17 +26,6 @@ gradient = SubResource("shade")
 fill_to = Vector2(0, 1)
 
 [sub_resource type="StyleBoxEmpty" id="clear"]
-
-[sub_resource type="StyleBoxFlat" id="EndingPanel"]
-content_margin_left = 20.0
-content_margin_top = 12.0
-content_margin_right = 20.0
-content_margin_bottom = 12.0
-bg_color = Color(0.09, 0.075, 0.125, 0.95)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="RegressionPanel"]
 content_margin_left = 12.0
@@ -77,6 +66,12 @@ offset_top = 62.0
 bus = &"Music"
 
 [node name="Sound" type="Node" parent="Stage"]
+
+[node name="EndingBackdrop" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="ModuleHost" type="Control" parent="."]
 anchor_right = 1.0
@@ -324,49 +319,55 @@ theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 
 [node name="Ending" type="PanelContainer" parent="Dialogue"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("clear")
 visible = false
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -320.0
-offset_top = -122.0
-offset_right = 320.0
-offset_bottom = -26.0
-theme_override_styles/panel = SubResource("EndingPanel")
 script = ExtResource("ending")
 
 [node name="Layout" type="VBoxContainer" parent="Dialogue/Ending"]
 layout_mode = 2
-theme_override_constants/separation = 7
+size_flags_vertical = 4
+theme_override_constants/separation = 16
+
+[node name="Caption" type="Label" parent="Dialogue/Ending/Layout"]
+layout_mode = 2
+text = "엔딩 코드"
+horizontal_alignment = 1
 
 [node name="Row" type="HBoxContainer" parent="Dialogue/Ending/Layout"]
 layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Caption" type="Label" parent="Dialogue/Ending/Layout/Row"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.88, 1)
-text = "엔딩 코드"
+theme_override_constants/separation = 18
+alignment = 1
 
 [node name="Code" type="LineEdit" parent="Dialogue/Ending/Layout/Row"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_uneditable_color = Color(1, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 17
 editable = false
 select_all_on_focus = true
+expand_to_text_length = true
 alignment = 1
 
 [node name="Copy" type="Button" parent="Dialogue/Ending/Layout/Row"]
-custom_minimum_size = Vector2(90, 40)
 layout_mode = 2
 text = "복사"
 
 [node name="Message" type="Label" parent="Dialogue/Ending/Layout"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.84, 0.95, 1)
 horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Dialogue/Ending/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 32
+alignment = 1
+
+[node name="Community" type="Button" parent="Dialogue/Ending/Layout/Actions"]
+layout_mode = 2
+text = "커뮤니티"
+
+[node name="Return" type="Button" parent="Dialogue/Ending/Layout/Actions"]
+layout_mode = 2
+text = "타이틀로"
 
 [node name="SystemShade" type="ColorRect" parent="."]
 visible = false
