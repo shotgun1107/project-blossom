@@ -657,13 +657,26 @@ func _compare() -> void:
 	_press_key(KEY_RIGHT, question)
 	_press_key(KEY_ENTER, question)
 	_check(not window.visible and _same_snapshot(view._history.current, choice), "선택 대기점을 복원한다")
-	_press_key(KEY_PAGEUP)
-	_check(view._history.current.event.op == "대사", "복원한 선택 앞의 대사로 되감는다")
+	view.get_node("Dialogue/QuickControls/Backlog").grab_focus()
+	_press_key(KEY_ENTER)
+	await process_frame
+	_check(view.get_node("Backlog").visible, "불러온 선택에서 기록을 연다")
+	_press_key(KEY_TAB)
+	_check(view.get_node("Backlog")._step.has_focus(), "기록의 한 줄 되감기를 선택한다")
+	_press_key(KEY_ENTER)
+	_check(view._history.current.event.op == "대사", "기록에서 복원한 선택 앞의 대사로 되감는다")
 	_press_key(KEY_O)
 	var settings: Window = view.get_node("Settings")
 	_check(settings.visible, "O로 설정을 연다")
+	settings.size = Vector2i(960, 540)
+	await process_frame
+	var speed: Range = settings._tuning.characters_per_second
+	var old_speed := speed.value
+	_click_slot(speed._plus)
+	_check(speed.value > old_speed, "마우스로 글자 속도를 조절한다")
 	_press_key(KEY_ESCAPE, settings)
 	_check(not settings.visible and view._history.current.event.op == "대사", "원래 대사로 돌아온다")
+	_check(view.playback_settings.characters_per_second == speed.value, "변경한 글자 속도를 유지한다")
 	view.queue_free()
 	await process_frame
 

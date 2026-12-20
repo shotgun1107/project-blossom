@@ -7,6 +7,8 @@ const Store = preload("res://dialogue/settings.gd")
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
 
+const SettingSlider = preload("res://scenes/dialogue/setting_slider.gd")
+const Preview = preload("res://scenes/dialogue/setting_preview.gd")
 const Surface = preload("res://scenes/dialogue/archive_surface.gd")
 const Replies = preload("res://scenes/dialogue/replies.gd")
 const Tabs = preload("res://scenes/common/kit/tabs.gd")
@@ -28,8 +30,9 @@ var _skip: OptionButton
 var _duel_timing: CheckBox
 var _fullscreen: OptionButton
 var _reduce_shake_flash: CheckBox
-var _volumes: Dictionary[String, HSlider] = {}
-var _volume_labels: Dictionary[String, Label] = {}
+var _volumes: Dictionary[String, SettingSlider] = {}
+var _tuning: Dictionary[String, SettingSlider] = {}
+var _preview := Preview.new()
 var _error := Label.new()
 var _playback_error := ""
 var _resume_reading := false
@@ -60,21 +63,28 @@ func _ready() -> void:
 	_content.follow_focus = true
 	layout.add_child(_content)
 	_add_grid("읽기")
-	_speed = _number_field("글자 출력 속도 (자/초)", "characters_per_second")
+	_speed = _number_field("글자 속도", "characters_per_second")
 	_instant = _toggle("즉시 출력", "instant_text")
 	_fields.move_child(_instant, 0)
+	_fields.add_child(_preview)
 	_add_grid("진행")
 	_auto = _toggle("대사 자동 진행", "auto_advance")
-	_delay = _number_field("자동 진행 대기 시간 (초)", "auto_delay")
+	_delay = _number_field("자동 진행 대기", "auto_delay")
 	_skip = OptionButton.new()
 	_skip.add_item("읽은 대사만")
 	_skip.add_item("전체 대사")
 	_skip.item_selected.connect(func(index: int) -> void: setting_changed.emit("skip_mode", index))
-	_add_field("스킵 대상", _skip)
+	_indicator(_skip, "읽지 않은 대사도 넘기기")
+	_skip.get_node("Indicator").mouse_filter = Control.MOUSE_FILTER_STOP
+	_skip.get_node("Indicator").pressed.connect(
+		func() -> void:
+			_skip.grab_focus()
+			setting_changed.emit("skip_mode", 1 - _skip.selected)
+	)
 	_add_grid("소리")
 	_add_volume("전체 음량", "master_volume")
-	_add_volume("음악 음량", "music_volume")
-	_add_volume("효과음 음량", "sfx_volume")
+	_add_volume("음악", "music_volume")
+	_add_volume("효과음", "sfx_volume")
 	_add_grid("화면")
 	_fullscreen = OptionButton.new()
 	_fullscreen.add_item("창 모드")
@@ -115,6 +125,7 @@ func _ready() -> void:
 
 
 func _screen() -> void:
+	_preview.stop()
 	var dialogue := get_node_or_null("../Dialogue")
 	if dialogue:
 		if visible:
@@ -149,6 +160,7 @@ func _set_large(large: bool) -> void:
 
 func _scale_ui() -> void:
 	var em := 23 if _system_settings.large else 20
+	_preview._sample.add_theme_font_size_override("font_size", em - 1)
 	for tab in _categories.tabs:
 		tab.em = em - 1
 	for item in [_large, _side, _instant, _auto, _duel_timing, _reduce_shake_flash]:
@@ -186,6 +198,9 @@ func _reduce_motion(choices: Control, index: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or get_last_exclusive_window() != self or not event.is_pressed():
 		return
+	var focused := gui_get_focus_owner() as SettingSlider
+	if focused and focused._drag and event.is_action_pressed(&"ui_cancel"):
+		return
 	if (
 		event.is_action_pressed(&"ui_cancel")
 		or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT)
@@ -203,6 +218,9 @@ func _input(event: InputEvent) -> void:
 func open(settings: Playback.Settings) -> void:
 	_settings = settings
 	sync_controls()
+	for slider: SettingSlider in _tuning.values() + _volumes.values():
+		slider.initial = slider.value
+		slider.sync(slider.value)
 	_side.on = _kit.right
 	_large.on = _system_settings.large
 	_scale_ui()
@@ -218,6 +236,13 @@ func sync_controls() -> void:
 	_sync_toggle(_auto, _settings.auto_advance)
 	_delay.text = str(_settings.auto_delay)
 	_skip.select(_settings.skip_mode)
+	_skip.get_node("Indicator").on = _settings.skip_mode == 1
+	_tuning.characters_per_second.sync(_settings.characters_per_second)
+	_tuning.auto_delay.sync(_settings.auto_delay)
+	_tuning.characters_per_second.reason = "즉시 출력이 켜져 있습니다." if _settings.instant_text else ""
+	_speed.editable = not _settings.instant_text
+	_speed.focus_mode = Control.FOCUS_NONE if _settings.instant_text else Control.FOCUS_ALL
+	_preview.read(_settings.characters_per_second, _settings.instant_text)
 	_sync_system_controls()
 
 
@@ -271,8 +296,7 @@ func _change_system(key: String, value: Variant) -> void:
 func _sync_system_controls() -> void:
 	for key: String in _volumes:
 		var value: float = _system_settings.value(key)
-		_volumes[key].set_value_no_signal(value)
-		_volume_labels[key].text = "%d%%" % value
+		_volumes[key].sync(value)
 	_sync_toggle(_duel_timing, _system_settings.value("duel_timing"))
 	_fullscreen.select(1 if _system_settings.value("fullscreen") else 0)
 	_sync_toggle(_reduce_shake_flash, _system_settings.value("reduce_shake_flash"))
@@ -285,20 +309,16 @@ func _sync_toggle(toggle: CheckBox, enabled: bool) -> void:
 
 
 func _add_volume(caption: String, key: String) -> void:
-	var row := HBoxContainer.new()
-	var slider := HSlider.new()
-	slider.max_value = 100.0
-	slider.step = 1.0
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var slider := SettingSlider.new()
+	slider.accessibility_name = caption
+	slider.unit = "%"
+	slider.step = 5
+	slider.preview.text = "한 번 듣기"
+	slider.preview.accessibility_name = caption + " 한 번 듣기"
+	slider.preview.pressed.connect(_preview.listen.bind(slider.preview, key))
 	slider.value_changed.connect(func(value: float) -> void: _change_system(key, value))
-	row.add_child(slider)
-	var amount := Label.new()
-	amount.custom_minimum_size.x = Tokens.GUTTER
-	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(amount)
 	_volumes[key] = slider
-	_volume_labels[key] = amount
-	_add_field(caption, row)
+	_fields.add_child(slider.volume_row())
 
 
 func _add_field(caption: String, field: Control) -> void:
@@ -344,6 +364,7 @@ func add_section(caption: String, page: Control) -> void:
 
 func _show_section(index: int) -> void:
 	if _active_page:
+		_preview.stop()
 		_active_page.hide()
 	_active_page = _pages[index]
 	_active_page.show()
@@ -356,6 +377,11 @@ func _toggle(caption: String, key: String) -> CheckBox:
 		toggle.toggled.connect(func(enabled: bool) -> void: _change_system(key, enabled))
 	else:
 		toggle.toggled.connect(func(enabled: bool) -> void: setting_changed.emit(key, enabled))
+	_indicator(toggle, caption)
+	return toggle
+
+
+func _indicator(toggle: Button, caption: String) -> void:
 	var face := Indicator.new()
 	face.name = "Indicator"
 	face.kit = Surface.fixed
@@ -373,10 +399,12 @@ func _toggle(caption: String, key: String) -> CheckBox:
 		func(event: InputEvent) -> void:
 			if event is InputEventKey and event.pressed and event.keycode in [KEY_LEFT, KEY_RIGHT]:
 				toggle.accept_event()
-				toggle.button_pressed = event.keycode == KEY_RIGHT
+				if toggle == _skip:
+					setting_changed.emit("skip_mode", int(event.keycode == KEY_RIGHT))
+				else:
+					toggle.button_pressed = event.keycode == KEY_RIGHT
 	)
 	_fields.add_child(toggle)
-	return toggle
 
 
 func _number_field(caption: String, key: String) -> LineEdit:
@@ -386,7 +414,25 @@ func _number_field(caption: String, key: String) -> LineEdit:
 	field.tooltip_text = "%s~%s · Enter로 적용" % limits
 	field.text_submitted.connect(func(_text: String) -> void: _submit_number(field, key))
 	field.focus_exited.connect(_submit_number.bind(field, key))
-	_add_field(caption, field)
+	var slider := SettingSlider.new()
+	var speed := key == "characters_per_second"
+	slider.min_value = limits[0]
+	slider.max_value = limits[1]
+	slider.step = 5 if speed else .5
+	slider.accessibility_name = caption
+	slider.unit = "자/초" if speed else "초"
+	slider.preview.text = "미리 보기" if speed else "간격 확인"
+	slider.value_changed.connect(func(value: float) -> void: setting_changed.emit(key, value))
+	slider.preview.pressed.connect(
+		func() -> void:
+			if speed:
+				_preview.read(_settings.characters_per_second, _settings.instant_text)
+			else:
+				_preview.interval(slider.preview, _settings.auto_delay)
+	)
+	_tuning[key] = slider
+	_fields.add_child(slider)
+	slider.number(field)
 	return field
 
 
