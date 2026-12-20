@@ -53,6 +53,8 @@ func _run() -> void:
 		_cleanup()
 		await _special_slots()
 		_cleanup()
+		await _pages()
+		_cleanup()
 	await create_timer(0.3).timeout
 	if _failures == 0:
 		print("세이브 슬롯 검사 통과")
@@ -540,3 +542,32 @@ func _check(condition: bool, message: String) -> bool:
 		_failures += 1
 		push_error(message)
 	return condition
+
+
+func _pages() -> void:
+	await process_frame
+	var view := _new_view()
+	view.play_file(FIXTURE)
+	var window: Window = view.get_node("Slots")
+	var row := window.get_node("Margin/Layout/Slot4")
+	_press_key(KEY_S)
+	_check(window.visible and window.title == "저장" and not row.visible, "S는 첫 번호 탭을 연다")
+	_window_key(window, KEY_RIGHT)
+	_check(row.visible and row.save.has_focus() and row.identifier == "04", "다음 탭은 04부터 시작한다")
+	_window_key(window, KEY_ENTER)
+	_check(FileAccess.file_exists(_slot_path(4)) and row.action == "덮어쓰기", "4번 칸 저장 결과를 바로 본다")
+	_window_key(window, KEY_ESCAPE)
+	_press_key(KEY_L)
+	_check(window.visible and row.restore.has_focus(), "L은 저장된 4번 칸을 연다")
+	_window_key(window, KEY_ESCAPE)
+	_check(not window.visible, "Esc로 돌아간다")
+	view.queue_free()
+	await process_frame
+
+
+func _window_key(window: Window, code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		window.push_input(event, true)

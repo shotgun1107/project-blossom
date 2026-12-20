@@ -210,14 +210,20 @@ func _navigate(event: InputEvent, row: Row) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or event.keycode != KEY_PAGEUP or not event.pressed or event.echo:
+	if not event is InputEventKey or not event.pressed or event.echo or event.get_modifiers_mask():
 		return
 	if not $"../Dialogue".is_visible_in_tree() or $"../HistoryControls".visible:
 		return
-	if get_parent()._module_call != null or $"../HistoryControls/Rewind".disabled:
+	var view := get_parent()
+	if view._module_call != null or view._popup.point != null:
 		return
-	get_viewport().set_input_as_handled()
-	_rewind(1)
+	var key: Key = event.keycode if event.keycode else event.physical_keycode
+	if key in [KEY_S, KEY_L] and view._can_quick_access():
+		get_viewport().set_input_as_handled()
+		$"../Slots".open(key == KEY_S)
+	elif key == KEY_PAGEUP and not $"../HistoryControls/Rewind".disabled:
+		get_viewport().set_input_as_handled()
+		_rewind(1)
 
 
 func _input(event: InputEvent) -> void:

@@ -51,7 +51,15 @@ static func style(panel: PanelContainer, width: int, heading: String, close: But
 				background.content_margin_left,
 				39 + (38 + KIT.voice.get_ascent(28) - KIT.voice.get_descent(28)) / 2
 			)
-			panel.draw_string(KIT.voice, pos, heading, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, T.TEXT)
+			panel.draw_string(
+				KIT.voice,
+				pos,
+				heading if heading else panel.get_window().title,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				28,
+				T.TEXT
+			)
 	)
 	caption(close, "← 돌아가기")
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
