@@ -221,6 +221,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key in [KEY_S, KEY_L] and view._can_quick_access():
 		get_viewport().set_input_as_handled()
 		$"../Slots".open(key == KEY_S)
+	elif key == KEY_O and not $"../HistoryControls/OpenSettings".disabled:
+		get_viewport().set_input_as_handled()
+		$"../HistoryControls/OpenSettings".pressed.emit()
+	elif key in [KEY_A, KEY_K]:
+		var command := "Auto" if key == KEY_A else "Skip"
+		var button := get_node("../Dialogue/PlaybackControls/" + command) as Button
+		if not button.disabled:
+			get_viewport().set_input_as_handled()
+			button.button_pressed = not button.button_pressed
 	elif key == KEY_PAGEUP and not $"../HistoryControls/Rewind".disabled:
 		get_viewport().set_input_as_handled()
 		_rewind(1)

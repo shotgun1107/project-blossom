@@ -6,6 +6,7 @@ signal load_requested(slot: int)
 const SlotRestore = preload("res://scenes/dialogue/slot_restore.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
+const SlotPrompt = preload("res://scenes/dialogue/slot_prompt.gd")
 const Surface = preload("res://scenes/dialogue/archive_surface.gd")
 const Tabs = preload("res://scenes/common/kit/tabs.gd")
 const Record = preload("res://scenes/dialogue/record.gd")
@@ -13,6 +14,7 @@ const COUNT := 6
 const KST_OFFSET := 9 * 60 * 60
 
 var save_directory := ""
+var fingerprints: Dictionary[int, String] = {}
 var _message := Label.new()
 var _save_buttons: Array[Button] = []
 var _loads: Dictionary[int, Button] = {}
@@ -70,6 +72,13 @@ func _ready() -> void:
 	_switch = _add_button(footer, "Switch", "저장", _change_mode)
 	close_requested.connect(hide)
 	visibility_changed.connect(_screen)
+	if get_parent().has_node("Dialogue"):
+		var confirm := $"../Confirm" as Window
+		confirm.about_to_popup.connect(_present.bind(confirm))
+
+
+func _present(confirm: Window) -> void:
+	SlotPrompt.present(confirm, self)
 
 
 func _screen() -> void:
@@ -194,6 +203,13 @@ func _directory() -> String:
 	return title_directory.path_join("saves") if title_directory is String else ""
 
 
+func preview_store() -> SlotStore:
+	var view := get_parent()
+	if save_directory.is_empty() or view._slot_store == null:
+		return null
+	return SlotStore.new(_directory(), view._program, view._slot_store._script_hash)
+
+
 func _refresh_rows() -> void:
 	var directory := _directory()
 	var program_path: Variant = (
@@ -201,9 +217,7 @@ func _refresh_rows() -> void:
 	)
 	# 목록 미리보기에서 실제 승인용 저장소의 복귀점 캐시를 바꾸지 않는다.
 	var view := get_parent()
-	var preview: SlotStore
-	if not save_directory.is_empty() and view._slot_store != null:
-		preview = SlotStore.new(directory, view._program, view._slot_store._script_hash)
+	var preview := preview_store()
 	var latest: Array[int] = []
 	var latest_time := 0
 	var redirect_focus := false
@@ -211,6 +225,8 @@ func _refresh_rows() -> void:
 	_resume_focus = null
 	for slot in _loads:
 		var summary := SlotStore.summarize_slot(directory, slot)
+		if slot > 0 and preview != null:
+			fingerprints[slot] = SlotPrompt.fingerprint_of(directory, slot)
 		var load_button := _loads[slot]
 		var unavailable := slot < 0 and not _special_load_allowed
 		var text := _summary_text(summary)
