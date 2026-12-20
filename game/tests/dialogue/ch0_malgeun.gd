@@ -13,6 +13,10 @@ func _initialize() -> void:
 		push_error(data["error"])
 		quit(1)
 		return
+	if data["program"]["variables"].get(DONE, {}).get("기본값") != false:
+		push_error("마침 상태는 꺼진 채 시작해야 합니다.")
+		quit(1)
+		return
 	for observe: bool in [true, false]:
 		var error := _play(data["program"], observe)
 		if not error.is_empty():
@@ -27,8 +31,6 @@ func _play(program: Dictionary, observe: bool) -> String:
 	var state := {}
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
-	if state.get(DONE) != false:
-		return "마침 상태는 꺼진 채 시작해야 합니다."
 
 	var cursor := {"scene": PREFIX + "시작", "index": 0}
 	var lines: Array[String] = []
@@ -53,13 +55,7 @@ func _play(program: Dictionary, observe: bool) -> String:
 				return result["error"]
 			choices += 1
 		elif event != null and event["op"] == "엔딩":
-			if event["값"] != "제0장진행중" or not state[DONE]:
-				return "마침 상태 또는 임시 엔딩 오류"
-			if choices != REQUIRED.size() + 1 or pipes != (10 if observe else 0):
-				return "선택 또는 송수관 관찰 분량 오류"
-			if lines.size() != 246 + pipes or lines.back() != PREFIX + "광장_425":
-				return "광장 마지막 줄까지 진행하지 못했습니다."
-			return ""
+			return _check_end(event["값"], state[DONE], choices, pipes, observe, lines)
 		state = result["state"]
 		if state[DONE] and (lines.is_empty() or lines.back() != PREFIX + "광장_425"):
 			return "광장 마지막 줄 전에 마침 상태가 켜졌습니다."
@@ -71,3 +67,15 @@ func _options(index: int) -> Array:
 	if index < REQUIRED.size():
 		return [PREFIX + "선택_" + REQUIRED[index]]
 	return [PREFIX + "선택_송수관", PREFIX + "선택_건너뛰기"]
+
+
+func _check_end(
+	ending: String, done: bool, choices: int, pipes: int, observe: bool, lines: Array[String]
+) -> String:
+	if ending != "제0장진행중" or not done:
+		return "마침 상태 또는 임시 엔딩 오류"
+	if choices != REQUIRED.size() + 1 or pipes != (10 if observe else 0):
+		return "선택 또는 송수관 관찰 분량 오류"
+	if lines.size() != 246 + pipes or lines.back() != PREFIX + "광장_425":
+		return "광장 마지막 줄까지 진행하지 못했습니다."
+	return ""
