@@ -12,7 +12,6 @@ var _body := VBoxContainer.new()
 var _actions := HBoxContainer.new()
 var _origin: Control
 var _window: Window
-var _shade: ColorRect
 
 
 func _init() -> void:
@@ -94,30 +93,42 @@ func ask(origin: Control) -> void:
 	if is_inside_tree():
 		return
 	_origin = origin
-	_shade = ColorRect.new()
-	_shade.color = T.SCRIM
-	origin.get_viewport().add_child(_shade)
-	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_window = Window.new()
 	_window.transient = true
 	_window.exclusive = true
+	_window.transparent = true
+	_window.transparent_bg = true
 	_window.borderless = true
-	_window.unresizable = true
 	_window.close_requested.connect(_finish.bind(false))
-	_shade.add_child(_window)
+	origin.get_viewport().add_child(_window)
+	var shade := ColorRect.new()
+	shade.color = T.SCRIM
+	_window.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.gui_input.connect(_outside)
 	var scroll := ScrollContainer.new()
-	_window.add_child(scroll)
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.add_child(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.add_child(self)
 	size_flags_horizontal = SIZE_EXPAND_FILL
-	_window.popup_centered(Vector2i(570, 500))
+	scroll.size = Vector2(570, 500)
+	_window.popup()
+	_window.position = Vector2i.ZERO
+	_window.size = origin.get_viewport().get_visible_rect().size
 	cancel.grab_focus()
 	await get_tree().process_frame
 	if is_instance_valid(_window) and _window.visible:
-		_window.size.y = mini(500, ceili(get_combined_minimum_size().y))
-		_window.move_to_center()
+		scroll.size.y = mini(500, ceili(get_combined_minimum_size().y))
+		scroll.set_anchors_and_offsets_preset(PRESET_CENTER, PRESET_MODE_KEEP_SIZE)
+
+
+func _outside(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not event.pressed and not event.canceled:
+		accept_event()
+		_finish(false)
 
 
 func _navigate(event: InputEvent, button: Command) -> void:
@@ -140,7 +151,7 @@ func _finish(accepted: bool) -> void:
 		if not _window.visible:
 			return
 		_window.hide()
-		_shade.queue_free()
+		_window.queue_free()
 		if is_instance_valid(_origin) and _origin.is_visible_in_tree():
 			_origin.grab_focus()
 	answered.emit(accepted)

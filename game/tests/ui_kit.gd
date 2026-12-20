@@ -85,6 +85,15 @@ func _run() -> void:
 	_check(modal.accept.has_focus(), "확인 창 내부 이동")
 	await _key(KEY_ESCAPE, modal.get_viewport())
 	_check(_proof.command.has_focus(), "취소 후 호출 위치 복귀")
+	var replies: Array[bool] = []
+	modal = Proof.Prompt.new()
+	modal.configure("확인", "실행", "", "")
+	modal.answered.connect(func(ok: bool) -> void: replies.append(ok))
+	modal.ask(_proof.command)
+	await process_frame
+	await _click(_proof.entry)
+	_check(replies == [false] and not _proof.entry.current, "바깥 클릭 취소 한 번")
+	_check(_proof.command.has_focus(), "바깥 클릭 후 호출 위치 복귀")
 	if not _failed:
 		print("공용 부품 입력 검사 통과")
 	quit(1 if _failed else 0)
