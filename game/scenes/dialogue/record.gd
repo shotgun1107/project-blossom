@@ -27,8 +27,6 @@ func add_action(node_name: String, action_callback: Callable) -> Button:
 	button.pressed.connect(action_callback)
 	button.focus_entered.connect(queue_redraw)
 	button.focus_exited.connect(queue_redraw)
-	button.mouse_entered.connect(queue_redraw)
-	button.mouse_exited.connect(queue_redraw)
 	add_child(button)
 	return button
 
@@ -62,22 +60,6 @@ func _fit(value: String, font: Font, px: int, limit: int) -> String:
 	while not words.is_empty() and width_of(words + "…", px, font) > limit:
 		words = words.left(-1)
 	return words + "…"
-
-
-# 목록에 표시할 마지막 말만 읽는다. 실제 복원은 기존 검증과 승인 경로를 거친다.
-func read_line(directory: String, slot: int) -> String:
-	const Store = preload("res://dialogue/slots.gd")
-	var file := Store._open_slot(Store._path(directory, slot))
-	if file == null:
-		return ""
-	var json := JSON.new()
-	var data := Store._read_slot_text(file)
-	if not data.has("text") or json.parse(data.text) != OK or not json.data is Dictionary:
-		return ""
-	var point: Variant = json.data.get("current")
-	if not point is Dictionary:
-		return ""
-	return excerpt_of(point)
 
 
 func excerpt_of(point: Dictionary) -> String:

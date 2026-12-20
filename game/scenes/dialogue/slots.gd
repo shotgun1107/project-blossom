@@ -20,7 +20,6 @@ var _summaries: Dictionary[int, Label] = {}
 var _special_load_allowed := true
 var _resume_focus: Button
 var _close: Button
-
 var _tabs := Tabs.new()
 var _switch: Button
 var _quick: Button
@@ -200,6 +199,11 @@ func _refresh_rows() -> void:
 	var program_path: Variant = (
 		get_parent().get("program_path") if save_directory.is_empty() else null
 	)
+	# 목록 미리보기에서 실제 승인용 저장소의 복귀점 캐시를 바꾸지 않는다.
+	var view := get_parent()
+	var preview: SlotStore
+	if not save_directory.is_empty() and view._slot_store != null:
+		preview = SlotStore.new(directory, view._program, view._slot_store._script_hash)
 	var latest: Array[int] = []
 	var latest_time := 0
 	var redirect_focus := false
@@ -217,18 +221,26 @@ func _refresh_rows() -> void:
 				text += " · 현재 불러오기 불가"
 		var disabled := summary.is_empty() or unavailable
 		var reason := ""
-		if program_path is String and not disabled:
-			# 타이틀에서는 실제로 복원할 수 있는 슬롯만 열어 둔다.
-			reason = SlotRestore.read_start(program_path, directory, slot).get("error", "")
+		var row := _rows[slot]
+		row.excerpt = ""
+		if not summary.is_empty() and (program_path is String or preview != null):
+			var checked := (
+				SlotRestore.read_start(program_path, directory, slot)
+				if program_path is String
+				else SlotRestore.load_resume(preview, view._program, slot, view._clues)
+			)
+			reason = checked.get("error", "")
+			if reason.is_empty():
+				row.excerpt = row.excerpt_of(checked.history.current)
 			if summary.has("error") and reason.is_empty():
 				reason = "%s · %s" % [SlotStore.slot_label(slot), text]
-			disabled = not reason.is_empty()
-			if disabled:
+			disabled = unavailable or not reason.is_empty()
+			if not reason.is_empty():
 				if not summary.has("error"):
 					text += " · 불러오기 불가"
 				if first_error.is_empty():
 					first_error = reason
-			else:
+			elif program_path is String:
 				if _resume_focus == null:
 					_resume_focus = load_button
 				var modified: int = summary["modified"]
@@ -238,10 +250,6 @@ func _refresh_rows() -> void:
 				if modified > 0 and modified == latest_time:
 					latest.append(slot)
 		_failures[slot] = summary.has("error") or not reason.is_empty()
-		var row := _rows[slot]
-		row.excerpt = (
-			"" if summary.is_empty() or _failures[slot] else row.read_line(directory, slot)
-		)
 		if slot > 0:
 			_rows[slot].save.disabled = not _enabled or _failures[slot]
 		_summaries[slot].text = text
@@ -256,7 +264,7 @@ func _refresh_rows() -> void:
 			var label := _summaries[slot]
 			label.text += " · 최신 저장"
 			label.tooltip_text = label.text
-	if _resume_focus == null and not first_error.is_empty():
+	if program_path is String and _resume_focus == null and not first_error.is_empty():
 		show_message(first_error)
 	if visible:
 		_show_page(_tabs.current)
@@ -334,6 +342,8 @@ func _add_slot(layout: Control, slot: int, node_name: String, can_save: bool) ->
 func _request_load(slot: int) -> void:
 	if not _loads[slot].disabled:
 		load_requested.emit(slot)
+	elif _failures.get(slot, false) and not save_directory.is_empty():
+		show_message(_summaries[slot].tooltip_text)
 
 
 func _add_button(parent: Control, node_name: String, caption: String, action: Callable) -> Button:
