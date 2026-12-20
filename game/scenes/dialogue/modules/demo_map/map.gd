@@ -4,11 +4,15 @@ signal finished(bundle: Dictionary)
 signal request_lines(id: String)
 signal save_allowed_changed(allowed: bool)
 
+const T = preload("res://scenes/common/blossom_theme.gd")
+const Entry = preload("res://scenes/dialogue/modules/module_entry.gd")
+const Command = preload("res://scenes/dialogue/modules/module_command.gd")
 const BRIEFING := "briefing"
 const READING := "reading"
 const ROUTES := "routes"
 const CLOSED := "closed"
 
+var _kit: T = preload("res://scenes/common/blossom_theme.tres")
 var _phase := BRIEFING
 var _mouse_pressed_on: Button
 var _on_trail := false
@@ -20,6 +24,21 @@ var _on_trail := false
 
 
 func _ready() -> void:
+	theme = _kit
+	$Heading.add_theme_font_override("font", _kit.voice)
+	$Heading.add_theme_font_size_override("font_size", 25)
+	_hint.add_theme_font_size_override("font_size", T.LABEL)
+	_hint.add_theme_color_override("font_color", T.MUTED)
+	var command := Command.new()
+	_briefing.add_child(command)
+	command.place(_briefing.text, Rect2(Vector2.ZERO, _briefing.size))
+	for button: Button in [_briefing, _ferry, _trail]:
+		button.self_modulate = Color.TRANSPARENT
+	for button: Button in [_ferry, _trail]:
+		var entry := Entry.new()
+		entry.text = button.text
+		button.add_child(entry)
+		entry.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_sync_controls()
 	# 이전 화면의 버튼 대신 지도에서 Tab을 시작하되, Enter는 플레이 콜백으로 보낸다.
 	grab_focus()
@@ -130,12 +149,22 @@ func _sync_controls() -> void:
 	_briefing.disabled = _phase != BRIEFING
 	_ferry.disabled = _phase != ROUTES
 	_trail.disabled = _phase != ROUTES
+	_briefing.visible = not _briefing.disabled
+	_ferry.visible = not _ferry.disabled
+	_trail.visible = not _trail.disabled
+	_hint.visible = _phase != READING
 	match _phase:
 		BRIEFING:
-			_hint.text = "안내 버튼 또는 Enter로 갈림길 안내를 읽으세요."
+			_hint.text = "클릭하거나 Enter로 갈림길 안내를 읽으세요."
 		READING:
 			_hint.text = "안내를 읽는 중입니다."
 		ROUTES:
 			_hint.text = "← → 또는 1 / 2 · Enter로 %s 선택" % ("오솔길" if _on_trail else "나루")
 			_ferry.set_pressed_no_signal(not _on_trail)
 			_trail.set_pressed_no_signal(_on_trail)
+			_ferry.get_child(0).pointed = not _on_trail
+			_trail.get_child(0).pointed = _on_trail
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), T.BACKGROUND)
