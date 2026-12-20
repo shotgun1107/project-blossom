@@ -10,7 +10,7 @@ func _init() -> void:
 
 
 func decorate(button: Button, badge: String) -> void:
-	var row := add_answer(button.text, badge)
+	var row := add_answer(button.text)
 	remove_child(row)
 	button.add_child(row, false, INTERNAL_MODE_BACK)
 	row.focus_mode = FOCUS_NONE

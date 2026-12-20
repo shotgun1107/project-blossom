@@ -39,8 +39,35 @@ func _run() -> void:
 	_key(KEY_ENTER)
 	_check(_view._history.current.cursor.scene == "직행", "같은 대답으로 진행")
 	_view.queue_free()
+	await _check_badges()
 	await create_timer(.3).timeout
 	quit(1 if _failed else 0)
+
+
+func _check_badges() -> void:
+	var view := Scene.instantiate()
+	view.autostart = false
+	view.clues_path = "user://reading-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	root.add_child(view)
+	var data: Dictionary = view.SlotRestore.read_program(view.PROGRAM_PATH)
+	data.program.entry = "시연나루"
+	view.playback_settings.instant_text = true
+	view.play(data.program)
+	var panel: Control = view.get_node("Dialogue")
+	panel._advance.pressed.emit()
+	var replies: Control = panel._choices
+	for right: bool in [false, true]:
+		replies.kit.right = right
+		await process_frame
+		var row: Control = replies.rows[1]
+		var button := row.get_parent()
+		var mark: Label = button.get_child(0)
+		_check(row.history.is_empty() and button.get_child_count() == 1, "표식을 한 번만 그린다")
+		_check(mark.is_visible_in_tree() and mark.text == "단서로 열린 길", "단서 표식 표시")
+		_check(not mark.get_global_rect().intersects(row.copy.get_global_rect()), "답과 표식 분리")
+		_check(row.copy.get_line_count() == row.copy.get_visible_line_count(), "답 전체를 표시")
+	replies.kit.right = false
+	view.queue_free()
 
 
 func _key(code: Key) -> void:
