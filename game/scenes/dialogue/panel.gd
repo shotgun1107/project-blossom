@@ -452,9 +452,9 @@ func _layout_options(returned: bool) -> void:
 	)
 	# 새 컨테이너는 오른쪽 앵커가 0이므로 왼쪽보다 먼저 확장한다.
 	_options.set_anchor_and_offset(
-		SIDE_RIGHT, 0.9 if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
+		SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
 	)
-	_options.set_anchor_and_offset(SIDE_LEFT, 0.1 if returned else CHOICE_SPLIT, 0.0)
+	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
 	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -Tokens.HUD_CLEARANCE)
 	_options.set_anchor_and_offset(
 		SIDE_TOP,
@@ -540,6 +540,7 @@ func run_options(options: Array) -> int:
 		else:
 			var fresh: bool = _regression_is_failure and options[index] not in _before_regression
 			choices.decorate(button, tr("새 선택") if fresh else "")
+			choices.rows[index].em = Tokens.COMMAND
 			if fresh:
 				button.get_child(0).add_theme_color_override("font_color", Tokens.MUTED)
 				if next_choice == null:
