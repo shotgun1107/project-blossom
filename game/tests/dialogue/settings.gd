@@ -252,7 +252,8 @@ func _key(window: Window, code: Key) -> void:
 
 
 func _previews(program: Dictionary) -> void:
-	var view := _new_view("")
+	var path := _directory.path_join("preview.json")
+	var view := _new_view(path)
 	view.play(program)
 	var screen := _open_settings(view)
 	screen.size = Vector2i(960, 540)
@@ -304,4 +305,22 @@ func _previews(program: Dictionary) -> void:
 	_check(preview._tone.playing and preview._tone.bus == &"SFX", "효과음 버스에서 확인음을 재생한다")
 	_key(screen, KEY_ESCAPE)
 	_check(not screen.visible and not preview._tone.playing, "설정을 닫으면 미리보기를 중단한다")
+	screen._instant.button_pressed = false
+	_submit(screen._speed, "33")
+	_submit(screen._delay, "1.3")
+	_open_settings(view)
+	for slider in [speed, delay]:
+		screen._categories.select(0 if slider == speed else 1)
+		var key := "characters_per_second" if slider == speed else "auto_delay"
+		var expected := 33.0 if slider == speed else 1.3
+		_check(slider.initial == expected and slider.value == expected, key + " 열 때 원래 값 표시")
+		slider.value = 45 if slider == speed else 2
+		_check(slider.value != expected and slider._reset.visible, key + " 변경과 복귀 버튼 표시")
+		_check(slider._number(expected) in slider._reset.text, key + " 원래 수치 안내")
+		slider._reset.pressed.emit()
+		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		_check(slider.value == expected, key + " 표시 복귀")
+		_check(saved[key] == expected, key + " 저장값 복귀")
+		_check(view.playback_settings.get(key) == expected, key + " 실제 설정 복귀")
 	view.free()
+	_check(DirAccess.remove_absolute(path) == OK, "미리보기 설정 파일 정리")

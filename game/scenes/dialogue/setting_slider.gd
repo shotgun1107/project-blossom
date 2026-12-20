@@ -2,49 +2,47 @@ extends "res://scenes/common/kit/slider.gd"
 
 const Surface = preload("res://scenes/dialogue/archive_surface.gd")
 var preview := Button.new()
-var compact := false
 var _amount: Label
-var _field: LineEdit
 
 
 func _ready() -> void:
 	kit = Surface.fixed
 	super()
-	if compact:
-		_update()
+	if _amount:
 		return
 	Surface.caption(preview, preview.text)
 	add_child(preview)
 	preview.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	resized.connect(_layout)
-	_layout()
-
-
-func _layout() -> void:
-	preview.size = preview.get_combined_minimum_size()
-	preview.position = Vector2(size.x - preview.size.x, 96)
+	preview.grow_horizontal = GROW_DIRECTION_BEGIN
+	preview.position.y = 96
 
 
 func _update() -> void:
 	super()
-	if compact:
-		_amount.text = _number(value) + " %"
+	if _amount:
+		_amount.text = accessibility_name + "　" + _number(value) + " %"
 		_amount.add_theme_color_override("font_color", T.ACCENT if has_focus() else T.TEXT)
 		_reset.position.y = 80
 		_reset.size.y = 24
 
 
+# 눈금은 사용자 조작에만 적용한다. 파일·직접 입력·복귀 값은 정확히 보존한다.
 func sync(amount: float) -> void:
-	# 이전 설정에는 5% 눈금 사이의 정수 음량도 있다. 여는 것만으로 반올림하지 않는다.
-	if compact and not is_zero_approx(fmod(amount, 5.0)):
-		step = 1
+	var tick := step
+	step = 0
 	set_value_no_signal(amount)
+	step = tick
 	_update()
+
+
+func _set_value(amount: float) -> void:
+	grab_focus()
+	sync(amount)
+	value_changed.emit(value)
 
 
 func number(field: LineEdit) -> void:
 	# 수치 영역에서 기존 직접 입력과 잘못된 값 검사도 계속 쓸 수 있다.
-	_field = field
 	add_child(field)
 	field.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	field.offset_left = -108
@@ -59,19 +57,14 @@ func number(field: LineEdit) -> void:
 # 음량 행은 수치를 제목 바로 옆에 둔다. 03의 눈금과 조작 영역은 그대로 쓴다.
 func volume_row() -> VBoxContainer:
 	_amount = Label.new()
-	compact = true
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 16)
 	header.custom_minimum_size.y = 36
 	box.add_child(header)
-	var caption := Label.new()
-	caption.text = accessibility_name
-	for label: Label in [caption, _amount]:
-		label.add_theme_font_override("font", Surface.fixed.voice)
-		label.add_theme_font_size_override("font_size", 18)
-		header.add_child(label)
+	_amount.add_theme_font_override("font", Surface.fixed.voice)
+	_amount.add_theme_font_size_override("font_size", 18)
+	header.add_child(_amount)
 	_amount.size_flags_horizontal = SIZE_EXPAND_FILL
 	Surface.caption(preview, "한 번 듣기")
 	header.add_child(preview)
@@ -85,9 +78,3 @@ func volume_row() -> VBoxContainer:
 	focus_entered.connect(_update)
 	focus_exited.connect(_update)
 	return box
-
-
-func _number(amount: float) -> String:
-	if _field and amount == value and _field.text.is_valid_float():
-		return super(_field.text.to_float())
-	return super(amount)

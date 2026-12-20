@@ -21,13 +21,6 @@ func _ready() -> void:
 	_sample.add_theme_font_override("font", _kit.voice)
 	add_child(_sample)
 	add_child(_tone)
-	_kit.changed.connect(_scale)
-	_scale()
-
-
-func _scale() -> void:
-	var large: bool = get_node("/root/DialogueSystemSettings").large
-	_sample.add_theme_font_size_override("font_size", 22 if large else 19)
 
 
 func stop() -> void:

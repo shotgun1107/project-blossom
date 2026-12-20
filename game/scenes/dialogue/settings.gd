@@ -160,6 +160,7 @@ func _set_large(large: bool) -> void:
 
 func _scale_ui() -> void:
 	var em := 23 if _system_settings.large else 20
+	_preview._sample.add_theme_font_size_override("font_size", em - 1)
 	for tab in _categories.tabs:
 		tab.em = em - 1
 	for item in [_large, _side, _instant, _auto, _duel_timing, _reduce_shake_flash]:
