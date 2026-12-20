@@ -80,19 +80,23 @@ func _style_quick(button: Button) -> void:
 
 func _layout() -> void:
 	var tall := size.x <= 1.2 * size.y
-	var scale_up := minf(2.25, size.y / 540) if tall else 1.0
-	var em := Tokens.ENTRY * scale_up
+	var em := minf(size.x * .0538, size.y * .041) if tall else float(Tokens.ENTRY)
+	var height := (2.8 if tall else 2.4) * em
 	var width := 10.5 * em
-	var x := .108 * size.x - em
-	var y := size.y / 2 - _main.size() * 2.4 * em * .57
+	var inset := (.084 if tall else .108) * size.x
+	var x := inset - em
+	var y := size.y / 2 - _main.size() * height * .57
 	for item: Button in _main:
-		item.size = Vector2(width, 2.4 * em)
+		item.size = Vector2(width, height)
 		item.position = Vector2(size.x - x - width if _kit.right else x, y)
 		item.get_child(0).em = roundi(em)
 		item.get_child(0).queue_redraw()
 		y += item.size.y
-	var edge := size.x * .108 - 10
-	for item: Button in _extra:
+	var edge := inset - 10
+	var extras := _extra.duplicate()
+	if _kit.right:
+		extras.reverse()
+	for item: Button in extras:
 		item.add_theme_font_size_override("font_size", 20 if tall else Tokens.DETAIL)
 		item.reset_size()
 		item.position = Vector2(size.x - edge - item.size.x if _kit.right else edge, size.y * .9)
