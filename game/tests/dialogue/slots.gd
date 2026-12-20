@@ -621,6 +621,13 @@ func _compare() -> void:
 			texts.append(label.text)
 	_check("지워질 기록" in texts and "새로 남길 기록" in texts and "대답을 고르는 중" in texts, "두 기록 비교")
 	_check(question.get_node("Layout/Buttons/No").has_focus(), "취소가 기본 동작이다")
+	var no := question.get_node("Layout/Buttons/No").get_child(0)
+	var yes := question.get_node("Layout/Buttons/Yes").get_child(0)
+	_check(no.hot() and not yes.hot(), "처음에는 취소에만 펜촉을 그린다")
+	_press_key(KEY_RIGHT, question)
+	_check(yes.hot() and not no.hot(), "오른쪽 키는 펜촉 하나를 덮어쓰기로 옮긴다")
+	_press_key(KEY_LEFT, question)
+	_check(no.hot() and not yes.hot(), "왼쪽 키는 펜촉 하나를 취소로 옮긴다")
 	_press_key(KEY_ESCAPE, question)
 	_check(
 		row.save.has_focus() and old == FileAccess.get_file_as_bytes(_slot_path(1)),

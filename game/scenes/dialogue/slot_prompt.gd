@@ -192,13 +192,26 @@ class Face:
 		button.add_child(self)
 		button.focus_entered.connect(queue_redraw)
 		button.focus_exited.connect(queue_redraw)
-		button.mouse_entered.connect(queue_redraw)
-		button.mouse_exited.connect(queue_redraw)
+		button.gui_input.connect(_pointed)
 		button.button_down.connect(_write_stroke)
 		button.button_up.connect(_released, CONNECT_DEFERRED)
 
+	func _pointed(event: InputEvent) -> void:
+		if event is InputEventMouseMotion and not event.relative.is_zero_approx():
+			button.grab_focus()
+
 	func hot() -> bool:
-		return button.has_focus() or button.is_hovered()
+		return button.has_focus()
+
+	func _draw() -> void:
+		if hot():
+			super()
+			return
+		var x := .85 * em
+		var y := _height() / 2
+		write(text, x, y, em, T.TEXT)
+		var base := y + .79 * em
+		draw_line(Vector2(x, base), Vector2(x + width_of(text, em), base), T.MUTED, .6)
 
 	func detach() -> void:
 		button.self_modulate = Color.WHITE
