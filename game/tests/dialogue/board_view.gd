@@ -98,13 +98,16 @@ func _exercise() -> void:
 	_check(not _has("참조 미획득.색"), "미획득 후보 제외")
 	await _cancel()
 	_check(board.snapshot().choices.is_empty(), "선지 취소")
+	await _keep_current("미선택", 1)
 	await _press("색", false, 1)
 	await _press("참조 봉투.색", true)
+	await _keep_current("참조 봉투.색", 1)
 	await _press("색", false, 2)
 	await _press("참조 소매.색", true)
 	for value: String in ["빨강", "파랑"]:
 		await _press("색")
 		await _press("고정 " + value, true)
+		await _keep_current("고정 " + value, 0)
 		_check(_note("B.색", value, "봉투.색 참조", true), "직접 참조 표시값 변경")
 		_check(_note("C.색", value, "소매.색 참조", true), "두 참조의 표시값 연쇄 변경")
 	await _press("색")
@@ -136,6 +139,15 @@ func _exercise() -> void:
 		await _new_card(board)
 	await _press("닫기")
 	_check(not _window.visible and body.visible_characters == count, "대사 위치를 보존하고 닫기")
+
+
+func _keep_current(choice: String, index: int) -> void:
+	var before := _view.board.snapshot()
+	await _press("색", false, index)
+	var focus := root.gui_get_focus_owner() as Button
+	_check(focus != null and focus.text.begins_with(choice) and "현재" in focus.text, "현재 선지 초점")
+	_key(KEY_ENTER)
+	_check(not _has("취소") and _view.board.snapshot() == before, "열고 바로 Enter로 유지 " + choice)
 
 
 func _new_card(board: Board) -> void:
@@ -600,6 +612,15 @@ func _demo() -> void:
 		)
 		_key(KEY_F)
 		var find: Button = canvas.get_node("Find")
+		var flip: Button = canvas.get_node("Flip")
+		var close: Button = _view.get_node("Board/Close")
+		_check(
+			(
+				flip.global_position.x < find.global_position.x
+				and find.global_position.x < close.global_position.x
+			),
+			"좌우 배치 모두 뒤집기·찾기·닫기 순서"
+		)
 		_click(find)
 		await process_frame
 		await process_frame

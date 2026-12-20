@@ -72,11 +72,11 @@ func _header() -> void:
 		HORIZONTAL_ALIGNMENT_RIGHT if _kit.right else HORIZONTAL_ALIGNMENT_LEFT
 	)
 	$Status.horizontal_alignment = $"../Title".horizontal_alignment
-	var x := 48.0
-	for button: Button in [$"../Close", $Find, $Flip]:
+	var x: float = 48.0 if _kit.right else get_parent().size.x - 48 - (99 * 2 + 82)
+	for button: Button in [$Flip, $Find, $"../Close"]:
 		var width := 82 if button == $"../Close" else 99
 		button.size = Vector2(width, 44)
-		button.global_position = Vector2(x if _kit.right else get_parent().size.x - x - width, 10)
+		button.global_position = Vector2(x, 10)
 		x += width
 
 
@@ -682,8 +682,12 @@ func _select_cell(address: String, options: Array) -> void:
 	_clear(_actions)
 	var status := _label(_actions, _address_text(address))
 	var cards: Dictionary = _board.view().cards
+	var cell: Dictionary = cards[address.get_slice(".", 0)].cells[address.get_slice(".", 1)]
 	for option: Variant in options + [null]:
 		var action := _button(_actions, _option(option), _choose.bind(address, option, status))
+		if option == cell.choice:
+			action.text += "     현재"
+			action.grab_focus()
 		if option != null and option.has("참조"):
 			var ref: String = option["참조"]
 			var card: Dictionary = cards[ref.get_slice(".", 0)]
@@ -696,7 +700,6 @@ func _select_cell(address: String, options: Array) -> void:
 			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			action.accessibility_description = caption.text
 	_button(_actions, "취소", cancel)
-	_actions.get_child(1).grab_focus()
 
 
 func _choose(address: String, option: Variant, status: Label) -> void:
