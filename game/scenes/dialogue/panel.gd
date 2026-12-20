@@ -12,9 +12,9 @@ const Playback = preload("res://dialogue/playback.gd")
 const Runner = preload("res://dialogue/runner.gd")
 const Progress = preload("res://scenes/dialogue/view.progress.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
+const Replies = preload("res://scenes/dialogue/replies.gd")
 const CHOICE_TOP := 0.6
 const CHOICE_SPLIT := 0.365
-const CHOICE_BUTTON_STYLES := [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]
 const REGRESSION_DETAILS := {
 	"시연수문": ["수문 앞", "시연수문방향", "작은 손잡이 아래의 왼쪽 화살표"],
 	"시연강호대응": ["누각 앞", "시연강공박자", "두 번째 울림에 맞춰 들어오는 강공"],
@@ -29,6 +29,8 @@ var instant_text: bool:
 	set(value):
 		_settings.instant_text = value
 
+var _kit: Tokens = preload("res://scenes/common/blossom_theme.tres")
+var _art_only := false
 var _settings: Playback.Settings
 var _read_history: Playback
 var _line_key: String
@@ -73,6 +75,10 @@ func _ready() -> void:
 	$QuickControls/Save.pressed.connect(quick_save_requested.emit)
 	$QuickControls/Load.pressed.connect(quick_load_requested.emit)
 	_build_choice_layout()
+	resized.connect(_fit_reading)
+	_kit.changed.connect(_fit_reading)
+	$Line.visibility_changed.connect(_update_shade)
+	_options.visibility_changed.connect(_update_shade)
 	_options.resized.connect(_position_regression)
 	_options.visibility_changed.connect(_position_regression)
 	_regression.visibility_changed.connect(
@@ -84,6 +90,59 @@ func _ready() -> void:
 	_repeat_hint.focus_entered.connect(func() -> void: _repeat_hint.text = "›  " + tr(REPEAT_HINT))
 	_repeat_hint.focus_exited.connect(func() -> void: _repeat_hint.text = tr(REPEAT_HINT))
 	_repeat_hint.text = tr(REPEAT_HINT)
+
+
+func _fit_reading() -> void:
+	var tall := size.x <= 1.2 * size.y
+	var speech: Control = $Line/Margin/Text
+	speech.em = 36 if tall else Tokens.SPEECH
+	if _choices is Replies:
+		var count := _choices.get_child_count()
+		_layout_replies(count)
+		# 여섯 갈래까지 있는 견본에서도 인물을 가리지 않고 각 답을 누를 수 있게 한다.
+		var room := (size.y * (1 - CHOICE_TOP) - 56) / (2.4 * maxi(count, 1))
+		for row: Control in _choices.rows:
+			row.em = clampi(floori(room), Tokens.DETAIL, speech.em)
+
+
+func _update_shade() -> void:
+	$Shade.visible = $Line.visible or _options.visible
+
+
+func _input(event: InputEvent) -> void:
+	if playback_blocked or (not $Line.visible and not _options.visible):
+		return
+	var view: Control = get_parent()
+	if not _art_only and (not is_visible_in_tree() or view._module_owns_input()):
+		return
+	var key := event as InputEventKey
+	var click := event as InputEventMouseButton
+	var toggle: bool = key and key.keycode == KEY_H and not key.get_modifiers_mask()
+	if _art_only:
+		get_viewport().set_input_as_handled()
+		if not (
+			toggle
+			or event.is_action_pressed("ui_accept")
+			or event.is_action_pressed("ui_cancel")
+			or (click and click.pressed)
+		):
+			return
+	elif not toggle:
+		return
+	if event.is_pressed() and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		_art_only = not _art_only
+		visible = not _art_only
+		if visible:
+			focus_current()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not $Line.is_visible_in_tree() or playback_blocked or get_parent()._module_call != null:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		get_viewport().set_input_as_handled()
+		_advance.pressed.emit()
 
 
 func configure_playback(settings: Playback.Settings, read_history: Playback) -> void:
@@ -135,7 +194,10 @@ func run_line(line: Dictionary) -> void:
 	_speaker.visible = not name_key.is_empty()
 	_speaker.text = tr(name_key) if _speaker.visible else ""
 	_line_key = line["글"]
-	_body.text = Format.render(tr(_line_key), line.get("substitutions", {}))
+	_fit_reading()
+	$Line/Margin/Text.present(
+		Format.render(tr(_line_key), line.get("substitutions", {})), _speaker.text
+	)
 	_skip_unread = false
 	_revealed = 0.0
 	_visible_time = 0.0
@@ -177,7 +239,7 @@ func _process(delta: float) -> void:
 
 func _on_line_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		_on_advance()
+		_advance.pressed.emit()
 
 
 func _on_advance() -> void:
@@ -314,7 +376,7 @@ func _position_regression() -> void:
 
 func _build_choice_layout() -> void:
 	var original: PanelContainer = $Options
-	var style := original.get_theme_stylebox("panel")
+	var style := StyleBoxEmpty.new()
 	_options = _choice_scroll("Options", style)
 	original.replace_by(_options)
 	original.free()
@@ -388,42 +450,40 @@ func _show_choice_context() -> Dictionary:
 	return context["badges"]
 
 
-func _style_ordinary_choice(button: Button, badge_text: String) -> void:
-	var badge_width := 0.0
-	if not badge_text.is_empty():
-		var badge := Label.new()
-		badge.text = badge_text
-		badge.theme_type_variation = &"ChoiceBadge"
-		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(badge)
-		badge_width = badge.get_minimum_size().x + Tokens.MD
-		badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		badge.set_anchor_and_offset(SIDE_LEFT, 1.0, -badge_width)
-		badge.offset_right = -Tokens.MD
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	for state: StringName in CHOICE_BUTTON_STYLES:
-		var style: StyleBox = button.get_theme_stylebox(state).duplicate()
-		style.set_content_margin(SIDE_TOP, Tokens.RULE)
-		style.set_content_margin(SIDE_BOTTOM, Tokens.RULE)
-		if badge_width > 0.0:
-			style.set_content_margin(SIDE_RIGHT, badge_width + Tokens.MD)
-		button.add_theme_stylebox_override(state, style)
+func _layout_replies(count: int) -> void:
+	# 별도 질문이 있는 견본 분기와 덱 선택은 기존 문맥도 함께 보여 준다.
+	var context := count > 2 or _choice_question.text != tr("어떻게 할까요?")
+	_context_panel.visible = context
+	if context:
+		var edge := 1.0 - CHOICE_SPLIT if _kit.right else CHOICE_SPLIT
+		_context_panel.set_anchor_and_offset(SIDE_LEFT, edge if _kit.right else 0.0, Tokens.GUTTER)
+		_context_panel.set_anchor_and_offset(SIDE_RIGHT, 1.0 if _kit.right else edge, -Tokens.MD)
+		_options.set_anchor_and_offset(SIDE_LEFT, 0.0 if _kit.right else edge, 0.0)
+		_options.set_anchor_and_offset(SIDE_RIGHT, edge if _kit.right else 1.0, -Tokens.GUTTER)
+		var align := HORIZONTAL_ALIGNMENT_RIGHT if _kit.right else HORIZONTAL_ALIGNMENT_LEFT
+		_choice_question.horizontal_alignment = align
+		_choice_previous.horizontal_alignment = align
+	else:
+		_options.set_anchor_and_offset(SIDE_LEFT, 0, 40)
+		_options.set_anchor_and_offset(SIDE_RIGHT, 1, -40)
+		_options.set_anchor_and_offset(SIDE_TOP, .8, -count * 1.2 * $Line/Margin/Text.em)
+	_options.offset_bottom = -Tokens.HUD_CLEARANCE if count > 3 else -44
+	$Options/Margin.add_theme_constant_override("margin_bottom", 0)
+	$Options/Margin.add_theme_constant_override("margin_top", 0)
 
 
 func run_options(options: Array) -> int:
 	_skip.set_pressed_no_signal(false)
 	_skip_unread = false
 	set_playback_available(false)
-	var choices := VBoxContainer.new()
+	var choices: VBoxContainer = VBoxContainer.new() if _regression.visible else Replies.new()
 	$Options/Margin.add_child(choices)
 	_choices = choices
 	var returned := _regression.visible
 	_layout_options(returned)
 	var badges := {} if returned else _show_choice_context()
 	if not returned:
-		choices.add_theme_constant_override("separation", Tokens.XS)
+		_layout_replies(options.size())
 	_choice_index = -1 if returned else 0
 	var next_choice: Button
 	for index in range(options.size()):
@@ -437,7 +497,8 @@ func run_options(options: Array) -> int:
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
 		if not returned:
-			_style_ordinary_choice(button, badges.get(options[index], ""))
+			var note: String = badges.get(options[index], "")
+			(choices as Replies).decorate(button, note)
 			if (
 				options[_choice_index] in Progress.SHOWCASE_ENDS
 				and options[index] not in Progress.SHOWCASE_ENDS
@@ -451,6 +512,7 @@ func run_options(options: Array) -> int:
 			_mark_new_choice(button)
 			if next_choice == null:
 				next_choice = button
+	_fit_reading()
 	_options.scroll_vertical = 0
 	_options.show()
 	if not returned and not options.is_empty():
