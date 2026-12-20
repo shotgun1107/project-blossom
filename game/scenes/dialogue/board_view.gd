@@ -130,7 +130,11 @@ func _flip(id := "") -> void:
 			for key: String in _panels:
 				_backs[key] = true
 		_source = ""
-		$Flip.grab_focus()
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus != null and _cards.is_ancestor_of(focus):
+			_source = _panels.find_key(focus.get_parent())
+		else:
+			$Flip.grab_focus()
 	else:
 		if not _backs.erase(id):
 			_backs[id] = true

@@ -60,7 +60,9 @@ func _exercise() -> void:
 	if _keyboard:
 		_key(KEY_B)
 		_key(KEY_F)
-		_window.get_node("Close").grab_focus()
+		_check(_window.get_node("Content/Flip").has_focus(), "카드 밖에서 전체 뒤집기")
+		_key(KEY_TAB, true)
+		_check(_window.get_node("Close").has_focus(), "전체 뒤집기에서 닫기로 이동")
 		_key(KEY_TAB, true)
 		_check(root.gui_get_focus_owner().text.begins_with("색"), "역순으로 마지막 칸에 도착")
 	else:
@@ -165,6 +167,13 @@ func _key_move(board: Board) -> void:
 		_key(KEY_TAB)
 	_check(canvas._buttons.A.has_focus(), "이동할 카드 선택")
 	var initial: Vector2 = canvas._panels.A.position
+	_key(KEY_F)
+	_check(canvas._buttons.A.has_focus() and not _has("봉투의 밀랍"), "F로 앞면에 초점 유지")
+	_key(KEY_RIGHT)
+	_check(canvas._panels.A.position == initial + Vector2(16, 0), "F 직후 해당 카드 이동")
+	_key(KEY_LEFT)
+	_key(KEY_F)
+	_check(canvas._buttons.A.has_focus() and _has("봉투의 밀랍"), "F로 뒷면에 초점 유지")
 	var anchor: Vector2 = canvas._panels.B.position
 	var end: Vector2 = canvas._endpoint("A", "B")
 	_key(KEY_DOWN)
@@ -258,6 +267,7 @@ func _move(board: Board) -> void:
 	var canvas := _window.get_node("Content")
 	var card: Control = canvas._panels.A
 	var other: Control = canvas._panels.B
+	_check(_has("봉투의 밀랍"), "옮기기 전 봉투 뒷면")
 	var initial := card.position
 	var anchor := other.position
 	var end: Vector2 = canvas._endpoint("A", "B")
@@ -268,7 +278,10 @@ func _move(board: Board) -> void:
 	_check(card.position == initial + delta and other.position == anchor, "한 장만 끌기")
 	_check(canvas._endpoint("A", "B") != end, "끌고 있는 동안 실 끝점 이동")
 	_mouse(start + delta, false)
-	_check(not _has("취소"), "끌기 후 카드 선택 방지")
+	_check(
+		not _has("취소") and _has("봉투의 밀랍") and canvas._panels.A.position == initial + delta,
+		"이름 끌기 후 뒤집지 않고 뒷면과 이동 위치 유지"
+	)
 	var saved := board.snapshot()
 	_check(saved.positions.A == [card.position.x, card.position.y], "놓은 위치 저장")
 	var blank := Vector2(300, 120)
