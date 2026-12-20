@@ -4,6 +4,14 @@ extends "res://scenes/dialogue/modules/duel/duel.gd"
 const BASE_ARGS := {"상대": 1, "덱": 1, "간파": false}
 
 var _seen := false
+@onready var _accept := preload("res://scenes/dialogue/modules/module_command.gd").new()
+
+
+func _ready() -> void:
+	theme = _accept.kit
+	super()
+	add_child(_accept)
+	_accept.place("확인", Rect2(668, 290, 228, 70))
 
 
 func _valid(args: Dictionary) -> bool:
@@ -74,14 +82,14 @@ func _match_context() -> String:
 
 
 func _draw() -> void:
-	if _phase != Phase.PICK or not _blocked(_seen, _rules.history.size()):
+	_accept.visible = _phase == Phase.PICK and _blocked(_seen, _rules.history.size())
+	if not _accept.visible:
 		super._draw()
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), INK)
-	_text(64, 152, 832, "결전   ·   강공", 25, GOLD)
-	_text(64, 195, 832, _match_context(), 17, SOFT)
-	_text(64, 328, 574, "강공에 막혀", 22, PAPER)
-	_text(64, 365, 574, "다음 합을 이어갈 수 없습니다.", 22, PAPER)
-	draw_rect(CONFIRM, JADE)
-	_text(668, 338, 228, "확인", 24, INK)
-	_text(668, 388, 228, "Enter", 18, INK)
+	var kit := _accept.kit
+	draw_rect(Rect2(Vector2.ZERO, size), kit.BACKGROUND)
+	_text(64, 152, 832, "결전   ·   강공", 25, kit.TEXT)
+	_text(64, 195, 832, _match_context(), kit.COMMAND, kit.MUTED)
+	_text(64, 328, 574, "강공에 막혀", kit.SPEECH, kit.TEXT)
+	_text(64, 365, 574, "다음 합을 이어갈 수 없습니다.", kit.SPEECH, kit.TEXT)
+	_text(668, 388, 228, "Enter", kit.LABEL, kit.MUTED)

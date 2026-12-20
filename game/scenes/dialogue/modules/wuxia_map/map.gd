@@ -5,15 +5,16 @@ signal save_allowed_changed(allowed: bool)
 
 const ProgramSource = preload("res://scenes/dialogue/slot_restore.gd")
 const Condition = preload("res://dialogue/condition.gd")
-const INK := Color("10222b")
-const PAPER := Color("fff4dd")
-const GOLD := Color("f5ca86")
-const JADE := Color("76e1bf")
-const SOFT := Color("b3cbd1")
+const T = preload("res://scenes/common/blossom_theme.gd")
+const Answers = preload("res://scenes/common/kit/answers.gd")
+const JADE := T.COPY
+const SOFT := T.MUTED
 const ENTER := -2
 
 @export_file("*.json") var program_path := "res://generated/dialogue/program.json"
 
+var _kit: T = preload("res://scenes/common/blossom_theme.tres")
+var _answers: Answers
 var _layers: Array[Array] = []
 var _floor := 0
 var _focus := 0
@@ -21,6 +22,10 @@ var _pressed := -1
 
 
 func _ready() -> void:
+	theme = _kit
+	_kit.changed.connect(queue_redraw)
+	if can_save():
+		_show_answers()
 	grab_focus()
 
 
@@ -33,6 +38,8 @@ func cancel() -> void:
 	_pressed = -1
 	if can_save():
 		_floor = 0
+		if _answers:
+			_answers.hide()
 		queue_redraw()
 		save_allowed_changed.emit(false)
 
@@ -75,6 +82,8 @@ func _open(args: Dictionary, point: Dictionary) -> bool:
 	_floor = layer
 	_focus = focus
 	_pressed = -1
+	if is_inside_tree():
+		_show_answers()
 	queue_redraw()
 	if not was_open:
 		save_allowed_changed.emit(true)
@@ -119,6 +128,8 @@ func handle_play_input(event: InputEvent) -> void:
 		elif event.pressed and event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 			var step := 1 if event.keycode in [KEY_RIGHT, KEY_DOWN] else -1
 			_focus = posmod(_focus + step, _layers[_floor - 1].size())
+	if can_save() and _answers:
+		_answers._aim(_focus)
 	queue_redraw()
 
 
@@ -159,12 +170,31 @@ func _node_rect(column: int, row: int) -> Rect2:
 	return Rect2(_position(column, row) - Vector2(68, 26), Vector2(136, 52))
 
 
+func _show_answers() -> void:
+	if _answers:
+		_answers.queue_free()
+	_answers = Answers.new()
+	_answers.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_answers)
+	var first := _candidate_rect(0)
+	_answers.position = first.position
+	_answers.size.x = first.size.x
+	for id: String in _layers[_floor - 1]:
+		var row := _answers.add_answer(id + "  ·  이동")
+		row.em = 18
+		row.focus_mode = FOCUS_NONE
+		row.mouse_filter = MOUSE_FILTER_IGNORE
+	_answers.add_theme_constant_override("separation", 8)
+	_answers._aim(_focus)
+
+
 func _text(center: Vector2, value: String, pixels: int, color: Color) -> void:
-	var font := get_theme_default_font()
-	var offset := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x * 0.5
+	var font := _kit.voice if pixels > T.LABEL else _kit.default_font
+	var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x
+	var baseline := (font.get_ascent(pixels) - font.get_descent(pixels)) / 2
 	draw_string(
 		font,
-		center + Vector2(-offset, pixels * 0.34),
+		center + Vector2(-width / 2, baseline),
 		value,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
@@ -176,34 +206,21 @@ func _text(center: Vector2, value: String, pixels: int, color: Color) -> void:
 func _draw() -> void:
 	if not can_save():
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), INK)
-	draw_rect(Rect2(64, 61, 4, 22), GOLD)
-	_text(Vector2(129, 72), "강호 지도", 22, GOLD)
-	draw_line(Vector2(64, 101), Vector2(896, 101), Color("36515a"))
+	draw_rect(Rect2(Vector2.ZERO, size), T.BACKGROUND)
+	_text(Vector2(838 if _kit.right else 122, 72), "강호 지도", 25, T.TEXT)
 	for column in 3:
 		for left in _layers[column].size():
 			for right in _layers[column + 1].size():
-				draw_line(
-					_position(column, left), _position(column + 1, right), Color("4c7079"), 2, true
-				)
+				draw_line(_position(column, left), _position(column + 1, right), T.LINE, 1, true)
 	for column in 4:
 		var current := column == _floor - 1
 		var x := _position(column, 0).x
-		_text(Vector2(x, 145), "%d층" % (column + 1), 20, GOLD if current else SOFT)
-		if current:
-			draw_rect(Rect2(x - 26, 165, 52, 3), GOLD)
+		_text(Vector2(x, 138), "%d층" % (column + 1), T.COMMAND, T.TEXT if current else T.MUTED)
 		for row in _layers[column].size():
-			var center := _position(column, row)
-			var active := current and row == _focus
 			var box := _node_rect(column, row)
-			draw_rect(box, GOLD if active else Color("1d343f"))
-			draw_rect(box, GOLD if current else Color("45616b"), false, 2)
-			_text(center, _layers[column][row], 21, INK if active else PAPER)
-	for index in _layers[_floor - 1].size():
-		var box := _candidate_rect(index)
-		var active := index == _focus
-		draw_rect(box, JADE if active else Color("27414a"))
-		_text(
-			box.get_center(), "%s  ·  이동" % _layers[_floor - 1][index], 22, INK if active else PAPER
-		)
-	_text(Vector2(480, 492), "↑ ↓ 선택 / Enter 이동   ·   현재 층의 칸이나 이동 버튼을 클릭하세요.", 17, SOFT)
+			var active := current and row == _focus
+			draw_rect(box, T.PANEL)
+			if current:
+				draw_rect(box, T.ACCENT if active else T.LINE, false, 1)
+			_text(box.get_center(), _layers[column][row], T.SPEECH, T.ACCENT if active else T.COPY)
+	_text(Vector2(480, 484), "↑ ↓ 선택 / Enter 이동   ·   현재 층의 칸이나 이동 버튼을 클릭하세요.", T.DETAIL, SOFT)
