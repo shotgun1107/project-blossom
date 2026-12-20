@@ -16,6 +16,7 @@ var history := ""
 var answer := false
 var current := false
 var _needle := Dial.new()
+var _name := TextParagraph.new()
 
 
 func _init() -> void:
@@ -47,6 +48,8 @@ func refresh() -> void:
 	)
 	copy.size.x = maxf(1, size.x - _column() - _note_width())
 	copy.size.y = copy.get_minimum_size().y
+	_name = wrapped(speaker, copy.size.x, roundi(.78 * em))
+	update_minimum_size()
 	copy.position = Vector2(
 		start(_column(), copy.size.x), _top() + (1.64 * em - kit.voice.get_height(em)) / 2
 	)
@@ -68,7 +71,7 @@ func _column() -> float:
 
 
 func _top() -> float:
-	return (.38 if answer else .5) * em + (1.11 * em if speaker else 0.0)
+	return (.38 if answer else .5) * em + (_name.get_size().y if speaker else 0.0)
 
 
 func _get_minimum_size() -> Vector2:
@@ -85,8 +88,7 @@ func _draw() -> void:
 	if copy.get_theme_color("font_color") != color:
 		copy.add_theme_color_override("font_color", color)
 	if speaker:
-		var px := roundi(.78 * em)
-		write(speaker, start(_column(), width_of(speaker, px)), em, px, T.ACCENT)
+		_name.draw(get_canvas_item(), Vector2(copy.position.x, .5 * em), T.ACCENT)
 	if answer and current and not disabled:
 		var flags := (
 			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE

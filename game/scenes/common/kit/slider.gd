@@ -91,11 +91,22 @@ func _gui_input(event: InputEvent) -> void:
 			grab_focus()
 			_before = value
 			_drag = true
-		elif not event.pressed:
+		elif _drag and not event.pressed:
 			_drag = false
+			# 트랙 반높이 25에 견본의 세로 여유 26px을 논리 좌표로 더한다.
+			if event.canceled or absf(event.position.y - 64) > 38:
+				value = _before
+			else:
+				_point(event.position.x)
+			accept_event()
+			return
 	if _drag and (event is InputEventMouseMotion or event is InputEventMouseButton):
-		ratio = clampf((event.position.x - INSET) / (size.x - 2 * INSET), 0, 1)
+		_point(event.position.x)
 		accept_event()
+
+
+func _point(x: float) -> void:
+	ratio = clampf((x - INSET) / (size.x - 2 * INSET), 0, 1)
 
 
 func _draw() -> void:

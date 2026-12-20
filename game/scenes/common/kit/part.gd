@@ -75,3 +75,14 @@ func fade(x: float, y: float, width: float, color: Color) -> void:
 
 func polygon(points: PackedFloat32Array, color: Color) -> void:
 	draw_colored_polygon(points.to_byte_array().to_vector2_array(), color)
+
+
+func wrapped(words: String, width: float, px: int, font: Font = kit.voice) -> TextParagraph:
+	var paragraph := TextParagraph.new()
+	paragraph.width = maxf(px, width)
+	paragraph.alignment = HORIZONTAL_ALIGNMENT_RIGHT if kit.right else HORIZONTAL_ALIGNMENT_LEFT
+	paragraph.break_flags = (
+		TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	)
+	paragraph.add_string(words, font, px)
+	return paragraph
