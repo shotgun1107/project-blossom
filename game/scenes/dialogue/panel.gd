@@ -90,13 +90,38 @@ func _ready() -> void:
 	_repeat_hint.focus_entered.connect(func() -> void: _repeat_hint.text = "›  " + tr(REPEAT_HINT))
 	_repeat_hint.focus_exited.connect(func() -> void: _repeat_hint.text = tr(REPEAT_HINT))
 	_repeat_hint.text = tr(REPEAT_HINT)
+	_style_notices()
+
+
+func _style_notices() -> void:
+	var heading: Label = $Regression/Details/Destination
+	var memory: Label = $Regression/Details/Memory
+	for label: Label in [heading, memory, _repeat_hint, _investigation_summary]:
+		label.add_theme_color_override("font_color", Tokens.TEXT)
+		label.add_theme_color_override("font_outline_color", Tokens.INK)
+		label.add_theme_constant_override("outline_size", 3)
+		label.add_theme_font_size_override("font_size", Tokens.COMMAND)
+	for label: Label in [heading, _investigation_summary]:
+		label.add_theme_font_override("font", _kit.voice)
+		label.add_theme_font_size_override("font_size", Tokens.SPEECH)
+	_repeat_hint.add_theme_font_size_override("font_size", Tokens.LABEL)
+	_repeat_hint.add_theme_color_override("font_color", Tokens.MUTED)
+	_repeat_hint.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_repeat_hint.focus_entered.connect(
+		_repeat_hint.add_theme_color_override.bind("font_color", Tokens.ACCENT)
+	)
+	_repeat_hint.focus_exited.connect(
+		_repeat_hint.add_theme_color_override.bind("font_color", Tokens.MUTED)
+	)
+	preload("res://scenes/title/pen.gd").attach(_choose_again)
+	_choose_again.custom_minimum_size = _choose_again.get_child(0).get_minimum_size()
 
 
 func _fit_reading() -> void:
 	var tall := size.x <= 1.2 * size.y
 	var speech: Control = $Line/Margin/Text
 	speech.em = 36 if tall else Tokens.SPEECH
-	if _choices is Replies:
+	if _choices is Replies and not _regression.visible:
 		var count := _choices.get_child_count()
 		_layout_replies(count)
 		# 여섯 갈래까지 있는 견본에서도 인물을 가리지 않고 각 답을 누를 수 있게 한다.
@@ -427,9 +452,9 @@ func _layout_options(returned: bool) -> void:
 	)
 	# 새 컨테이너는 오른쪽 앵커가 0이므로 왼쪽보다 먼저 확장한다.
 	_options.set_anchor_and_offset(
-		SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
+		SIDE_RIGHT, 0.9 if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
 	)
-	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
+	_options.set_anchor_and_offset(SIDE_LEFT, 0.1 if returned else CHOICE_SPLIT, 0.0)
 	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -Tokens.HUD_CLEARANCE)
 	_options.set_anchor_and_offset(
 		SIDE_TOP,
@@ -453,6 +478,8 @@ func _show_choice_context() -> Dictionary:
 
 
 func _layout_replies(count: int) -> void:
+	if _regression.visible:
+		return
 	# 별도 질문이 있는 견본 분기와 덱 선택은 기존 문맥도 함께 보여 준다.
 	var context := count > 2 or _choice_question.text != tr("어떻게 할까요?")
 	_context_panel.visible = context
@@ -478,7 +505,7 @@ func run_options(options: Array) -> int:
 	_skip.set_pressed_no_signal(false)
 	_skip_unread = false
 	set_playback_available(false)
-	var choices: VBoxContainer = VBoxContainer.new() if _regression.visible else Replies.new()
+	var choices := Replies.new()
 	$Options/Margin.add_child(choices)
 	_choices = choices
 	var returned := _regression.visible
@@ -500,7 +527,7 @@ func run_options(options: Array) -> int:
 		choices.add_child(button)
 		if not returned:
 			var note: String = badges.get(options[index], "")
-			(choices as Replies).decorate(button, note)
+			choices.decorate(button, note)
 			if (
 				options[_choice_index] in Progress.SHOWCASE_ENDS
 				and options[index] not in Progress.SHOWCASE_ENDS
@@ -510,10 +537,13 @@ func run_options(options: Array) -> int:
 				var previous: Button = choices.get_child(index - 1)
 				previous.focus_neighbor_bottom = previous.get_path_to(button)
 				button.focus_neighbor_top = button.get_path_to(previous)
-		if returned and _regression_is_failure and options[index] not in _before_regression:
-			_mark_new_choice(button)
-			if next_choice == null:
-				next_choice = button
+		else:
+			var fresh: bool = _regression_is_failure and options[index] not in _before_regression
+			choices.decorate(button, tr("새 선택") if fresh else "")
+			if fresh:
+				button.get_child(0).add_theme_color_override("font_color", Tokens.MUTED)
+				if next_choice == null:
+					next_choice = button
 	_fit_reading()
 	_options.scroll_vertical = 0
 	_options.show()
@@ -521,6 +551,10 @@ func run_options(options: Array) -> int:
 		choices.get_child(0).focus_neighbor_top = NodePath(".")
 		choices.get_child(-1).focus_neighbor_bottom = NodePath(".")
 	if returned:
+		# 복귀 안내에 초점이 있는 동안은 아직 아무 대답도 짚지 않았다.
+		choices.rows[0].current = false
+		choices._index = -1
+		choices._dial.hide()
 		if next_choice == null:
 			_repeat_hint.focus_neighbor_top = _repeat_hint.get_path_to(choices.get_child(-1))
 			_repeat_hint.focus_neighbor_bottom = _repeat_hint.get_path_to(choices.get_child(0))
@@ -533,27 +567,6 @@ func run_options(options: Array) -> int:
 	focus_current()
 	var index: int = await option_confirmed
 	return index
-
-
-func _mark_new_choice(button: Button) -> void:
-	var badge := Label.new()
-	badge.text = "새 선택"
-	badge.theme_type_variation = &"ChoiceBadge"
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(badge)
-	badge.anchor_top = 0.5
-	badge.anchor_bottom = 0.5
-	badge.offset_top = -Tokens.LG
-	badge.offset_bottom = Tokens.LG
-	badge.offset_left = Tokens.MD
-	badge.offset_right = Tokens.MD + Tokens.CHOICE_BADGE_WIDTH
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"hover_pressed"]:
-		var style: StyleBox = button.get_theme_stylebox(state).duplicate()
-		style.set_content_margin(SIDE_LEFT, badge.offset_right + Tokens.MD)
-		button.add_theme_stylebox_override(state, style)
 
 
 func cancel_options() -> void:
