@@ -22,7 +22,7 @@ func decorate(button: Button, badge: String) -> void:
 		mark.theme_type_variation = &"ChoiceBadge"
 		mark.mouse_filter = MOUSE_FILTER_IGNORE
 		button.add_child(mark)
-		kit.changed.connect(_align.bind(row, mark))
+		kit.changed.connect(func() -> void: _align(row, mark))
 		_align(row, mark)
 	button.self_modulate = Color.TRANSPARENT
 	button.focus_entered.connect(_aim.bind(rows.size() - 1))

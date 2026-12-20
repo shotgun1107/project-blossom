@@ -12,6 +12,7 @@ func _init() -> void:
 func _ready() -> void:
 	super()
 	$Advance.self_modulate = Color.TRANSPARENT
+	$Advance.mouse_filter = MOUSE_FILTER_IGNORE
 	$Advance.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	$Speaker.self_modulate = Color.TRANSPARENT
 
