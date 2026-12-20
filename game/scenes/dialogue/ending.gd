@@ -2,6 +2,7 @@ extends PanelContainer
 
 const EndingCode = preload("res://dialogue/ending_code.gd")
 const T = preload("res://scenes/common/blossom_theme.gd")
+const Surface = preload("res://scenes/dialogue/archive_surface.gd")
 const Pen = preload("res://scenes/title/pen.gd")
 const GUIDE := "커뮤니티에 엔딩을 등록할 때 이 코드를 사용하세요."
 
@@ -108,8 +109,19 @@ func _copy_to_clipboard(text: String) -> bool:
 
 
 func _ask_return() -> void:
+	_message.text = GUIDE
 	var prompt := preload("res://scenes/common/kit/prompt.gd").new()
-	prompt.configure("타이틀로 돌아갈까요?", "돌아가기", "저장하지 않은 진행이 사라집니다.", "")
+	prompt.kit = Surface.fixed
+	for button: BaseButton in [prompt.cancel, prompt.accept]:
+		button.kit = Surface.fixed
+		button.menu = true
+		button.gui_input.connect(
+			func(event: InputEvent) -> void:
+				if event is InputEventMouseMotion and not event.button_mask:
+					button.grab_focus()
+		)
+	var stay := "지금 읽던 위치를 자동 저장합니다." if $"../..".autosave_enabled else "저장하지 않은 진행이 사라집니다."
+	prompt.configure("타이틀로 돌아갈까요?", "돌아가기", "", stay)
 	$Layout.modulate.a = 0
 	prompt.answered.connect(
 		func(accepted: bool) -> void:
