@@ -1,9 +1,12 @@
 extends Control
 
+const T = preload("res://scenes/common/blossom_theme.gd")
+const DEMO := ["임시_숟가락", "임시_감정가표", "임시_감정서"]
 const Ports = preload("res://scenes/dialogue/board_ports.gd")
 const Card = preload("res://scenes/dialogue/board_card.gd")
 const Board = preload("res://dialogue/board.gd")
 
+var _kit: T = preload("res://scenes/common/blossom_theme.tres")
 var _board: Board
 var _changed: Array = []
 var _threads: Array = []
@@ -33,9 +36,69 @@ var _dragged := false
 
 
 func _ready() -> void:
+	get_viewport().size_changed.connect(_resize_cards)
 	$Flip.pressed.connect(_flip)
+	$Find.pressed.connect(_find_card)
+	_editor.add_theme_stylebox_override("panel", T.box(T.PANEL, T.LINE, 14, 12))
+	$"../Title".add_theme_font_override("font", _kit.voice)
+	$"../Title".add_theme_font_size_override("font_size", 30)
+	$"../Background".add_theme_stylebox_override("panel", T.box(T.BACKGROUND))
+	get_parent().add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	for button: Button in [$Flip, $Find, $"../Close"]:
+		button.add_theme_font_size_override("font_size", 14)
+		for state: String in ["normal", "hover", "focus", "pressed"]:
+			button.add_theme_stylebox_override(state, T.box(Color.TRANSPARENT))
+		button.add_theme_color_override("font_pressed_color", T.ACCENT)
+		button.add_theme_color_override("font_hover_color", T.ACCENT)
 	_cards.draw.connect(_draw_threads)
 	_actions.minimum_size_changed.connect(_fit_editor)
+
+
+func _resize_cards() -> void:
+	if is_visible_in_tree() and _board != null:
+		_header()
+		_render()
+
+
+func _draw() -> void:
+	for y: float in [5.0, size.y - 18]:
+		draw_line(Vector2(40, y), Vector2(size.x - 40, y), T.LINE)
+
+
+func _header() -> void:
+	$"../Title".size = Vector2(184, 64)
+	$"../Title".position.x = 56 if not _kit.right else size.x + 32 - 56 - 184
+	$"../Title".horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_RIGHT if _kit.right else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	$Status.horizontal_alignment = $"../Title".horizontal_alignment
+	var x := 48.0
+	for button: Button in [$"../Close", $Find, $Flip]:
+		var width := 82 if button == $"../Close" else 99
+		button.size = Vector2(width, 44)
+		button.global_position = Vector2(x if _kit.right else get_parent().size.x - x - width, 10)
+		x += width
+
+
+func _find_card() -> void:
+	cancel()
+	_editor.position = Vector2(clampf($Find.position.x, 0, size.x - _editor.size.x), 0)
+	_editor.show()
+	_button(_actions, "시점 복귀", _center.bind("")).grab_focus()
+	for id: String in _panels:
+		_button(_actions, _names[id], _center.bind(id))
+	_button(_actions, "취소", cancel)
+
+
+func _center(id: String) -> void:
+	cancel()
+	if id.is_empty():
+		_cards.position = Vector2.ZERO
+		$Find.grab_focus()
+	else:
+		_cards.move_child(_panels[id], -1)
+		_cards.position = $Plane.size / 2 - _panels[id].get_rect().get_center()
+		_buttons[id].grab_focus()
 
 
 func _fit_editor() -> void:
@@ -44,6 +107,7 @@ func _fit_editor() -> void:
 
 
 func display(board: Board) -> void:
+	_header()
 	if board != _board:
 		if _board != null:
 			_board.changed.disconnect(_update)
@@ -93,7 +157,11 @@ func _render() -> void:
 		_panels[id] = panel
 		var back := _backs.has(id)
 		panel.setup(id, _board._cards[id].get("그림", ""), back, card.cells.size())
-		panel.position = Vector2(saved[id][0], saved[id][1]) if saved.has(id) else Vector2(-512, 0)
+		panel.position = (
+			_mirror(Vector2(saved[id][0], saved[id][1]), panel)
+			if saved.has(id)
+			else Vector2(-512, 0)
+		)
 		_buttons[id] = _button(panel, "", _flip.bind(id))
 		var recent := _changed.any(func(key: String) -> bool: return key.begins_with(id + "."))
 		panel.face(_buttons[id], _names[id], card.observation, recent)
@@ -144,6 +212,25 @@ func _flip(id := "") -> void:
 	_render()
 
 
+# 슬롯은 항상 왼쪽 배치의 판 좌표다. 읽고 쓸 때 같은 변환을 한 번씩 적용한다.
+func _mirror(point: Vector2, panel: Control) -> Vector2:
+	if _kit.right:
+		point.x = $Plane.size.x - panel.size.x - point.x
+	return point
+
+
+func _demo_position(id: String, card: Vector2) -> Vector2:
+	var column := DEMO.find(id)
+	# 시제품 머리와 꼬리 여백을 제외한 영역에서 가용 거리의 비율을 판 좌표로 옮긴다.
+	var window: Vector2 = get_parent().size
+	var top := .1285 * window.y
+	var height := window.y - top - .086 * window.y
+	var space := Vector2(window.x, height) - card
+	var margin := Vector2(.095 * window.x, minf(.064 * height, space.y * .5))
+	var fraction := Vector2(column * .5, .84 if column == 1 else .16)
+	return (Vector2(0, top) - position + margin + (space - margin * 2) * fraction).round()
+
+
 func _arrange() -> void:
 	if not is_visible_in_tree():
 		return
@@ -159,17 +246,23 @@ func _arrange() -> void:
 			continue
 		var rect := _panels[id].get_rect()
 		rect.size.y = maxf(184, rect.size.y)
+		var demo := id in DEMO
 		while true:
 			var slot := index % 3
 			rect.position = Vector2([24, 360, 696][slot], 10 + floori(index / 3.0) * 452)
 			if slot == 1:
 				rect.position.y += 64
-			index += 1
+			if demo:
+				rect.position = _demo_position(id, rect.size)
+				demo = false
+			else:
+				index += 1
+			rect.position = _mirror(rect.position, _panels[id])
 			if not taken.any(func(other: Rect2) -> bool: return rect.grow(12).intersects(other)):
 				break
 		taken.append(rect)
 		_panels[id].position = rect.position
-		_board.place(id, rect.position)
+		_board.place(id, _mirror(rect.position, _panels[id]))
 	_cards.queue_redraw()
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is Button:
@@ -194,6 +287,14 @@ func _input(event: InputEvent) -> void:
 		):
 			_flip()
 		_key_move(event)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			var id := _card_at(event.position)
+			if _editor.visible or _moving != null or not _link.is_empty():
+				cancel()
+			elif not id.is_empty():
+				_select_card(id)
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_begin(event.position)
@@ -202,7 +303,7 @@ func _input(event: InputEvent) -> void:
 			_drop(event.position)
 		elif _moving != null:
 			if _dragged and _moving != _cards:
-				_board.place(_panels.find_key(_moving), _moving.position)
+				_board.place(_panels.find_key(_moving), _mirror(_moving.position, _moving))
 			_moving = null
 			set_deferred("_dragged", false)
 	elif event is InputEventMouseMotion and not _link.is_empty():
@@ -353,7 +454,7 @@ func _key_move(event: InputEventKey) -> void:
 	var panel := _panels[id]
 	panel.position += delta
 	_limit_card(panel)
-	_board.place(id, panel.position)
+	_board.place(id, _mirror(panel.position, panel))
 	if _editor.visible:
 		_open_editor(id)
 	_cards.queue_redraw()
@@ -382,7 +483,7 @@ func _limit_pan() -> void:
 
 func _begin(point: Vector2) -> void:
 	_dragged = false
-	if point.y < global_position.y:
+	if point.y < global_position.y - 10:
 		return
 	if _editor.visible:
 		if not _editor.get_global_rect().has_point(point):
@@ -442,7 +543,8 @@ func _select_thread(point: Vector2) -> bool:
 	near.y += -146 if near.y >= 146 else 16
 	_editor.position = near.clamp(Vector2.ZERO, size - Vector2(_editor.size.x, 144))
 	_editor.show()
-	_label(_actions, _names[a] + " — " + _names[b])
+	_shade([a, b])
+	_label(_actions, _relation(_selected))
 	_button(_actions, _cut_text("끊기", a, b), _connect_cards.bind(a, b, false)).grab_focus()
 	_button(_actions, "취소", cancel)
 	_cards.queue_redraw()
@@ -464,7 +566,7 @@ func _draw_threads() -> void:
 		for index in 2:
 			var card: Card = _panels[pair[index]]
 			card.linked.append(Ports.facing(card.get_rect(), path[0 if index == 0 else -1]))
-		_cards.draw_polyline(path, Card.T.MUTED, 4 if pair == _selected else 2, true)
+		_cards.draw_polyline(path, T.ACCENT if pair == _selected else T.MUTED, 2, true)
 		if _flows.has(pair):
 			_arrow(path[-1], path[-2].direction_to(path[-1]))
 		if _flows.has([pair[1], pair[0]]):
@@ -484,6 +586,22 @@ func _endpoint(id: String, other: String) -> Vector2:
 	return Ports.pin(rect, _pins.get([id, other], side))
 
 
+func _relation(pair: Array) -> String:
+	var forward := _flows.has(pair)
+	var backward := _flows.has([pair[1], pair[0]])
+	var mark := "→" if forward else "—"
+	if backward:
+		mark = "↔" if forward else "←"
+	return "%s %s %s" % [_names[pair[0]], mark, _names[pair[1]]]
+
+
+func _shade(active: Array) -> void:
+	for id: String in _panels:
+		_panels[id].modulate = (
+			Color.WHITE if active.is_empty() or id in active else Color(.68, .68, .68)
+		)
+
+
 func cancel() -> void:
 	_picked = Vector2.ZERO
 	_dragged = _moving != null
@@ -497,23 +615,20 @@ func cancel() -> void:
 	_cards.queue_redraw()
 	_clear(_actions)
 	_editor.hide()
+	_shade([])
 	if _buttons.is_empty():
 		$Status.text = "획득한 카드가 없습니다."
 	else:
-		$Status.text = "점에서 끌어 잇기 · 실 눌러 끊기 · 방향키로 카드 이동 · Shift+방향키로 판 이동"
+		$Status.text = "눌러 뒤집기     끌어 이동     점에서 끌어 실 잇기     실 눌러 끊기     방향키 이동 · Shift 판 이동"
 		for pair: Array in _threads:
-			var forward := _flows.has(pair)
-			var backward := _flows.has([pair[1], pair[0]])
-			var mark := "→" if forward else "—"
-			if backward:
-				mark = "↔" if forward else "←"
-			$Status.text += "      실   %s %s %s" % [_names[pair[0]], mark, _names[pair[1]]]
+			$Status.text += "      실   " + _relation(pair)
 	if _buttons.has(_source):
 		_buttons[_source].grab_focus()
 	_source = ""
 
 
 func _open_editor(id: String) -> void:
+	_shade([id])
 	var rect := _panels[id].get_global_rect()
 	var point := rect.position - global_position
 	var x := point.x + rect.size.x + 8
@@ -566,8 +681,20 @@ func _select_cell(address: String, options: Array) -> void:
 	_source = address
 	_clear(_actions)
 	var status := _label(_actions, _address_text(address))
+	var cards: Dictionary = _board.view().cards
 	for option: Variant in options + [null]:
-		_button(_actions, _option(option), _choose.bind(address, option, status))
+		var action := _button(_actions, _option(option), _choose.bind(address, option, status))
+		if option != null and option.has("참조"):
+			var ref: String = option["참조"]
+			var card: Dictionary = cards[ref.get_slice(".", 0)]
+			var value: Variant = card.cells[ref.get_slice(".", 1)].value
+			var caption := _label(action, "지금은 " + ("미선택" if value == null else value))
+			caption.add_theme_font_size_override("font_size", 12)
+			caption.add_theme_color_override("font_color", T.MUTED)
+			caption.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			action.accessibility_description = caption.text
 	_button(_actions, "취소", cancel)
 	_actions.get_child(1).grab_focus()
 
@@ -605,12 +732,22 @@ func _label(parent: Control, text: String) -> Label:
 	var label := Label.new()
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.text = text
+	label.add_theme_font_override("font", _kit.voice)
+	label.add_theme_font_size_override("font_size", 17)
 	parent.add_child(label)
 	return label
 
 
 func _button(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
+	if parent == _actions:
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size.y = 40
+		button.add_theme_font_override("font", _kit.voice)
+		for state: String in ["normal", "hover", "focus", "pressed"]:
+			button.add_theme_stylebox_override(state, T.box(Color.TRANSPARENT))
+		button.add_theme_color_override("font_hover_color", T.ACCENT)
+		button.add_theme_color_override("font_pressed_color", T.ACCENT)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.text = text
 	button.focus_entered.connect(_reveal.bind(button))

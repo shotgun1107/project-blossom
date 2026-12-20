@@ -24,6 +24,7 @@ func _run() -> void:
 	await _module()
 	for touch: bool in [false, true]:
 		await _small(touch)
+	await _demo()
 	await create_timer(0.15).timeout
 	if _failures == 0:
 		print("추리 보드 마우스·키보드 편집 검사 통과")
@@ -545,4 +546,84 @@ func _small(touch: bool) -> void:
 		_check(canvas._link == "B" and canvas._moving == null, "판 경계에서는 실만 잡음")
 		_key(KEY_ESCAPE)
 		_pointer(at, -1, touch)
+	_view.free()
+
+
+func _demo() -> void:
+	_view = ViewScene.instantiate()
+	_view.autostart = false
+	root.add_child(_view)
+	_view.play_file("res://tests/dialogue/fixtures/view/program.json")
+	var kit: Theme = _view.get_node("Board").theme
+	var canvas := _view.get_node("Board/Content")
+	var cards := {}
+	for id: String in canvas.DEMO:
+		cards[id] = _card(id.trim_prefix("임시_"), "관찰", [{"고정": "은제식기"}])
+	var board := Board.new(cards)
+	_view.board = board
+	for id: String in cards:
+		board.acquire(id)
+	var left := {}
+	for right: bool in [false, true]:
+		kit.right = right
+		root.size = Vector2i(320, 180) if right else Vector2i(960, 540)
+		await process_frame
+		_key(KEY_B)
+		await process_frame
+		await process_frame
+		var ordered: Array[float] = []
+		for id: String in canvas.DEMO:
+			var rect: Rect2 = canvas._panels[id].get_rect()
+			ordered.append(rect.position.x)
+			if right:
+				_check(rect.end.x + left[id][0] == canvas.get_node("Plane").size.x, "좌우 반전")
+			var title: Label = canvas._buttons[id].get_child(0)
+			var name_rect := title.get_global_rect()
+			var low := name_rect.get_center()
+			low.y = name_rect.end.y - 1
+			_pointer(low, 1, true)
+			_pointer(low, -1, true)
+			_check(canvas._buttons.has(id + ".색"), "이름 띠 아래 터치")
+			var note: Rect2 = canvas._buttons[id + ".색"].get_global_rect()
+			low.y = note.end.y - 1
+			_pointer(low, 1, true)
+			_pointer(low, -1, true)
+			_check(canvas._source == id + ".색", "해석 칸 아래 터치")
+			_key(KEY_ESCAPE)
+		_check(
+			(
+				ordered[0] > ordered[1] and ordered[1] > ordered[2]
+				if right
+				else ordered[0] < ordered[1] and ordered[1] < ordered[2]
+			),
+			"시연 카드 순서"
+		)
+		_key(KEY_F)
+		var find: Button = canvas.get_node("Find")
+		_click(find)
+		await process_frame
+		await process_frame
+		_click(canvas._actions.get_child(1))
+		var focus := root.gui_get_focus_owner()
+		_check(focus == canvas._buttons[board.acquired()[0]], "카드 찾기로 이름에 초점")
+		_check(not canvas._cards.position.is_zero_approx(), "찾은 카드로 시점 이동")
+		_click(find)
+		await process_frame
+		await process_frame
+		_click(canvas._actions.get_child(0))
+		_check(canvas._cards.position == Vector2.ZERO and find.has_focus(), "시점 복귀")
+		if not right:
+			left = board.snapshot().positions
+		else:
+			_check(left == board.snapshot().positions, "배치 변경은 슬롯 좌표 유지")
+			var spoon := "임시_숟가락"
+			canvas._buttons[spoon].grab_focus()
+			_key(KEY_RIGHT)
+			_check(board.snapshot().positions[spoon][0] == left[spoon][0] - 16, "오른쪽 배치에서 이동 저장")
+			_key(KEY_B)
+			_key(KEY_B)
+			await process_frame
+			_check(canvas._panels[spoon].position.x == ordered[0] + 16, "다시 열어 같은 화면 좌표 복원")
+		_key(KEY_B)
+	kit.right = false
 	_view.free()

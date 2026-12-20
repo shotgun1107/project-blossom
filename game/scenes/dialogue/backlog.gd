@@ -230,6 +230,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if not button.disabled:
 			get_viewport().set_input_as_handled()
 			button.button_pressed = not button.button_pressed
+	elif key == KEY_J and not $"../HistoryControls/OpenBacklog".disabled:
+		get_viewport().set_input_as_handled()
+		$"../HistoryControls/OpenBacklog".pressed.emit()
 	elif key == KEY_PAGEUP and not $"../HistoryControls/Rewind".disabled:
 		get_viewport().set_input_as_handled()
 		_rewind(1)

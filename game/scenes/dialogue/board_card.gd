@@ -28,8 +28,17 @@ func setup(id: String, image: String, back: bool, fields: int) -> void:
 	_back = back
 	if not image.is_empty() and ResourceLoader.exists(image, "Texture2D"):
 		_picture = load(image) as Texture2D
-	size = Vector2(208, 344 + 58 * maxi(0, fields - 1))
-	_next_y = size.y - 14 - fields * 58
+	size = Vector2(208, maxi(366, 344 + 58 * (fields - 1)))
+	if SUITS.has(id) and get_viewport().get_screen_transform().get_scale().x <= 1:
+		size = size.max(Vector2(224, 378))
+	_next_y = size.y - _bottom() - fields * 58
+
+
+func _bottom() -> float:
+	var scale_y := get_viewport().get_screen_transform().get_scale().y
+	if _back and scale_y >= .6:
+		return 14
+	return clampf(ceilf(13 / scale_y), 14, 40)
 
 
 func _draw() -> void:
@@ -48,9 +57,13 @@ func _draw() -> void:
 		var ink := T.TEXT if side in linked else BRASS
 		draw_circle(at, 5 if hot == side else 3, T.FOCUS if hot == side else ink, true, -1, true)
 	if _back:
-		_mark(Vector2(size.x / 2, 82), RIM)
+		var center := size.x / 2
+		for edge: int in [-1, 1]:
+			draw_line(Vector2(center + edge * 12, 25), Vector2(center + edge * 45, 25), RIM)
+			draw_line(Vector2(center + edge * 50, 158), Vector2(center + edge * 70, 158), RIM)
+		_mark(Vector2(center, 94), RIM)
 		return
-	var art := Rect2(6, 6, size.x - 12, size.y - 56)
+	var art := Rect2(6, 6, size.x - 12, size.y - 54 - _bottom())
 	draw_rect(art, _suit[1])
 	if _picture:
 		var crop := _picture.get_size()
@@ -58,30 +71,32 @@ func _draw() -> void:
 		var region := art.size / maxf(fit.x, fit.y)
 		draw_texture_rect_region(_picture, art, Rect2((crop - region) / 2, region))
 	var center := Vector2(size.x / 2, 80)
+	var radius := center.x - 16
 	draw_set_transform(center, 0, Vector2(1, .66))
-	draw_arc(Vector2.ZERO, 88, PI, TAU, 64, BRASS, 1, true)
+	draw_arc(Vector2.ZERO, radius, PI, TAU, 64, BRASS, 1, true)
 	draw_set_transform(Vector2.ZERO)
 	for edge: int in [-1, 1]:
-		var corner := Vector2(center.x + 88 * edge, art.end.y - 18)
+		var corner := Vector2(center.x + radius * edge, art.end.y - 18)
 		draw_line(Vector2(corner.x, center.y), corner, BRASS)
 		draw_line(corner, Vector2(center.x + 16 * edge, corner.y), BRASS)
 		draw_line(
-			Vector2(center.x + 48 * edge, size.y - 30),
-			Vector2(center.x + 71 * edge, size.y - 30),
+			Vector2(center.x + 48 * edge, size.y - 24 - _bottom()),
+			Vector2(center.x + 71 * edge, size.y - 24 - _bottom()),
 			RIM
 		)
 	_mark(Vector2(center.x, art.end.y - 18), BRASS)
 
 
 func _mark(at: Vector2, ink: Color) -> void:
+	var magnify := Vector2.ONE * (1.75 if _back else 1.0)
 	match _suit[0]:
 		"Ⅰ":
-			draw_set_transform(at, .58, Vector2.ONE)
+			draw_set_transform(at, .58, magnify)
 			draw_line(Vector2(0, -1), Vector2(0, 13), ink, 2, true)
-			draw_set_transform(at, .58, Vector2(.73, 1))
+			draw_set_transform(at, .58, Vector2(.73, 1) * magnify)
 			draw_circle(Vector2(0, -7), 6, ink, false, 1.6, true)
 		"Ⅱ":
-			draw_set_transform(at, 0)
+			draw_set_transform(at, 0, magnify)
 			draw_line(Vector2(0, -12), Vector2(0, 11), ink, 2)
 			draw_line(Vector2(-8, 11), Vector2(8, 11), ink, 2)
 			draw_line(Vector2(-10, -7), Vector2(10, -7), ink, 2)
@@ -94,7 +109,7 @@ func _mark(at: Vector2, ink: Color) -> void:
 				)
 				draw_arc(Vector2(x, 3), 5, 0, PI, 16, ink, 1.5, true)
 		"Ⅲ":
-			draw_set_transform(at, .7)
+			draw_set_transform(at, .7, magnify)
 			draw_colored_polygon(
 				[Vector2(0, -16), Vector2(5, -4), Vector2(0, 9), Vector2(-5, -3)], ink
 			)
@@ -130,11 +145,11 @@ func face(grip: Button, title: String, observation: String, changed: bool) -> vo
 	grip.size = Vector2(size.x - 12, (_next_y if _back else size.y - 6) - 6)
 	grip.accessibility_name = title + (" 뒷면" if _back else " 앞면") + " · 뒤집기"
 	if _back:
-		_letter(grip, _suit[0], 6, 22, 14, RIM)
-		_letter(grip, title, 102, 32, 19, T.INK)
-		_letter(grip, observation, 138, grip.size.y - 147, 14, Color("#282324"))
+		_letter(grip, _suit[0], 8, 22, 14, RIM)
+		_letter(grip, title, 136, 32, 19, T.INK)
+		_letter(grip, observation, 171, grip.size.y - 179, 14, Color("#282324"))
 	else:
-		_letter(grip, title, grip.size.y - 46, 44, 19, T.INK)
+		_letter(grip, title, grip.size.y - 40 - _bottom(), 44, 19, T.INK)
 		_letter(grip, _suit[0], 1, 22, 14, BRASS).add_theme_stylebox_override(
 			"normal", T.box(_suit[1])
 		)
@@ -168,7 +183,16 @@ func note(button: Button, value: String, source: String, recent: bool) -> void:
 	button.accessibility_name = " ".join([button.text, value, source])
 	var top := 4 if recent or not source.is_empty() else 15
 	var result := _letter(button, value, top, 24, 16, T.TEXT)
+	result.size.x -= 18
 	result.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var origin := _letter(button, source, 30, 20, 12, T.MUTED)
 	origin.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	button.draw.connect(_indicator.bind(button, top + 13))
 	_next_y += 58
+
+
+func _indicator(button: Button, y: float) -> void:
+	var x := button.size.x - 14
+	button.draw_polyline(
+		[Vector2(x - 3, y - 2), Vector2(x, y + 1), Vector2(x + 3, y - 2)], T.MUTED, 1.5, true
+	)
