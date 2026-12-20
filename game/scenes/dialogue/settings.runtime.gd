@@ -16,7 +16,9 @@ class WindowShortcut:
 		handle.call(event, get_viewport())
 
 
+var large := false
 var error_message := ""
+var _kit: Theme = preload("res://scenes/common/blossom_theme.tres")
 var _values := Store.SYSTEM_DEFAULTS.duplicate()
 var _store: Store
 
@@ -41,6 +43,8 @@ func load_from(path: String) -> bool:
 
 
 func value(key: String) -> Variant:
+	if key == "reduce_shake_flash" and reduced_by_device():
+		return true
 	return _values[key]
 
 
@@ -101,3 +105,16 @@ func _add_window_shortcut(node: Node) -> void:
 		shortcut.name = "_FullscreenShortcut"
 		shortcut.handle = _handle_shortcut
 		node.add_child(shortcut, false, Node.INTERNAL_MODE_FRONT)
+
+
+func appearance(right: bool, big: bool) -> bool:
+	large = big
+	_kit.right = right
+	return true
+
+
+func reduced_by_device() -> bool:
+	return (
+		DisplayServer.get_name() != "headless"
+		and DisplayServer.accessibility_should_reduce_animation()
+	)

@@ -32,6 +32,18 @@ func _run() -> void:
 	_check(options.visible and panel._auto.disabled and panel._skip.disabled, "응답 대기")
 	_key(KEY_DOWN)
 	var second := root.gui_get_focus_owner()
+	var settings := _view.get_node("Settings")
+	_key(KEY_O)
+	settings._large.pressed.emit()
+	settings._reduce_shake_flash.button_pressed = true
+	settings.hide()
+	_check(panel._choices.rows[0].em > 21 and second.has_focus(), "현재 응답 확대와 초점 유지")
+	_key(KEY_UP)
+	_check(panel._choices._dial.angles == Vector2(-6, -30), "동작 줄이기는 첫 답으로 즉시 이동한다")
+	_key(KEY_DOWN)
+	_check(panel._choices._dial.angles == Vector2(6, 30), "두 번째 답으로도 즉시 이동한다")
+	var motion: Tween = panel._choices._dial._motion
+	_check(not motion or not motion.is_running(), "초점 이동 애니메이션이 남지 않는다")
 	_key(KEY_H)
 	_key(KEY_ESCAPE)
 	_check(options.is_visible_in_tree() and not _view._menu.visible, "그림에서 한 단계만 복귀")
@@ -60,6 +72,7 @@ func _check_badges() -> void:
 		replies.kit.right = right
 		await process_frame
 		var row: Control = replies.rows[1]
+		_check(row.em > 21, "이후 선택지의 양쪽 배치에 큰 글자 적용")
 		var button := row.get_parent()
 		var mark: Label = button.get_child(0)
 		_check(row.history.is_empty() and button.get_child_count() == 1, "표식을 한 번만 그린다")
