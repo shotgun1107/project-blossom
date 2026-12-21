@@ -3,23 +3,6 @@ extends PanelContainer
 const Format = preload("res://dialogue/format.gd")
 const History = preload("res://dialogue/history.gd")
 const ModuleCall = preload("res://scenes/dialogue/module_call.gd")
-const SECTION_TITLES := {
-	"시연무대": "견본 길목",
-	"시연나루": "나루",
-	"시연오솔길": "오솔길",
-	"시연갈림길": "갈림길",
-	"시연기억길": "숨은 길",
-	"시연겹조명": "물안개 낀 길",
-	"시연수문앞": "수문 앞",
-	"시연강호1층": "강호 1층",
-	"시연강호객잔": "객잔",
-	"시연강호2층": "강호 2층",
-	"시연강호수련": "수련",
-	"시연강호3층": "강호 3층",
-	"시연강호사건": "사건 조사",
-	"시연강호누각": "누각 조사",
-}
-
 const Surface = preload("res://scenes/dialogue/archive_surface.gd")
 const Row = preload("res://scenes/dialogue/archive_line.gd")
 const Prompt = preload("res://scenes/common/kit/prompt.gd")
@@ -99,7 +82,7 @@ func open(entries: Array, marks: Array) -> void:
 			var text: String = mark["text"]
 			if mark["kind"] == "section":
 				_entries.add_child(HSeparator.new())
-				_add_row("구간", tr(SECTION_TITLES.get(text, text)), " · ")
+				_add_row("구간", Surface.section_title(text), " · ")
 			else:
 				rows.append(_add_row("고른 선택", text, " · "))
 		if index == entries.size():

@@ -297,7 +297,7 @@ func _summary_text(summary: Dictionary) -> String:
 	var time := "저장 시각 확인 불가"
 	if modified > 0:
 		time = Time.get_datetime_string_from_unix_time(modified + KST_OFFSET, true) + " KST"
-	return "%s\n%s" % [summary["scene"], time]
+	return "%s\n%s" % [Surface.section_title(summary["scene"]), time]
 
 
 func _focus_load_or_close() -> void:

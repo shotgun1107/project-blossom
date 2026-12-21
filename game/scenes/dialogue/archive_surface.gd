@@ -3,8 +3,40 @@ extends RefCounted
 const T = preload("res://scenes/common/blossom_theme.gd")
 const KIT: T = preload("res://scenes/common/blossom_theme.tres")
 
+const SECTION_TITLES := {
+	"시작": "시작",
+	"우회": "우회",
+	"안내길": "안내길",
+	"혼잣길": "혼잣길",
+	"시연무대": "견본 길목",
+	"시연나루": "나루",
+	"시연오솔길": "오솔길",
+	"시연갈림길": "갈림길",
+	"시연기억길": "숨은 길",
+	"시연겹조명": "물안개 낀 길",
+	"시연수문앞": "수문 앞",
+	"시연강호1층": "강호 1층",
+	"시연강호객잔": "객잔",
+	"시연강호2층": "강호 2층",
+	"시연강호수련": "수련",
+	"시연강호3층": "강호 3층",
+	"시연강호사건": "사건 조사",
+	"시연강호누각": "누각 조사",
+}
+
 # 시제품은 화면의 위치만 바꾼다. 가운데 확인 창 안의 읽기 순서는 양쪽에서 같다.
 static var fixed := T.new()
+
+
+static func section_title(scene: String) -> String:
+	if SECTION_TITLES.has(scene):
+		return TranslationServer.translate(SECTION_TITLES[scene])
+	if not scene.begins_with("제0장_"):
+		return ""
+	# 같은 편의 분기 장면도 시작 장면에 붙인 글 키를 공유한다.
+	var key := "제0장_%s_시작_편제목" % scene.get_slice("_", 1)
+	var title := String(TranslationServer.translate(key))
+	return "제0장" if title == key else title
 
 
 static func style(panel: PanelContainer, width: int, heading: String, close: Button) -> void:

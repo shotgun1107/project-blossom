@@ -110,6 +110,28 @@ class ScriptDiffTests(unittest.TestCase):
                 self.assertEqual(caught.exception.location.line, 4)
                 self.assertIn("원고 표기 오류", str(caught.exception))
 
+    def test_only_existing_episode_starts_supply_titles(self):
+        scenes = self.work / "장면" / "0장" / "광산"
+        scenes.mkdir(parents=True)
+        (scenes / "제0장_광산_시작.yml").write_text(
+            "- 서술: 객잔_서술", encoding="utf-8"
+        )
+        texts = self.work / "글" / "ko" / "광산.yml"
+        texts.parent.mkdir(parents=True)
+        original = self.texts.read_text(encoding="utf-8")
+        title = "제0장_광산_시작_편제목: 〈광산〉\n"
+        texts.write_text(original + title, encoding="utf-8")
+        self.assertEqual(compare([self.manuscript], self.mapping, [texts]), [])
+        texts.write_text(
+            original.replace("비가 내렸다.", "비가 그쳤다.")
+            + title
+            + "제0장_미등록_시작_편제목: 〈미등록〉\n",
+            encoding="utf-8",
+        )
+        changed, extra = compare([self.manuscript], self.mapping, [texts])
+        self.assertIn("변경", changed)
+        self.assertIn("추가 원고 위치 없음 · 글 키 '제0장_미등록_시작_편제목'", extra)
+
     def test_only_declared_character_name_keys_are_excluded(self):
         text = self.texts.read_text(encoding="utf-8")
         self.texts.write_text(
