@@ -151,6 +151,7 @@ class ModuleSchemaTests(unittest.TestCase):
         self.rejected(ENTRY, "- 이동: 안내", (0, "이동"), "조각이 아닌")
 
     def test_module_clue_and_stage_effect_compile_together(self):
+        self.write("글/ko/단서.yml", "발견: 발견한 단서")
         self.write("정의/전역단서.yml", "발견: {타입: 논리, 기본값: false}")
         defaults = (
             Path(__file__).parent / "fixtures" / "stage_effect" / "연출기본값.yml"

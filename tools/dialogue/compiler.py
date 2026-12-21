@@ -31,9 +31,10 @@ from .schema import (
     _mapping,
     _record,
     _string,
-    load_clues,
+    load_clue_document,
     validate_assets,
     validate_characters,
+    validate_clues,
     validate_variables,
 )
 from .stage_effect import (
@@ -489,7 +490,8 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
     script = game_dir / "대본"
     defs_dir = script / "정의"
     characters = load_yaml(defs_dir / "인물.yml")
-    clues = load_clues(defs_dir)
+    clue_doc = load_clue_document(defs_dir)
+    clues = validate_clues(clue_doc) if clue_doc else {}
     definitions = Definitions(
         characters=validate_characters(characters, game_dir),
         variables=validate_variables(load_yaml(defs_dir / "상태.yml"), clues),
@@ -545,6 +547,11 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
         for scene, file in scene_files.items()
     }
     checkpoints.check_references()
+    for checkpoint, location in checkpoints.declarations.items():
+        keys.require(checkpoint, location, name=True)
+    if clue_doc:
+        for clue in clues:
+            keys.require(clue, clue_doc.location((clue,), key=True), name=True)
     keys.check_orphans()
     _check_placeholders(keys.texts, name_keys)
     bundle: dict[str, object] = {

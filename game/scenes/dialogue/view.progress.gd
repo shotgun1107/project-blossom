@@ -171,9 +171,7 @@ static func step_to_wait(
 					previous_options = point["event"].get("options", previous_options)
 			view._history = result["history"]
 			view._restore_current(true)
-			dialogue.present_regression(
-				returned.current["current_checkpoint"], view._clues, previous_options
-			)
+			dialogue.present_regression(returned.current, view._clues, previous_options)
 			return {"restored": true}
 		if not result.get("ok", false):
 			error = SlotRestore.wait_error(declaration, result["error"])
