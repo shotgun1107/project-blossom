@@ -72,6 +72,15 @@ func _play(cursor: Dictionary, state: Dictionary, index: int, answers: Dictionar
 	var last_line := ""
 	for step in range(1000):
 		var scene: String = cursor["scene"]
+		if scene == "제0장_회색비둘기_시작":
+			var complete: bool = (
+				index == BUTTONS.size()
+				and last_line == PREFIX + "모퉁이_975_2"
+				and cursor["index"] == 0
+			)
+			if not complete:
+				push_error("종막 진입 오류 · %s · %s" % [last_line, cursor])
+			return int(complete)
 		_seen[scene] = true
 		var result := Runner.step(_program, cursor, state)
 		if not result["ok"]:
@@ -90,13 +99,7 @@ func _play(cursor: Dictionary, state: Dictionary, index: int, answers: Dictionar
 						push_error("분기 오류 · %s → %s · %s" % [scene, target, answers])
 						return 0
 				"엔딩":
-					if (
-						index == BUTTONS.size()
-						and last_line == PREFIX + "모퉁이_975_2"
-						and event["값"] == "제0장"
-					):
-						return 1
-					push_error("엔딩 오류 · %s · %s" % [last_line, event])
+					push_error("종막 진입 전 엔딩 · %s · %s" % [last_line, event])
 					return 0
 		cursor = result["cursor"]
 		state = result["state"]
