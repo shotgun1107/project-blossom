@@ -71,7 +71,7 @@ static func step(
 				return _failure(cursor, state, "복귀점에는 ID와 바로 뒤 대사 또는 선택이 필요합니다.")
 			event = command.duplicate(true)
 		"강제회귀":
-			return _regress(scenes, cursor, state, value, clues, current_checkpoint, checkpoints)
+			return _regress(program, cursor, state, value, clues, current_checkpoint, checkpoints)
 		"이동":
 			destination = value
 		"분기":
@@ -180,7 +180,7 @@ static func step(
 
 
 static func _regress(
-	scenes: Dictionary,
+	program: Dictionary,
 	cursor: Dictionary,
 	state: Dictionary,
 	value: Variant,
@@ -209,13 +209,17 @@ static func _regress(
 	):
 		return _failure(cursor, state, context + "복귀점 사본에 대기 커서 또는 일반 상태가 없습니다.")
 	var landing: Dictionary = point["cursor"]
-	if not _matches_checkpoint(scenes, landing, target):
+	if not _matches_checkpoint(program["scenes"], landing, target):
 		return _failure(cursor, state, context + "사본의 커서가 대상 복귀점의 대기 위치가 아닙니다.")
+	var restored: Dictionary = point["state"].duplicate()
+	var variables: Dictionary = program.get("variables", {})
+	for id: String in variables:
+		if variables[id].get("범위") == "회차":
+			if not state.has(id):
+				return _failure(cursor, state, context + "회귀 직전 회차 상태가 없습니다. (%s)" % id)
+			restored[id] = state[id]
 	var result := _success(
-		landing.duplicate(),
-		point["state"].duplicate(),
-		{"op": "강제회귀", "값": value.duplicate()},
-		clues.duplicate()
+		landing.duplicate(), restored, {"op": "강제회귀", "값": value.duplicate()}, clues.duplicate()
 	)
 	result["current_checkpoint"] = target
 	return result
