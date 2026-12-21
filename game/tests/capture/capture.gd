@@ -81,6 +81,8 @@ func _step(op: String, arg: Variant) -> bool:
 			return error.is_empty() and await _line(arg, false)
 		"line", "advance":
 			return await _line(arg, op == "advance")
+		"saved":
+			return preload("res://dialogue/slots.gd").has_slot(_view().slots_path, int(arg))
 		"key":
 			await _key(OS.find_keycode_from_string(arg))
 			return true
@@ -112,9 +114,18 @@ func _line(id: String, advance: bool) -> bool:
 	return true
 
 
+func _control(path: String) -> Node:
+	# 설정 탭과 콘텐츠는 실행 중 이름 없는 컨테이너 아래에 배치된다.
+	var parts := path.split("/**/", true, 1)
+	var parent := _title.get_node_or_null(NodePath(parts[0]))
+	if parent == null or parts.size() == 1:
+		return parent
+	return parent.find_child(parts[1], true, false)
+
+
 func _control_step(op: String, id: String) -> bool:
 	var choice := op in ["choose", "choice"]
-	var find := _choice.bind(id) if choice else _title.get_node_or_null.bind(NodePath(id))
+	var find := _choice.bind(id) if choice else _control.bind(id)
 	var ready := func() -> bool:
 		var node: Node = find.call()
 		if node is Window:
@@ -123,7 +134,7 @@ func _control_step(op: String, id: String) -> bool:
 			return false
 		return (
 			op not in ["choose", "choice", "click", "enabled"]
-			or (node is Button and not node.disabled)
+			or (node is BaseButton and not node.disabled)
 		)
 	if not await _wait(ready):
 		return false
@@ -178,7 +189,7 @@ func _key(code: Key) -> void:
 		await get_tree().process_frame
 
 
-func _click_button(button: Button) -> void:
+func _click_button(button: BaseButton) -> void:
 	var point := button.get_global_transform_with_canvas() * (button.size * 0.5)
 	var window := button.get_window()
 	if window != _root:
