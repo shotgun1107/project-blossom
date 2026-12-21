@@ -26,13 +26,14 @@ _ASSET_COMMANDS = {"배경", "음악", "효과음"}
 _ASSET_KINDS = _ASSET_COMMANDS | {"소품"}
 _LOGICAL = {"true": True, "false": False}
 
+Character = dict[str, str | list[str] | dict[str, str]]
 Literal = str | int | bool
 Variable = dict[str, Literal | list[Literal]]
 
 
 @dataclass(frozen=True)
 class Definitions:
-    characters: dict[str, dict[str, str | list[str]]]
+    characters: dict[str, Character]
     variables: dict[str, Variable]
     assets: dict[str, dict[str, str]]
     clues: dict[str, dict[str, str | bool]]
@@ -112,8 +113,10 @@ def _record(
     return record
 
 
-def validate_characters(doc: YamlDocument) -> dict[str, dict[str, str | list[str]]]:
-    characters: dict[str, dict[str, str | list[str]]] = {}
+def validate_characters(
+    doc: YamlDocument, game_dir: Path | None = None
+) -> dict[str, Character]:
+    characters: dict[str, Character] = {}
     for actor, value in _mapping(doc, (), doc.data).items():
         _id(doc, (actor,), actor, key=True)
         if actor in _RESERVED:
@@ -122,7 +125,7 @@ def validate_characters(doc: YamlDocument) -> dict[str, dict[str, str | list[str
                 "인물 ID가 명령 예약어입니다. 다른 인물 ID를 쓰세요.",
             )
         record = _mapping(doc, (actor,), value)
-        _fields(doc, record, (actor,), "이름", "표정", "설명")
+        _fields(doc, record, (actor,), "이름", "표정", "설명", optional=("그림",))
 
         name_field = (actor, "이름")
         name = _id(doc, name_field, _string(doc, name_field, record["이름"]))
@@ -138,6 +141,20 @@ def validate_characters(doc: YamlDocument) -> dict[str, dict[str, str | list[str
             pose_ids.append(_id(doc, field, _string(doc, field, pose)))
         description = _string(doc, (actor, "설명"), record["설명"])
         characters[actor] = {"이름": name, "표정": pose_ids, "설명": description}
+        if "그림" in record:
+            pictures = {}
+            root = game_dir or doc.location().file.resolve().parents[2]
+            for pose, raw in _mapping(doc, (actor, "그림"), record["그림"]).items():
+                picture_field = (actor, "그림", pose)
+                if pose not in pose_ids:
+                    raise DialogueError(
+                        doc.location(picture_field, key=True),
+                        f"{actor!r}의 표정 목록에 없는 그림입니다. 등록한 표정 ID를 쓰세요.",
+                    )
+                path = _string(doc, picture_field, raw)
+                _asset_path(doc, picture_field, path, root)
+                pictures[pose] = path
+            characters[actor]["그림"] = pictures
     return characters
 
 
@@ -415,7 +432,7 @@ def load_definitions(game_dir: Path | str) -> Definitions:
     game_dir = Path(game_dir)
     directory = game_dir / "대본" / "정의"
     return Definitions(
-        characters=validate_characters(load_yaml(directory / "인물.yml")),
+        characters=validate_characters(load_yaml(directory / "인물.yml"), game_dir),
         variables=validate_variables(load_yaml(directory / "상태.yml")),
         assets=validate_assets(load_yaml(directory / "자원.yml"), game_dir),
         clues=load_clues(directory),
