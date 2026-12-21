@@ -5,6 +5,8 @@ const Source = preload("res://scenes/dialogue/program_source.gd")
 const PREFIX := "제0장_회색비둘기_"
 const DROWNED := "회색비둘기첫익사"
 
+const DEATHS := "제0장.회색비둘기사망"
+
 var program: Dictionary
 var visited := {}
 
@@ -64,7 +66,13 @@ func _play(path: Array, known: bool) -> String:
 					current = event["값"]
 					points[current] = {"cursor": result["cursor"], "state": result["state"]}
 				"강제회귀":
-					if result["cursor"] != points[current]["cursor"] or not clues.has(DROWNED):
+					if (
+						current != "회색비둘기1514"
+						or result["cursor"] != points[current]["cursor"]
+						or points[current]["state"][DEATHS] != 0
+						or result["state"][DEATHS] != 1
+						or not result["clues"].has(DROWNED)
+					):
 						return "첫 익사 복귀점 또는 단서 불일치"
 					returns += 1
 				"선택":
@@ -75,10 +83,9 @@ func _play(path: Array, known: bool) -> String:
 					choice += 1
 				"엔딩":
 					var expected := [PREFIX + "십사분_183", PREFIX + "우물_251"]
-					if not known:
-						expected.append(PREFIX + "십사분_183")
+					expected.append(PREFIX + "십사분_183")
 					expected.append(PREFIX + "건너기_484")
-					if times != expected or returns != int(not known):
+					if times != expected or returns != 1:
 						return "사망·회귀·생환 순서 오류 " + str(times)
 					return "" if choice == path.size() and event["값"] == "제0장" else "엔딩 불일치"
 		if not result["ok"]:
