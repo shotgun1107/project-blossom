@@ -6,6 +6,30 @@ const Backlog = preload("res://scenes/dialogue/backlog.gd")
 const Entry = preload("res://scenes/dialogue/pause_entry.gd")
 const DEBUG_UI := "blossom/debug_ui"
 
+
+# 보드는 대화 뷰를 정지시키고 독점 창은 입력을 따로 받으므로 각 화면에서 취소한다.
+class PadBack:
+	extends Node
+
+	var close_page: Callable
+
+	static func attach(page: Node, close: Callable) -> void:
+		var handler := PadBack.new()
+		handler.close_page = close
+		page.add_child(handler)
+
+	func _input(event: InputEvent) -> void:
+		if not event is InputEventJoypadButton or event.button_index != JOY_BUTTON_B:
+			return
+		if not event.pressed or not get_parent().visible:
+			return
+		var modal := get_viewport().get_last_exclusive_window()
+		if modal != null and modal != get_window():
+			return
+		get_viewport().set_input_as_handled()
+		close_page.call()
+
+
 var _origin: Control
 var _return_item: Button
 var _kit: Tokens = UI_THEME
@@ -21,6 +45,10 @@ var _kit: Tokens = UI_THEME
 
 func configure() -> void:
 	theme = UI_THEME
+	PadBack.attach(_view._board, _view._board.close)
+	PadBack.attach($"../Backlog", _view._close_backlog)
+	for window: Window in [$"../Slots", $"../Settings", _view._confirm]:
+		PadBack.attach(window, window.close_requested.emit)
 	$"../MenuHint".visible = OS.is_debug_build() and ProjectSettings.get_setting(DEBUG_UI, false)
 	$"../SystemShade".color = Color(Tokens.INK, .22)
 	for button: Button in _main:

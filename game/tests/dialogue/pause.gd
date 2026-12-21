@@ -177,14 +177,49 @@ func _quick_controls(panel: Control, menu: Control) -> void:
 	_check(expected.is_empty() and menu.get_node("Resume").has_focus(), "메뉴 순환")
 	_tap_pad(JOY_BUTTON_A)
 	_check(not menu.visible and panel._advance.has_focus(), "패드로 계속하기")
+	_pad_return(panel, menu)
 
 
-func _tap_pad(code: JoyButton) -> void:
+func _pad_return(panel: Control, menu: Control) -> void:
+	var view := panel.get_parent()
+	_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	for i in 4:
+		_tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	_tap_pad(JOY_BUTTON_A)
+	_check(view.get_node("Board/Close").has_focus(), "패드로 보드 열기")
+	_tap_pad(JOY_BUTTON_B)
+	_check(
+		(
+			not view.get_node("Board").visible
+			and panel.get_node("QuickControls/OpenBoard").has_focus()
+		),
+		"보드를 닫고 하단으로 복귀"
+	)
+	_tap_pad(JOY_BUTTON_DPAD_LEFT)
+	_tap_pad(JOY_BUTTON_A)
+	_check(view.get_node("Backlog").visible, "패드로 기록 열기")
+	_tap_pad(JOY_BUTTON_B)
+	_check(not view.get_node("Backlog").visible and panel._advance.has_focus(), "기록을 닫고 대사로 복귀")
+	_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	_tap_pad(JOY_BUTTON_A)
+	for page in ["Slots", "Slots", "Backlog", "Settings", "Confirm"]:
+		_tap_pad(JOY_BUTTON_DPAD_DOWN)
+		var item := root.gui_get_focus_owner()
+		_tap_pad(JOY_BUTTON_A)
+		var target := view.get_node(page)
+		_check(target.visible, "패드로 열기 · " + page)
+		_tap_pad(JOY_BUTTON_B, target if target is Window else root)
+		_check(not target.visible and menu.visible and item.has_focus(), "메뉴 항목으로 복귀 · " + page)
+	_tap_pad(JOY_BUTTON_B)
+	_check(panel._advance.has_focus(), "메뉴를 닫고 대사로 복귀")
+
+
+func _tap_pad(code: JoyButton, viewport: Viewport = root) -> void:
 	for down in [true, false]:
 		var event := InputEventJoypadButton.new()
 		event.button_index = code
 		event.pressed = down
-		root.push_input(event, true)
+		viewport.push_input(event, true)
 
 
 func _key(code: Key) -> void:
