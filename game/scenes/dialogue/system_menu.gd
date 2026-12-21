@@ -38,6 +38,7 @@ func configure() -> void:
 		for button: Button in bar.get_children():
 			_style_quick(button)
 	_quick.get_node("OpenBoard").visibility_changed.connect(_layout)
+	_quick.get_node("Save").visibility_changed.connect(_layout)
 	_layout.call_deferred()
 	$QuickSave.pressed.connect(
 		func() -> void:
@@ -97,6 +98,8 @@ func _layout() -> void:
 	if _kit.right:
 		extras.reverse()
 	for item: Button in extras:
+		if not item.visible:
+			continue
 		item.add_theme_font_size_override("font_size", 20 if tall else Tokens.DETAIL)
 		item.reset_size()
 		item.position = Vector2(size.x - edge - item.size.x if _kit.right else edge, size.y * .9)
@@ -243,7 +246,12 @@ func update_actions() -> void:
 	$OpenSettings.disabled = in_module or _view._popup.point != null
 	$OpenSettings.tooltip_text = "플레이가 끝나면 설정을 열 수 있습니다." if in_module else ""
 	$ReturnToTitle.disabled = module_owns_input
-	$ReturnToTitle.visible = not _view.title_requested.get_connections().is_empty()
+	$ReturnToTitle.visible = (
+		not module_owns_input and not _view.title_requested.get_connections().is_empty()
+	)
+	$QuickSave.visible = not module_owns_input
+	$QuickLoad.visible = not module_owns_input
+	_quick.get_node("Save").visible = not module_owns_input
 	$"../MenuHint".tooltip_text = (
 		"플레이가 끝나면 지난 대사·설정·타이틀 복귀를 사용할 수 있습니다." if module_owns_input else ""
 	)
@@ -278,6 +286,8 @@ func update_actions() -> void:
 			var button := child as Button
 			var can_focus := focus_allowed or button == _quick_menu
 			button.focus_mode = (
-				Control.FOCUS_ALL if can_focus and not button.disabled else Control.FOCUS_NONE
+				Control.FOCUS_ALL
+				if can_focus and button.visible and not button.disabled
+				else Control.FOCUS_NONE
 			)
 	$"../Slots".set_special_load_allowed(not module_owns_input)
