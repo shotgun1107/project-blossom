@@ -83,8 +83,16 @@ func _exercise(title: Title) -> void:
 	if not _check(duel.resumed_lines == 1 and not save.disabled, "조각 뒤 저장 상태를 되살린다"):
 		return
 	duel.progress["rng"] = 4321
-	save.pressed.emit()
 	_key(KEY_F5)
+	_check(
+		(
+			"빠른 저장을 할 수 없습니다" in view.get_node("SaveMessage").text
+			and not FileAccess.file_exists(_slot("quick"))
+		),
+		"턴 사이에도 F5는 빠른 슬롯을 만들지 않는다"
+	)
+	save.pressed.emit()
+	_prepare_quick_load()
 	_check(view._save_auto_slot(), "같은 턴에서 자동 저장도 허용한다")
 	_check_integer_round_trip(view, duel)
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_slot("1")))
@@ -105,8 +113,9 @@ func _exercise(title: Title) -> void:
 	)
 	_invalid_module_ids(view, saved)
 	_check_module_format(view._slot_store, 1)
-	_key(KEY_F5)
+	save.pressed.emit()
 	_confirm_yes(view)
+	_prepare_quick_load()
 	_blocked_saves(view, duel)
 	_invalid_loads(view, saved)
 	var legacy_bytes := _write_legacy_quick(saved)
@@ -182,17 +191,22 @@ func _write_legacy_quick(saved: Dictionary) -> PackedByteArray:
 	)
 
 
+# F5가 금지된 모듈에서 기존 빠른 슬롯의 복원을 시험한다.
+func _prepare_quick_load() -> void:
+	_check(DirAccess.copy_absolute(_slot("1"), _slot("quick")) == OK, "F9용 모듈 사본을 준비한다")
+
+
 func _check_integer_round_trip(view: View, duel: Duel) -> void:
 	var before := _slot_bytes()
 	duel.progress["rng"] = 9007199254740993
-	_key(KEY_F5)
+	view._save_slot(1, true)
 	_confirm_yes(view)
 	_check(
-		"원래 값" in view.get_node("SaveMessage").text and before == _slot_bytes(),
+		"원래 값" in view.get_node(SLOT_UI + "Message").text and before == _slot_bytes(),
 		"왕복할 수 없는 64비트 정수는 성공으로 표시하지 않고 기존 슬롯을 보존한다"
 	)
 	duel.progress["rng"] = 4321
-	_key(KEY_F5)
+	view._save_slot(1, true)
 	_confirm_yes(view)
 
 
@@ -200,15 +214,27 @@ func _blocked_saves(view: View, duel: Duel) -> void:
 	var before := _slot_bytes()
 	_check(
 		not before[0].is_empty() and before[0] == before[1] and before[0] == before[2],
-		"수동·빠른·자동 슬롯에 같은 사본을 쓴다"
+		"번호·빠른·자동 슬롯의 초기 사본이 같다"
+	)
+	view._show_save_message("")
+	_key(KEY_F5)
+	_check(
+		(
+			duel.can_save()
+			and not view._confirm.visible
+			and "빠른 저장을 할 수 없습니다" in view.get_node("SaveMessage").text
+			and before == _slot_bytes()
+		),
+		"턴 사이 F5는 덮어쓰기를 묻지 않고 거절하며 세 슬롯을 보존한다"
 	)
 	# 신호가 아직 도착하지 않았어도 요청 시에는 실제 상태를 판단한다.
 	duel.progress["phase"] = "timing"
 	view._save_slot(1)
 	var message: Label = view.get_node("Slots/Margin/Layout/Message")
 	_check("저장 가능한 단계" in message.text, "수동 저장이 타이밍 입력 중인 원인을 알린다")
+	view._show_save_message("")
 	_key(KEY_F5)
-	_check("저장 가능한 단계" in view.get_node("SaveMessage").text, "F5도 타이밍 저장을 거절한다")
+	_check("빠른 저장을 할 수 없습니다" in view.get_node("SaveMessage").text, "F5도 타이밍 저장을 거절한다")
 	view._return_to_title()
 	_check(not view._leaving and before == _slot_bytes(), "자동 저장 거절과 세 슬롯의 바이트 보존")
 
@@ -441,9 +467,10 @@ func _confirmation_boundaries(title: Title) -> void:
 	var duel := _duel(view) if view != null else null
 	if not _check(duel != null, "복원한 비무에서 확인 경계를 시험한다"):
 		return
-	for quick: bool in [true, false]:
+	for phase: String in ["between", "timing"]:
 		for accepted: bool in [false, true]:
-			await _capture_before_overwrite(view, duel, quick, accepted)
+			await _capture_before_overwrite(view, duel, phase, accepted)
+	_prepare_quick_load()
 	for quick: bool in [true, false]:
 		await _fresh_restore(view, quick, false)
 		await _fresh_restore(view, quick, true)
@@ -456,12 +483,12 @@ func _confirmation_boundaries(title: Title) -> void:
 	await _failed_historical_entry(view)
 
 
-func _capture_before_overwrite(view: View, duel: Duel, quick: bool, accepted: bool) -> void:
-	var path := _slot("quick" if quick else "1")
+func _capture_before_overwrite(view: View, duel: Duel, phase: String, accepted: bool) -> void:
+	var path := _slot("1")
 	var before := FileAccess.get_file_as_bytes(path)
 	duel.set_phase("between", 7)
 	var calls := duel.snapshot_calls
-	_slot_input(view, quick, "Save")
+	_slot_input(view, false, "Save")
 	if not _check(
 		(
 			view._confirm.visible
@@ -475,7 +502,7 @@ func _capture_before_overwrite(view: View, duel: Duel, quick: bool, accepted: bo
 	var timer := Timer.new()
 	timer.one_shot = true
 	duel.add_child(timer)
-	timer.timeout.connect(duel.set_phase.bind("between" if quick else "timing", 8))
+	timer.timeout.connect(duel.set_phase.bind(phase, 8))
 	timer.start(0.05)
 	await timer.timeout
 	timer.queue_free()
@@ -686,8 +713,8 @@ func _scene_autosave(title: Title) -> void:
 				stage._effects.has("music") and music.volume_linear > 0.37, "병행 음량 연출 중 모듈을 저장한다"
 			)
 			duel.set_phase("between", 3)
-			_key(KEY_F5)
-			_confirm_yes(view)
+			_check(view._write_slot(1).is_empty(), "음량 연출 중인 모듈을 번호 슬롯에 저장한다")
+			_prepare_quick_load()
 			var quick := view._slot_store.load_slot(SlotStore.QUICK)
 			_check(
 				quick.has("history") and quick["history"].current["stage"]["music_volume"] == 37,

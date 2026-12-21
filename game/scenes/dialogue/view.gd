@@ -494,8 +494,7 @@ func _can_use_slots() -> bool:
 		_slots_available()
 		and _clue_store != null
 		and not _waiting_for_clue_retry
-		and not _restoring
-		and not _leaving
+		and not (_restoring or _leaving)
 	)
 
 
@@ -509,7 +508,10 @@ func _can_quick_access() -> bool:
 
 func _quick_save() -> void:
 	if _can_quick_access():
-		_request_write(SlotStore.QUICK, _show_save_message, true)
+		if _module_owns_input():
+			_show_save_message("플레이 모듈 진행 중에는 빠른 저장을 할 수 없습니다.")
+		else:
+			_request_write(SlotStore.QUICK, _show_save_message, true)
 
 
 func _quick_load() -> void:

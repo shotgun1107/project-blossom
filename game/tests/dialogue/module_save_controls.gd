@@ -19,15 +19,22 @@ static func rejects_save(view: View, reason: String) -> bool:
 	return reason in view.get_node("SaveMessage").text and not view._confirm.visible
 
 
-static func confirms_load(view: View) -> bool:
+static func checks_quick_keys(view: View) -> bool:
 	var call := view._module_call
 	if not view._write_slot(View.SlotStore.QUICK).is_empty():
 		return false
+	var path := view.slots_path.path_join("quick.json")
+	var saved := FileAccess.get_file_as_bytes(path)
+	var rejected := (
+		not saved.is_empty()
+		and rejects_save(view, "빠른 저장을 할 수 없습니다")
+		and FileAccess.get_file_as_bytes(path) == saved
+	)
 	_tap(view.get_viewport(), KEY_F9)
 	var asked := view._confirm.visible and view._module_call == call
 	view._confirm._finish(false)
-	var removed := DirAccess.remove_absolute(view.slots_path.path_join("quick.json"))
-	return asked and removed == OK and view._module_call == call and call.can_play()
+	var removed := DirAccess.remove_absolute(path)
+	return rejected and asked and removed == OK and view._module_call == call and call.can_play()
 
 
 static func _tap(window: Viewport, code: Key) -> void:

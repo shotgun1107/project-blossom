@@ -60,7 +60,7 @@ func _exercise() -> void:
 	):
 		return
 	_check(Controls.matches(_view, false), "모듈 입력 중 빠른 버튼을 숨긴다")
-	_check(Controls.confirms_load(_view), "F9는 확인을 기다리고 취소하면 같은 호출을 유지한다")
+	_check(Controls.checks_quick_keys(_view), "저장 가능 단계에서 F5는 슬롯을 보존하고 F9 확인 취소는 호출을 유지한다")
 	_tap(KEY_RIGHT)
 	await _read_focused_area()
 	if not _check(

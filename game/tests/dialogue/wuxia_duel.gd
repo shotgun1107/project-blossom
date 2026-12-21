@@ -54,7 +54,7 @@ func _exercise(path: String) -> void:
 	var point := duel.snapshot()
 	if not _check(allowed == [true] and _view._write_slot(1).is_empty(), "첫 합을 마치고 저장한다"):
 		return
-	_check(Controls.confirms_load(_view), "F9는 확인을 기다리고 취소하면 같은 호출을 유지한다")
+	_check(Controls.checks_quick_keys(_view), "저장 가능 단계에서 F5는 슬롯을 보존하고 F9 확인 취소는 호출을 유지한다")
 	var before := FileAccess.get_file_as_bytes(path)
 	var invalid := point.duplicate(true)
 	invalid["기록"][0]["초식"] = "되치기"

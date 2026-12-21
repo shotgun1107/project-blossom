@@ -198,7 +198,7 @@ func _menus() -> void:
 	await _key(KEY_ENTER)
 	_check(_view._confirm.visible, "시스템 메뉴의 빠른 불러오기로 확인창을 연다")
 	await _key(KEY_ESCAPE)
-	_check(DirAccess.remove_absolute(quick_path) == OK, "다음 모듈의 첫 빠른 저장을 위해 시험 슬롯을 비운다")
+	_check(DirAccess.remove_absolute(quick_path) == OK, "모듈 진입 전 빠른 슬롯을 비운다")
 	await _tab_to(choice)
 	await _key(KEY_ENTER)
 
@@ -260,6 +260,10 @@ func _fork(branch: int) -> void:
 	_check(map.has_focus(), "메뉴에서 갈림길로 복귀")
 	if branch == 4:
 		await _key(KEY_F5)
+		_check(
+			not FileAccess.file_exists(_view.slots_path.path_join("quick.json")), "지도에서 F5 저장 거절"
+		)
+		_check(_view._write_slot(View.SlotStore.QUICK).is_empty(), "F9로 복원할 지도 사본을 준비한다")
 		await _key(KEY_LEFT)
 		await _key(KEY_F9)
 		await _key(KEY_TAB)
