@@ -11,12 +11,14 @@ const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
 const Confirm = preload("res://scenes/common/confirm.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
 const Pen = preload("res://scenes/title/pen.gd")
+const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
+const BACKGROUND_ID := "제0장_402_공동사무실"
 const RESET_CLUES := &"confirm.reset_demo_clues"
 const COMMUNITY_URL := "blossom/community_url"
 
 var program_path := View.PROGRAM_PATH
 var data_directory := "user://"
-var _kit: Tokens = preload("res://scenes/common/blossom_theme.tres")
+var _kit: Tokens = preload("res://scenes/common/blossom_theme.tres").duplicate()
 var _cancel_down := false
 var _aspect: Window.ContentScaleAspect
 var _settings: Playback.Settings
@@ -61,12 +63,23 @@ func _ready() -> void:
 	_show_menu()
 
 
+func _set_backdrop(assets: Dictionary) -> void:
+	var path: String = assets.get(BACKGROUND_ID, {}).get("경로", "")
+	var picture: TextureRect = $Backdrop/Picture
+	picture.texture = (
+		load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path) else null
+	)
+
+
 func _style_menu() -> void:
 	$Backdrop.color = Tokens.BACKGROUND
+	var source := ProgramSource.new().read(program_path)
+	_set_backdrop(source.get("program", {}).get("assets", {}))
+	_kit.right = true
 	$Menu/Buttons.custom_minimum_size.x = 8 * Tokens.ENTRY
 	$Menu/Buttons.add_theme_constant_override("separation", 0)
 	for button: Button in $Menu/Buttons.get_children():
-		Pen.attach(button)
+		Pen.attach(button, _kit)
 	_kit.changed.connect(_layout_menu)
 	_aspect = get_window().content_scale_aspect
 	get_window().size_changed.connect(_fit_window)

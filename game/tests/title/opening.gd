@@ -4,7 +4,6 @@ const Scene = preload("res://scenes/title/title.tscn")
 const FIRST := ["새로 시작", "설정", "끝내기"]
 const AGAIN := ["이어하기", "새로 시작", "불러오기", "설정", "끝내기"]
 
-var _kit: Theme = preload("res://scenes/common/blossom_theme.tres")
 var _title := Scene.instantiate()
 var _failed := false
 
@@ -20,6 +19,16 @@ func _run() -> void:
 	root.add_child(_title)
 	await process_frame
 	_expect_menu(FIRST)
+	_check(
+		root.gui_get_focus_owner().get_global_rect().get_center().x > _title.size.x / 2, "기본 오른쪽 정렬"
+	)
+	var picture: TextureRect = _title.get_node("Backdrop/Picture")
+	_check(picture.texture == null, "배경 ID가 없는 대본")
+	var gradient := "res://대본/정의/시연/ferry.tres"
+	_title._set_backdrop({_title.BACKGROUND_ID: {"경로": gradient}})
+	_check(picture.texture == load(gradient), "지정한 배경 ID의 그라데이션")
+	_title._set_backdrop({_title.BACKGROUND_ID: {"경로": "res://missing.png"}})
+	_check(picture.texture == null, "그림이 없으면 기본색으로 복귀")
 	_key(root, KEY_ESCAPE)
 	_check(_title._confirm.visible, "타이틀에서 Esc로 종료 확인")
 	_key(_title._confirm, KEY_ESCAPE)
@@ -43,7 +52,7 @@ func _run() -> void:
 	_check(DirAccess.remove_absolute(path) == OK, "손상 시험 파일 정리")
 
 	for right: bool in [false, true]:
-		_kit.right = right
+		_title._kit.right = right
 		_title._show_menu()
 		await process_frame
 		var first: Button = root.gui_get_focus_owner()
@@ -63,7 +72,6 @@ func _run() -> void:
 		await process_frame
 	_title.queue_free()
 	await create_timer(.3).timeout
-	_kit.right = false
 	quit(1 if _failed else 0)
 
 
