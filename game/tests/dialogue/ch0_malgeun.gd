@@ -5,6 +5,9 @@ const Source = preload("res://scenes/dialogue/program_source.gd")
 const PREFIX := "제0장_맑은소리_"
 const DONE := "제0장.맑은소리마침"
 const DAILY := "제0장_일상선택"
+const MENU := "제0장_일상목록"
+const COMPLETE := "제0장_일상완료"
+const NIGHT_DONE := "제0장.그믐밤마침"
 const SOUND := "제0장_선택_맑은소리"
 const NIGHT := "제0장_선택_그믐밤"
 const REQUIRED := ["배정서", "반납품", "달걀", "수조", "타진음"]
@@ -26,7 +29,13 @@ func _initialize() -> void:
 			push_error("맑은 소리 · 송수관 관찰 %s · %s" % [observe, error])
 			quit(1)
 			return
-	print("맑은 소리 · 송수관 관찰과 건너뛰기 모두 완주")
+	for order: Array in [[SOUND, NIGHT], [NIGHT, SOUND]]:
+		var error := _play_both(data["program"], order)
+		if not error.is_empty():
+			push_error("일상 순서 %s · %s" % [order, error])
+			quit(1)
+			return
+	print("맑은 소리 · 송수관 관찰과 건너뛰기, 두 일상 순서 모두 완주")
 	quit()
 
 
@@ -103,3 +112,43 @@ func _check_end(
 	if lines.size() != 246 + pipes or lines.back() != PREFIX + "광장_425":
 		return "광장 마지막 줄까지 진행하지 못했습니다."
 	return ""
+
+
+# 마침 상태를 미리 설정하지 않고 두 편 모두 마지막 대사까지 재생한다.
+func _play_both(program: Dictionary, order: Array) -> String:
+	var state := {}
+	for id: String in program["variables"]:
+		state[id] = program["variables"][id]["기본값"]
+	var cursor := {"scene": DAILY, "index": 0}
+	var played := 0
+	var finished: Array[String] = []
+	for step in range(1200):
+		if cursor["scene"] == COMPLETE:
+			if played != 2 or finished != order or not state[DONE] or not state[NIGHT_DONE]:
+				return "두 편을 끝내기 전에 일상완료에 도달했습니다."
+			return ""
+		var result := Runner.step(program, cursor, state)
+		var event: Variant = result.get("event")
+		if event != null and event["op"] == "대사":
+			match event["글"]:
+				"제0장_맑은소리_광장_425":
+					finished.append(SOUND)
+				"제0장_그믐밤_끝_688_2":
+					finished.append(NIGHT)
+		elif event != null and event["op"] == "선택":
+			var options: Array = event["options"]
+			var answer: String = options.front()
+			if cursor["scene"] == MENU:
+				var expected := [SOUND, NIGHT] if played == 0 else [order[1]]
+				if played >= 2 or finished.size() != played or options != expected:
+					return "일상 목록 오류 · %s" % str(options)
+				answer = order[played]
+				played += 1
+			result = Runner.step(program, cursor, state, answer)
+		elif event != null and event["op"] == "엔딩":
+			return "일상완료에 도달하기 전에 끝났습니다."
+		if not result["ok"]:
+			return result["error"]
+		state = result["state"]
+		cursor = result["cursor"]
+	return "두 일상 진행 한도 초과"
