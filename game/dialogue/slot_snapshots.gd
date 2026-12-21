@@ -333,7 +333,14 @@ func _validate_snapshot_backlog(backlog: Variant, event: Dictionary) -> String:
 
 func _validate_state(state: Variant) -> String:
 	var variables: Dictionary = _program["variables"]
-	if not state is Dictionary or state.size() != variables.size():
+	if not state is Dictionary:
+		return "상태 형식이 잘못되었습니다."
+	# 기존 슬롯의 현재·이력·복귀점에는 회차 상태가 없다. 일반 상태 누락은 여전히 오류다.
+	if state.size() < variables.size():
+		for id: String in variables:
+			if not state.has(id) and variables[id].get("범위") == "회차":
+				state[id] = variables[id]["기본값"]
+	if state.size() != variables.size():
 		return "상태 형식이 잘못되었습니다."
 	for id: String in variables:
 		var definition: Dictionary = variables[id]

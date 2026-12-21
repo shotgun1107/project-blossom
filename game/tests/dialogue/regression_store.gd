@@ -61,6 +61,7 @@ func _run() -> void:
 	history.remember_current()
 	_arrive(history, 3, "두번째")
 	_migrate_legacy(store, history)
+	_migrate_run_state(history)
 	_checkpoint_round_trip(store)
 	_snapshot_limits(store)
 	await process_frame
@@ -72,6 +73,41 @@ func _run() -> void:
 	if _failures == 0:
 		print("회귀 슬롯 저장 검사 통과")
 	quit(0 if _failures == 0 else 1)
+
+
+func _migrate_run_state(history: History) -> void:
+	var program := PROGRAM.duplicate(true)
+	program["variables"] = {
+		"부상": {"타입": "논리", "기본값": false},
+		"횟수": {"타입": "정수", "최소": 0, "최대": 3, "기본값": 1, "범위": "회차"},
+		"경로": {"타입": "문자열열거", "허용값": ["처음", "복귀"], "기본값": "처음", "범위": "회차"},
+	}
+	var script_hash := JSON.stringify(program).sha256_text()
+	var store := SlotStore.new(_directory, program, script_hash)
+	var path := _directory.path_join("2.json")
+	var data := {
+		"save_version": 2,
+		"kind": "resume",
+		"script_hash": script_hash,
+		"current": history.current.duplicate(true),
+		"history": history.previous.duplicate(true),
+	}
+	for point: Dictionary in [data["current"], data["history"][0]]:
+		point.erase("board")
+		point["state"] = {"부상": true}
+	var contents := JSON.stringify(data)
+	if not _write(path, contents):
+		return
+	var loaded := store.load_slot(2)
+	if not _check(loaded.has("history"), "회차 상태가 없는 기존 슬롯 읽기: " + loaded.get("error", "")):
+		return
+	for point: Dictionary in [loaded["history"].current, loaded["history"].previous[0]]:
+		_check(point["state"] == {"부상": true, "횟수": 1, "경로": "처음"}, "현재와 이력의 회차 기본값을 복원한다")
+	_check(FileAccess.get_file_as_string(path) == contents, "기존 슬롯을 읽을 때 파일을 바꾸지 않는다")
+	for state: Dictionary in [{}, {"부상": true, "횟수": 4}, {"부상": true, "경로": "미등록"}]:
+		data["current"]["state"] = state
+		if _write(path, JSON.stringify(data)):
+			_check(store.load_slot(2).has("error"), "일반 상태 누락과 잘못된 회차 값은 거절한다")
 
 
 func _migrate_legacy(store: SlotStore, history: History) -> void:
