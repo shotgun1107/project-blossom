@@ -9,16 +9,26 @@ const ClueStore = preload("res://dialogue/clues.gd")
 const SlotStore = preload("res://dialogue/slots.gd")
 const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
 const Confirm = preload("res://scenes/common/confirm.gd")
+const Tokens = preload("res://scenes/common/blossom_theme.gd")
+const Pen = preload("res://scenes/title/pen.gd")
 const RESET_CLUES := &"confirm.reset_demo_clues"
+const COMMUNITY_URL := "blossom/community_url"
 
 var program_path := View.PROGRAM_PATH
 var data_directory := "user://"
+var _kit: Tokens = preload("res://scenes/common/blossom_theme.tres")
+var _cancel_down := false
+var _aspect: Window.ContentScaleAspect
 var _settings: Playback.Settings
 var _settings_store: Settings
+var _open_url: Callable = OS.shell_open
 
 @onready var _menu: Control = $Menu
+@onready var _community: Button = $Settings/ClueReset/Community
+@onready var _community_error: Label = $Settings/ClueReset/CommunityError
 @onready var _new_game: Button = $Menu/Buttons/NewGame
 @onready var _continue: Button = $Menu/Buttons/Continue
+@onready var _resume: Button = $Menu/Buttons/Resume
 @onready var _slots: SlotsWindow = $Slots
 @onready var _confirm: Confirm = $Confirm
 @onready var _settings_window: SettingsWindow = $Settings
@@ -29,10 +39,16 @@ var _settings_store: Settings
 func _ready() -> void:
 	_new_game.pressed.connect(func() -> void: _show_dialogue(_new_view()))
 	_continue.pressed.connect(_slots.open)
+	_resume.pressed.connect(_slots.resume_latest)
 	$Menu/Buttons/OpenSettings.pressed.connect(_open_settings)
+	var url: String = ProjectSettings.get_setting(COMMUNITY_URL, "").strip_edges()
+	if RegEx.create_from_string(r"(?i)\Ahttps?://[^\s/?#]+([/?#]\S*)?\z").search(url):
+		_community.show()
+		_community.pressed.connect(_open_community.bind(url))
 	get_tree().auto_accept_quit = false
 	get_window().close_requested.connect(_request_quit)
 	$Menu/Buttons/Quit.pressed.connect(_request_quit)
+	_style_menu()
 	_slots.load_requested.connect(_load_game)
 	for slot in range(1, SlotsWindow.COUNT + 1):
 		_slots.get_node("Margin/Layout/Slot%d/Save" % slot).hide()
@@ -40,38 +56,85 @@ func _ready() -> void:
 	_settings_store = Settings.new(data_directory.path_join("settings.json"))
 	_settings_store.settings_error.connect(_settings_window.show_error)
 	_settings_window.setting_changed.connect(_change_setting)
-	_add_clue_reset_controls()
+	_settings_window.add_section("데이터", _clue_reset)
+	_clue_reset.get_node("Reset").pressed.connect(_ask_clue_reset)
 	_show_menu()
 
 
-func _add_clue_reset_controls() -> void:
-	var layout := _settings_window._error.get_parent()
-	# 설정 항목만 스크롤하고 두 안내와 기존 닫기 버튼은 아래에 남긴다.
-	var fields := _settings_window._fields
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.follow_focus = true
-	layout.add_child(scroll)
-	layout.move_child(scroll, fields.get_index())
-	fields.reparent(scroll, false)
-	fields.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+func _style_menu() -> void:
+	$Backdrop.color = Tokens.BACKGROUND
+	$Menu/Buttons.custom_minimum_size.x = 8 * Tokens.ENTRY
+	$Menu/Buttons.add_theme_constant_override("separation", 0)
+	for button: Button in $Menu/Buttons.get_children():
+		Pen.attach(button)
+	_kit.changed.connect(_layout_menu)
+	_aspect = get_window().content_scale_aspect
+	get_window().size_changed.connect(_fit_window)
+	resized.connect(_layout_menu)
+	_layout_menu()
 
-	_clue_reset.reparent(layout, false)
-	layout.move_child(_clue_reset, _settings_window._error.get_index())
-	_clue_reset.get_node("Reset").pressed.connect(_ask_clue_reset)
+
+func _fit_window() -> void:
+	var window := get_window()
+	var view := get_node_or_null("DialogueView") as View
+	var reading := view != null and view._module_call == null
+	var tall := (_menu.visible or reading) and window.size.x <= 1.2 * window.size.y
+	var aspect := Window.CONTENT_SCALE_ASPECT_KEEP_WIDTH if tall else _aspect
+	if window.content_scale_aspect != aspect:
+		window.content_scale_aspect = aspect
+
+
+func _layout_menu() -> void:
+	var tall := size.x <= 1.2 * size.y
+	var width := minf(.68 * size.x, .42 * size.y) if tall else .398 * size.x
+	var x := size.x * (.082 if tall else .096)
+	$Title.scale = Vector2.ONE * width / 382
+	$Title.position = Vector2(
+		size.x - x - width if _kit.right else x, size.y * (.43 if tall else .168)
+	)
+	var em := minf(.0565 * size.x, .0322 * size.y) if tall else float(Tokens.ENTRY)
+	_menu.scale = Vector2.ONE * em / Tokens.ENTRY
+	var edge := x + .0043 * size.x
+	_menu.position = Vector2(
+		size.x - edge - 6.66 * em if _kit.right else edge - .85 * em,
+		size.y * (.62 if tall else .42)
+	)
+
+
+func _input(event: InputEvent) -> void:
+	if not _menu.visible or _confirm.visible or _settings_window.visible or _slots.visible:
+		return
+	var back: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT
+	if event.is_action_pressed("ui_cancel"):
+		_cancel_down = true
+		get_viewport().set_input_as_handled()
+	elif (_cancel_down and event.is_action_released("ui_cancel")) or (back and event.pressed):
+		_cancel_down = false
+		get_viewport().set_input_as_handled()
+		_request_quit()
 
 
 func _show_menu() -> void:
+	$Backdrop.show()
 	$Title.show()
 	_menu.show()
+	_fit_window()
 	_continue.disabled = true
 	var directory := data_directory.path_join("saves")
 	for slot: int in [SlotStore.AUTO, SlotStore.QUICK] + range(1, SlotsWindow.COUNT + 1):
 		if SlotStore.has_slot(directory, slot):
 			_continue.disabled = false
 			break
-	_new_game.grab_focus()
+	_continue.focus_mode = Control.FOCUS_NONE if _continue.disabled else Control.FOCUS_ALL
+	_resume.disabled = not _slots.has_resumable_slot()
+	_resume.focus_mode = Control.FOCUS_NONE if _resume.disabled else Control.FOCUS_ALL
+	_continue.visible = not _continue.disabled
+	_resume.visible = not _resume.disabled
+	(_new_game if _resume.disabled else _resume).grab_focus()
+
+
+func _open_community(url: String) -> void:
+	_community_error.visible = _open_url.call(url) != OK
 
 
 func _request_quit() -> void:
@@ -84,12 +147,13 @@ func _request_quit() -> void:
 		host = _slots
 	elif $Settings.visible:
 		host = $Settings
-	_confirm.ask(Confirm.QUIT, get_tree().quit, host)
+	_confirm.ask(Confirm.TITLE_QUIT, get_tree().quit, host)
 
 
 func _open_settings() -> void:
 	_settings = Playback.Settings.new()
 	_settings_window.show_error("")
+	_community_error.hide()
 	_clue_reset_message.hide()
 	_settings_store.load_into(_settings)
 	_settings_window.open(_settings)
@@ -103,7 +167,7 @@ func _reset_clues() -> void:
 	# 타이틀에는 재생 중인 단서 집합이 없다. 다음 화면은 저장소를 다시 읽는다.
 	var store := ClueStore.new(data_directory.path_join("clues.json"), {})
 	var error := store.remove_clues()
-	_clue_reset_message.text = "시연 단서를 초기화했습니다." if error.is_empty() else error
+	_clue_reset_message.text = "전역 단서를 초기화했습니다." if error.is_empty() else error
 	_clue_reset_message.show()
 
 
@@ -136,10 +200,15 @@ func _load_game(slot: int) -> void:
 
 
 func _show_dialogue(view: View) -> void:
+	$Backdrop.hide()
 	$Title.hide()
+	_cancel_down = false
 	_menu.hide()
+	_fit_window()
 	view.title_requested.connect(_return_to_title.bind(view), CONNECT_DEFERRED)
 	add_child(view)
+	view.get_node("Dialogue/Shade").visibility_changed.connect(_fit_window)
+	_fit_window()
 
 
 func _return_to_title(view: View) -> void:

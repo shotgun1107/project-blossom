@@ -24,7 +24,14 @@ func complete() -> void:
 	completed.emit()
 
 
-func show_line(part: Part, line: Dictionary) -> void:
+func run_line(parts: Array[Part], line: Dictionary) -> void:
+	for part in parts:
+		_show_line(part, line)
+	if not done and pending > 0:
+		await completed
+
+
+func _show_line(part: Part, line: Dictionary) -> void:
 	await part.run_line(line)
 	if invalidated:
 		return

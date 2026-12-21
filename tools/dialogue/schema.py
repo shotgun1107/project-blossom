@@ -20,7 +20,7 @@ _STATE_ID = re.compile(rf"{_ID_PART}(?:\.{_ID_PART})*")
 _DECIMAL = re.compile(r"[+-]?[0-9]+")
 _CLUE_PREFIX = "단서."
 _RESERVED = frozenset(
-    "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩 단서획득 플레이 복귀점 강제회귀".split()
+    "서술 배경 음악 효과음 등장 퇴장 설정 더함 분기 이동 선택 엔딩 단서획득 카드획득 플레이 복귀점 강제회귀".split()
 )
 _ASSET_COMMANDS = {"배경", "음악", "효과음"}
 _ASSET_KINDS = _ASSET_COMMANDS | {"소품"}

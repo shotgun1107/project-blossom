@@ -1,9 +1,12 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/title/title.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/settings.gd" id="2"]
 [ext_resource type="Script" path="res://scenes/dialogue/slots.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/common/confirm.tscn" id="confirm"]
+[ext_resource type="Theme" path="res://scenes/common/blossom_theme.tres" id="theme"]
+
+[ext_resource type="Script" path="res://scenes/title/wordmark.gd" id="wordmark"]
 
 [sub_resource type="GDScript" id="GDScript_title_confirm"]
 script/source = "extends \"res://scenes/common/confirm.gd\"
@@ -14,56 +17,59 @@ func _text(key: StringName) -> String:
 		var translated := tr(key)
 		if translated != key:
 			return translated
-		return \"모든 전역 단서를 지울까요? 세이브 슬롯·읽음 기록·설정은 유지됩니다.\"
+		return \"모든 전역 단서를 초기화할까요?\\n세이브 슬롯·읽음 기록·설정은 유지됩니다.\"
 	return super(key)
 "
 
 [node name="TitleScreen" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
+theme = ExtResource("theme")
 script = ExtResource("1")
 
-[node name="Title" type="Label" parent="."]
+[node name="Backdrop" type="ColorRect" parent="."]
 anchor_right = 1.0
-anchor_top = 0.18
-anchor_bottom = 0.18
-theme_override_colors/font_color = Color(1, 0.90, 0.92, 1)
-theme_override_font_sizes/font_size = 48
-text = "Project Blossom"
-horizontal_alignment = 1
+anchor_bottom = 1.0
+mouse_filter = 2
 
-[node name="Menu" type="CenterContainer" parent="."]
-anchor_top = 0.30
-anchor_right = 1.0
-anchor_bottom = 0.92
+[node name="Title" type="Label" parent="."]
+anchor_top = 0.168
+anchor_bottom = 0.168
+offset_right = 382.0
+offset_bottom = 107.0
+theme_type_variation = &"GameLogo"
+script = ExtResource("wordmark")
+
+[node name="Menu" type="Control" parent="."]
+anchor_top = 0.42
+anchor_bottom = 0.42
+mouse_filter = 2
 
 [node name="Buttons" type="VBoxContainer" parent="Menu"]
-custom_minimum_size = Vector2(224, 0)
-layout_mode = 2
-theme_override_constants/separation = 10
+size_flags_horizontal = 0
 
-[node name="NewGame" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-text = "새 게임"
-
-[node name="Continue" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(0, 40)
+[node name="Resume" type="Button" parent="Menu/Buttons"]
 layout_mode = 2
 text = "이어하기"
 
+[node name="NewGame" type="Button" parent="Menu/Buttons"]
+layout_mode = 2
+text = "새로 시작"
+
+[node name="Continue" type="Button" parent="Menu/Buttons"]
+layout_mode = 2
+text = "불러오기"
+
 [node name="OpenSettings" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "설정"
 
 [node name="Quit" type="Button" parent="Menu/Buttons"]
-custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-text = "종료"
+text = "끝내기"
 
 [node name="Settings" type="Window" parent="."]
-title = "진행 설정"
+title = "설정"
 visible = false
 transient = true
 exclusive = true
@@ -75,15 +81,25 @@ script = ExtResource("2")
 [node name="Reset" type="Button" parent="Settings/ClueReset"]
 layout_mode = 2
 size_flags_horizontal = 0
-text = "시연 단서 초기화"
+text = "전역 단서 초기화"
 
 [node name="Message" type="Label" parent="Settings/ClueReset"]
 visible = false
 layout_mode = 2
 autowrap_mode = 3
 
+[node name="Community" type="Button" parent="Settings/ClueReset"]
+visible = false
+size_flags_horizontal = 0
+text = "커뮤니티"
+
+[node name="CommunityError" type="Label" parent="Settings/ClueReset"]
+visible = false
+theme_type_variation = &"ErrorText"
+text = "커뮤니티를 열 수 없습니다."
+
 [node name="Slots" type="Window" parent="."]
-title = "세이브 슬롯"
+title = "불러오기"
 visible = false
 transient = true
 exclusive = true

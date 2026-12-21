@@ -2,6 +2,7 @@ extends SceneTree
 
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
+const TitleScene = preload("res://scenes/title/title.tscn")
 const Stage = preload("res://scenes/dialogue/stage.gd")
 const Slots = preload("res://dialogue/slots.gd")
 const History = preload("res://dialogue/history.gd")
@@ -113,12 +114,15 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	ProjectSettings.set_setting("blossom/debug_ui", true)
 	await _failure_path("success")
 	await _failure_path("entry_ok")
 	for case_name: String in FAILURE_REASONS:
 		await _failure_path(case_name)
 	await _capture_failure()
 	await _confirm_checkpoint()
+	await _revisit_checkpoint()
+	await _resume_checkpoint_notice()
 	_remove_tree(_root)
 	if _failures == 0:
 		print("강제회귀 복원 검사 통과")
@@ -247,6 +251,38 @@ func _failure_path(case_name: String) -> void:
 		_view._history.current == a and _stage.snapshot() == a["stage"],
 		"이전 모듈과 연출의 늦은 완료는 A를 진행시키지 않는다"
 	)
+	var panel := _view.get_node("Dialogue")
+	var retry: Button = panel.get_node("Regression/Details/ChooseAgain")
+	var option: Button = panel._choices.get_child(0)
+	_check(
+		(
+			root.gui_get_focus_owner() == retry
+			and "표식" in panel.get_node("Regression/Details/Memory").text
+			and option.get_child(0).text == "새 선택"
+		),
+		"강제 회귀는 남은 기억과 새 선택을 표시하고 복귀 안내에 초점을 둔다"
+	)
+	_tap(root, KEY_ENTER)
+	_check(
+		_view._history.current == a and root.gui_get_focus_owner() == option,
+		"복귀 직후 Enter는 선택지로만 이동하고 선택을 실행하지 않는다"
+	)
+	var replies: Control = panel._choices
+	# 복귀 직후에는 새 컨테이너가 아직 버튼을 배치하지 않았다.
+	await process_frame
+	await process_frame
+	var motion := InputEventMouseMotion.new()
+	motion.position = retry.get_global_rect().get_center()
+	root.push_input(motion, true)
+	_check(
+		retry.has_focus() and not replies._dial.visible and not replies.rows[0].current,
+		"마우스로 안내에 돌아가면 답 표시를 지운다"
+	)
+	_tap(root, KEY_ENTER)
+	_check(
+		option.has_focus() and replies._dial.visible and replies.rows[0].current,
+		"답에 다시 가면 바늘과 강조가 되살아난다"
+	)
 	_choose()
 	_check(
 		(
@@ -269,6 +305,86 @@ func _failure_path(case_name: String) -> void:
 		)
 	_view.free()
 	_restart(auto_bytes, b)
+
+
+func _revisit_checkpoint() -> void:
+	var program := PROGRAM.duplicate(true)
+	program["scenes"]["실패"] = [{"op": "단서획득", "값": "표식"}, {"op": "이동", "값": "시작"}]
+	program["scenes"]["기억길"] = [
+		{"op": "설정", "값": {"부상": 5}},
+		{"op": "대사", "인물": null, "글": "회귀직전"},
+		{"op": "강제회귀", "값": {"구간": "A", "과거": false}},
+	]
+	if not _new_game("revisit", program):
+		return
+	await _advance()
+	var first := _view._history.current.duplicate(true)
+	var original := _checkpoint_bytes()
+	_check(_view._write_slot(1).is_empty(), "첫 A를 번호 슬롯에 저장한다")
+	_choose()
+	await _advance()
+	var b: String = _view._history.current["checkpoint_refs"]["B"]
+	await _advance()
+	var call := _view._module_call
+	if not _check(call != null, "B 이후 비무에 들어간다"):
+		_view.free()
+		return
+	call.scene.finished.emit(Duel.LOSE)
+	await process_frame
+	await _advance()
+	var second := _view._history.current.duplicate(true)
+	var refs: Dictionary = second["checkpoint_refs"]
+	var files := _checkpoint_bytes()
+	var old_file: String = first["checkpoint_refs"]["A"] + ".json"
+	if not _check(
+		(
+			second["cursor"] == A_WAIT
+			and second["current_checkpoint"] == "A"
+			and second["state"] == {"부상": 9, "승패": "패배"}
+			and second["event"]["options"] == ["기억"]
+			and refs["A"] != first["checkpoint_refs"]["A"]
+			and refs["B"] == b
+			and files.size() == 3
+			and files.get(old_file) == original[old_file]
+		),
+		"모듈 실패 뒤 A를 다시 지나면 A만 갱신하고 첫 사본과 B는 남긴다"
+	):
+		_view.free()
+		return
+	_check(_view._write_slot(Slots.QUICK).is_empty(), "두 번째 A를 빠른 슬롯에 저장한다")
+	var clue_path := _directory.path_join("clues.json")
+	var clues := FileAccess.get_file_as_bytes(clue_path)
+	var latest := _checkpoint_directory().path_join(refs["A"] + ".json")
+	for path: String in [latest, _slot_directory().path_join("quick.json")]:
+		var contents := FileAccess.get_file_as_string(path)
+		_check(not contents.is_empty() and '"clues"' not in contents, "단서 집합은 사본에 쓰지 않는다")
+	_view.free()
+
+	first["event"]["options"] = ["기억"]
+	for slot: int in [1, Slots.QUICK]:
+		var saved := View.read_slot_start(
+			_directory.path_join("program.json"), _slot_directory(), slot
+		)
+		if not _check(saved.has("history"), "재시작 후 A를 읽는다: " + saved.get("error", "")):
+			continue
+		_open_view(saved)
+		var expected := first if slot == 1 else second
+		if _check(_view._history.current == expected, "같은 단서로 각 슬롯의 A 선택지를 다시 계산한다"):
+			var before := _view._history.previous.duplicate(true)
+			_choose()
+			_check(_view._history.current["state"]["부상"] == 5, "회귀 전에 부상이 달라진다")
+			await _advance()
+			_check(
+				(
+					_view._history.current == expected
+					and _view._history.previous == before
+					and _view._clues == {"표식": true}
+					and FileAccess.get_file_as_bytes(clue_path) == clues
+					and _checkpoint_bytes() == files
+				),
+				"기본형 강제회귀는 불러온 경로의 A와 그 이력으로 돌아간다: " + Slots.slot_label(slot)
+			)
+		_view.free()
 
 
 func _same_saved_history(before: Array[Dictionary]) -> bool:
@@ -489,6 +605,180 @@ func _read_once_each(reads: Array[String], hashes: Array[String]) -> bool:
 		reads.size() == hashes.size()
 		and hashes.all(func(digest: String) -> bool: return reads.count(digest) == 1)
 	)
+
+
+func _resume_checkpoint_notice() -> void:
+	var program := {
+		"entry": "수문",
+		"characters": {"길잡이": {"이름": "견본 길잡이", "표정": ["웃음"]}},
+		"assets": {},
+		"variables": {},
+		"clues":
+		{
+			"다른기억": {"타입": "논리", "기본값": false},
+			"시연수문방향": {"타입": "논리", "기본값": false},
+		},
+		"scenes":
+		{
+			"수문":
+			[
+				{"op": "단서획득", "값": "다른기억"},
+				{"op": "등장", "값": {"인물": "길잡이", "표정": "웃음"}},
+				{"op": "복귀점", "값": "시연수문"},
+				{
+					"op": "선택",
+					"값":
+					[
+						{"글": "중앙 고리", "이동": "실패"},
+						{"글": "작은 손잡이", "조건": ["==", "단서.시연수문방향", true]},
+					],
+				},
+				{"op": "선택", "값": [{"글": "건너편으로", "이동": "끝"}]},
+			],
+			"실패":
+			[
+				{"op": "대사", "인물": null, "글": "수문이 내려앉았다."},
+				{"op": "단서획득", "값": "시연수문방향"},
+				{"op": "강제회귀", "값": {"구간": "시연수문", "과거": false}},
+			],
+			"끝": [{"op": "엔딩", "값": "통과"}],
+		},
+	}
+	if not _new_game("resume-notice", program):
+		return
+	var panel := _view.get_node("Dialogue")
+	var notice: Control = panel.get_node("Regression")
+	var stage: Stage = _view.get_node("Stage")
+	_check(
+		(
+			not notice.visible
+			and panel._choices.get_child(0).has_focus()
+			and stage._actors["길잡이"]["label"].is_visible_in_tree()
+		),
+		"첫 복귀점 선택에는 관계없는 단서의 기억 안내를 띄우지 않는다"
+	)
+	_check(_view._write_slot(2).is_empty(), "대응하는 단서가 생기기 전 복귀점을 저장한다")
+	_view._load_slot(2)
+	_check(not notice.visible, "관계없는 단서만 있는 복귀점 사본에는 기억 안내를 띄우지 않는다")
+	_tap(root, KEY_ENTER)
+	await _advance()
+	_check(
+		(
+			"선택 실패" in notice.get_node("Details/Destination").text
+			and not stage._actors["길잡이"]["label"].is_visible_in_tree()
+			and panel._choose_again.has_focus()
+			and panel._choices.get_child(1).get_child_count() == 1
+		),
+		"실제 첫 실패는 정상 회귀 안내와 그때 열린 답을 표시한다"
+	)
+	var slots: Window = _view.get_node("Slots")
+	_view.get_node("HistoryControls/OpenSlots").pressed.emit()
+	slots.get_node("Margin/Layout/Slot1/Save").pressed.emit()
+	slots.hide()
+	_tap(root, KEY_F5)
+	_check(
+		Slots.has_slot(_slot_directory(), 1) and Slots.has_slot(_slot_directory(), Slots.QUICK),
+		"회귀 직후 번호 슬롯과 F5 빠른 슬롯을 저장한다"
+	)
+	_tap(root, KEY_ENTER)
+	_tap(root, KEY_ENTER)
+	_check(
+		not notice.visible and panel._choices.get_child(0).has_focus(),
+		"같은 구간의 다음 선택은 회귀 안내 없이 첫 답에 초점을 둔다"
+	)
+	_check(_view._write_slot(3).is_empty(), "같은 구간의 일반 선택을 저장한다")
+	for slot: int in [1, Slots.QUICK, 2, 3]:
+		if slot == Slots.QUICK:
+			_tap(root, KEY_F9)
+		else:
+			_view.get_node("HistoryControls/OpenSlots").pressed.emit()
+			slots.get_node("Margin/Layout/Slot%d/Load" % slot).grab_focus()
+			_tap(slots, KEY_ENTER)
+		if _check(_view._confirm.visible, "슬롯 복원을 확인한다: %d" % slot):
+			await process_frame
+			_tap(_view._confirm, KEY_TAB)
+			_tap(_view._confirm, KEY_ENTER)
+			await process_frame
+			if slot == 3:
+				_check(
+					not notice.visible and panel._choices.get_child(0).has_focus(),
+					"같은 구간이라도 복귀점 이후의 일반 선택에는 안내가 없다"
+				)
+			else:
+				_check_restored_notice(Slots.slot_label(slot))
+	_view.free()
+
+	var title := TitleScene.instantiate()
+	title.data_directory = _directory
+	title.program_path = _directory.path_join("program.json")
+	root.add_child(title)
+	title.get_node("Menu/Buttons/Continue").pressed.emit()
+	title._slots.get_node("Margin/Layout/Slot1/Load").pressed.emit()
+	_view = title.get_node_or_null("DialogueView")
+	if _check(_view != null, "타이틀 이어하기에서 번호 슬롯을 복원한다"):
+		_check_restored_notice("타이틀 이어하기")
+		_view.get_node("HistoryControls/ReturnToTitle").pressed.emit()
+		title.get_node("DialogueView")._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
+		await process_frame
+		title.get_node("Menu/Buttons/OpenSettings").pressed.emit()
+		title._clue_reset.get_node("Reset").pressed.emit()
+		title._confirm.get_node("Layout/Buttons/Yes").pressed.emit()
+		title._settings_window.hide()
+		title.get_node("Menu/Buttons/Continue").pressed.emit()
+		title._slots.get_node("Margin/Layout/Slot1/Load").pressed.emit()
+		_view = title.get_node_or_null("DialogueView")
+		if _check(_view != null, "초기화 뒤 같은 번호 슬롯을 복원한다"):
+			panel = _view.get_node("Dialogue")
+			_check(
+				(
+					_view._clues.is_empty()
+					and not panel.get_node("Regression").visible
+					and panel._choices.get_child_count() == 1
+					and panel._choices.get_child(0).has_focus()
+				),
+				"단서 초기화 후에는 기억 없이 원래 선택 화면으로 복원한다"
+			)
+	title.free()
+
+
+func _check_restored_notice(route: String) -> void:
+	var panel := _view.get_node("Dialogue")
+	var notice: Control = panel.get_node("Regression")
+	var destination: Label = notice.get_node("Details/Destination")
+	var stage: Stage = _view.get_node("Stage")
+	var actor: Label = stage._actors["길잡이"]["label"]
+	var point := _view._history.current
+	if _check(
+		(
+			notice.visible
+			and destination.text == "복귀점   ·   수문 앞"
+			and destination.self_modulate.a == 1.0
+			and "왼쪽 화살표" in notice.get_node("Details/Memory").text
+			and not actor.is_visible_in_tree()
+			and panel._repeat_hint.has_focus()
+			and panel._choices.get_child_count() == 2
+			and panel._choices.get_child(1).get_child_count() == 0
+		),
+		"%s · 실패 연출과 새 선택 표시 없이 기억을 보여 주고, 안내 뒤 인물을 숨긴다" % route
+	):
+		_tap(root, KEY_ENTER)
+		_tap(root, KEY_ENTER)
+		_check(
+			_view._history.current == point and panel._repeat_hint.has_focus(),
+			"%s · Enter를 반복해도 선택하지 않는다" % route
+		)
+		_tap(root, KEY_UP)
+		_check(panel._choices.get_child(1).has_focus(), "%s · 방향키로 답을 고른다" % route)
+		_tap(root, KEY_ENTER)
+		_check(
+			(
+				_view._history.current["cursor"] == {"scene": "수문", "index": 4}
+				and not notice.visible
+				and actor.is_visible_in_tree()
+				and actor.text == "견본 길잡이\n웃음"
+			),
+			"%s · 고른 답으로 진행하면 기억 안내가 닫히고 인물 이름과 표정이 보인다" % route
+		)
 
 
 func _tap(viewport: Viewport, code: Key) -> void:

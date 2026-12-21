@@ -26,12 +26,19 @@
 | 대본의 화면·소리 연출 | `game/docs/design/stage-effects.md` |
 | 장별 게임성 모듈과 대본 연결 | `game/docs/design/chapter-module.md` |
 | 현장조사 정의·클릭 영역·완료 판정 | `game/docs/design/investigation-module.md` |
+| 스토리 원고·세계관·인물·장별 원고(옵시디언 위키) | `game/docs/story/README.md` |
 | 원고·대본 변환 | `game/docs/design/script-conversion.md` |
 | 회귀·세이브와 전역 단서 | `game/docs/design/global-clues.md` |
 | 강제 구간 회귀·저장 슬롯 3종 | `game/docs/design/regression-slots.md` |
+| 1장 강호 노드 맵·층별 경로 선택 | `game/docs/design/wuxia-map.md` |
+| 1장 1대1 비무·초식과 심법·합 쳐내기 | `game/docs/design/wuxia-duel.md` |
+| 추리 보드의 카드·실·해석과 저장 | `game/docs/design/deduction-board.md` |
+| 엔진·대본 도구의 구조, 확장 비용과 세이브 호환 위험을 검토할 때 | `game/docs/design/architecture-review.md` |
+| 엔딩 코드 발급과 타이틀의 커뮤니티 연결 | `game/docs/design/ending-code.md` |
 | 새 기능 설계 | `game/docs/design/_template.md` |
 | 종료된 자연·신·괴이 연구 자료를 참고할 때(정본 아님) | `git show origin/research/nature-god-anomaly:research/nature-god-anomaly/INDEX.md`. 창작 가설은 작가 결정 없이 정본에 넣지 않는다 |
 | 게임 실행 검사 | `docs/workflow.md` "게임 실행 검사" |
+| Godot 웹 내보내기·Vue 게임 페이지 연결과 저장 검증 | `game/docs/design/web-export.md` |
 | 누구 승인이 필요한지 | `docs/workflow.md` "구역" |
 | 작업 방식을 정하거나 바꿀 때 | `docs/workflow.md` |
 
@@ -42,12 +49,14 @@
 | 코드·스토리 최종 결정 | 김시열 | 원고를 쓰고 코드·스토리 방향을 정한다 |
 | 그림 최종 결정 | 이채운 | 그림을 만들고 그림 방향을 정한다 |
 | 총괄 | Claude | 사람과 소통, 이슈(지시서) 작성, 에이전트 배치, 문서 관리, PR 병합 |
-| 설계·감시 | Astra `gpt-6.2-astra`(medium) | 설계 초안 작성, 구현 PR 리뷰. 통과한 것만 총괄에게 올린다 |
-| 구현 | Sol `gpt-6.2-sol`(xhigh) | 이슈 범위의 구현과 검사 |
+| 설계·감시 | 감시 Astra `gpt-6.3-astra` | 설계 초안 작성, 구현 PR 리뷰. 통과한 것만 총괄에게 올린다 |
+| 구현 | 구현 Astra `gpt-6.3-astra` | 이슈 범위의 구현과 검사 |
 | 조사 | Luna `gpt-6-luna`(xhigh) | 사실만 모은다. 판단·추천은 하지 않는다 |
 
+- Luna를 뺀 GPT 에이전트는 모두 `gpt-6.3-astra`다. 사고 수준은 총괄이 작업 난이도에 맞춰 정한다. 감시와 구현은 서로 다른 에이전트가 맡는다.
+
 - 에이전트에게는 이슈 번호만 준다. 지시서는 이슈 본문에 있다. 첫 지시는 한 줄: "AGENTS.md를 읽고 `gh issue view N --comments`대로 작업한다."
-- Sol은 총괄에게 보고하지 않는다. Sol과 Astra는 PR 댓글로 주고받고, 서로 알릴 때만 Paseo 메시지로 PR 번호를 보낸다. Astra가 통과시키면 총괄에게 PR 번호와 판정을 보낸다. 예외: 사람의 결정이 필요한 질문은 Astra가 바로 총괄에게 보낸다.
+- 구현 Astra는 총괄에게 보고하지 않는다. 구현 Astra와 감시 Astra는 PR 댓글로 주고받고, 서로 알릴 때만 Paseo 메시지로 PR 번호를 보낸다. 감시 Astra가 통과시키면 총괄에게 PR 번호와 판정을 보낸다. 예외: 사람의 결정이 필요한 질문은 감시 Astra가 바로 총괄에게 보낸다.
 - 요구사항, 공통 인터페이스, 설계 문서를 바꿔야 하면 멈추고 PR(또는 이슈) 댓글로 묻는다.
 - 이슈 하나가 끝나면(PR 병합) 구현 에이전트는 보관하고 다음 이슈는 새 에이전트에게 준다. 감시 Astra는 맡은 설계 묶음이 끝날 때까지 이어서 맡는다.
 - 문맥이 압축되면 다음 행동 전에 이 문서와 `gh issue view N --comments`를 다시 읽는다. 이 작업의 진행 기록은 이슈·PR 댓글과 `build/<작업 ID>/`의 파일이다.
@@ -62,7 +71,7 @@
 3. **브랜치**: `<종류>/<작업 ID>`. main에 직접 커밋하지 않는다.
 4. **커밋과 PR 제목**: `<종류>(<범위>): [<작업 ID>] <요약>`. 요약은 한국어 한 줄로 쓰고 동사 현재형(…ㄴ다/는다)으로 끝낸다(예: 한다, 고른다, 만든다, 읽는다). 커밋 본문에는 왜 바꿨는지 쓴다. PR은 하나로 묶어 합치므로 main에 남는 것은 PR 제목이다.
 5. **PR**: 작업 하나에 PR 하나. 본문 첫 줄은 `Closes #<이슈 번호>`. 덜 됐으면 Draft로 연다. 변경은 400줄 안쪽을 권장하고 넘으면 쪼갠다.
-6. **리뷰**: 구현 PR은 Astra가 PR 댓글로 리뷰한다. 댓글 첫 줄은 `판정: 통과` 또는 `판정: 수정 요청`. 지적마다 파일·줄, 기대 결과, 실제 결과를 적는다. 수정 요청이면 Sol이 고쳐 같은 PR에 올리고 다시 요청한다.
+6. **리뷰**: 구현 PR은 감시 Astra가 PR 댓글로 리뷰한다. 댓글 첫 줄은 `판정: 통과` 또는 `판정: 수정 요청`. 지적마다 파일·줄, 기대 결과, 실제 결과를 적는다. 수정 요청이면 구현 Astra가 고쳐 같은 PR에 올리고 다시 요청한다.
 7. **병합**: 자동 검사 통과 + Astra 통과 + 구역 승인(`docs/workflow.md` "구역")이면 합쳐진다. Astra가 통과시키면 총괄이 자동 병합을 예약하고(`gh pr merge --auto --squash`), 조건이 갖춰지면 GitHub이 합친다. 이슈는 병합되면 저절로 닫힌다.
 8. **결정 기록**: 사람과 대화로 정한 것은 정한 직후 총괄이 해당 이슈에 댓글 한 줄로 남긴다: 무엇을 정했고 왜. 오래 남을 결정은 `docs/workflow.md`나 `game/docs/`에 반영한다.
 

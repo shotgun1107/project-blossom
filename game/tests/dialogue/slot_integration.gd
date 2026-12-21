@@ -90,7 +90,7 @@ func _restore_during_effects() -> void:
 	var auto_path := view.slots_path.path_join("auto.json")
 	var quick_path := view.slots_path.path_join("quick.json")
 	var initial_auto := FileAccess.get_file_as_string(auto_path)
-	_press_key(KEY_F5)
+	_tap_window_key(root, KEY_F5)
 	var quick := FileAccess.get_file_as_string(quick_path)
 	_check(not quick.is_empty() and quick == initial_auto, "첫 대사에서 빠른·자동 슬롯을 만든다")
 	var stage := view.get_node("Stage") as Stage
@@ -114,7 +114,7 @@ func _restore_during_effects() -> void:
 			"연출 대기에서 마지막 대기점을 유지한다"
 		)
 		if mode == "F9":
-			_press_key(KEY_F5)
+			_tap_window_key(root, KEY_F5)
 			_check(
 				(
 					FileAccess.get_file_as_string(quick_path) == quick
@@ -122,7 +122,7 @@ func _restore_during_effects() -> void:
 				),
 				"연출을 기다리는 동안 F5로 빠른 슬롯을 덮어쓸 수 없다"
 			)
-			_press_key(KEY_F9)
+			_tap_window_key(root, KEY_F9)
 			_confirm_yes(view)
 		elif mode == "자동":
 			view.get_node("HistoryControls/OpenSlots").pressed.emit()
@@ -234,7 +234,7 @@ func _effect_confirmation(mode: String) -> void:
 	var clue_path := view.clues_path
 	var first_auto := FileAccess.get_file_as_bytes(auto_path)
 	var first := view._history.current.duplicate(true)
-	_press_key(KEY_F5)
+	_tap_window_key(root, KEY_F5)
 	_advance(view)
 	await process_frame
 	_advance(view)
@@ -244,7 +244,7 @@ func _effect_confirmation(mode: String) -> void:
 		_finish(title)
 		return
 	if f9:
-		_press_key(KEY_F9)
+		_tap_window_key(root, KEY_F9)
 	else:
 		view.get_node(RETURN).pressed.emit()
 	# 연출 전체 시간보다 길게 기다려도 대본과 파일은 움직이지 않는다.
@@ -339,7 +339,7 @@ func _restore_during_module() -> void:
 	view.parts.append(late)
 	var auto_path := view.slots_path.path_join("auto.json")
 	var quick_path := view.slots_path.path_join("quick.json")
-	_press_key(KEY_F5)
+	_tap_window_key(root, KEY_F5)
 	var auto := FileAccess.get_file_as_bytes(auto_path)
 	var quick := FileAccess.get_file_as_bytes(quick_path)
 	_check(not quick.is_empty() and quick == auto, "모듈에 들어가기 전에 두 슬롯을 저장한다")
@@ -363,21 +363,20 @@ func _restore_during_module() -> void:
 		var call := view._module_call
 		var line_wait := call.line_wait
 		var message: Label = view.get_node("SaveMessage")
-		_press_key(KEY_F5)
+		_tap_window_key(root, KEY_F5)
 		_check(
 			reason in message.text and FileAccess.get_file_as_bytes(quick_path) == quick,
 			"F5는 이유를 알리고 기존 빠른 슬롯을 보존한다: " + reason
 		)
 		message.text = ""
 		if fragment:
+			_tap_window_key(root, KEY_ESCAPE)
 			await process_frame
-			var button: Button = view.get_node(RETURN)
-			var center := button.get_global_rect().get_center()
+			var center: Vector2 = view.get_node(RETURN).get_global_rect().get_center()
 			_push_click(center, true)
 			_push_click(center, false)
 			_confirm_yes(view)
 		else:
-			# 버튼이 숨겨져 있어도 복귀 요청 자체의 저장 규칙은 유지한다.
 			view._return_to_title()
 		if not _check(not view._leaving, "복귀 직전 자동 저장을 거절하고 게임에 남는다: " + reason):
 			break
@@ -393,7 +392,7 @@ func _restore_during_module() -> void:
 			),
 			"자동 저장 거절은 슬롯·대기점·호출·재생을 바꾸지 않는다: " + reason
 		)
-		_press_key(KEY_F9)
+		_tap_window_key(root, KEY_F9)
 		_confirm_yes(view)
 		late.release.emit()
 		stub.emit_late()
@@ -437,7 +436,7 @@ func _module_fragment_confirmation(accepted: bool) -> void:
 	if view == null:
 		_finish(title)
 		return
-	_press_key(KEY_F5)
+	_tap_window_key(root, KEY_F5)
 	var first := view._history.current.duplicate(true)
 	_advance(view)
 	var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
@@ -560,17 +559,18 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 	var quick_path := view.slots_path.path_join("quick.json")
 	var auto := FileAccess.get_file_as_bytes(auto_path)
 	var first := view._history.current.duplicate(true)
-	var load_button: Button = view.get_node("Dialogue/QuickControls/Load")
-	load_button.grab_focus()
-	_check(_slot_buttons_visible(view) and load_button.has_focus(), "일반 대사에서 버튼에 포커스를 준다")
+	var save_control: Button = view.get_node("Dialogue/QuickControls/Save")
+	save_control.grab_focus()
+	_check(_slot_buttons_visible(view) and save_control.has_focus(), "일반 대사에서 버튼에 포커스를 준다")
 	_advance(view)
 	var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
 	if not _check(stub != null, "지도 모듈을 연다"):
 		_finish(title)
 		return
-	var hidden := func(button: Button) -> bool:
-		return not button.is_visible_in_tree() and not button.has_focus()
-	_check(_slot_buttons(view).all(hidden), "지도에 진입하면 버튼이 숨겨지고 이전 포커스를 놓는다")
+	var releases_focus := func(button: Button) -> bool:
+		return button.focus_mode == Control.FOCUS_NONE and not button.has_focus()
+	_check(_slot_buttons_visible(view), "지도에 진입해도 빠른 명령이 보인다")
+	_check(_playback_buttons(view).all(releases_focus), "지도에 진입하면 기록·저장 초점을 놓는다")
 	var call := view._module_call
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
@@ -611,6 +611,7 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 		if not _write(quick_path, auto.get_string_from_utf8()):
 			_finish(title)
 			return
+		await _walk_slot_rows(view, false, use_enter)
 		await _cancel_quick_load_during_module(view, stub, use_enter)
 		if not _check(view._module_call == call, "확인 창을 취소해도 같은 모듈을 유지한다"):
 			_finish(title)
@@ -711,12 +712,14 @@ func _cancel_quick_load_during_module(view: View, stub: LinesStub, use_enter: bo
 	)
 
 
-func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> void:
+func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> void:
+	_tap_window_key(root, KEY_ESCAPE)
 	var open_button: Button = view.get_node("HistoryControls/OpenSlots")
 	if open_with_key:
 		open_button.grab_focus()
 		_tap_window_key(root, KEY_ENTER)
 	else:
+		await process_frame
 		var center := open_button.get_global_rect().get_center()
 		_push_click(center, true)
 		_push_click(center, false)
@@ -724,9 +727,9 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 	var window: Window = view.get_node("Slots")
 	if not _check(window.visible, "게임 중 슬롯 창을 연다"):
 		return
-	if not show_special:
-		# 헤드리스의 1×1 창을 마우스로 조작할 수 있는 크기로 바꾼다.
-		window.size = Vector2i(460, 350)
+	if not allow_special:
+		_tap_window_key(window, KEY_S)
+		window.size = Vector2i(568, 380)  # 헤드리스의 1×1 창을 마우스로 조작할 수 있게 한다.
 		await process_frame
 		var save: Button = window.get_node("Margin/Layout/Slot1/Save")
 		var center := Vector2(window.position) + save.get_global_rect().get_center()
@@ -734,32 +737,35 @@ func _walk_slot_rows(view: View, show_special: bool, open_with_key := true) -> v
 		_push_click(center, false)
 		var message: Label = window.get_node("Margin/Layout/Message")
 		_check("플레이 모듈 진행 중" in message.text, "창 안 클릭은 일반 슬롯의 저장 거절 안내만 낸다")
-	var auto: Button = window.get_node("Margin/Layout/Auto/Load")
-	var quick: Button = window.get_node("Margin/Layout/Quick/Load")
-	_check(
-		auto.is_visible_in_tree() == show_special and quick.is_visible_in_tree() == show_special,
-		"지도에서는 자동·빠른 행을 숨기고 일반 대사에서는 표시한다"
-	)
-	var last_regular: Button = window.get_node("Margin/Layout/Slot3/Load")
 	var close: Button = window.get_node("Margin/Layout/Close")
-	var expected := [auto, quick, close] if show_special else [close]
-	last_regular.grab_focus()
-	if not show_special:
+	_tap_window_key(window, KEY_L)
+	window.get_node("Margin/Layout/Pages").tabs[2].grab_focus()
+	_tap_window_key(window, KEY_ENTER)
+	var special: Array[Button] = []
+	for row: String in ["Auto", "Quick"]:
+		var button: Button = window.get_node("Margin/Layout/%s/Load" % row)
+		var text: String = button.get_node("../Summary").text
+		var filled := row == "Auto" or FileAccess.file_exists(view.slots_path + "/quick.json")
+		_check(button.is_visible_in_tree() and (" KST" in text) == filled, "%s 행의 시각 표시" % row)
+		_check(button.disabled != allow_special, "지도에서는 %s 행을 잠근다" % row)
+		_check(("F9" in text) == (row == "Quick" and not allow_special and filled), "빠른 저장의 F9 안내")
+		special.append(button)
+	if not allow_special:
 		# 창에서 누른 키를 닫은 뒤 놓아도 모듈의 확인 입력이 되지 않는다.
 		_parse_key(KEY_SPACE, true)
-	for button: Button in expected:
+	var change: Button = window.get_node("Margin/Layout/Actions/Switch")
+	for button: Button in (special if allow_special else []) + [change, close]:
 		_parse_key(KEY_TAB, true)
 		_parse_key(KEY_TAB, false)
 		_check(button.has_focus(), "Tab은 표시된 버튼에만 포커스를 준다: " + str(button.get_path()))
-	if close.has_focus():
-		if show_special:
-			_tap_window_key(window, KEY_ENTER)
-		else:
-			_parse_key(KEY_ENTER, true)
-			await process_frame
-			_parse_key(KEY_ENTER, false)
-		_check(not window.visible, "닫기에 포커스를 둔 Enter로 슬롯 창을 닫는다")
-	if not show_special:
+	if close.has_focus() and allow_special:
+		_tap_window_key(window, KEY_ENTER)
+	elif close.has_focus():
+		_parse_key(KEY_ENTER, true)
+		await process_frame
+		_parse_key(KEY_ENTER, false)
+	_check(not window.visible, "닫기에 포커스를 둔 Enter로 슬롯 창을 닫는다")
+	if not allow_special:
 		_check(root.gui_get_focus_owner() == null, "모듈 위 슬롯 창을 닫으면 GUI 포커스가 없다")
 		_parse_key(KEY_SPACE, true, true)
 		_parse_key(KEY_SPACE, false)
@@ -774,16 +780,16 @@ func _tap_window_key(window: Window, key: Key) -> void:
 		window.push_input(event, true)
 
 
-func _slot_buttons(view: View) -> Array[Button]:
-	return [
-		view.get_node("Dialogue/QuickControls/Save"),
-		view.get_node("Dialogue/QuickControls/Load"),
-		view.get_node(RETURN),
-	]
+func _playback_buttons(view: View) -> Array[Button]:
+	var quick: Control = view.get_node("Dialogue/QuickControls")
+	return [quick.get_node("Save"), quick.get_node("Backlog")]
 
 
 func _slot_buttons_visible(view: View) -> bool:
-	return _slot_buttons(view).all(func(button: Button) -> bool: return button.is_visible_in_tree())
+	if view._menu.visible or not view.get_node("Dialogue/QuickControls/Menu").is_visible_in_tree():
+		return false
+	var actions := _playback_buttons(view)
+	return actions.all(func(button: Button) -> bool: return button.is_visible_in_tree())
 
 
 func _parse_key(key: Key, pressed: bool, echo := false) -> void:
@@ -820,7 +826,7 @@ func _autosave_and_clues(block_auto: bool) -> void:
 	var auto_path := view.slots_path.path_join("auto.json")
 	var quick_path := view.slots_path.path_join("quick.json")
 	var initial_auto := FileAccess.get_file_as_string(auto_path)
-	_press_key(KEY_F5)
+	_tap_window_key(root, KEY_F5)
 	var quick := FileAccess.get_file_as_string(quick_path)
 	var clue_path := view.clues_path
 	var checkpoint := view._history.current
@@ -839,8 +845,8 @@ func _autosave_and_clues(block_auto: bool) -> void:
 			),
 			"새 장면의 단서 쓰기에 실패하면 진행·이력·자동 슬롯을 확정하지 않는다"
 		)
-		_press_key(KEY_F5)
-		_press_key(KEY_F9)
+		_tap_window_key(root, KEY_F5)
+		_tap_window_key(root, KEY_F9)
 		_check(
 			(
 				not quick.is_empty()
@@ -979,10 +985,6 @@ func _at(view: View, key: String) -> bool:
 
 func _advance(view: View) -> void:
 	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
-
-
-func _press_key(key: Key) -> void:
-	_tap_window_key(root, key)
 
 
 func _confirm_yes(view: View) -> void:

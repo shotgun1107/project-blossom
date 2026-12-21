@@ -6,6 +6,7 @@ enum SkipMode { READ_ONLY, ALL_LINES }
 
 const Runner = preload("res://dialogue/runner.gd")
 const Condition = preload("res://dialogue/condition.gd")
+const SaveFile = preload("res://dialogue/save_file.gd")
 
 
 class Settings:
@@ -47,15 +48,23 @@ class Segment:
 		_current_checkpoint = current_checkpoint
 		_checkpoints = checkpoints
 
-	func take_step(regress := Callable()) -> Dictionary:
+	func take_step(regress := Callable(), acquire := Callable()) -> Dictionary:
 		var result: Dictionary
 		if not _ahead.is_empty():
-			result = _ahead.pop_back()
+			result = _ahead.back()
 		elif regress.is_valid() and _at_regression():
 			return regress.call(_cursor, _state, _clues)
 		else:
 			result = _step()
 		var event: Variant = result.get("event")
+		if event != null and event["op"] == "카드획득" and acquire.is_valid():
+			var error: String = acquire.call(event["값"])
+			if not error.is_empty():
+				return {"ok": false, "error": error, "cursor": _cursor, "retry_card": true}
+		if not _ahead.is_empty():
+			_ahead.pop_back()
+		if result["ok"]:
+			_advance(result)
 		if event != null and is_popup(event):
 			# 닫기 다음의 선조회와 연출 그룹은 팝업 앞 구간과 분리한다.
 			_planned = false
@@ -72,11 +81,15 @@ class Segment:
 		_planned = true
 		# 전이 결과만 모으고, 저장과 화면 변경은 연결자가 명령 순서대로 반영한다.
 		# 회귀는 실제 진행 때만 사본을 읽고 검증한다.
-		while not _at_regression():
-			var result := _step()
+		var preview := Segment.new(
+			_program, _cursor, _state, _response, _clues, _current_checkpoint, _checkpoints
+		)
+		while not preview._at_regression():
+			var result := preview._step()
 			_ahead.append(result)
 			if not result["ok"]:
 				break
+			preview._advance(result)
 			var event: Variant = result["event"]
 			if event == null:
 				continue
@@ -108,12 +121,14 @@ class Segment:
 		)
 		if result["ok"]:
 			result["from"] = _cursor
-			_cursor = result["cursor"]
-			_state = result["state"]
-			_clues = result["clues"]
-			_current_checkpoint = result.get("current_checkpoint", _current_checkpoint)
-			_response = null
 		return result
+
+	func _advance(result: Dictionary) -> void:
+		_cursor = result["cursor"]
+		_state = result["state"]
+		_clues = result["clues"]
+		_current_checkpoint = result.get("current_checkpoint", _current_checkpoint)
+		_response = null
 
 
 var _path: String
@@ -184,7 +199,11 @@ func confirm(key: String) -> void:
 	var text := JSON.stringify({"version": 1, "read": keys})
 	var written := file.store_string(text)
 	file.close()
-	if written and FileAccess.get_file_as_string(temp_path) == text and _replace_history(temp_path):
+	if (
+		written
+		and FileAccess.get_file_as_string(temp_path) == text
+		and SaveFile.replace(temp_path, _path)
+	):
 		_dirty = false
 		return
 	DirAccess.remove_absolute(temp_path)
@@ -196,19 +215,3 @@ func _missing(path: String) -> bool:
 		FileAccess.get_open_error() == ERR_FILE_NOT_FOUND
 		and not DirAccess.dir_exists_absolute(path)
 	)
-
-
-func _replace_history(temp_path: String) -> bool:
-	var backup := _path + ".bak"
-	# Windows의 DirAccess.rename은 대상 파일을 먼저 삭제한다.
-	if OS.get_name() == "Windows" and FileAccess.file_exists(_path):
-		if DirAccess.rename_absolute(_path, backup) != OK:
-			return false
-	if DirAccess.rename_absolute(temp_path, _path) != OK:
-		# 복구 이동도 실패하면 다음 실행에서 백업을 읽는다.
-		if not FileAccess.file_exists(_path) and FileAccess.file_exists(backup):
-			DirAccess.rename_absolute(backup, _path)
-		return false
-	if FileAccess.file_exists(backup):
-		DirAccess.remove_absolute(backup)
-	return true

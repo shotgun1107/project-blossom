@@ -6,9 +6,10 @@ from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
+from .board_schema import Card, load_cards
 from .condition import Condition, parse_condition
 from .investigation_schema import load_investigations
-from .keys import TextKeys, yaml_files
+from .keys import SourceText, TextKeys, yaml_files
 from .loader import (
     DialogueError,
     FieldPath,
@@ -33,7 +34,6 @@ from .schema import (
     load_clues,
     validate_assets,
     validate_characters,
-    validate_texts,
     validate_variables,
 )
 from .stage_effect import (
@@ -51,20 +51,15 @@ _BRACES = re.compile(r"\{[^{}]*\}|[{}]")
 _PARTICLES = frozenset("이/가 은/는 을/를 과/와 으로/로 이나/나 이랑/랑 아/야".split())
 
 
-def _check_placeholders(directory: Path, name_keys: dict[str, str]) -> None:
-    texts: dict[str, tuple[str, SourceLocation]] = {}
-    for file in yaml_files(directory):
-        doc = load_yaml(file)
-        texts.update(
-            (key, (text, doc.location((key,))))
-            for key, text in validate_texts(doc).items()
-        )
-
+def _check_placeholders(
+    texts: dict[str, SourceText], name_keys: dict[str, str]
+) -> None:
     names = set(name_keys.values())
-    for key, (text, location) in texts.items():
+    for key, source in texts.items():
         if key in names:
             continue
-        for match in _BRACES.finditer(text):
+        location = source.value_location
+        for match in _BRACES.finditer(source.value):
             token = match[0]
             position = f"글 안 {match.start() + 1}번째 문자"
             if token in ("{", "}"):
@@ -84,12 +79,12 @@ def _check_placeholders(directory: Path, name_keys: dict[str, str]) -> None:
                     location,
                     f"{position}의 치환 자리 {token!r}에 지원하지 않는 조사 쌍 {pair!r}가 있습니다.",
                 )
-            name, name_location = texts[name_keys[actor]]
-            if not "가" <= name[-1] <= "힣":
+            name = texts[name_keys[actor]]
+            if not "가" <= name.value[-1] <= "힣":
                 raise DialogueError(
                     location,
                     f"{position}의 치환 자리 {token!r}에서 받침을 판단할 수 없습니다. "
-                    f"{name_location}의 이름 {name!r}은 한글 음절로 끝나야 합니다.",
+                    f"{name.value_location}의 이름 {name.value!r}은 한글 음절로 끝나야 합니다.",
                 )
 
 
@@ -146,6 +141,7 @@ class _SceneCompiler:
         destinations: set[str],
         keys: TextKeys,
         *,
+        cards: dict[str, Card],
         modules: dict[str, Module],
         investigation_numbers: dict[str, int | None],
         stage_defaults: StageDefaults | None,
@@ -156,6 +152,7 @@ class _SceneCompiler:
         self.definitions = definitions
         self.destinations = destinations
         self.keys = keys
+        self.cards = cards
         self.modules = modules
         self.investigation_numbers = investigation_numbers
         self.stage_defaults = stage_defaults
@@ -219,6 +216,13 @@ class _SceneCompiler:
             compiled = self._stage_effect(field, argument)
         elif op in _CHANGES:
             compiled = self._change(field, argument, op)
+        elif op == "카드획득":
+            compiled = _id(self.doc, field, _string(self.doc, field, argument))
+            if compiled not in self.cards:
+                raise DialogueError(
+                    self.doc.location(field),
+                    f"카드 {compiled!r}가 선언되지 않았습니다. 카드.yml에 선언된 ID를 쓰세요.",
+                )
         elif op == "단서획득":
             compiled = self._clue(field, argument)
         elif op == "복귀점":
@@ -475,6 +479,12 @@ class _SceneCompiler:
 
 def compile_dialogue(game_dir: Path | str) -> bytes:
     """game/의 정의·장면·한국어 원문을 검사하고 UTF-8 JSON 바이트를 반환한다."""
+    program, _ = compile_with_texts(game_dir)
+    return program
+
+
+def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceText]]:
+    """파일마다 처음 읽은 원문으로 검사하고, 같은 빌드의 CSV에 쓸 원문도 반환한다."""
     game_dir = Path(game_dir)
     script = game_dir / "대본"
     defs_dir = script / "정의"
@@ -509,14 +519,14 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
             "본편 시작 장면은 대사 조각으로 등록할 수 없습니다. 대사조각에서 시작을 빼세요.",
         )
     destinations = scene_files.keys() - fragments
-    text_dir = script / "글" / "ko"
-    keys = TextKeys(text_dir)
+    keys = TextKeys(script / "글" / "ko")
     name_keys = {
         actor: cast(str, record["이름"])
         for actor, record in definitions.characters.items()
     }
     for actor, name_key in name_keys.items():
         keys.require(name_key, characters.location((actor, "이름")), name=True)
+    cards = load_cards(defs_dir, keys)
     checkpoints = _Checkpoints()
     scenes = {
         scene: _SceneCompiler(
@@ -524,6 +534,7 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
             definitions,
             destinations,
             keys,
+            cards=cards,
             modules=modules,
             investigation_numbers=investigation_numbers,
             stage_defaults=stage_defaults,
@@ -534,7 +545,7 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
     }
     checkpoints.check_references()
     keys.check_orphans()
-    _check_placeholders(text_dir, name_keys)
+    _check_placeholders(keys.texts, name_keys)
     bundle: dict[str, object] = {
         "format": 0,
         "entry": _ENTRY,
@@ -548,11 +559,14 @@ def compile_dialogue(game_dir: Path | str) -> bytes:
         bundle["modules"] = modules
     if investigations:
         bundle["investigations"] = investigations
+    if cards:
+        bundle["cards"] = cards
     if definitions.clues:
         bundle["clues"] = definitions.clues
     if stage_defaults is not None:
         bundle["stage_defaults"] = {"music_volume": stage_defaults["음량"]["초기값"]}
-    return (
+    program = (
         json.dumps(bundle, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         + "\n"
     ).encode("utf-8")
+    return program, keys.texts

@@ -1,5 +1,6 @@
 extends SceneTree
 
+const T = preload("res://scenes/common/blossom_theme.gd")
 const Investigation = preload("res://scenes/dialogue/modules/investigation/investigation.gd")
 const ModuleScene = preload("res://scenes/dialogue/modules/investigation/investigation.tscn")
 const Display = preload("res://scenes/dialogue/modules/investigation/investigation_display.gd")
@@ -17,6 +18,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check(T.ACCENT != T.TEXT, "포커스와 기본 윤곽의 색은 달라야 한다")
 	await _check_layout()
 	for tall: bool in [false, true]:
 		await _check_canvas_move(false, tall)
@@ -53,6 +55,17 @@ func _check_layout() -> void:
 	_check(requests == ["선택조각"], "넓은 화면에서 여백은 무시하고 맞닿은 윤곽은 B를 연다")
 	scene.pause_for_lines()
 	scene.resume_after_lines()
+	_check(
+		(
+			display.get_node("Progress").text.ends_with("확인 1 / 2")
+			and "✓ B" in display._captions["B"].text
+			and "확인함" in display._captions["B"].text
+			and "미확인" in display._captions["A"].text
+		),
+		"확인한 대상과 남은 대상, 진행 수를 글과 기호로 읽을 수 있다"
+	)
+	_key(scene, KEY_LEFT, true)
+	_check("살피기" in display._captions["A"].text, "키보드 초점에도 조사 동작을 표시한다")
 
 	# 같은 씬이 320×560으로 줄어들면 위아래에 120px씩 남는다.
 	host.size = Vector2(320, 560)
@@ -154,7 +167,21 @@ func _check_scaled_edges() -> void:
 	layer.free()
 
 
+func _check_backdrop(display: Control) -> void:
+	var backdrop := display as ColorRect
+	_check(
+		(
+			backdrop != null
+			and backdrop.color.a == 1.0
+			and backdrop.mouse_filter == Control.MOUSE_FILTER_IGNORE
+			and _viewport_rect(backdrop).is_equal_approx(_viewport_rect(display.get_parent()))
+		),
+		"조사 배경 바깥의 여백도 본편 무대를 가리고 입력은 받지 않는다"
+	)
+
+
 func _check_geometry(display: Display, bounds: Rect2) -> void:
+	_check_backdrop(display)
 	var transform := display.get_global_transform_with_canvas()
 	var area_a := display.get_node("A") as Panel
 	var area_b := display.get_node("B") as Panel
@@ -212,8 +239,8 @@ func _play_route(use_stub: bool) -> Dictionary:
 	if not use_stub:
 		_check(
 			(
-				_style(display, "A").border_color == Color.GOLD
-				and _style(display, "B").border_color == Color.WHITE
+				_style(display, "A").border_color == T.ACCENT
+				and _style(display, "B").border_color == T.TEXT
 				and _style(display, "A").bg_color.a == 0
 				and _style(display, "B").bg_color.a == 0
 			),
@@ -226,8 +253,8 @@ func _play_route(use_stub: bool) -> Dictionary:
 		normal_a = _style(display, "A")
 		_check(
 			(
-				normal_a.border_color == Color.WHITE
-				and _style(display, "B").border_color == Color.GOLD
+				normal_a.border_color == T.TEXT
+				and _style(display, "B").border_color == T.ACCENT
 				and _style(display, "B").bg_color.a == 0
 			),
 			"포커스 신호만으로 확인하지 않고 강조 위치만 옮긴다"
@@ -243,7 +270,7 @@ func _play_route(use_stub: bool) -> Dictionary:
 		display = DisplayScene.instantiate()
 		scene.add_child(display)
 		_check(
-			_style(display, "B").border_color == Color.GOLD and _style(display, "B").bg_color.a > 0,
+			_style(display, "B").border_color == T.ACCENT and _style(display, "B").bg_color.a > 0,
 			"나중에 붙인 표시도 현재 포커스와 이미 확인된 영역을 읽는다"
 		)
 
@@ -251,8 +278,8 @@ func _play_route(use_stub: bool) -> Dictionary:
 	if not use_stub:
 		_check(
 			(
-				_style(display, "A").border_color == Color.GOLD
-				and _style(display, "B").border_color == Color.WHITE
+				_style(display, "A").border_color == T.ACCENT
+				and _style(display, "B").border_color == T.TEXT
 				and _style(display, "B").bg_color.a > 0
 			),
 			"포커스가 떠나도 확인 표시는 남는다"
