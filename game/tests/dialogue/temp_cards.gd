@@ -65,6 +65,7 @@ class Route:
 		for title: String in ["숟가락", "감정가표", "감정서"]:
 			if not _shown(title):
 				return "카드 이름 미표시 · " + title
+		await _key(KEY_F)
 		if not _press("적용") or not _shown("고정 잡식기") or _shown("참조 숟가락.분류"):
 			return "잇기 전 선지 오류"
 		if not await _capture("before-link"):
@@ -83,10 +84,19 @@ class Route:
 			or not board.choose(SPOON, {"고정": "은제식기"}).is_empty()
 		):
 			return "해석 선택 실패"
-		for source: String in ["숟가락.분류", "감정가표.적용"]:
-			if not _shown("참조 " + source + "   →   은제식기 〈변경됨〉"):
+		var canvas := _view().get_node("Board/Content")
+		var sources := {PRICE: "숟가락.분류", FORM: "감정가표.적용"}
+		for address: String in sources:
+			var source: String = sources[address]
+			var note: Button = canvas._buttons[address]
+			if (
+				not "〈변경됨〉" in note.text
+				or not _shown("은제식기", note)
+				or not _shown(source + " 참조", note)
+			):
 				return "연쇄 변경 미표시 · " + source
-		if not _press("감정가표") or not _press("끊기") or not _shown("숟가락\n직접 참조 1개가 풀립니다"):
+		var price: Control = canvas._panels["임시_감정가표"]
+		if not _press("···", price) or not _press("끊기") or not _shown("숟가락\n직접 참조 1개가 풀립니다"):
 			return "끊기 예고 미표시"
 		if not await _capture("before-cut"):
 			return "끊기 예고 저장 실패"
@@ -117,18 +127,19 @@ class Route:
 			return "카드·실·선택과 표시값 복원 실패"
 		return ""
 
-	func _press(prefix: String) -> bool:
-		for button: Button in _view().get_node("Board").find_children("*", "Button", true, false):
+	func _press(prefix: String, area: Node = _view().get_node("Board")) -> bool:
+		for button: Button in area.find_children("*", "Button", true, false):
 			if button.is_visible_in_tree() and button.text.begins_with(prefix):
 				button.pressed.emit()
 				return true
 		return false
 
-	func _shown(fragment: String) -> bool:
-		for button: Button in _view().get_node("Board").find_children("*", "Button", true, false):
+	func _shown(fragment: String, area: Node = _view().get_node("Board")) -> bool:
+		for part: Control in area.find_children("*", "Control", true, false):
 			if (
-				button.is_visible_in_tree()
-				and (fragment == button.text or button.text.ends_with("   " + fragment))
+				(part is Button or part is Label)
+				and part.is_visible_in_tree()
+				and part.text == fragment
 			):
 				return true
 		return false
