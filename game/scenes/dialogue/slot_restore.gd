@@ -113,6 +113,7 @@ static func regress(
 	var step := Runner.step(program, cursor, state, null, clues, current, points)
 	if not step["ok"]:
 		return {"error": step["error"]}
+	history.current["state"] = step["state"]
 	var error := validation.validate_visits(refs)
 	if error.is_empty():
 		error = ModuleCheckpoint.validate_history(program, history.previous)

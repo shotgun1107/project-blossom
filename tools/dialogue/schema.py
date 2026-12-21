@@ -1,6 +1,7 @@
 """인물·상태·전역 단서·자원 정의와 글 파일의 스키마."""
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import cast
@@ -230,13 +231,15 @@ def _check_assignment(
         )
 
 
-def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
+def validate_variables(
+    doc: YamlDocument, clue_ids: Collection[str] = ()
+) -> dict[str, Variable]:
     variables: dict[str, Variable] = {}
     for state, value in _mapping(doc, (), doc.data).items():
         if state.startswith(_CLUE_PREFIX):
             raise DialogueError(
                 doc.location((state,), key=True),
-                "단서.는 전역 단서의 예약 접두어입니다. 일반 상태 ID에 쓸 수 없습니다.",
+                "단서.는 전역 단서의 예약 접두어입니다. 상태 ID에 쓸 수 없습니다.",
             )
         _id(doc, (state,), state, state=True, key=True)
         record = _mapping(doc, (state,), value)
@@ -247,7 +250,16 @@ def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
             )
         kind = _string(doc, (state, "타입"), record["타입"])
         if kind == "정수":
-            _fields(doc, record, (state,), "타입", "기본값", "최소", "최대")
+            _fields(
+                doc,
+                record,
+                (state,),
+                "타입",
+                "기본값",
+                "최소",
+                "최대",
+                optional=("범위",),
+            )
             default = _integer(doc, (state, "기본값"), record["기본값"])
             minimum = _integer(doc, (state, "최소"), record["최소"])
             maximum = _integer(doc, (state, "최대"), record["최대"])
@@ -269,7 +281,7 @@ def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
             }
         elif kind in {"논리", "문자열열거"}:
             extra = ("허용값",) if kind == "문자열열거" else ()
-            _fields(doc, record, (state,), "타입", "기본값", *extra)
+            _fields(doc, record, (state,), "타입", "기본값", *extra, optional=("범위",))
             default = _literal(doc, (state, "기본값"), record["기본값"], kind)
             definition: Variable = {"타입": kind, "기본값": default}
             if kind == "문자열열거":
@@ -288,6 +300,19 @@ def validate_variables(doc: YamlDocument) -> dict[str, Variable]:
                 doc.location((state, "타입")),
                 f"상태 타입 {kind!r}을 알 수 없습니다. 정수, 논리, 문자열열거 중 하나를 쓰세요.",
             )
+        if "범위" in record:
+            field = (state, "범위")
+            if _string(doc, field, record["범위"]) != "회차":
+                raise DialogueError(
+                    doc.location(field),
+                    "상태 범위는 회차만 허용합니다. 일반 상태는 범위를 생략하세요.",
+                )
+            if state in clue_ids:
+                raise DialogueError(
+                    doc.location((state,), key=True),
+                    f"회차 상태 {state!r}의 ID가 전역 단서와 겹칩니다.",
+                )
+            variables[state]["범위"] = "회차"
     return variables
 
 
@@ -431,9 +456,10 @@ def validate_texts(doc: YamlDocument) -> dict[str, str]:
 def load_definitions(game_dir: Path | str) -> Definitions:
     game_dir = Path(game_dir)
     directory = game_dir / "대본" / "정의"
+    clues = load_clues(directory)
     return Definitions(
         characters=validate_characters(load_yaml(directory / "인물.yml"), game_dir),
-        variables=validate_variables(load_yaml(directory / "상태.yml")),
+        variables=validate_variables(load_yaml(directory / "상태.yml"), clues),
         assets=validate_assets(load_yaml(directory / "자원.yml"), game_dir),
-        clues=load_clues(directory),
+        clues=clues,
     )
