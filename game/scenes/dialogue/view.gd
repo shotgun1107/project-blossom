@@ -176,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func play_file(path: String) -> Dictionary:
-	var data := SlotRestore.read_program(path)
+	var data := SlotRestore.read_new_game(path)
 	if data.has("error"):
 		return data
 	return await play(data["program"], data["hash"])

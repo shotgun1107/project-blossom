@@ -76,6 +76,9 @@ func _wait(ready: Callable) -> bool:
 
 func _step(op: String, arg: Variant) -> bool:
 	match op:
+		"restore_start":
+			var error := preload("res://tests/dialogue/main_route.gd").restore_start(_view())
+			return error.is_empty() and await _line(arg, false)
 		"line", "advance":
 			return await _line(arg, op == "advance")
 		"key":

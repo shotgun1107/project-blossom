@@ -193,12 +193,15 @@ func _demo_clues(path: String) -> void:
 			return
 		var view := _new_view(path)
 		view.slots_path = slots
-		view.play(data.program, data.hash)
+		view.play_file(View.PROGRAM_PATH)
 		var kept := {"시연표식": true}
 		if ids.has("시연강호흔적"):
 			kept.merge({"시연강호흔적": true, "시연수문방향": true})
 		if not _check(
-			view._history.current.get("event", {}).get("글") == "시험_시작" and view._clues == kept,
+			(
+				view._history.current.get("event", {}).get("글") == "제0장_402_시작_17"
+				and view._clues == kept
+			),
 			"구판 단서로 새 게임을 시작하고 현행 단서를 유지한다: %s" % [ids]
 		):
 			view.free()

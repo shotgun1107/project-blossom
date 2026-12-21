@@ -14,6 +14,7 @@ class Route:
 	const FORM := "임시_감정서.기재"
 	const STEPS := [
 		["click", "Menu/Buttons/NewGame"],
+		["restore_start", "시험_시작"],
 		["advance", "시험_시작"],
 		["choose", "시연_선택"],
 		["advance", "시연_무대인사"],
