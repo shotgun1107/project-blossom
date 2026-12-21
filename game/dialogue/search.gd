@@ -49,6 +49,12 @@ static func explore(
 	return new()._explore(program, node_limit, edge_limit)
 
 
+## 팩 검사와 본편 전체를 읽는 시험에 같은 시간 예산을 적용한다.
+## 방문 키와 판정은 explore와 같고, 한도를 넘으면 미완료로 실패한다.
+static func explore_pack(program: Dictionary) -> Dictionary:
+	return explore(program, 300_000, 1_200_000)
+
+
 ## 조합은 같은 명령에서 구별한 방문 키 수다. 한도에 걸리면 중단 시점까지의 관측값만 표시한다.
 static func cost_summary(report: Dictionary) -> String:
 	var status := "완료" if report["ok"] else "완료 · 진단 있음"

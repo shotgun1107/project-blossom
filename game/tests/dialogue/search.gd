@@ -17,6 +17,7 @@ func _initialize() -> void:
 			quit(1)
 			return
 		_programs[fixture] = parsed
+		_expect(Search.explore_pack(parsed) == Search.explore(parsed), "팩 탐색 결과 일치: " + fixture)
 	_test_complete()
 	_test_unreachable()
 	_test_cycles()
@@ -211,6 +212,10 @@ func _test_growth(count: int, visited: int, edges: int, combinations: int) -> vo
 		_expect(not report["ok"] and not report["complete"], "독립 선택 10개 미완료")
 		_expect(limit.get("limit") == "nodes" and limit.get("pending") == 1024, "노드 한도와 대기 수")
 		_expect("미완료" in summary, "중단 시점의 관측값으로 표시")
+		# 같은 입력을 팩 예산으로 끝까지 탐색하면 선택 1,023개와 이후 49 × 1,024개를 방문한다.
+		var pack := Search.explore_pack(program)
+		_expect(pack["ok"] and pack["complete"], "팩 검사는 독립 선택 10개 완주")
+		_expect(pack["visited"] == 51_199 and pack["edges"] == 51_198, "팩 검사도 모든 조합을 조사")
 	_expect("독립선택 · 방문 %d · 간선 %d" % [visited, edges] in summary, "원인 장면과 비용")
 	_expect("최다 %d조합 [%d]" % [combinations, count] in summary, "최초 공통 서술의 조합 수")
 	_expect("최대 증가 +%d [%d] 선택" % [combinations >> 1, count - 1] in summary, "마지막 선택에서 최대 증가")
