@@ -25,6 +25,7 @@ class CommandCost:
 
 
 var _ids: Array[String] = []
+var _checkpoint_ids: Array[String] = []
 var _clue_ids: Array[String] = []
 var _entry: Dictionary
 var _defaults: Dictionary = {}
@@ -47,6 +48,12 @@ static func explore(
 	program: Dictionary, node_limit: int = DEFAULT_NODE_LIMIT, edge_limit: int = DEFAULT_EDGE_LIMIT
 ) -> Dictionary:
 	return new()._explore(program, node_limit, edge_limit)
+
+
+## 팩 검사와 본편 전체를 읽는 시험에 같은 시간 예산을 적용한다.
+## 방문 키와 판정은 explore와 같고, 한도를 넘으면 미완료로 실패한다.
+static func explore_pack(program: Dictionary) -> Dictionary:
+	return explore(program, 300_000, 1_200_000)
 
 
 ## 조합은 같은 명령에서 구별한 방문 키 수다. 한도에 걸리면 중단 시점까지의 관측값만 표시한다.
@@ -84,6 +91,9 @@ func _explore(
 	_clue_ids.sort()
 	for id: String in _ids:
 		var definition: Dictionary = variables[id]
+		# 회차 값은 현재 상태에서만 구별한다. 사본에 있던 값은 회귀 때 쓰지 않는다.
+		if definition.get("범위") != "회차":
+			_checkpoint_ids.append(id)
 		var value: Variant = definition["기본값"]
 		# Godot JSON은 정수 리터럴도 float로 읽고, 실행기의 상태 변경은 int를 돌려준다.
 		_defaults[id] = int(value) if definition["타입"] == "정수" else value
@@ -245,22 +255,22 @@ func _restart(mask: int) -> Dictionary:
 
 
 func _visit_key(point: Dictionary, mask: int) -> Array:
-	var key := _snapshot_key(point)
+	var key := _snapshot_key(point, _ids)
 	key.append(mask)
 	key.append(point.get("current_checkpoint"))
 	var checkpoints: Dictionary = point.get("checkpoints", {})
 	var checkpoint_ids := checkpoints.keys()
 	checkpoint_ids.sort()
 	for id: String in checkpoint_ids:
-		key.append([id, _snapshot_key(checkpoints[id])])
+		key.append([id, _snapshot_key(checkpoints[id], _checkpoint_ids)])
 	return key
 
 
-func _snapshot_key(point: Dictionary) -> Array:
+func _snapshot_key(point: Dictionary, ids: Array[String]) -> Array:
 	var cursor: Dictionary = point["cursor"]
 	var state: Dictionary = point["state"]
 	var key := [cursor["scene"], cursor["index"]]
-	for id: String in _ids:
+	for id: String in ids:
 		key.append(state[id])
 	return key
 

@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Search = preload("res://dialogue/search.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const TitleScene = preload("res://scenes/title/title.tscn")
@@ -122,6 +123,7 @@ func _run() -> void:
 	await _capture_failure()
 	await _confirm_checkpoint()
 	await _revisit_checkpoint()
+	await _run_state()
 	await _resume_checkpoint_notice()
 	_remove_tree(_root)
 	if _failures == 0:
@@ -305,6 +307,83 @@ func _failure_path(case_name: String) -> void:
 		)
 	_view.free()
 	_restart(auto_bytes, b)
+
+
+func _run_state() -> void:
+	var program := PROGRAM.duplicate(true)
+	program["variables"] = {
+		"부상": {"타입": "논리", "기본값": false},
+		"사망": {"타입": "논리", "기본값": false, "범위": "회차"},
+		"횟수": {"타입": "정수", "기본값": 0, "최소": 0, "최대": 2, "범위": "회차"},
+	}
+	program["scenes"] = {
+		"시작":
+		[
+			{"op": "대사", "인물": null, "글": "처음"},
+			{"op": "복귀점", "값": "A"},
+			{
+				"op": "선택",
+				"값":
+				[
+					{"글": "진입", "조건": ["==", "사망", false]},
+					{"글": "우회", "조건": ["==", "사망", true], "더함": {"횟수": 1}},
+				],
+			},
+			{"op": "분기", "값": [{"조건": ["==", "횟수", 2], "이동": "탈출"}, {"이동": "사망"}]},
+		],
+		"사망":
+		[
+			{"op": "대사", "인물": null, "글": "익사"},
+			{"op": "단서획득", "값": "표식"},
+			{"op": "설정", "값": {"사망": true, "부상": true}},
+			{"op": "더함", "값": {"횟수": 1}},
+			{"op": "강제회귀", "값": {"구간": "A", "과거": false}},
+		],
+		"탈출": [{"op": "대사", "인물": null, "글": "생존"}, {"op": "엔딩", "값": "끝"}],
+	}
+	# 두 번째 게임은 회귀 전후 단서와 복귀점이 같다. 회차 값으로만 탈출할 수 있다.
+	var report := Search.explore(program)
+	_check(report["ok"] and report["complete"], "회차가 구별되는 순환 탐색: " + str(report))
+	var initial := {"부상": false, "사망": false, "횟수": 0}
+	var returned := {"부상": false, "사망": true, "횟수": 1}
+	for attempt in range(2):
+		if not _new_game("run_state", program):
+			return
+		_check(_view._clues.has("표식") == (attempt == 1), "두 번째 새 게임에만 표식이 있다")
+		await _advance()
+		var first := _view._history.current
+		if not _check(
+			first["state"] == initial and first["event"].get("options") == ["진입"],
+			"새 게임마다 회차를 초기화한다"
+		):
+			_view.free()
+			return
+		_choose()
+		_check(_view._history.current["event"].get("글") == "익사", "표식이 있어도 처음에는 사망한다")
+		await _advance()
+		var landing := _view._history.current
+		if not _check(
+			(
+				landing["state"] == returned
+				and landing["event"].get("options") == ["우회"]
+				and _view._history.previous.size() == 1
+			),
+			"회귀는 일반 상태와 이력을 복원하고 직전 회차 값으로 선택지를 다시 계산한다"
+		):
+			_view.free()
+			return
+		_choose()
+		_check(_view._history.current["event"].get("글") == "생존", "회귀 뒤 다른 분기로 탈출한다")
+		_check(_view._write_slot(1).is_empty(), "회차 값이 다른 현재와 이력을 저장한다")
+		_view.free()
+	var saved := View.read_slot_start(_directory.path_join("program.json"), _slot_directory(), 1)
+	if not _check(saved.has("history"), "회차 슬롯 읽기: " + saved.get("error", "")):
+		return
+	_open_view(saved)
+	_check(_view._history.current["state"]["횟수"] == 2, "저장 당시 회차를 복원한다")
+	_check(_view.rewind() and _view._history.current["state"] == returned, "회귀 직후 회차로 되감는다")
+	_check(_view.rewind() and _view._history.current["state"] == initial, "최초 대기점의 회차로 되감는다")
+	_view.free()
 
 
 func _revisit_checkpoint() -> void:

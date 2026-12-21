@@ -46,6 +46,13 @@ anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0.15, 0.10, 0.16, 1)
 
+[node name="Picture" type="TextureRect" parent="Stage/Backdrop"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
 [node name="StageLabel" type="Label" parent="Stage"]
 visible = false
 offset_left = 24.0

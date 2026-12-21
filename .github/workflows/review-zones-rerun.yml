@@ -1,0 +1,177 @@
+name: 구역 검사 재실행
+
+on:
+  workflow_call:
+  workflow_run:
+    workflows: [PR 구역]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: 실패한 미리보기 재확인
+    if: >-
+      github.event_name == 'pull_request_review' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1 &&
+       github.event.workflow_run.head_repository.id == github.repository_id)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    concurrency:
+      group: review-zones-rerun-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+      queue: max
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - name: 현재 PR과 커밋의 실패한 미리보기만 다시 실행
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # 쓰기 토큰으로 PR의 파일이나 코드를 읽거나 실행하지 않는다.
+        run: |
+          python3 -I -B - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+          from urllib.parse import urlencode
+
+          WORKFLOW = ".github/workflows/review-zones.yml"
+          CHECK = "구역 검사 미리보기"
+          DECISIONS = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+
+
+          def api(endpoint, *options):
+              return subprocess.check_output(["gh", "api", endpoint, *options], timeout=30)
+
+
+          def pages(endpoint, key=None):
+              for page in json.loads(api(endpoint, "--paginate", "--slurp")):
+                  yield from (page[key] if key else page)
+
+
+          def same_repo(side, repo_id):
+              return (side["repo"] or {}).get("id") == repo_id
+
+
+          def source_pr(run, repo_id):
+              if (
+                  run["event"] != "pull_request"
+                  or run["path"] != WORKFLOW
+                  or (run["head_repository"] or {}).get("id") != repo_id
+              ):
+                  return None
+              links = run["pull_requests"]
+              if links:
+                  numbers = {
+                      link["number"] for link in links
+                      if same_repo(link["base"], repo_id) and link["base"]["ref"] == "main"
+                      and same_repo(link["head"], repo_id)
+                      and link["head"]["ref"] == run["head_branch"]
+                      and link["head"]["sha"] == run["head_sha"]
+                  }
+                  return numbers.pop() if len(numbers) == 1 else None
+              title = re.fullmatch(r"PR #([1-9][0-9]*) 구역", run["display_title"])
+              return int(title[1]) if title else None
+
+
+          def rerun(event, repo, repo_id):
+              root = f"repos/{repo}"
+              completed = event.get("workflow_run")
+              review = event.get("review")
+              if completed is not None:
+                  if (
+                      event["action"] != "completed"
+                      or completed["event"] != "pull_request"
+                      or completed["conclusion"] != "failure"
+                      or completed["run_attempt"] != 1
+                  ):
+                      return
+                  run = json.loads(api(f"{root}/actions/runs/{completed['id']}"))
+                  # 이미 다시 돈 실행을 완료 이벤트로 또 재실행하지 않는다.
+                  if run["run_attempt"] != 1:
+                      return
+                  number = source_pr(run, repo_id)
+                  head, branch = run["head_sha"], run["head_branch"]
+                  runs = (run,)
+              else:
+                  pr = event["pull_request"]
+                  number = pr["number"]
+                  head, branch = pr["head"]["sha"], pr["head"]["ref"]
+                  if (
+                      event["action"] != "submitted"
+                      or review["state"].upper() != "APPROVED"
+                      or review["commit_id"] != head
+                      or not same_repo(pr["head"], repo_id)
+                  ):
+                      return
+                  query = urlencode(
+                      {"event": "pull_request", "head_sha": head, "branch": branch, "per_page": 100}
+                  )
+                  runs = pages(f"{root}/actions/workflows/review-zones.yml/runs?{query}", "workflow_runs")
+              if number is None:
+                  return
+              pull = f"{root}/pulls/{number}"
+
+              def current(pr):
+                  return (
+                      pr["number"] == number and pr["state"] == "open" and not pr["draft"]
+                      and pr["base"]["ref"] == "main" and same_repo(pr["base"], repo_id)
+                      and same_repo(pr["head"], repo_id)
+                      and (pr["head"]["sha"], pr["head"]["ref"]) == (head, branch)
+                  )
+
+              pr = json.loads(api(pull))
+              if not current(pr):
+                  return
+              author = pr["user"]["login"].casefold()
+              policy_ref = urlencode({"ref": pr["base"]["sha"]})
+              policy = json.loads(
+                  api(
+                      f"{root}/contents/.github/review-zones.json?{policy_ref}",
+                      "-H",
+                      "Accept: application/vnd.github.raw+json",
+                  )
+              )
+              members = {login.casefold() for login in policy["members"].values()}
+              if len(members) != 2 or author not in members:
+                  return
+              (peer,) = members - {author}
+              if review is not None and review["user"]["login"].casefold() != peer:
+                  return
+
+              def approved_now():
+                  for item in reversed(list(pages(f"{pull}/reviews?per_page=100"))):
+                      login = (item["user"] or {}).get("login", "").casefold()
+                      if login == peer and item["state"] in DECISIONS:
+                          return item["state"] == "APPROVED" and item["commit_id"] == head
+                  return False
+
+              for run in runs:
+                  if (
+                      (run["head_sha"], run["head_branch"]) != (head, branch)
+                      or source_pr(run, repo_id) != number
+                      or (run["status"], run["conclusion"]) != ("completed", "failure")
+                  ):
+                      continue
+                  run_id, attempt = run["id"], run["run_attempt"]
+                  jobs = f"{root}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"
+                  for job in pages(jobs, "jobs"):
+                      if job["name"] != CHECK or job["conclusion"] != "failure":
+                          continue
+                      if not current(json.loads(api(pull))) or not approved_now():
+                          return
+                      job_id = job["id"]
+                      api(f"{root}/actions/jobs/{job_id}/rerun", "--method", "POST")
+                      print(f"PR #{number}: 실행 {run_id}의 작업 {job_id} 재실행 요청")
+                      break
+
+
+          if __name__ == "__main__":
+              event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+              rerun(event, os.environ["GITHUB_REPOSITORY"], int(os.environ["GITHUB_REPOSITORY_ID"]))
+          PY
