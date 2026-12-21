@@ -13,6 +13,7 @@ const ACTORS := {
 		"그림": {"기본": ART + "neutral.tres", "웃음": ART + "smile.tres"},
 	},
 	"나": {"이름": "나", "표정": ["기본"]},
+	"다": {"이름": "다", "표정": ["기본"], "그림": {"기본": ART + "smile.tres"}},
 }
 var _view: View
 var _stage: Stage
@@ -36,6 +37,7 @@ func _run() -> void:
 	_view.playback_settings.instant_text = true
 	_view.play(_program(), "stage-art")
 	await _round_trip()
+	await _portrait_layout()
 	_view.free()
 	for file: String in DirAccess.get_files_at(directory):
 		_check(DirAccess.remove_absolute(directory.path_join(file)) == OK, "시험 슬롯 삭제")
@@ -90,7 +92,27 @@ func _round_trip() -> void:
 		)
 
 
-func _portrait(file: String) -> void:
+func _portrait_layout() -> void:
+	_stage.run_stage({"op": "퇴장", "값": "나"})
+	await _portrait("neutral.tres", 0.5)
+	var solo := _picture_rect("가")
+	_check(absf(solo.size.y - _stage.size.y * 1.3) < 1, "혼자일 때 화면 높이의 1.3배")
+	_stage.run_stage({"op": "등장", "값": {"인물": "다", "표정": "기본"}, "name_key": "다"})
+	await _portrait("neutral.tres")
+	var right := _picture_rect("다")
+	_check(_picture_rect("가").end.x <= right.position.x, "두 그림은 겹치지 않는다")
+	_check(absf(right.get_center().x - _stage.size.x * 0.75) < 1, "오른쪽 그림 자리")
+	_check(right.end.y >= _stage.size.y, "폭에 맞춰 줄어든 그림도 화면 아래에 닿는다")
+	_stage.run_stage({"op": "퇴장", "값": "다"})
+	await _portrait("neutral.tres", 0.5)
+	_check(_picture_rect("가").is_equal_approx(solo), "퇴장 후 원래 크기와 위치 복원")
+
+
+func _picture_rect(id: String) -> Rect2:
+	return _stage._actors[id]["label"].get_child(0).get_global_rect()
+
+
+func _portrait(file: String, center := 0.25) -> void:
 	await process_frame
 	await process_frame
 	var frame: Control = _stage._actors["가"]["label"]
@@ -100,8 +122,10 @@ func _portrait(file: String) -> void:
 	var picture: TextureRect = frame.get_child(0)
 	_check(picture.texture != null and picture.texture == load(ART + file), file + " 표정")
 	_check(absf(picture.size.aspect() - picture.texture.get_size().aspect()) < 0.01, "비율 유지")
-	_check(absf(picture.get_global_rect().end.y - _stage.size.y * 0.65) < 1, "대사창 위 아래 정렬")
-	_check(absf(picture.get_global_rect().get_center().x - _stage.size.x / 3) < 1, "왼쪽 자리 유지")
+	var rect := picture.get_global_rect()
+	_check(rect.end.y >= _stage.size.y, "그림 하단은 화면 아래까지 이어진다")
+	_check(absf(rect.position.y - _stage.size.y * 0.05) < 1, "그림 위 여백 유지")
+	_check(absf(rect.get_center().x - _stage.size.x * center) < 1, "인물 자리 유지")
 
 
 func _advance() -> void:
