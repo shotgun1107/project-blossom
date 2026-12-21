@@ -343,17 +343,22 @@ def validate_clues(doc: YamlDocument) -> dict[str, dict[str, str | bool]]:
 
 
 def load_clues(directory: Path) -> dict[str, dict[str, str | bool]]:
+    doc = load_clue_document(directory)
+    return validate_clues(doc) if doc else {}
+
+
+def load_clue_document(directory: Path) -> YamlDocument | None:
     file = directory / "전역단서.yml"
     try:
         file.lstat()
     except FileNotFoundError:
-        return {}
+        return None
     except OSError as exc:
         raise DialogueError(
             SourceLocation(file),
             "전역 단서 파일을 확인할 수 없습니다. 위치와 권한을 확인하세요.",
         ) from exc
-    return validate_clues(load_yaml(file))
+    return load_yaml(file)
 
 
 def _find_asset(

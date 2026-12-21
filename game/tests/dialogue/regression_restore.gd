@@ -124,6 +124,7 @@ func _run() -> void:
 	await _confirm_checkpoint()
 	await _revisit_checkpoint()
 	await _run_state()
+	await _line_notice()
 	await _resume_checkpoint_notice()
 	_remove_tree(_root)
 	if _failures == 0:
@@ -233,6 +234,7 @@ func _failure_path(case_name: String) -> void:
 		)
 		_view.free()
 		return
+	a["regression_notice"] = ["표식"]
 	a["checkpoint_refs"] = refs
 	a["event"]["options"] = ["기억"]
 	_check(
@@ -288,7 +290,7 @@ func _failure_path(case_name: String) -> void:
 	_choose()
 	_check(
 		(
-			_view._history.current == b
+			_view._history.current == b.merged({"regression_notice": ["표식"]})
 			and _same_saved_history(b_history)
 			and _stage.snapshot() == b["stage"]
 		),
@@ -453,6 +455,7 @@ func _revisit_checkpoint() -> void:
 			_choose()
 			_check(_view._history.current["state"]["부상"] == 5, "회귀 전에 부상이 달라진다")
 			await _advance()
+			expected["regression_notice"] = ["표식"]
 			_check(
 				(
 					_view._history.current == expected
@@ -686,6 +689,26 @@ func _read_once_each(reads: Array[String], hashes: Array[String]) -> bool:
 	)
 
 
+func _line_notice() -> void:
+	const Fixture = preload("res://tests/dialogue/fixtures/line_notice.gd")
+	if not _new_game("line-notice", Fixture.PROGRAM):
+		return
+	var notice: Control = _view.get_node("Dialogue/Regression")
+	_check(_view._write_slot(1).is_empty(), "첫 방문을 저장한다")
+	await _advance()
+	await _advance()
+	_check(Fixture.matches(notice, "선택 실패   ·   15:14에 돌아왔다"), "서술 복귀점과 남은 기억을 원고의 표시 이름으로 보여 준다")
+	_check(_view._write_slot(2).is_empty(), "회귀 직후 서술을 저장한다")
+	_view._load_slot(1)
+	_check(not notice.visible, "안내 필드 없는 첫 방문은 같은 대사여도 안내가 없다")
+	_view._load_slot(2)
+	_check(Fixture.matches(notice), "불러온 서술 대기점에서 복귀점과 기억을 복원한다")
+	await _advance()
+	_check(not notice.visible, "다음 서술에는 안내가 이어지지 않는다")
+	_check(_view.rewind() and Fixture.matches(notice), "서술 대기점으로 되감아도 안내를 복원한다")
+	_view.free()
+
+
 func _resume_checkpoint_notice() -> void:
 	var program := {
 		"entry": "수문",
@@ -778,7 +801,12 @@ func _resume_checkpoint_notice() -> void:
 			_tap(_view._confirm, KEY_TAB)
 			_tap(_view._confirm, KEY_ENTER)
 			await process_frame
-			if slot == 3:
+			if slot == 2:
+				_check(
+					not notice.visible and panel._choices.get_child_count() == 2,
+					"첫 방문 슬롯은 새 선택지가 열려도 회귀 안내를 띄우지 않는다"
+				)
+			elif slot == 3:
 				_check(
 					not notice.visible and panel._choices.get_child(0).has_focus(),
 					"같은 구간이라도 복귀점 이후의 일반 선택에는 안내가 없다"

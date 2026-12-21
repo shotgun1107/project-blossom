@@ -15,10 +15,7 @@ const Tokens = preload("res://scenes/common/blossom_theme.gd")
 const Replies = preload("res://scenes/dialogue/replies.gd")
 const CHOICE_TOP := 0.6
 const CHOICE_SPLIT := 0.365
-const REGRESSION_DETAILS := {
-	"시연수문": ["수문 앞", "시연수문방향", "작은 손잡이 아래의 왼쪽 화살표"],
-	"시연강호대응": ["누각 앞", "시연강공박자", "두 번째 울림에 맞춰 들어오는 강공"],
-}
+const DEMO_MEMORY := {"시연수문": "시연수문방향", "시연강호대응": "시연강공박자"}
 const REPEAT_HINT := "↑ ↓ 방향키로 선택 · Enter로 확정"
 
 var characters: Dictionary
@@ -360,36 +357,40 @@ func _hide_investigation_summary() -> void:
 		_summary_tween = null
 
 
-func present_regression(checkpoint: String, clues: Dictionary, previous_options: Array) -> void:
+func present_regression(current: Dictionary, clues: Dictionary, previous_options: Array) -> void:
 	_before_regression = previous_options
-	var details: Array = REGRESSION_DETAILS.get(checkpoint, [])
-	var destination := checkpoint if details.is_empty() else str(details[0])
+	var checkpoint: String = current["current_checkpoint"]
+	var keys := clues.keys()
+	if DEMO_MEMORY.has(checkpoint):
+		var key: String = DEMO_MEMORY[checkpoint]
+		keys = [key] if clues.has(key) else []
+	# 이 대기점에 보인 글 키만 기록한다. 이후 얻은 단서는 과거 안내에 덧붙이지 않는다.
+	current["regression_notice"] = keys
+	_show_regression("선택 실패   ·   %s에 돌아왔다" % tr(checkpoint), _memory_text(keys), true)
+
+
+func _memory_text(keys: Array) -> String:
 	var memory := PackedStringArray()
-	if details.is_empty():
-		for id: String in clues:
-			memory.append(tr(id))
-	elif clues.has(details[1]):
-		memory.append(tr(details[2]))
-	_show_regression(
-		"선택 실패   ·   %s에 돌아왔다" % tr(destination),
-		"없음" if memory.is_empty() else ", ".join(memory),
-		true
-	)
+	for key: String in keys:
+		memory.append(tr(key))
+	return "없음" if memory.is_empty() else ", ".join(memory)
 
 
 func restore_progress_notice(current: Dictionary, program: Dictionary, clues: Dictionary) -> void:
 	clear_progress_notice()
 	var id: Variant = current.get("current_checkpoint")
 	if (
-		not id is String
-		or current["event"]["op"] != "선택"
+		not current.has("regression_notice")
+		or not id is String
 		or not current["checkpoint_refs"].has(id)
 		or not Runner._matches_checkpoint(program["scenes"], current["cursor"], id)
 	):
 		return
-	var details: Array = REGRESSION_DETAILS.get(id, [])
-	if not details.is_empty() and clues.has(details[1]):
-		_show_regression("복귀점   ·   %s" % tr(details[0]), tr(details[2]), false)
+	var saved: Array = current["regression_notice"]
+	var keys := saved.filter(func(key: String) -> bool: return clues.has(key))
+	if not saved.is_empty() and keys.is_empty():
+		return
+	_show_regression("복귀점   ·   %s" % tr(id), _memory_text(keys), false)
 
 
 func _show_regression(destination: String, memory: String, is_failure: bool) -> void:

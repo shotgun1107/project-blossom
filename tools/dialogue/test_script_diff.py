@@ -124,6 +124,33 @@ class ScriptDiffTests(unittest.TestCase):
         )
         self.assertIn("추가 원고 위치 없음 · 글 키 '인물_미등록'", difference)
 
+    def test_notice_names_require_declarations_not_just_references(self):
+        definitions = self.work / "정의"
+        definitions.mkdir()
+        characters = definitions / "인물.yml"
+        characters.write_text("{}", encoding="utf-8")
+        (definitions / "전역단서.yml").write_text(
+            "첫익사: {타입: 논리, 기본값: false}\n", encoding="utf-8"
+        )
+        scenes = self.work / "장면" / "다리"
+        scenes.mkdir(parents=True)
+        (scenes / "시작.yml").write_text(
+            "- 복귀점: 다리1514\n- 서술: 객잔_서술\n"
+            "- 단서획득: 미등록단서\n- 강제회귀: 미등록복귀점\n",
+            encoding="utf-8",
+        )
+        with self.texts.open("a", encoding="utf-8") as file:
+            file.write('다리1514: "15:14"\n첫익사: 첫 익사\n')
+        self.assertEqual(
+            compare([self.manuscript], self.mapping, [self.texts], characters), []
+        )
+        with self.texts.open("a", encoding="utf-8") as file:
+            file.write("미등록단서: 단서\n미등록복귀점: 다리\n")
+        differences = compare([self.manuscript], self.mapping, [self.texts], characters)
+        self.assertEqual(len(differences), 2)
+        self.assertIn("추가 원고 위치 없음 · 글 키 '미등록단서'", differences[0])
+        self.assertIn("추가 원고 위치 없음 · 글 키 '미등록복귀점'", differences[1])
+
     def test_mapping_rejects_reused_text_key(self):
         mapping = self.mapping.read_text(encoding="utf-8")
         self.mapping.write_text(mapping + "  13: 객잔_대사\n", encoding="utf-8")

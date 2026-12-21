@@ -162,11 +162,28 @@ func _validate_snapshot_format(snapshot: Variant, is_current: bool) -> String:
 	if command["op"] == "엔딩" and not is_current:
 		return "이력에는 대사·선택·플레이 대기점만 저장할 수 있습니다."
 	var reason := ""
-	if command["op"] == "플레이":
+	if snapshot.has("regression_notice") and not _valid_notice(snapshot):
+		reason = "회귀 안내의 복귀점 또는 기억 글 키가 잘못되었습니다."
+	elif command["op"] == "플레이":
 		reason = _validate_module(snapshot, command["값"]["모듈"], is_current)
 	elif snapshot.has("module"):
 		reason = "플레이 대기점이 아닌 곳에 모듈 사본이 있습니다."
 	return reason
+
+
+func _valid_notice(snapshot: Dictionary) -> bool:
+	var id: Variant = snapshot.get("current_checkpoint")
+	var keys: Variant = snapshot["regression_notice"]
+	if not id is String or not keys is Array:
+		return false
+	if not Runner._matches_checkpoint(_program["scenes"], snapshot["cursor"], id):
+		return false
+	var seen := {}
+	for key: Variant in keys:
+		if not key is String or not _program.get("clues", {}).has(key) or seen.has(key):
+			return false
+		seen[key] = true
+	return true
 
 
 func _validate_module(snapshot: Dictionary, id: String, is_current: bool) -> String:

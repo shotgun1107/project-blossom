@@ -9,6 +9,7 @@ from unittest.mock import patch
 from tools.dialogue.build import (
     GENERATED,
     PROGRAM,
+    SEARCH,
     TEXTS,
     build_dialogue,
     place_dialogue,
@@ -40,6 +41,21 @@ class BuildTests(unittest.TestCase):
         path = self.game / "대본" / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(contents, encoding="utf-8", newline="\n")
+
+    def test_search_plan_keeps_program_bytes_and_missing_key_error(self):
+        self.write("정의/상태.yml", "기록: {타입: 논리, 기본값: false}")
+        original = compile_dialogue(self.game)
+        placed = place_dialogue(build_dialogue(self.game, self.output), self.game)
+        self.assertEqual((placed / PROGRAM).read_bytes(), original)
+        plan = json.loads((placed / SEARCH).read_bytes())
+        self.assertEqual(plan["live"]["scenes"], {"시작": []})
+
+        self.write("장면/시작.yml", "- 서술: 빠진키\n- 엔딩: 끝\n")
+        with self.assertRaisesRegex(DialogueError, "빠진키") as before:
+            compile_dialogue(self.game)
+        with self.assertRaises(DialogueError) as after:
+            build_dialogue(self.game, self.output)
+        self.assertEqual(str(after.exception), str(before.exception))
 
     def test_build_writes_validated_json_and_korean_csv(self):
         bundle = build_dialogue(self.game, self.output)

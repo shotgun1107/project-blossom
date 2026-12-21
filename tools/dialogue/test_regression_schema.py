@@ -35,10 +35,15 @@ class RegressionSchemaTests(unittest.TestCase):
         self.assertEqual((location.file, location.field), (self.script / file, field))
         return str(caught.exception)
 
+    def test_checkpoint_needs_display_name(self):
+        self.write(ENTRY, "- 복귀점: A\n- 설화: 대사글")
+        self.rejected(ENTRY, (0, "복귀점"), "원문 키 'A'가 없습니다")
+
     def test_compiles_declarations_and_both_regression_forms(self):
         self.write(
             TEXT,
             "이름: 설화\n대사글: 안녕하세요.\n서술글: 조용하다.\n"
+            "경매_A: 입구\n경매_B: 경매장\n경매_C: 출구\n"
             "재시도: 다시 시도한다.\n후퇴: 이전 구간으로 돌아간다.\n완주: 마무리한다.",
         )
         self.write(ENTRY, "- 복귀점: 경매_A\n- 설화: 대사글\n- 이동: 경매")

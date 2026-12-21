@@ -38,10 +38,14 @@ class ClueTests(unittest.TestCase):
         self.assertEqual(location.field, field)
         return location
 
+    def test_even_unused_clues_need_display_names(self):
+        self._write(CLUES, MARK)
+        self._fails(CLUES, ("시험표식",), "원문 키 '시험표식'가 없습니다")
+
     def test_compiles_acquisition_and_clue_reads_separately_from_variables(self):
         self._write(CLUES, MARK)
         self._write(STATES, MARK)  # 같은 이름도 단서.가 없으면 일반 상태다.
-        self._write("글/ko/첫장.yml", "표식보기: 표식을 살펴본다.\n")
+        self._write("글/ko/첫장.yml", "시험표식: 표식\n표식보기: 표식을 살펴본다.\n")
         self._write(
             ENTRY,
             "- 선택:\n"
@@ -140,6 +144,7 @@ class ClueTests(unittest.TestCase):
     def test_five_clues_are_allowed_but_sixth_is_located(self):
         first_five = "".join(MARK.replace("시험표식", f"표식{i}") for i in range(5))
         self._write(CLUES, first_five)
+        self._write("글/ko/첫장.yml", "".join(f"표식{i}: 표식 {i}\n" for i in range(5)))
         bundle = json.loads(compile_dialogue(self.game))
         self.assertEqual(set(bundle["clues"]), {f"표식{i}" for i in range(5)})
         self.assertEqual(bundle["variables"], {})

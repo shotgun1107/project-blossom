@@ -65,7 +65,7 @@ func _regression(panel: Control, scroll: ScrollContainer, text: String) -> void:
 	for i in 12:
 		choices.append("%d. %s" % [i, text])
 	_answers.clear()
-	panel.present_regression("시연수문", {"시연수문방향": true}, [])
+	panel.present_regression({"current_checkpoint": "시연수문"}, {"시연수문방향": true}, [])
 	panel.run_options(choices)
 	await process_frame
 	await process_frame
@@ -91,7 +91,7 @@ func _regression(panel: Control, scroll: ScrollContainer, text: String) -> void:
 	await _key(KEY_ENTER)
 	_check(_answers == [11], "회귀 마지막 답을 확정한다")
 
-	panel.present_regression("시연수문", {"시연수문방향": true}, choices)
+	panel.present_regression({"current_checkpoint": "시연수문"}, {"시연수문방향": true}, choices)
 	panel.run_options(choices)
 	await process_frame
 	await process_frame

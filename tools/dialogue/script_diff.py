@@ -5,8 +5,9 @@ import re
 import sys
 from pathlib import Path
 
+from .keys import yaml_files
 from .loader import DialogueError, SourceLocation, load_yaml
-from .schema import validate_characters, validate_texts
+from .schema import _id, _string, load_clues, validate_characters, validate_texts
 
 Position = tuple[Path, int]
 
@@ -130,7 +131,7 @@ def _read_mapping(
                 )
             if key in name_keys:
                 raise DialogueError(
-                    location, f"인물 이름 키 {key!r}는 표시 문구에 대응할 수 없습니다."
+                    location, f"표시 이름 키 {key!r}는 표시 문구에 대응할 수 없습니다."
                 )
             if (source, number) in references:
                 raise DialogueError(
@@ -159,6 +160,19 @@ def _read_texts(files: list[Path]) -> dict[str, tuple[str, SourceLocation]]:
     return texts
 
 
+def _notice_keys(definitions: Path) -> set[str]:
+    keys = set(load_clues(definitions))
+    for file in yaml_files(definitions.parent / "장면"):
+        doc = load_yaml(file)
+        if not isinstance(doc.data, list):
+            raise DialogueError(doc.location(), "장면은 명령 배열이어야 합니다.")
+        for index, command in enumerate(doc.data):
+            if isinstance(command, dict) and set(command) == {"복귀점"}:
+                field = (index, "복귀점")
+                keys.add(_id(doc, field, _string(doc, field, command["복귀점"])))
+    return keys
+
+
 def compare(
     manuscripts: list[Path],
     mapping: Path,
@@ -177,6 +191,8 @@ def compare(
             actor["이름"]
             for actor in validate_characters(load_yaml(characters)).values()
         }
+        if characters.parent.name == "정의":
+            name_keys.update(_notice_keys(characters.parent))
     references = _read_mapping(mapping, sources, name_keys)
     texts = _read_texts(text_files)
 
@@ -219,7 +235,9 @@ def main() -> None:
     parser.add_argument("--mapping", type=Path, required=True, help="글 키 대응표 YAML")
     parser.add_argument("--texts", action="append", type=Path, required=True)
     parser.add_argument(
-        "--characters", type=Path, help="공유 이름 키를 선언한 정의/인물.yml"
+        "--characters",
+        type=Path,
+        help="인물·단서·복귀점 이름을 확인할 대본의 정의/인물.yml",
     )
     args = parser.parse_args()
     try:

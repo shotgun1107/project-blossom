@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Controls = preload("res://tests/dialogue/module_save_controls.gd")
+
 const Duel = preload("res://scenes/dialogue/modules/duel/duel.gd")
 const MapScene = preload("res://scenes/dialogue/modules/wuxia_map/map.gd")
 const Search = preload("res://dialogue/search.gd")
@@ -62,6 +64,8 @@ func _route(route: Array) -> void:
 		if not _check(_view._module_call != null, "다음 층을 부른다: %d" % (i + 1)):
 			return
 		var scene: MapScene = _view._module_call.scene
+		_check(Controls.matches(_view, false), "모듈 입력 중 빠른 버튼을 숨긴다")
+		_check(Controls.checks_quick_keys(_view), "저장 가능 단계에서 F5는 슬롯을 보존하고 F9 확인 취소는 호출을 유지한다")
 		var response := "미선택"
 		if i == 3 and investigate:
 			response = "반격" if train else "선공"
@@ -98,10 +102,12 @@ func _route(route: Array) -> void:
 			_tap(KEY_ENTER)
 		_tap(KEY_ENTER)
 		_check(results == [{"노드": route[i]}] and not scene.can_save(), "결과는 한 번만 반환한다")
+		_check(Controls.rejects_save(_view, "플레이 모듈"), "저장 불가 단계에서 F5로 거절 이유를 알린다")
 		await process_frame
 		var current := _view._history.current
 		if not _check(current.event.get("글") == "강호시연_" + route[i], "고른 노드 대본을 연다"):
 			return
+		_check(Controls.matches(_view, true), "대사로 돌아오면 빠른 버튼을 다시 표시한다")
 		for previous in i + 1:
 			_check(current.state["강호.층%d" % (previous + 1)] == route[previous], "층별 선택을 유지한다")
 		if i == 3 and investigate and not train:
