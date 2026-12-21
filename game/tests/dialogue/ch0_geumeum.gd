@@ -3,6 +3,9 @@ extends SceneTree
 const Runner = preload("res://dialogue/runner.gd")
 const Source = preload("res://scenes/dialogue/program_source.gd")
 const PREFIX := "제0장_그믐밤_"
+const MENU := "제0장_일상선택"
+const OTHER := "제0장_선택_맑은소리"
+const NIGHT := "제0장_선택_그믐밤"
 const DONE := "제0장.그믐밤마침"
 
 
@@ -52,6 +55,10 @@ func _choices(mask: int, outcome: String) -> Array:
 	return rows
 
 
+func _answer_menu(options: Array) -> String:
+	return NIGHT if options == [OTHER, NIGHT] else ""
+
+
 func _answer(rows: Array, actual: Array) -> String:
 	if rows.is_empty():
 		return ""
@@ -68,7 +75,7 @@ func _play(program: Dictionary, mask: int, outcome: String) -> String:
 	var state := {}
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
-	var cursor := {"scene": PREFIX + "시작", "index": 0}
+	var cursor := {"scene": MENU, "index": 0}
 	var rows := _choices(mask, outcome)
 	var scenes: Array[String] = []
 	var last_line := ""
@@ -83,19 +90,36 @@ func _play(program: Dictionary, mask: int, outcome: String) -> String:
 				scenes.append(scene)
 			last_line = event["글"]
 		elif event != null and event["op"] == "선택":
-			var answer := _answer(rows, event["options"])
+			if cursor["scene"] == MENU and not scenes.is_empty():
+				return _check_return(state, rows, event["options"], scenes, mask, outcome)
+			var answer := (
+				_answer_menu(event["options"])
+				if cursor["scene"] == MENU
+				else _answer(rows, event["options"])
+			)
 			result = Runner.step(program, cursor, state, answer)
 			if not result["ok"]:
 				return "선택 목록 %s · %s" % [event["options"], result["error"]]
 		elif event != null and event["op"] == "엔딩":
-			if event["값"] != "제0장진행중" or not state[DONE] or not rows.is_empty():
-				return "임시 엔딩, 마침 상태 또는 남은 선택 오류"
-			return _check_scenes(scenes, mask, outcome)
+			return "목록 복귀 전 엔딩"
 		state = result["state"]
 		cursor = result["cursor"]
 		if state[DONE] and last_line != PREFIX + "끝_688_2":
 			return "귀로 마지막 문장 전에 마침 상태가 켜졌습니다."
 	return "진행 한도 초과"
+
+
+func _check_return(
+	state: Dictionary,
+	rows: Array,
+	options: Array,
+	scenes: Array[String],
+	mask: int,
+	outcome: String
+) -> String:
+	if not state[DONE] or not rows.is_empty() or options != [OTHER]:
+		return "마침 후 목록 오류 · " + str(options)
+	return _check_scenes(scenes, mask, outcome)
 
 
 func _check_scenes(scenes: Array[String], mask: int, outcome: String) -> String:
