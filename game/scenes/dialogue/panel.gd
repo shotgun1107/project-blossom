@@ -134,9 +134,11 @@ func _fit_reading() -> void:
 	var tall := size.x <= 1.2 * size.y
 	var speech: Control = $Line/Margin/Text
 	speech.em = 36 if tall else Tokens.SPEECH
-	if _choices is Replies and not _regression.visible:
+	if _choices is Replies:
 		var count := _choices.get_child_count()
 		_layout_replies(count)
+		if _regression.visible:
+			return
 		# 여섯 갈래까지 있는 견본에서도 인물을 가리지 않고 각 답을 누를 수 있게 한다.
 		var room := (size.y * (1 - CHOICE_TOP) - 56) / (2.4 * maxi(count, 1))
 		for row: Control in _choices.rows:
@@ -456,12 +458,6 @@ func _choice_scroll(node_name: String, style: StyleBox) -> ScrollContainer:
 
 
 func _layout_options(returned: bool) -> void:
-	_options.vertical_scroll_mode = (
-		ScrollContainer.SCROLL_MODE_DISABLED if returned else ScrollContainer.SCROLL_MODE_AUTO
-	)
-	_options.grow_vertical = (
-		Control.GROW_DIRECTION_BEGIN if returned else Control.GROW_DIRECTION_END
-	)
 	# 새 컨테이너는 오른쪽 앵커가 0이므로 왼쪽보다 먼저 확장한다.
 	_options.set_anchor_and_offset(
 		SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
@@ -491,6 +487,8 @@ func _show_choice_context() -> Dictionary:
 
 func _layout_replies(count: int) -> void:
 	if _regression.visible:
+		_options.set_anchor_and_offset(SIDE_TOP, 1.0, -Tokens.CHOICE_RETURN_HEIGHT)
+		_choices.fit_window(_options, size.y * CHOICE_TOP)
 		return
 	# 별도 질문이 있는 견본 분기와 덱 선택은 기존 문맥도 함께 보여 준다.
 	var context := count > 2 or _choice_question.text != tr("어떻게 할까요?")
@@ -539,6 +537,10 @@ func run_options(options: Array) -> int:
 		button.focus_entered.connect(func() -> void: _choice_index = index)
 		button.pressed.connect(_finish_options.bind(index, choices))
 		choices.add_child(button)
+		if index > 0:
+			var previous: Button = choices.get_child(index - 1)
+			previous.focus_neighbor_bottom = previous.get_path_to(button)
+			button.focus_neighbor_top = button.get_path_to(previous)
 		if not returned:
 			var note: String = badges.get(options[index], "")
 			choices.decorate(button, note)
@@ -547,10 +549,6 @@ func run_options(options: Array) -> int:
 				and options[index] not in Progress.SHOWCASE_ENDS
 			):
 				_choice_index = index
-			if index > 0:
-				var previous: Button = choices.get_child(index - 1)
-				previous.focus_neighbor_bottom = previous.get_path_to(button)
-				button.focus_neighbor_top = button.get_path_to(previous)
 		else:
 			var fresh: bool = _regression_is_failure and options[index] not in _before_regression
 			choices.decorate(button, tr("새 선택") if fresh else "")

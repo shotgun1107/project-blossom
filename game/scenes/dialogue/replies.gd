@@ -28,31 +28,43 @@ func fit_window(scroll: ScrollContainer, min_top: float) -> void:
 
 
 func _reflow() -> void:
-	if _index >= 0:
-		_reveal(_index)
+	# 회귀 안내에 초점이 남아 있을 때도 첫 페이지를 배치한다.
+	if get_child_count() > 0:
+		_reveal(maxi(_index, 0))
+
+
+# 회귀 목록의 위아래 여백은 첫 항목 앞과 마지막 항목 뒤에만 포함한다.
+func _start(index: int) -> float:
+	return 0.0 if index == 0 else position.y + get_child(index).position.y
+
+
+func _end(index: int) -> float:
+	var bottom: float = position.y + get_child(index).get_rect().end.y
+	return bottom + position.y if index == get_child_count() - 1 else bottom
 
 
 func _reveal(index: int) -> void:
 	if _scroll == null or not is_visible_in_tree():
 		return
-	var bottom: float = get_child(index).get_rect().end.y
+	var bottom := _end(index)
 	_first = mini(_first, index)
-	while _first < index and bottom - get_child(_first).position.y > _limit:
+	while _first < index and bottom - _start(_first) > _limit:
 		_first += 1
 	_show_page()
 
 
 func _show_page() -> void:
 	# 끝에서는 위쪽의 빈 자리에 앞 항목도 함께 보여 준다.
-	while _first > 0 and size.y - get_child(_first - 1).position.y <= _limit:
+	var total := _end(get_child_count() - 1)
+	while _first > 0 and total - _start(_first - 1) <= _limit:
 		_first -= 1
-	_offset = roundi(get_child(_first).position.y)
+	_offset = roundi(_start(_first))
 	var last := _first
 	for i in range(_first + 1, get_child_count()):
-		if get_child(i).get_rect().end.y - _offset > _limit:
+		if _end(i) - _offset > _limit:
 			break
 		last = i
-	var height: float = get_child(last).get_rect().end.y - _offset
+	var height := _end(last) - _offset
 	var top := _scroll.get_rect().end.y - height
 	if _first == 0 and last == get_child_count() - 1:
 		top = minf(_top, top)
@@ -60,7 +72,7 @@ func _show_page() -> void:
 	_scroll.set_anchor_and_offset(SIDE_TOP, 0, top)
 	# ScrollContainer의 다음 정렬 전에도 새 페이지의 맨 아래까지 이동할 수 있게 한다.
 	var bar := _scroll.get_v_scroll_bar()
-	bar.max_value = size.y
+	bar.max_value = total
 	bar.page = _scroll.size.y
 	_scroll.scroll_vertical = _offset
 	_adjusting = false
@@ -71,10 +83,10 @@ func _scrolled(value: float) -> void:
 		return
 	# 휠 한 칸이 한 항목보다 짧아도 이동 방향의 다음 경계에 맞춘다.
 	if value > _offset:
-		while _first < get_child_count() - 1 and get_child(_first).position.y < value:
+		while _first < get_child_count() - 1 and _start(_first) < value:
 			_first += 1
 	else:
-		while _first > 0 and get_child(_first).position.y > value:
+		while _first > 0 and _start(_first) > value:
 			_first -= 1
 	_show_page()
 
@@ -116,7 +128,8 @@ func _fit(button: Button, row: Line) -> void:
 
 
 func _hover(event: InputEvent, button: Button) -> void:
-	if _scroll != null and not _scroll.get_global_rect().encloses(button.get_global_rect()):
+	var area := get_viewport_rect().intersection(_scroll.get_global_rect())
+	if not area.encloses(button.get_global_rect()):
 		if event.is_action("ui_accept") or event is InputEventMouseButton:
 			button.accept_event()
 		return
