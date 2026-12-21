@@ -142,6 +142,9 @@ func _title_settings() -> void:
 	await _key(KEY_UP)
 	await _key(KEY_ENTER)
 	_view = _title.get_node("DialogueView")
+	var error := preload("res://tests/dialogue/main_route.gd").restore_start(_view)
+	_check(error.is_empty(), "이전 시작 슬롯 복원 · " + error)
+	await process_frame
 
 
 func _focus_choice(key: String) -> Button:

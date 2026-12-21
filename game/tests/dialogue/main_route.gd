@@ -22,7 +22,7 @@ func _run() -> void:
 	if not _archive_labels(title._slots):
 		quit(1)
 		return
-	var error := await follow(title, CHOICES, ENDING)
+	var error := await follow(title, CHOICES, ENDING, true)
 	if not error.is_empty():
 		push_error("본편 경로 실패 · " + error)
 		quit(1)
@@ -59,7 +59,23 @@ func _archive_labels(slots: Title.SlotsWindow) -> bool:
 	return ok
 
 
-static func follow(title: Title, choices: Array, ending: String) -> String:
+# 이전 버전처럼 원본 팩의 시작 커서에서 저장해 새 게임 위에 불러온다.
+static func restore_start(view: View) -> String:
+	var data := View.SlotRestore.read_program(view.program_path)
+	if data.has("error"):
+		return data["error"]
+	var old := Title.ViewScene.instantiate() as View
+	old.autostart = false
+	old.slots_path = view.slots_path
+	old.clues_path = view.clues_path
+	view.add_child(old)
+	old.play(data.program, data.hash)
+	var error := old._write_slot(View.SlotStore.AUTO)
+	old.free()
+	return error if not error.is_empty() else view._restore_slot(View.SlotStore.AUTO)
+
+
+static func follow(title: Title, choices: Array, ending: String, main_pack := false) -> String:
 	var tree := title.get_tree()
 	await tree.process_frame
 	if not _click(title.get_node("Menu/Buttons/NewGame")):
@@ -68,6 +84,22 @@ static func follow(title: Title, choices: Array, ending: String) -> String:
 	var view := title.get_node_or_null("DialogueView") as View
 	if view == null:
 		return "새 게임으로 대사 화면을 열지 못했습니다."
+
+	if main_pack:
+		var first := "제0장_402_시작_17"
+		var point := view._history.current
+		var body: Label = view.get_node("Dialogue/Line/Margin/Text/Body")
+		if (
+			point.get("cursor", {}).get("scene") != "제0장_402_시작"
+			or point.get("event", {}).get("글") != first
+			or not view._history.previous.is_empty()
+			or not body.is_visible_in_tree()
+			or body.text != view.tr(first)
+		):
+			return "새 게임 첫 화면이 0장 첫 줄과 다릅니다."
+		var error := restore_start(view)
+		if not error.is_empty() or view._history.current.event.get("글") != "시험_시작":
+			return "이전 시작 슬롯 복원 실패 · " + error
 
 	var index := 0
 	var previous := {}

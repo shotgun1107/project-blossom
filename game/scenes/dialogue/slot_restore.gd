@@ -37,6 +37,14 @@ static func read_program(path: String) -> Dictionary:
 	return ProgramSource.new().read(path)
 
 
+static func read_new_game(path: String) -> Dictionary:
+	var data := read_program(path)
+	# 본편 새 게임만 0장으로 직행한다. 이전 저장과 제작용 장면의 커서는 그대로 둔다.
+	if not data.has("error") and data.program.scenes.has("제0장_402_시작"):
+		data.program.entry = "제0장_402_시작"
+	return data
+
+
 static func load_resume(
 	store: SlotStore, program: Dictionary, slot: int, clues: Dictionary
 ) -> Dictionary:

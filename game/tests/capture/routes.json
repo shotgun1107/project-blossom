@@ -1,6 +1,6 @@
 {
   "_start": [["click", "Menu/Buttons/NewGame"]],
-  "_choices": ["_start", ["advance", "시험_시작"]],
+  "_choices": ["_start", ["restore_start", "시험_시작"], ["advance", "시험_시작"]],
   "_speaker": ["_choices", ["choose", "시연_선택"], ["line", "시연_무대인사"]],
   "_fork": [
     "_speaker",
@@ -31,7 +31,7 @@
   ],
   "title": [["visible", "Menu/Buttons/NewGame"]],
   "settings": [["click", "Menu/Buttons/OpenSettings"], ["visible", "Settings"]],
-  "dialogue-narration": ["_start", ["line", "시험_시작"], ["hidden", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
+  "dialogue-narration": ["_start", ["line", "제0장_402_시작_17"], ["hidden", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
   "dialogue-speaker": ["_speaker", ["visible", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
   "choices": ["_choices", ["choice", "시연_선택"]],
   "menu": [
