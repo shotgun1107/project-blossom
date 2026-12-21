@@ -168,13 +168,13 @@ mouse_filter = 2
 layout_mode = 2
 theme_type_variation = &"MenuItem"
 toggle_mode = true
-text = "넘기기 · 꺼짐"
+text = "넘기기"
 
 [node name="Auto" type="Button" parent="Dialogue/PlaybackControls"]
 layout_mode = 2
 theme_type_variation = &"MenuItem"
 toggle_mode = true
-text = "자동 · 꺼짐"
+text = "자동"
 
 [node name="SkipMode" type="OptionButton" parent="Dialogue/PlaybackControls"]
 visible = false
@@ -188,17 +188,23 @@ popup/item_1/id = 1
 [node name="QuickControls" type="Control" parent="Dialogue"]
 mouse_filter = 2
 
+[node name="Menu" type="Button" parent="Dialogue/QuickControls"]
+theme_type_variation = &"MenuItem"
+text = "메뉴"
+tooltip_text = "시스템 메뉴 (Esc)"
+
+[node name="Backlog" type="Button" parent="Dialogue/QuickControls"]
+theme_type_variation = &"MenuItem"
+text = "기록"
+
 [node name="OpenBoard" type="Button" parent="Dialogue/QuickControls"]
 theme_type_variation = &"MenuItem"
 action_mode = 0
 text = "보드"
 tooltip_text = "추리 보드 (B)"
 
-[node name="Backlog" type="Button" parent="Dialogue/QuickControls"]
-theme_type_variation = &"MenuItem"
-text = "기록"
-
 [node name="Save" type="Button" parent="Dialogue/QuickControls"]
+visible = false
 layout_mode = 2
 theme_type_variation = &"MenuItem"
 text = "빠른 저장"
@@ -210,18 +216,16 @@ layout_mode = 2
 text = "빠른 불러오기 (F9)"
 
 [node name="Write" type="Button" parent="Dialogue/QuickControls"]
+visible = false
 text = "저장"
 
 [node name="Read" type="Button" parent="Dialogue/QuickControls"]
+visible = false
 text = "불러오기"
 
 [node name="Preferences" type="Button" parent="Dialogue/QuickControls"]
+visible = false
 text = "설정"
-
-[node name="Menu" type="Button" parent="Dialogue/QuickControls"]
-theme_type_variation = &"MenuItem"
-text = "＝ 메뉴"
-tooltip_text = "시스템 메뉴 (Esc)"
 
 [node name="Line" type="PanelContainer" parent="Dialogue"]
 visible = false

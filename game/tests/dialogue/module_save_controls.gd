@@ -4,9 +4,9 @@ const View = preload("res://scenes/dialogue/view.gd")
 
 
 static func matches(view: View, shown: bool) -> bool:
-	for path in [
-		"Dialogue/QuickControls/Save", "HistoryControls/QuickSave", "HistoryControls/QuickLoad"
-	]:
+	if view.get_node("Dialogue/QuickControls/Save").visible:
+		return false
+	for path in ["HistoryControls/QuickSave", "HistoryControls/QuickLoad"]:
 		var button: Button = view.get_node(path)
 		if button.visible != shown or (not shown and button.focus_mode != Control.FOCUS_NONE):
 			return false

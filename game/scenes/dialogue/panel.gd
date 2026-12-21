@@ -201,7 +201,7 @@ func stop_playback() -> void:
 
 
 func sync_playback_controls() -> void:
-	_auto.set_pressed_no_signal(_settings.auto_advance)
+	_auto.set_pressed_no_signal(_settings.auto_advance and not _auto.disabled)
 	_skip_mode.select(_settings.skip_mode)
 	var paused := _skip.disabled
 	_auto.text = "자동"
@@ -216,7 +216,28 @@ func set_playback_available(available: bool) -> void:
 	for button in [_skip, _auto, _skip_mode]:
 		button.disabled = not available
 		button.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
+	_link_quick_controls(available)
 	sync_playback_controls()
+
+
+func _link_quick_controls(available: bool) -> void:
+	var row := [$QuickControls/Menu, _skip, _auto, $QuickControls/Backlog, $QuickControls/OpenBoard]
+	_advance.focus_neighbor_bottom = _advance.get_path_to(row.front())
+	_advance.focus_next = _advance.focus_neighbor_bottom
+	_advance.focus_previous = _advance.get_path_to(row.back())
+	for index in row.size():
+		var button: Button = row[index]
+		var previous: Button = row[index - 1]
+		var following: Button = row[(index + 1) % row.size()]
+		button.focus_neighbor_left = button.get_path_to(previous) if available else NodePath()
+		button.focus_neighbor_right = button.get_path_to(following) if available else NodePath()
+		button.focus_neighbor_top = button.get_path_to(_advance) if $Line.visible else NodePath()
+		button.focus_previous = (
+			button.focus_neighbor_left if index > 0 else button.focus_neighbor_top
+		)
+		button.focus_next = (
+			button.focus_neighbor_right if index + 1 < row.size() else button.focus_neighbor_top
+		)
 
 
 func _on_skip_toggled(_enabled: bool) -> void:

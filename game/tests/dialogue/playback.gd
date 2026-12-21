@@ -105,11 +105,14 @@ func _skip_all_and_auto(program: Dictionary) -> void:
 	await process_frame
 	_tick(view, 10.0)
 	_check(_at(view, 2) and not _skip(view).button_pressed, "선택에서 스킵과 자동 진행을 멈춘다")
+	var auto: Button = view.get_node("Dialogue/PlaybackControls/Auto")
+	_check(auto.disabled and _skip(view).disabled and not auto.button_pressed, "선택 중에는 재생 표시도 멈춘다")
 	_check(
 		view.playback_settings.auto_advance and not FileAccess.file_exists(view.read_path),
 		"자동 진행 설정을 유지하고 건너뛴 미독 대사는 저장하지 않는다"
 	)
 	_choose(view)
+	_check(auto.button_pressed and not auto.disabled, "선택 뒤 자동 진행 표시를 되살린다")
 	_tick(view, 10.0)
 	_check(
 		_at(view, 3) and _body(view).visible_characters == -1 and not _skip(view).button_pressed,
