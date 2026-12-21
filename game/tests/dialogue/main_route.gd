@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Title = preload("res://scenes/title/title.gd")
+const Surface = preload("res://scenes/dialogue/archive_surface.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const Format = preload("res://dialogue/format.gd")
 
@@ -18,6 +19,9 @@ func _run() -> void:
 	var title := (load(scene) as PackedScene).instantiate() as Title
 	title.data_directory = OS.get_cmdline_user_args()[0]
 	root.add_child(title)
+	if not _archive_labels(title._slots):
+		quit(1)
+		return
 	var error := await follow(title, CHOICES, ENDING)
 	if not error.is_empty():
 		push_error("본편 경로 실패 · " + error)
@@ -25,6 +29,34 @@ func _run() -> void:
 		return
 	print("본편 경로 완주 · " + ENDING)
 	quit()
+
+
+func _archive_labels(slots: Title.SlotsWindow) -> bool:
+	var labels := {
+		"제0장_402_감정서": "〈감정서 제402호〉",
+		"제0장_채광소_점심": "〈채광소〉",
+		"제0장_맑은소리_광장": "〈맑은 소리〉",
+		"제0장_그믐밤_감정": "〈15도의 그믐밤〉",
+		"제0장_마지막근무_감정범위": "〈반복되는 마지막 근무〉",
+		"제0장_회색비둘기_가리기": "〈회색비둘기 다리 4호〉",
+		"제0장_일상목록": "제0장",
+		"이름없는장면": "",
+	}
+	var ok := true
+	for scene: String in labels:
+		var summary := slots._summary_text({"scene": scene, "modified": 1})
+		var place := summary.get_slice("\n", 0)
+		if Surface.section_title(scene) != labels[scene] or place != labels[scene]:
+			push_error("기록과 저장의 구간 이름 불일치 · " + scene)
+			ok = false
+	var row := preload("res://scenes/dialogue/archive_line.gd").new()
+	row.speaker = "주드 뒤랑"
+	var who := row._speaker_paragraph()
+	if who.get_line_count() != 1 or row.SPEAKER_X + who.get_size().x >= row._body_x():
+		push_error("기록 화자 이름이 줄을 넘거나 본문과 겹칩니다.")
+		ok = false
+	row.free()
+	return ok
 
 
 static func follow(title: Title, choices: Array, ending: String) -> String:

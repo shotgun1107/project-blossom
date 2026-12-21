@@ -545,6 +545,15 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
         for scene, file in scene_files.items()
     }
     checkpoints.check_references()
+    # 기록과 슬롯은 편의 시작 장면에 대응하는 선택적 표시 이름을 읽는다.
+    for scene, file in scene_files.items():
+        title = f"{scene}_편제목"
+        if (
+            scene.startswith("제0장_")
+            and scene.endswith("_시작")
+            and title in keys.texts
+        ):
+            keys.require(title, SourceLocation(file))
     keys.check_orphans()
     _check_placeholders(keys.texts, name_keys)
     bundle: dict[str, object] = {
