@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760">
+  <defs>
+    <style>
+      text { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #f3efe6; }
+      .subtitle { font-size: 12px; fill: #b8b2a6; }
+      .panel-title { font-size: 15px; font-weight: 700; fill: #e6dfd3; }
+      .node-title { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+      .node-sub { font-size: 10.5px; fill: #d5cfc4; }
+      .route-lbl { font-size: 10.5px; font-weight: 700; }
+      .time-t { font-size: 11.5px; font-weight: 700; fill: #f2c97d; }
+      .time-d { font-size: 11px; fill: #ded8cc; }
+      .box-h { font-size: 12.5px; font-weight: 700; fill: #f5d7a1; }
+      .box-b { font-size: 11px; fill: #d4cec2; }
+    </style>
+    <marker id="arrBlue" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,1 L7,4 L0,7 Z" fill="#6fb3e8"/>
+    </marker>
+    <marker id="arrOrange" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,1 L7,4 L0,7 Z" fill="#f0a85b"/>
+    </marker>
+    <marker id="arrGreen" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,1 L7,4 L0,7 Z" fill="#7cd4a0"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="760" fill="#15171b"/>
+
+  <rect x="0" y="0" width="1200" height="60" fill="#1f232a"/>
+  <line x1="0" y1="60" x2="1200" y2="60" stroke="#363c46" stroke-width="1.5"/>
+  <text x="24" y="29" class="title">0장 주드 생활권 상세도 &amp; 〈감정서 제402호〉 동선 검증도 [갱신 가안]</text>
+  <text x="24" y="48" class="subtitle">하루 1~2건 · 402호 오후 마지막 업무(13:00~16:50) · 신입 감사관 현장 실습 합류 · 점검 시각 변경 반영</text>
+
+  <g transform="translate(740, 14)">
+    <rect x="0" y="0" width="440" height="34" rx="6" fill="#171a20" stroke="#353b45"/>
+    <line x1="14" y1="17" x2="38" y2="17" stroke="#6fb3e8" stroke-width="2.5"/>
+    <text x="44" y="21" class="route-lbl" fill="#6fb3e8">주드 출근·업무</text>
+    <line x1="148" y1="17" x2="172" y2="17" stroke="#f0a85b" stroke-width="2.5" stroke-dasharray="4,3"/>
+    <text x="178" y="21" class="route-lbl" fill="#f0a85b">신입 감사관 실습</text>
+    <line x1="296" y1="17" x2="320" y2="17" stroke="#7cd4a0" stroke-width="2.5"/>
+    <text x="326" y="21" class="route-lbl" fill="#7cd4a0">주드 퇴근 동선</text>
+  </g>
+
+  <rect x="20" y="74" width="790" height="466" rx="10" fill="#1c2026" stroke="#323842"/>
+  <text x="38" y="99" class="panel-title">1. 402호 직접 필요 생활권 배치 및 동선 [가안]</text>
+
+  <rect x="36" y="110" width="758" height="84" rx="6" fill="#5e4a3f" stroke="#8a7060"/>
+  <text x="50" y="130" class="node-title" fill="#ffe8a3">▲ 중층 구역 (격벽 위 · 보호받는 쪽)</text>
+  <text x="50" y="148" class="node-sub">중층 주택(배관 위쪽 피아노 ♪) · 상업가</text>
+
+  <rect x="508" y="122" width="228" height="58" rx="6" fill="#7d6150" stroke="#f0a85b" stroke-width="2"/>
+  <text x="622" y="146" text-anchor="middle" class="node-title">본청 (감사 부서)</text>
+  <text x="622" y="164" text-anchor="middle" class="node-sub">신입 감사관 현장 실습 출발·복귀</text>
+
+  <rect x="36" y="198" width="758" height="30" fill="#7a2c29" stroke="#e06c65" stroke-width="2"/>
+  <text x="205" y="218" text-anchor="middle" class="node-title" fill="#ffd9d6">━━ 비상 수밀 격벽 (당일 정기 점검 시각 변경) ━━</text>
+  <rect x="392" y="194" width="128" height="38" rx="4" fill="#3a2f2a" stroke="#f2c97d" stroke-width="2"/>
+  <text x="456" y="211" text-anchor="middle" class="node-title" fill="#f7d560">경계 통행 계단</text>
+  <text x="456" y="225" text-anchor="middle" class="node-sub">평시 개방 · 햇빛 유입</text>
+
+  <rect x="266" y="232" width="122" height="34" rx="4" fill="#232b36" stroke="#f2c97d" stroke-width="1.5" stroke-dasharray="4,2"/>
+  <text x="327" y="247" text-anchor="middle" class="route-lbl" fill="#f2c97d">점검 공지판</text>
+  <text x="327" y="260" text-anchor="middle" class="node-sub">시각 변경 단서</text>
+
+  <rect x="36" y="232" width="758" height="292" fill="#252a32" fill-opacity="0.45" stroke="#3c4452"/>
+
+  <line x1="56" y1="234" x2="56" y2="522" stroke="#e06c65" stroke-width="2.5" stroke-dasharray="6,4"/>
+  <text x="64" y="514" class="node-sub" fill="#9ad1b3">※ 정기 점검 중에도 하층 생활권 내부 정상 활동 가능 (14호 철수 ≠ 하층 탈출)</text>
+  <line x1="774" y1="234" x2="774" y2="522" stroke="#e06c65" stroke-width="2.5" stroke-dasharray="6,4"/>
+
+  <rect x="72" y="252" width="186" height="96" rx="6" fill="#2f3744" stroke="#f2c97d" stroke-width="2"/>
+  <text x="165" y="274" text-anchor="middle" class="node-title" fill="#f7d560">주드의 숙련공 사택</text>
+  <text x="165" y="291" text-anchor="middle" class="node-sub">약 15㎡ 단실 · 소박하고 살 만한 방</text>
+  <text x="165" y="307" text-anchor="middle" class="node-sub">공동 수도·화장실 / 1층 공용 게시판</text>
+  <text x="165" y="323" text-anchor="middle" class="node-sub">05:30 기상 · 전날 빵과 홍차</text>
+  <text x="165" y="339" text-anchor="middle" class="node-sub" fill="#b8b2a6">(유압 기록 습관은 재검토 중)</text>
+
+  <rect x="318" y="298" width="174" height="68" rx="6" fill="#2d3836" stroke="#7cd4a0" stroke-width="1.8"/>
+  <text x="405" y="319" text-anchor="middle" class="node-title">격벽 하부 상점가</text>
+  <text x="405" y="337" text-anchor="middle" class="node-sub">빵집/노점 (꽁다리 킥)</text>
+  <text x="405" y="353" text-anchor="middle" class="node-sub">연재소설 가판대 (35화)</text>
+
+  <rect x="542" y="254" width="218" height="100" rx="6" fill="#3a2f38" stroke="#e894c0" stroke-width="2"/>
+  <text x="651" y="276" text-anchor="middle" class="node-title" fill="#ffc4e1">사택 14호 [감정서 제402호]</text>
+  <text x="651" y="294" text-anchor="middle" class="node-sub">당일 2차·마지막 업무 (13:00~16:50)</text>
+  <text x="651" y="310" text-anchor="middle" class="node-sub">14호 현장 앞 신입 감사관 합류</text>
+  <text x="651" y="326" text-anchor="middle" class="node-sub">변경된 정기 점검 · 지정 점검등</text>
+  <text x="651" y="342" text-anchor="middle" class="node-sub" fill="#9ec5e6">(물품 수거는 별도 운송 부서 마차)</text>
+
+  <rect x="128" y="406" width="192" height="72" rx="6" fill="#2d3836" stroke="#7cd4a0" stroke-width="1.8"/>
+  <text x="224" y="428" text-anchor="middle" class="node-title">전당포 (수리 고물 거래처)</text>
+  <text x="224" y="446" text-anchor="middle" class="node-sub">0원 유품 출처 기록·자비 보관</text>
+  <text x="224" y="462" text-anchor="middle" class="node-sub">영수증 후보: “인수인 미정”</text>
+
+  <rect x="478" y="400" width="262" height="84" rx="6" fill="#2b3646" stroke="#6fb3e8" stroke-width="2"/>
+  <text x="609" y="421" text-anchor="middle" class="node-title">청산기업 사업장</text>
+  <text x="609" y="438" text-anchor="middle" class="node-sub">배차·서류 창구 · 공동 업무실 · 장비실</text>
+  <text x="609" y="454" text-anchor="middle" class="node-sub">07:00 출근(미완성 감정서·열쇠·특기 확인)</text>
+  <text x="609" y="470" text-anchor="middle" class="node-sub" fill="#9ec5e6">16:50~18:00 복귀·제출·정산·내일 배차표</text>
+
+  <path d="M 258 286 L 516 286 L 516 396" fill="none" stroke="#6fb3e8" stroke-width="2.5" marker-end="url(#arrBlue)"/>
+  <text x="415" y="280" class="route-lbl" fill="#6fb3e8">06:10~07:00 사업장 출근</text>
+
+  <path d="M 651 400 L 651 358" fill="none" stroke="#6fb3e8" stroke-width="2.5" marker-end="url(#arrBlue)"/>
+  <text x="660" y="383" class="route-lbl" fill="#6fb3e8">13:00 2차 현장</text>
+
+  <path d="M 508 154 L 468 154 L 468 250 L 538 276" fill="none" stroke="#f0a85b" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#arrOrange)"/>
+  <text x="515" y="246" class="route-lbl" fill="#f0a85b">14호 앞 합류</text>
+
+  <path d="M 478 442 L 324 442" fill="none" stroke="#7cd4a0" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+  <text x="401" y="435" text-anchor="middle" class="route-lbl" fill="#7cd4a0">18:00 이후 퇴근</text>
+
+  <path d="M 274 406 L 348 368" fill="none" stroke="#7cd4a0" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+  <path d="M 318 330 L 262 314" fill="none" stroke="#7cd4a0" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+
+  <rect x="826" y="74" width="354" height="466" rx="10" fill="#1c2026" stroke="#323842"/>
+  <text x="844" y="99" class="panel-title">2. 402호 당일 시간축 [갱신 가안]</text>
+  <line x1="844" y1="110" x2="1162" y2="110" stroke="#323842"/>
+
+  <g transform="translate(844, 130)">
+    <text x="0" y="0" class="time-t">05:30</text>
+    <text x="78" y="0" class="time-d">기상 (직접 수리한 기계식 자명종)</text>
+
+    <text x="0" y="30" class="time-t">05:30~06:10</text>
+    <text x="78" y="30" class="time-d">세면, 아침(전날 빵·홍차), 출근 준비</text>
+
+    <text x="0" y="60" class="time-t">06:10~07:00</text>
+    <text x="78" y="60" class="time-d">사업장 출근 (402호 당일은 사업장 경유)</text>
+
+    <text x="0" y="90" class="time-t">07:00~07:20</text>
+    <text x="78" y="90" class="time-d">미완성 감정서·열쇠 수령, 업무 준비</text>
+    <text x="78" y="106" class="time-d">(특기 사항: 신입 감사관 실습·합류 확인)</text>
+
+    <text x="0" y="136" class="time-t">07:20~12:00</text>
+    <text x="78" y="136" class="time-d">첫 번째 청산 업무 (연출·생략 가능)</text>
+
+    <text x="0" y="166" class="time-t">12:00~13:00</text>
+    <text x="78" y="166" class="time-d">점심 식사 및 오후 업무 준비</text>
+
+    <text x="0" y="196" class="time-t">13:00~16:50</text>
+    <text x="78" y="196" class="time-d" fill="#ffc4e1">두 번째·마지막 업무: 감정서 제402호</text>
+    <text x="78" y="212" class="time-d">14호 앞 감사관 합류 · 변경 점검 · 청산</text>
+
+    <text x="0" y="242" class="time-t">16:50~18:00</text>
+    <text x="78" y="242" class="time-d">사업장 복귀, 서류 제출, 보고·급여 정산</text>
+    <text x="78" y="258" class="time-d">(전날 퇴근 시 다음 날 배차표 수령)</text>
+
+    <text x="0" y="288" class="time-t">18:00 이후</text>
+    <text x="78" y="288" class="time-d">전당포, 빵집, 연재소설 가판대 방문</text>
+
+    <text x="0" y="318" class="time-t">저녁</text>
+    <text x="78" y="318" class="time-d">귀가 및 개인 생활 (35화 확인 등)</text>
+  </g>
+
+  <rect x="842" y="476" width="322" height="52" rx="6" fill="#16191f" stroke="#3a4250"/>
+  <text x="854" y="495" class="node-sub" fill="#f2c97d">※ 하루 통상 1~2건 (기존 3건 폐기)</text>
+  <text x="854" y="511" class="node-sub">402호 이후 추가 업무 없이 곧바로 복귀·퇴근 연결</text>
+  <text x="854" y="524" class="node-sub">작가 설정 / 인물 인지 / 플레이어 노출 3층위 분리</text>
+
+  <rect x="20" y="554" width="1160" height="186" rx="10" fill="#1c2026" stroke="#323842"/>
+
+  <rect x="36" y="570" width="548" height="154" rx="8" fill="#16191f" stroke="#453535"/>
+  <text x="52" y="594" class="box-h">3. 청산업 · 402호 정산 · 유품 보관 확정 기준</text>
+  <text x="52" y="616" class="box-b">• <tspan fill="#9ad1b3" font-weight="700">청산기업</tspan>: 수수료+중고 매입/재판매(표준가표)+자원 회수+대행 / 경제가치≠괴이위험.</text>
+  <text x="52" y="635" class="box-b">• <tspan fill="#9ad1b3" font-weight="700">402호 정산[가안]</tspan>: 일반 질환 사망 · 채무 28p / 33p(공동화차)→45p(3등열차 14p·잔여 3p 귀속).</text>
+  <text x="52" y="654" class="box-b">• <tspan fill="#f0a85b" font-weight="700">감사관</tspan>: 절차·판단 적정성 검증 별도 직무 · 402호는 본청 신입 현장 실습(14호 앞 합류).</text>
+  <text x="52" y="673" class="box-b">• <tspan fill="#f2c97d" font-weight="700">유품 보관 동기</tspan>: 과거 반환 경험 → “아직 찾아오지 않은 누군가를 기다리는 인간” (은닉 불필요).</text>
+  <text x="52" y="692" class="box-b">• <tspan fill="#c6bfb3" font-weight="700">자본주의 원칙</tspan>: 기업의 성취·합리성·탐욕·모순 모두 허용 / 은숟가락(합리) vs 소설(인간성) 대비.</text>
+  <text x="52" y="711" class="node-sub" fill="#9ec5e6">※ 0원=기업 매입 가치 없음(안전한 폐기품의 개인 인수 일률 금지 X).</text>
+
+  <rect x="600" y="570" width="564" height="154" rx="8" fill="#16191f" stroke="#36424a"/>
+  <text x="616" y="594" class="box-h">4. 402호 1차 재설계 마감 요약 &amp; 다음 단계</text>
+  <text x="616" y="616" class="box-b">• <tspan fill="#9ad1b3" font-weight="700">오프닝·마무리</tspan>: 오후 402호 직전 시작(아침 생략) → “열한 해 넉 달. 안 죽으면.” 마감.</text>
+  <text x="616" y="635" class="box-b">• <tspan fill="#9ad1b3" font-weight="700">그림자·점검·피아노</tspan>: 정상 광원 오인 / 점검 변경 공지 사후 노출 / 단방향 방음 괴이 기술.</text>
+  <text x="616" y="654" class="box-b">• <tspan fill="#f2c97d" font-weight="700">인터랙션</tspan>: 숟가락 조사→표준 감정가표 UI 자연 해금(독립 추리 퍼즐 아닌 관찰·열람 경험).</text>
+  <text x="616" y="673" class="box-b">• <tspan fill="#6fb3e8" font-weight="700">다음 작업</tspan>: 실제 스토리 흐름 확정 → 게임 연출·인터랙션 배치 → 대본 작성 및 최종 검수.</text>
+  <text x="616" y="696" class="node-sub" fill="#c6bfb3">※ 의도적 유보: 전체 지도·방음 원리·난방/조명·세부 법률·철수 불이익·전체 물가·빵 꽁다리 기원 등.</text>
+  <text x="616" y="712" class="node-sub" fill="#f08c86">※ 기존 0장-러프.md 원문 보존 · 402호 이후 추가 2방 청산 및 유압 직접 기록은 제외 방향.</text>
+</svg>
