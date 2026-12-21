@@ -145,7 +145,9 @@ func _open_briefing(view: View, map: Node) -> bool:
 
 
 func _save_map(view: View, map: Control) -> bool:
-	if not await _save_notice(view, map, "빠른 저장을 마쳤습니다."):
+	if not await _save_notice(view, map, "빠른 저장을 할 수 없습니다"):
+		return false
+	if not _check(view._write_slot(View.SlotStore.QUICK).is_empty(), "F9로 읽을 지도 사본을 준비한다"):
 		return false
 	var save_error := view._write_slot(1)
 	return _check(save_error.is_empty(), "길 선택을 슬롯에 저장한다: " + save_error)

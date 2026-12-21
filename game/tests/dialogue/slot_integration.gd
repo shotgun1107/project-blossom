@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Controls = preload("res://tests/dialogue/module_save_controls.gd")
+
 const Title = preload("res://scenes/title/title.gd")
 const TitleScene = preload("res://scenes/title/title.tscn")
 const View = preload("res://scenes/dialogue/view.gd")
@@ -569,7 +571,10 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 		return
 	var releases_focus := func(button: Button) -> bool:
 		return button.focus_mode == Control.FOCUS_NONE and not button.has_focus()
-	_check(_slot_buttons_visible(view), "지도에 진입해도 빠른 명령이 보인다")
+	_check(
+		not save_control.visible and view.get_node("Dialogue/QuickControls/Backlog").visible,
+		"지도에서는 빠른 저장만 감춘다"
+	)
 	_check(_playback_buttons(view).all(releases_focus), "지도에 진입하면 기록·저장 초점을 놓는다")
 	var call := view._module_call
 	_parse_key(KEY_F9, true)
@@ -714,6 +719,8 @@ func _cancel_quick_load_during_module(view: View, stub: LinesStub, use_enter: bo
 
 func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> void:
 	_tap_window_key(root, KEY_ESCAPE)
+	var title_button: Button = view.get_node(RETURN)
+	_check(title_button.is_visible_in_tree() == allow_special, "타이틀 복귀는 지도에서 숨기고 대사에서 보인다")
 	var open_button: Button = view.get_node("HistoryControls/OpenSlots")
 	if open_with_key:
 		open_button.grab_focus()
@@ -729,6 +736,7 @@ func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> 
 		return
 	if not allow_special:
 		_tap_window_key(window, KEY_S)
+		_check(not window.get_node("Margin/Layout/Actions/QuickSave").visible, "지도에서는 빠른 저장을 숨긴다")
 		window.size = Vector2i(568, 380)  # 헤드리스의 1×1 창을 마우스로 조작할 수 있게 한다.
 		await process_frame
 		var save: Button = window.get_node("Margin/Layout/Slot1/Save")
@@ -739,17 +747,7 @@ func _walk_slot_rows(view: View, allow_special: bool, open_with_key := true) -> 
 		_check("플레이 모듈 진행 중" in message.text, "창 안 클릭은 일반 슬롯의 저장 거절 안내만 낸다")
 	var close: Button = window.get_node("Margin/Layout/Close")
 	_tap_window_key(window, KEY_L)
-	window.get_node("Margin/Layout/Pages").tabs[2].grab_focus()
-	_tap_window_key(window, KEY_ENTER)
-	var special: Array[Button] = []
-	for row: String in ["Auto", "Quick"]:
-		var button: Button = window.get_node("Margin/Layout/%s/Load" % row)
-		var text: String = button.get_node("../Summary").text
-		var filled := row == "Auto" or FileAccess.file_exists(view.slots_path + "/quick.json")
-		_check(button.is_visible_in_tree() and (" KST" in text) == filled, "%s 행의 시각 표시" % row)
-		_check(button.disabled != allow_special, "지도에서는 %s 행을 잠근다" % row)
-		_check(("F9" in text) == (row == "Quick" and not allow_special and filled), "빠른 저장의 F9 안내")
-		special.append(button)
+	var special := Controls.special_rows(view, allow_special, _check)
 	if not allow_special:
 		# 창에서 누른 키를 닫은 뒤 놓아도 모듈의 확인 입력이 되지 않는다.
 		_parse_key(KEY_SPACE, true)

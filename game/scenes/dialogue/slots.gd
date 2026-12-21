@@ -108,7 +108,7 @@ func _input(event: InputEvent) -> void:
 	):
 		set_input_as_handled()
 		var step := -1 if event.keycode == KEY_LEFT else 1
-		_select(posmod(_tabs.current + step, 2 if _saving else 3))
+		_select(posmod(_tabs.current + step, 2 if _tabs.tabs[2].disabled else 3))
 
 
 func open(saving := false) -> void:
@@ -139,7 +139,7 @@ func _page(slot: int) -> int:
 
 
 func _select(page: int) -> void:
-	_tabs.tabs[2].disabled = _saving
+	_tabs.tabs[2].disabled = _saving or not _special_load_allowed
 	if _tabs.current == page:
 		_show_page(page)
 	else:
@@ -154,10 +154,10 @@ func _select(page: int) -> void:
 func _show_page(page: int) -> void:
 	title = "저장" if _saving else "불러오기"
 	$Margin.queue_redraw()
-	_tabs.tabs[2].visible = not _saving
+	_tabs.tabs[2].visible = not _tabs.tabs[2].disabled
 	_switch.visible = not save_directory.is_empty()
 	_switch.text = "불러오기" if _saving else "저장"
-	_quick.visible = _saving
+	_quick.visible = _saving and _special_load_allowed
 	_switch.disabled = not _enabled and not _saving
 	for slot in _rows:
 		var row := _rows[slot]
@@ -338,6 +338,7 @@ func set_special_load_allowed(allowed: bool) -> void:
 	if _special_load_allowed != allowed:
 		_special_load_allowed = allowed
 		if visible:
+			_select(0 if not allowed and _tabs.current == 2 else _tabs.current)
 			_refresh_rows()
 
 
