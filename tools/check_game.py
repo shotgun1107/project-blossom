@@ -102,7 +102,9 @@ func _check_dialogue() -> void:
 		push_error("내보낸 대본 JSON을 읽을 수 없습니다: " + PROGRAM)
 		quit(1)
 		return
-	var report := Search.explore(parser.data)
+	var started := Time.get_ticks_msec()
+	var report := Search.explore_pack(parser.data)
+	print("탐색 비용 · 소요 시간 %dms" % (Time.get_ticks_msec() - started))
 	print(Search.cost_summary(report))
 	print(JSON.stringify(report))
 	quit(0 if report["ok"] and report["complete"] else 1)

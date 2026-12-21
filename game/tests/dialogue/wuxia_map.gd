@@ -19,7 +19,7 @@ func _run() -> void:
 	if not _check(not data.has("error"), "실행 대본을 읽는다"):
 		quit(1)
 		return
-	var report := Search.explore(data.program)
+	var report := Search.explore_pack(data.program)
 	_check(report.ok and report.complete, "전체 분기 검사 통과: %s" % [report.diagnostics])
 	var args := OS.get_cmdline_user_args()
 	var parent := (
