@@ -1,6 +1,8 @@
 extends "res://scenes/dialogue/part.gd"
 
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
+const PORTRAIT_TOP := 0.05
+const PORTRAIT_HEIGHT := 1.3
 const DEBUG_UI := "blossom/debug_ui"
 const LEGACY_MUSIC_VOLUME := 100
 const FILTER_CHANNEL_PREFIX := "filter:"
@@ -50,6 +52,7 @@ var _reduce_shake_flash := false
 
 
 func _ready() -> void:
+	resized.connect(_place_actors)
 	_stage_label.visible = OS.is_debug_build() and ProjectSettings.get_setting(DEBUG_UI, false)
 	# 내부 뒤쪽 자식은 나중에 들어오는 인물 위, 전환막과 번쩍임 아래에 그린다.
 	_filters = Control.new()
@@ -474,13 +477,13 @@ func _show_actor(id: String, expression: String, name_key: String) -> void:
 			move_child(actor, previous.get_index())
 			_discard_actor(previous)
 		_actors[id] = {"label": actor}
-		_place_actors()
 	_actors[id]["expression"] = expression
 	if actor is AspectRatioContainer:
 		actor.ratio = texture.get_size().aspect()
 		actor.get_child(0).texture = texture
 	elif _stage_label.visible:
 		actor.text = "%s\n%s" % [tr(name_key), expression]
+	_place_actors()
 
 
 func _actor_box(id: String) -> Label:
@@ -499,8 +502,7 @@ func _portrait() -> AspectRatioContainer:
 	var frame := AspectRatioContainer.new()
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.alignment_vertical = AspectRatioContainer.ALIGNMENT_END
-	frame.anchor_top = 0.04
-	frame.anchor_bottom = 0.65
+	frame.anchor_top = PORTRAIT_TOP
 	var picture := TextureRect.new()
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -511,10 +513,19 @@ func _portrait() -> AspectRatioContainer:
 func _place_actors() -> void:
 	var spacing := 1.0 / (_order.size() + 1)
 	for index in range(_order.size()):
-		var label: Control = _actors[_order[index]]["label"]
+		var actor: Control = _actors[_order[index]]["label"]
 		var center := spacing * (index + 1)
-		label.set_anchor_and_offset(SIDE_LEFT, center - spacing * 0.42, 0.0, true)
-		label.set_anchor_and_offset(SIDE_RIGHT, center + spacing * 0.42, 0.0)
+		var left := center - spacing * 0.42
+		var right := center + spacing * 0.42
+		if actor is AspectRatioContainer:
+			# 기존 자리 사이의 중점을 경계로 삼고 양 끝은 화면 가장자리까지 쓴다.
+			left = 0.0 if index == 0 else center - spacing * 0.5
+			right = 1.0 if index == _order.size() - 1 else center + spacing * 0.5
+			# 폭 때문에 줄어든 그림도 화면 아래에서 뜨지 않게 한다.
+			var height: float = (right - left) * size.aspect() / actor.ratio
+			actor.anchor_bottom = maxf(1.0, PORTRAIT_TOP + minf(PORTRAIT_HEIGHT, height))
+		actor.set_anchor_and_offset(SIDE_LEFT, left, 0.0, true)
+		actor.set_anchor_and_offset(SIDE_RIGHT, right, 0.0)
 
 
 func _play_tone(player: AudioStreamPlayer, id: String, loop: bool) -> void:
