@@ -10,13 +10,12 @@ const ACTORS := {
 	{
 		"이름": "가",
 		"표정": ["기본", "웃음", "없음"],
-		"그림": {"기본": ART + "neutral.png", "웃음": ART + "smile.png"},
+		"그림": {"기본": ART + "neutral.tres", "웃음": ART + "smile.tres"},
 	},
 	"나": {"이름": "나", "표정": ["기본"]},
 }
 var _view: View
 var _stage: Stage
-var _textures: Dictionary = {}
 var _failed := false
 
 
@@ -26,11 +25,6 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	# tests/.gdignore로 자동 임포트되지 않는 PNG를 이 시험 동안만 등록한다.
-	for file: String in ["background.png", "neutral.png", "smile.png"]:
-		var texture := ImageTexture.create_from_image(Image.load_from_file(ART + file))
-		texture.take_over_path(ART + file)
-		_textures[file] = texture
 	var directory := ProjectSettings.globalize_path("res://../build/tmp").path_join(
 		"stage-art-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	)
@@ -53,7 +47,7 @@ func _run() -> void:
 
 func _round_trip() -> void:
 	var background: TextureRect = _stage.get_node("Backdrop/Picture")
-	_check(background.texture is GradientTexture2D, "배경 명령으로 그라데이션 표시")
+	_check(background.texture != null and background.texture == load(SHEET), "배경 명령으로 그라데이션 표시")
 	_check(
 		(
 			background.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -61,12 +55,15 @@ func _round_trip() -> void:
 		),
 		"배경 비율 유지 채움"
 	)
-	await _portrait("neutral.png")
+	await _portrait("neutral.tres")
 	var other: Label = _stage._actors["나"]["label"]
 	_check(other.get_rect().get_center().x > _stage.size.x / 2, "그림 없는 인물은 오른쪽 색 상자")
 	_advance()
-	_check(background.texture == _textures["background.png"], "전환으로 PNG 표시")
-	await _portrait("smile.png")
+	_check(
+		background.texture != null and background.texture == load(ART + "background.tres"),
+		"전환으로 배경 그림 교체"
+	)
+	await _portrait("smile.tres")
 	_view._save_slot(1)
 	_advance()
 	_check(_stage._actors["가"]["label"] is Label, "그림 없는 표정은 색 상자")
@@ -75,10 +72,16 @@ func _round_trip() -> void:
 	_advance()
 	_check(not _stage._actors.has("가"), "퇴장")
 	_view._load_slot(1)
-	_check(background.texture == _textures["background.png"], "저장 배경 복원")
-	await _portrait("smile.png")
-	_check(_view.rewind() and background.texture is GradientTexture2D, "이력에서 배경 복원")
-	await _portrait("neutral.png")
+	_check(
+		background.texture != null and background.texture == load(ART + "background.tres"),
+		"저장 배경 복원"
+	)
+	await _portrait("smile.tres")
+	_check(
+		_view.rewind() and background.texture != null and background.texture == load(SHEET),
+		"이력에서 배경 복원"
+	)
+	await _portrait("neutral.tres")
 	for id: String in ["시연", "채광소", "누락"]:
 		_stage.run_stage({"op": "배경", "값": id})
 		var expected := Color.from_hsv(posmod(hash(id), 360) / 360.0, 0.42, 0.30)
@@ -95,7 +98,7 @@ func _portrait(file: String) -> void:
 		_check(false, file + " 그림 누락")
 		return
 	var picture: TextureRect = frame.get_child(0)
-	_check(picture.texture == _textures[file], file + " 표정")
+	_check(picture.texture != null and picture.texture == load(ART + file), file + " 표정")
 	_check(absf(picture.size.aspect() - picture.texture.get_size().aspect()) < 0.01, "비율 유지")
 	_check(absf(picture.get_global_rect().end.y - _stage.size.y * 0.65) < 1, "대사창 위 아래 정렬")
 	_check(absf(picture.get_global_rect().get_center().x - _stage.size.x / 3) < 1, "왼쪽 자리 유지")
@@ -135,10 +138,10 @@ func _program() -> Dictionary:
 		"assets":
 		{
 			"종이": {"종류": "배경", "경로": SHEET},
-			"낮": {"종류": "배경", "경로": ART + "background.png"},
+			"낮": {"종류": "배경", "경로": ART + "background.tres"},
 			"소리": {"종류": "배경", "경로": "res://대본/정의/시연/theme.tres"},
 			"시연": {"종류": "배경", "경로": "res://대본/정의/시연/ferry.tres"},
 			"채광소": {"종류": "배경", "경로": "res://대본/정의/채광소/placeholder.tres"},
-			"누락": {"종류": "배경", "경로": ART + "missing.png"},
+			"누락": {"종류": "배경", "경로": ART + "missing.tres"},
 		}
 	}
