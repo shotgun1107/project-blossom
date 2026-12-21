@@ -4,6 +4,9 @@ const Runner = preload("res://dialogue/runner.gd")
 const Source = preload("res://scenes/dialogue/program_source.gd")
 const PREFIX := "제0장_맑은소리_"
 const DONE := "제0장.맑은소리마침"
+const DAILY := "제0장_일상선택"
+const SOUND := "제0장_선택_맑은소리"
+const NIGHT := "제0장_선택_그믐밤"
 const REQUIRED := ["배정서", "반납품", "달걀", "수조", "타진음"]
 
 
@@ -32,35 +35,54 @@ func _play(program: Dictionary, observe: bool) -> String:
 	for id: String in program["variables"]:
 		state[id] = program["variables"][id]["기본값"]
 
-	var cursor := {"scene": PREFIX + "시작", "index": 0}
+	var cursor := {"scene": DAILY, "index": 0}
+	var entered := false
+	var returned := false
 	var lines: Array[String] = []
 	var choices := 0
 	var pipes := 0
 	for step in range(500):
+		if cursor["scene"] == DAILY and entered:
+			returned = true
 		var result := Runner.step(program, cursor, state)
-		if not result["ok"]:
-			return result["error"]
-		var event: Variant = result["event"]
+		var event: Variant = result.get("event")
 		if event != null and event["op"] == "대사":
 			lines.append(event["글"])
 			if cursor["scene"] == PREFIX + "송수관":
 				pipes += 1
 		elif event != null and event["op"] == "선택":
 			var options: Array = event["options"]
-			if options != _options(choices):
+			if not entered:
+				result = _enter(program, cursor, state, options)
+				entered = true
+			elif returned:
+				return _check_end(options, state[DONE], choices, pipes, observe, lines)
+			elif options != _options(choices):
 				return "예상 밖 선택 · %s" % str(options)
-			var answer: String = options.back() if not observe else options.front()
-			result = Runner.step(program, cursor, state, answer)
-			if not result["ok"]:
-				return result["error"]
-			choices += 1
+			else:
+				var answer: String = options.back() if not observe else options.front()
+				result = Runner.step(program, cursor, state, answer)
+				choices += 1
 		elif event != null and event["op"] == "엔딩":
-			return _check_end(event["값"], state[DONE], choices, pipes, observe, lines)
+			return "일상 선택으로 복귀하기 전에 끝났습니다."
+		if not result["ok"]:
+			return result["error"]
 		state = result["state"]
 		if state[DONE] and (lines.is_empty() or lines.back() != PREFIX + "광장_425"):
 			return "광장 마지막 줄 전에 마침 상태가 켜졌습니다."
 		cursor = result["cursor"]
 	return "진행 한도 초과"
+
+
+func _enter(
+	program: Dictionary, cursor: Dictionary, state: Dictionary, options: Array
+) -> Dictionary:
+	if options != [SOUND, NIGHT]:
+		return {"ok": false, "error": "일상 선택 오류 · %s" % str(options)}
+	var result := Runner.step(program, cursor, state, SOUND)
+	if not result["ok"] or result["cursor"] != {"scene": PREFIX + "시작", "index": 0}:
+		return {"ok": false, "error": "맑은 소리 시작 장면에 진입하지 못했습니다."}
+	return result
 
 
 func _options(index: int) -> Array:
@@ -70,10 +92,12 @@ func _options(index: int) -> Array:
 
 
 func _check_end(
-	ending: String, done: bool, choices: int, pipes: int, observe: bool, lines: Array[String]
+	options: Array, done: bool, choices: int, pipes: int, observe: bool, lines: Array[String]
 ) -> String:
-	if ending != "제0장진행중" or not done:
-		return "마침 상태 또는 임시 엔딩 오류"
+	if options != [NIGHT]:
+		return "완주 뒤 그믐밤만 보여야 합니다 · %s" % str(options)
+	if not done:
+		return "마침 상태 오류"
 	if choices != REQUIRED.size() + 1 or pipes != (10 if observe else 0):
 		return "선택 또는 송수관 관찰 분량 오류"
 	if lines.size() != 246 + pipes or lines.back() != PREFIX + "광장_425":
