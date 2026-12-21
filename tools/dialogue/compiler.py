@@ -9,7 +9,7 @@ from typing import cast
 from .board_schema import Card, load_cards
 from .condition import Condition, parse_condition
 from .investigation_schema import load_investigations
-from .keys import SourceText, TextKeys, yaml_files
+from .keys import SourceText, TextKeys, section_title_key, yaml_files
 from .loader import (
     DialogueError,
     FieldPath,
@@ -527,6 +527,11 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
     }
     for actor, name_key in name_keys.items():
         keys.require(name_key, characters.location((actor, "이름")), name=True)
+    # 기록과 슬롯은 편의 시작 장면에 대응하는 선택적 표시 이름을 읽는다.
+    for scene, file in scene_files.items():
+        title = section_title_key(scene)
+        if title is not None and title in keys.texts:
+            keys.require(title, SourceLocation(file))
     cards = load_cards(defs_dir, keys)
     checkpoints = _Checkpoints()
     scenes = {
@@ -545,15 +550,6 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
         for scene, file in scene_files.items()
     }
     checkpoints.check_references()
-    # 기록과 슬롯은 편의 시작 장면에 대응하는 선택적 표시 이름을 읽는다.
-    for scene, file in scene_files.items():
-        title = f"{scene}_편제목"
-        if (
-            scene.startswith("제0장_")
-            and scene.endswith("_시작")
-            and title in keys.texts
-        ):
-            keys.require(title, SourceLocation(file))
     keys.check_orphans()
     _check_placeholders(keys.texts, name_keys)
     bundle: dict[str, object] = {

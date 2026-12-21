@@ -130,7 +130,7 @@ def _read_mapping(
                 )
             if key in name_keys:
                 raise DialogueError(
-                    location, f"인물 이름 키 {key!r}는 표시 문구에 대응할 수 없습니다."
+                    location, f"표시 이름 키 {key!r}는 표시 문구에 대응할 수 없습니다."
                 )
             if (source, number) in references:
                 raise DialogueError(
@@ -143,6 +143,22 @@ def _read_mapping(
             references[source, number] = key
             key_locations[key] = location
     return references
+
+
+def _section_titles(files: list[Path]) -> set[str]:
+    from .keys import section_title_key, yaml_files
+
+    roots = {
+        file.parent.parent.parent
+        for file in files
+        if file.parent.name == "ko" and file.parent.parent.name == "글"
+    }
+    return {
+        title
+        for root in roots
+        for scene in yaml_files(root / "장면")
+        if (title := section_title_key(scene.stem)) is not None
+    }
 
 
 def _read_texts(files: list[Path]) -> dict[str, tuple[str, SourceLocation]]:
@@ -171,9 +187,9 @@ def compare(
     for file in sources.values():
         originals.update(_read_manuscript(file))
 
-    name_keys = set()
+    name_keys = _section_titles(text_files)
     if characters is not None:
-        name_keys = {
+        name_keys |= {
             actor["이름"]
             for actor in validate_characters(load_yaml(characters)).values()
         }
