@@ -6,6 +6,30 @@ const Backlog = preload("res://scenes/dialogue/backlog.gd")
 const Entry = preload("res://scenes/dialogue/pause_entry.gd")
 const DEBUG_UI := "blossom/debug_ui"
 
+
+# 보드는 대화 뷰를 정지시키고 독점 창은 입력을 따로 받으므로 각 화면에서 취소한다.
+class PadBack:
+	extends Node
+
+	var close_page: Callable
+
+	static func attach(page: Node, close: Callable) -> void:
+		var handler := PadBack.new()
+		handler.close_page = close
+		page.add_child(handler)
+
+	func _input(event: InputEvent) -> void:
+		if not event is InputEventJoypadButton or event.button_index != JOY_BUTTON_B:
+			return
+		if not event.pressed or not get_parent().visible:
+			return
+		var modal := get_viewport().get_last_exclusive_window()
+		if modal != null and modal != get_window():
+			return
+		get_viewport().set_input_as_handled()
+		close_page.call()
+
+
 var _origin: Control
 var _return_item: Button
 var _kit: Tokens = UI_THEME
@@ -21,11 +45,16 @@ var _kit: Tokens = UI_THEME
 
 func configure() -> void:
 	theme = UI_THEME
+	PadBack.attach(_view._board, _view._board.close)
+	PadBack.attach($"../Backlog", _view._close_backlog)
+	for window: Window in [$"../Slots", $"../Settings", _view._confirm]:
+		PadBack.attach(window, window.close_requested.emit)
 	$"../MenuHint".visible = OS.is_debug_build() and ProjectSettings.get_setting(DEBUG_UI, false)
 	$"../SystemShade".color = Color(Tokens.INK, .22)
 	for button: Button in _main:
 		Entry.attach(button)
 	for button: Button in _main + _extra:
+		button.gui_input.connect(_pad_accept.bind(button))
 		button.theme_type_variation = &"FocusMenuItem"
 		button.gui_input.connect(
 			func(event: InputEvent) -> void:
@@ -38,7 +67,6 @@ func configure() -> void:
 		for button: Button in bar.get_children():
 			_style_quick(button)
 	_quick.get_node("OpenBoard").visibility_changed.connect(_layout)
-	_quick.get_node("Save").visibility_changed.connect(_layout)
 	_layout.call_deferred()
 	$QuickSave.pressed.connect(
 		func() -> void:
@@ -47,9 +75,6 @@ func configure() -> void:
 	)
 	$OpenSlots.pressed.connect(_open_slots.bind(false))
 	$Write.pressed.connect(_open_slots.bind(true))
-	_quick.get_node("Write").pressed.connect(_open_slots.bind(true))
-	_quick.get_node("Read").pressed.connect(_open_slots.bind(false))
-	_quick.get_node("Preferences").pressed.connect(_view._open_settings)
 	_quick_menu.pressed.connect(open)
 	$"../Dialogue/QuickControls/Backlog".pressed.connect(_view._open_backlog)
 	get_node("Resume").pressed.connect(close)
@@ -61,21 +86,41 @@ func configure() -> void:
 	)
 
 
+func _pad_accept(event: InputEvent, button: Button) -> void:
+	# ui_accept에 패드가 없는 환경에서도 초점을 가진 명령만 실행한다.
+	if not event is InputEventJoypadButton or event.button_index != JOY_BUTTON_A:
+		return
+	if event.is_action(&"ui_accept") or button.disabled or not button.has_focus():
+		return
+	button.accept_event()
+	if event.pressed:
+		if button.toggle_mode:
+			button.button_pressed = not button.button_pressed
+		button.pressed.emit()
+
+
 func _open_slots(saving: bool) -> void:
 	enter_page()
 	$"../Slots".open(saving)
 
 
 func _style_quick(button: Button) -> void:
+	button.gui_input.connect(_pad_accept.bind(button))
 	button.theme_type_variation = &"MenuItem"
-	button.add_theme_font_size_override("font_size", Tokens.DETAIL)
+	button.add_theme_font_size_override("font_size", Tokens.LABEL)
 	for state in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
-		var box := Tokens.box(Color.TRANSPARENT, Color.TRANSPARENT, 9, 4)
+		var active: bool = button.toggle_mode and state in ["pressed", "hover_pressed"]
+		var box := Tokens.box(
+			Tokens.ACCENT if active else Color.TRANSPARENT, Color.TRANSPARENT, 12, 4
+		)
+		if active:
+			button.add_theme_color_override("font_" + state + "_color", Tokens.INK)
 		if state == "focus":
-			box.border_width_bottom = 1
+			box.border_width_bottom = 2
+			box.expand_margin_bottom = 3
 			box.border_color = Tokens.ACCENT
 		button.add_theme_stylebox_override(state, box)
-	for state in ["hover", "focus", "pressed", "hover_pressed"]:
+	for state in ["hover", "focus"]:
 		button.add_theme_color_override("font_" + state + "_color", Tokens.ACCENT)
 
 
@@ -104,31 +149,32 @@ func _layout() -> void:
 		item.reset_size()
 		item.position = Vector2(size.x - edge - item.size.x if _kit.right else edge, size.y * .9)
 		edge += item.size.x + Tokens.SM
-	_quick.get_node("Read").visible = not tall
-	_quick.get_node("Preferences").visible = not tall
-	var items := [
-		_quick.get_node("OpenBoard"),
-		_quick.get_node("Backlog"),
-		_play.get_node("Auto"),
-		_play.get_node("Skip"),
-		_quick.get_node("Save"),
-		_quick.get_node("Write"),
-		_quick.get_node("Read"),
-		_quick.get_node("Preferences"),
-		_quick_menu
-	]
-	var total := 0.0
-	for button: Button in items:
+	# 엔딩 복귀 시 Ending._sync가 다시 표시하는 이전 명령은 하단에서 제외한다.
+	for action in ["Save", "Write", "Read", "Preferences"]:
+		_quick.get_node(action).hide()
+	var left := [_quick_menu, _play.get_node("Skip"), _play.get_node("Auto")]
+	var right := [_quick.get_node("Backlog"), _quick.get_node("OpenBoard")]
+	var width_available := maxf(1, size.x - 92)
+	var total := 32.0
+	for button: Button in left + right:
 		if button.visible:
 			button.size = Vector2(button.get_combined_minimum_size().x, 33)
-			button.position = Vector2(total, 0)
 			total += button.size.x + 5
-	var zoom := minf(1.75 if tall else 1.0, (size.x - 92) / maxf(1, total))
-	var left := 46.0 if _kit.right else size.x - total * zoom - 46
+	var zoom := minf(1.75 if tall else 1.0, width_available / total)
+	_place_group(left, 0)
+	right.reverse()
+	_place_group(right, width_available / zoom, true)
 	for bar: Control in [_play, _quick]:
 		bar.scale = Vector2.ONE * zoom
-		bar.position = Vector2(left, size.y - 41 * zoom)
+		bar.position = Vector2(46, size.y - 41 * zoom)
 	queue_redraw()
+
+
+func _place_group(buttons: Array, edge: float, from_right := false) -> void:
+	for button: Button in buttons:
+		if button.visible:
+			button.position = Vector2(edge - button.size.x if from_right else edge, 0)
+			edge += (button.size.x + 5) * (-1 if from_right else 1)
 
 
 func _draw() -> void:
@@ -143,9 +189,19 @@ func _draw() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not event is InputEventMouseButton or not event.pressed or _view._popup.point != null:
+	if not event.is_pressed() or _view._popup.point != null:
 		return
 	if not _view.get_node("Dialogue").visible or _view._confirm.visible:
+		return
+	if event is InputEventJoypadButton:
+		if visible and event.button_index in [JOY_BUTTON_B, JOY_BUTTON_START]:
+			get_viewport().set_input_as_handled()
+			close()
+		elif event.button_index == JOY_BUTTON_START and not _view._module_owns_input():
+			get_viewport().set_input_as_handled()
+			open()
+		return
+	if not event is InputEventMouseButton:
 		return
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		get_viewport().set_input_as_handled()
@@ -182,8 +238,8 @@ func open() -> void:
 		item.focus_previous = item.get_path_to(items[index - 1])
 		item.focus_neighbor_bottom = item.focus_next
 		item.focus_neighbor_top = item.focus_previous
-		item.focus_neighbor_left = NodePath(".")
-		item.focus_neighbor_right = NodePath(".")
+		item.focus_neighbor_left = item.focus_previous if item in _extra else NodePath(".")
+		item.focus_neighbor_right = item.focus_next if item in _extra else NodePath(".")
 	get_node("Resume").grab_focus()
 
 
@@ -251,7 +307,6 @@ func update_actions() -> void:
 	)
 	$QuickSave.visible = not module_owns_input
 	$QuickLoad.visible = not module_owns_input
-	_quick.get_node("Save").visible = not module_owns_input
 	$"../MenuHint".tooltip_text = (
 		"플레이가 끝나면 지난 대사·설정·타이틀 복귀를 사용할 수 있습니다." if module_owns_input else ""
 	)
@@ -270,14 +325,9 @@ func update_actions() -> void:
 	var legacy_request: bool = playing and _view._module_call.entry.is_empty()
 	$"../Slots".set_save_enabled(can_save or (slots_enabled and legacy_request))
 	$"../Dialogue/QuickControls/Save".disabled = not can_save
-	$"../Dialogue/QuickControls/Save".tooltip_text = (
-		"빠른 저장 (F5)" if can_save else _view._save_block_reason()
-	)
+	$QuickSave.tooltip_text = ("빠른 저장 (F5)" if can_save else _view._save_block_reason())
 	$QuickSave.disabled = not can_save
 	$Write.disabled = not can_save
-	_quick.get_node("Write").disabled = not can_save
-	_quick.get_node("Read").disabled = not slots_enabled
-	_quick.get_node("Preferences").disabled = $OpenSettings.disabled
 	for group: Control in [self, $"../Dialogue/QuickControls"]:
 		var focus_allowed := not module_owns_input or group == self
 		for child: Node in group.get_children():

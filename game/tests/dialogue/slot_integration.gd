@@ -561,9 +561,9 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 	var quick_path := view.slots_path.path_join("quick.json")
 	var auto := FileAccess.get_file_as_bytes(auto_path)
 	var first := view._history.current.duplicate(true)
-	var save_control: Button = view.get_node("Dialogue/QuickControls/Save")
-	save_control.grab_focus()
-	_check(_slot_buttons_visible(view) and save_control.has_focus(), "일반 대사에서 버튼에 포커스를 준다")
+	var backlog: Button = view.get_node("Dialogue/QuickControls/Backlog")
+	backlog.grab_focus()
+	_check(_slot_buttons_visible(view) and backlog.has_focus(), "일반 대사에서 버튼에 포커스를 준다")
 	_advance(view)
 	var stub := view.get_node_or_null("ModuleHost/ModuleStub") as LinesStub
 	if not _check(stub != null, "지도 모듈을 연다"):
@@ -571,11 +571,9 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 		return
 	var releases_focus := func(button: Button) -> bool:
 		return button.focus_mode == Control.FOCUS_NONE and not button.has_focus()
-	_check(
-		not save_control.visible and view.get_node("Dialogue/QuickControls/Backlog").visible,
-		"지도에서는 빠른 저장만 감춘다"
-	)
-	_check(_playback_buttons(view).all(releases_focus), "지도에 진입하면 기록·저장 초점을 놓는다")
+	var quick_save: Button = view.get_node("HistoryControls/QuickSave")
+	_check(not quick_save.visible and backlog.visible, "지도에서는 빠른 저장만 감춘다")
+	_check([quick_save, backlog].all(releases_focus), "지도에 진입하면 기록·저장 초점을 놓는다")
 	var call := view._module_call
 	_parse_key(KEY_F9, true)
 	_parse_key(KEY_F9, false)
@@ -650,8 +648,8 @@ func _module_input_ownership(use_enter: bool, use_confirmation: bool) -> void:
 	await process_frame
 	if use_confirmation:
 		_check(DirAccess.remove_absolute(quick_path) == OK, "정상 복귀 뒤 빠른 저장을 시험할 칸을 비운다")
-	var save_button: Button = view.get_node("Dialogue/QuickControls/Save")
-	var center := save_button.get_global_rect().get_center()
+	_tap_window_key(root, KEY_ESCAPE)
+	var center := quick_save.get_global_rect().get_center()
 	_push_click(center, true)
 	_push_click(center, false)
 	_check(FileAccess.file_exists(quick_path), "복귀한 대사 화면에서 빠른 저장 버튼이 동작한다")
@@ -778,16 +776,13 @@ func _tap_window_key(window: Window, key: Key) -> void:
 		window.push_input(event, true)
 
 
-func _playback_buttons(view: View) -> Array[Button]:
-	var quick: Control = view.get_node("Dialogue/QuickControls")
-	return [quick.get_node("Save"), quick.get_node("Backlog")]
-
-
 func _slot_buttons_visible(view: View) -> bool:
 	if view._menu.visible or not view.get_node("Dialogue/QuickControls/Menu").is_visible_in_tree():
 		return false
-	var actions := _playback_buttons(view)
-	return actions.all(func(button: Button) -> bool: return button.is_visible_in_tree())
+	return (
+		view.get_node("HistoryControls/QuickSave").visible
+		and view.get_node("Dialogue/QuickControls/Backlog").is_visible_in_tree()
+	)
 
 
 func _parse_key(key: Key, pressed: bool, echo := false) -> void:

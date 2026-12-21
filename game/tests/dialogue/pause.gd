@@ -24,6 +24,7 @@ func _run() -> void:
 	await process_frame
 	var panel: Control = view.get_node("Dialogue")
 	var menu: Control = view.get_node("HistoryControls")
+	_quick_controls(panel, menu)
 	var count: int = panel._body.visible_characters
 	_click(panel._body, MOUSE_BUTTON_RIGHT)
 	panel._process(2)
@@ -116,3 +117,114 @@ func _check(ok: bool, message: String) -> void:
 	if not ok:
 		push_error(message)
 		_failed = true
+
+
+func _quick_controls(panel: Control, menu: Control) -> void:
+	var row: Array[Button] = []
+	for bar in ["QuickControls", "PlaybackControls"]:
+		for button: Button in panel.get_node(bar).get_children():
+			if button.is_visible_in_tree():
+				row.append(button)
+	row.sort_custom(
+		func(a: Button, b: Button) -> bool: return a.global_position.x < b.global_position.x
+	)
+	var labels := row.map(func(button: Button) -> String: return button.text)
+	_check(labels == ["메뉴", "넘기기", "자동", "기록", "보드"], "하단 명령 다섯 개를 순서대로 배치")
+	if row.size() != 5:
+		return
+	var edge := 0.0
+	for i in row.size():
+		var rect := row[i].get_global_rect()
+		_check(rect.position.x >= edge and panel.get_global_rect().encloses(rect), "하단 명령 간격과 경계")
+		if i == 3:
+			_check(rect.position.x - edge > rect.size.x, "재생과 기록 묶음 분리")
+		edge = rect.end.x
+		_tap_pad(JOY_BUTTON_DPAD_DOWN if i == 0 else JOY_BUTTON_DPAD_RIGHT)
+		_check(row[i].has_focus(), "방향 패드로 " + row[i].text)
+	_tap_pad(JOY_BUTTON_DPAD_UP)
+	_check(panel._advance.has_focus(), "대사로 돌아온다")
+	for i in row.size():
+		_key(KEY_TAB)
+		_check(row[i].has_focus(), "Tab으로 " + row[i].text)
+	_key(KEY_TAB)
+	_check(panel._advance.has_focus(), "Tab으로 대사 복귀")
+	for i in [1, 2]:
+		var key := KEY_K if i == 1 else KEY_A
+		_key(key)
+		var button := row[i]
+		var fill := button.get_theme_stylebox("pressed") as StyleBoxFlat
+		_check(
+			button.get_draw_mode() == BaseButton.DRAW_PRESSED and fill.bg_color.a == 1, "재생 중 채움"
+		)
+		_key(key)
+		_check(not button.button_pressed, "단축키로 재생 해제")
+	_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	_tap_pad(JOY_BUTTON_A)
+	_check(menu.visible and menu.get_node("Resume").has_focus(), "패드로 메뉴 열기")
+	_tap_pad(JOY_BUTTON_B)
+	_check(panel._advance.has_focus(), "패드 취소 후 대사 복귀")
+	_key(KEY_ESCAPE)
+	var expected := [
+		"계속하기", "저장", "불러오기", "대사 기록", "설정", "타이틀로", "빠른 저장", "빠른 불러오기", "되감기", "게임 종료"
+	]
+	for item: Button in menu._main + menu._extra:
+		_check(
+			item.is_visible_in_tree() and item.text == expected.pop_front(), "메뉴 항목 " + item.text
+		)
+		if not item.disabled:
+			_check(item.has_focus(), "메뉴 방향 패드 이동 " + item.text)
+			_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	_check(expected.is_empty() and menu.get_node("Resume").has_focus(), "메뉴 순환")
+	_tap_pad(JOY_BUTTON_A)
+	_check(not menu.visible and panel._advance.has_focus(), "패드로 계속하기")
+	_pad_return(panel, menu)
+
+
+func _pad_return(panel: Control, menu: Control) -> void:
+	var view := panel.get_parent()
+	_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	for i in 4:
+		_tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	_tap_pad(JOY_BUTTON_A)
+	_check(view.get_node("Board/Close").has_focus(), "패드로 보드 열기")
+	_tap_pad(JOY_BUTTON_B)
+	_check(
+		(
+			not view.get_node("Board").visible
+			and panel.get_node("QuickControls/OpenBoard").has_focus()
+		),
+		"보드를 닫고 하단으로 복귀"
+	)
+	_tap_pad(JOY_BUTTON_DPAD_LEFT)
+	_tap_pad(JOY_BUTTON_A)
+	_check(view.get_node("Backlog").visible, "패드로 기록 열기")
+	_tap_pad(JOY_BUTTON_B)
+	_check(not view.get_node("Backlog").visible and panel._advance.has_focus(), "기록을 닫고 대사로 복귀")
+	_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	_tap_pad(JOY_BUTTON_A)
+	for page in ["Slots", "Slots", "Backlog", "Settings", "Confirm"]:
+		_tap_pad(JOY_BUTTON_DPAD_DOWN)
+		var item := root.gui_get_focus_owner()
+		_tap_pad(JOY_BUTTON_A)
+		var target := view.get_node(page)
+		_check(target.visible, "패드로 열기 · " + page)
+		_tap_pad(JOY_BUTTON_B, target if target is Window else root)
+		_check(not target.visible and menu.visible and item.has_focus(), "메뉴 항목으로 복귀 · " + page)
+	_tap_pad(JOY_BUTTON_B)
+	_check(panel._advance.has_focus(), "메뉴를 닫고 대사로 복귀")
+
+
+func _tap_pad(code: JoyButton, viewport: Viewport = root) -> void:
+	for down in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = code
+		event.pressed = down
+		viewport.push_input(event, true)
+
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = down
+		root.push_input(event, true)

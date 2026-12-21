@@ -106,7 +106,9 @@ func _test_ending() -> void:
 
 	_check(view._write_slot(1).is_empty(), "엔딩을 저장한다")
 	_check(view.rewind() and not panel.visible, "되감으면 코드를 숨긴다")
-	_check(quick.get_node("Save").visible and playback.visible, "되감으면 진행 조작을 되살린다")
+	_check(quick.get_node("Backlog").visible and playback.visible, "되감으면 진행 조작을 되살린다")
+	for name in ["Save", "Write", "Read", "Preferences"]:
+		_check(not quick.get_node(name).visible, "되감아도 메뉴로 옮긴 명령은 하단에 없다 · " + name)
 	_check(view._restore_slot(1).is_empty(), "저장한 엔딩을 복원한다")
 	_check(panel.is_visible_in_tree() and code.text == expected, "복원한 엔딩도 같은 코드를 표시한다")
 	_check(_only_menu(quick) and not playback.visible, "엔딩 슬롯 복원 때도 진행 조작을 숨긴다")
