@@ -420,7 +420,6 @@ func _build_choice_layout() -> void:
 	_options = _choice_scroll("Options", style)
 	original.replace_by(_options)
 	original.free()
-	_options.follow_focus = true
 	var option_margin: MarginContainer = $Options/Margin
 	option_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -505,6 +504,7 @@ func _layout_replies(count: int) -> void:
 		var align := HORIZONTAL_ALIGNMENT_RIGHT if _kit.right else HORIZONTAL_ALIGNMENT_LEFT
 		_choice_question.horizontal_alignment = align
 		_choice_previous.horizontal_alignment = align
+		_options.set_anchor_and_offset(SIDE_TOP, CHOICE_TOP, Tokens.MD)
 	else:
 		_options.set_anchor_and_offset(SIDE_LEFT, 0, 40)
 		_options.set_anchor_and_offset(SIDE_RIGHT, 1, -40)
@@ -512,6 +512,7 @@ func _layout_replies(count: int) -> void:
 	_options.offset_bottom = -Tokens.HUD_CLEARANCE if count > 3 else -44
 	$Options/Margin.add_theme_constant_override("margin_bottom", 0)
 	$Options/Margin.add_theme_constant_override("margin_top", 0)
+	_choices.fit_window(_options, size.y * CHOICE_TOP)
 
 
 func run_options(options: Array) -> int:
