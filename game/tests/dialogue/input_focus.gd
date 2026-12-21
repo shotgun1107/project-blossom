@@ -144,14 +144,28 @@ func _title_settings() -> void:
 	_view = _title.get_node("DialogueView")
 
 
+func _focus_choice(key: String) -> Button:
+	var options: Array = _view._history.current["event"]["options"]
+	var index := options.find(key)
+	if index < 0:
+		_check(false, "선택지 없음 · " + key)
+		return null
+	var choices: Control = _view.get_node("Dialogue")._choices
+	var target: Button = choices.get_child(index)
+	for _step in options.size():
+		if target.has_focus():
+			return target
+		await _key(KEY_DOWN)
+	_check(false, "방향키로 선택지에 도달하지 못함 · " + key)
+	return null
+
+
 func _menus() -> void:
 	await _mouse_menu_restores(_view.get_node(ADVANCE))
 	await _line("시험_시작")
-	await _key(KEY_DOWN)
-	var second: Button = _view.get_node("Dialogue")._choices.get_child(1)
-	await _mouse_menu_restores(second)
-	await _key(KEY_DOWN)
-	var choice: Button = _view.get_node("Dialogue")._choices.get_child(2)
+	var solo := await _focus_choice("시험_혼자선택")
+	await _mouse_menu_restores(solo)
+	var choice := await _focus_choice("시연_선택")
 	_check(choice.has_focus(), "시연 선택지에 도달")
 	for menu in ["OpenSettings", "OpenBacklog", "OpenSlots"]:
 		await _key(KEY_ESCAPE)
@@ -419,8 +433,7 @@ func _continue() -> void:
 
 
 func _river() -> void:
-	await _key(KEY_DOWN)
-	await _key(KEY_DOWN)
+	await _focus_choice("시연_선택")
 	await _key(KEY_ENTER)
 	await _fork(3)
 	var route := ["객잔", "수련", "사건", "결전"]

@@ -318,6 +318,10 @@ func _log_input(program: Dictionary) -> void:
 	var choice := view._history.current
 	await _key(KEY_ENTER)
 	var line := view._history.current
+	await _key(KEY_J)
+	_check(view.get_node("Backlog").visible and not view.get_node("Board").visible, "J로 대사 기록만 연다")
+	await _key(KEY_ESCAPE)
+	_check(not view.get_node("Backlog").visible and view._history.current == line, "같은 대사 복귀")
 	var open: Button = panel.get_node("QuickControls/Backlog")
 	open.grab_focus()
 	await _key(KEY_ENTER)
