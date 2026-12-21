@@ -4,9 +4,11 @@ extends "res://scenes/common/kit/command.gd"
 var _button: Button
 
 
-static func attach(button: Button) -> void:
+static func attach(button: Button, theme_kit: T = null) -> void:
 	var pen := new()
 	pen._button = button
+	if theme_kit:
+		pen.kit = theme_kit
 	pen.menu = true
 	pen.em = T.ENTRY
 	pen.text = button.text

@@ -57,7 +57,5 @@ func _draw() -> void:
 	for letter in "PROJECT":
 		draw_string(KIT.voice, Vector2(x, 14), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, T.TEXT)
 		x += KIT.voice.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 6
-	draw_string(
-		KIT.default_font, Vector2(x + 7, 14), "가제", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, T.MUTED
-	)
+	draw_line(Vector2(x + 7, 9), Vector2(382, 9), Color(T.MUTED, .5), 1.0)
 	draw_texture_rect(_lettering, Rect2(0, 24, 382, 83), false, T.TEXT)
