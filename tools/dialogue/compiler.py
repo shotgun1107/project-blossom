@@ -490,7 +490,7 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
     defs_dir = script / "정의"
     characters = load_yaml(defs_dir / "인물.yml")
     definitions = Definitions(
-        characters=validate_characters(characters),
+        characters=validate_characters(characters, game_dir),
         variables=validate_variables(load_yaml(defs_dir / "상태.yml")),
         assets=validate_assets(load_yaml(defs_dir / "자원.yml"), game_dir),
         clues=load_clues(defs_dir),

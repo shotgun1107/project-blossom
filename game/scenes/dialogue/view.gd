@@ -127,6 +127,7 @@ func _ready() -> void:
 	_board.configure()
 	_update_history_controls()
 	if not _history.current.is_empty():
+		$Stage.assets = _program.get("assets", {})
 		$Dialogue.characters = _program["characters"]
 		_restore_current()
 	elif autostart:
@@ -313,6 +314,7 @@ func play(program: Dictionary, script_hash := "") -> Dictionary:
 		return {"error": error}
 	_history = History.new()
 	_program = program
+	$Stage.assets = program.get("assets", {})
 	Progress.use_boards(self, store)
 	$Dialogue.characters = program["characters"]
 	_slot_store = slots
