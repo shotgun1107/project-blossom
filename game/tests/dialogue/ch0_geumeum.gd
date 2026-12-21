@@ -90,11 +90,11 @@ func _play(program: Dictionary, mask: int, outcome: String) -> String:
 				scenes.append(scene)
 			last_line = event["글"]
 		elif event != null and event["op"] == "선택":
-			if cursor["scene"] == MENU and not scenes.is_empty():
+			if cursor["scene"] == "제0장_일상목록" and not scenes.is_empty():
 				return _check_return(state, rows, event["options"], scenes, mask, outcome)
 			var answer := (
 				_answer_menu(event["options"])
-				if cursor["scene"] == MENU
+				if cursor["scene"] == "제0장_일상목록"
 				else _answer(rows, event["options"])
 			)
 			result = Runner.step(program, cursor, state, answer)
