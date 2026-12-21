@@ -7,6 +7,7 @@
 | 경로 | 내용 |
 |---|---|
 | `game/` | Godot 프로젝트. 이 폴더만 떼어도 열리고 빌드된다 |
+| `story/` | 스토리 위키(옵시디언): 원고·세계관·인물·장별 원고. `story/실험실/`은 미채택 창작 실험 |
 | `game/docs/` | 게임 설계 정본. `charter.md` 목적·범위·날짜, `concept.md` 컨셉, `design/` 기능 설계 |
 | `docs/workflow.md` | 작업 방식의 결정 상태와 근거, 팀 도구(슬랙, 드라이브) 사용법 |
 | `tools/` | 운영 스크립트: 검사기, 게임 실행 검사 |
@@ -26,7 +27,7 @@
 | 대본의 화면·소리 연출 | `game/docs/design/stage-effects.md` |
 | 장별 게임성 모듈과 대본 연결 | `game/docs/design/chapter-module.md` |
 | 현장조사 정의·클릭 영역·완료 판정 | `game/docs/design/investigation-module.md` |
-| 스토리 원고·세계관·인물·장별 원고(옵시디언 위키) | `game/docs/story/README.md` |
+| 스토리 원고·세계관·인물·장별 원고(옵시디언 위키) | `story/README.md` |
 | 원고·대본 변환 | `game/docs/design/script-conversion.md` |
 | 회귀·세이브와 전역 단서 | `game/docs/design/global-clues.md` |
 | 강제 구간 회귀·저장 슬롯 3종 | `game/docs/design/regression-slots.md` |
@@ -54,6 +55,8 @@
 | 조사 | Luna `gpt-6-luna`(xhigh) | 사실만 모은다. 판단·추천은 하지 않는다 |
 
 - Luna를 뺀 GPT 에이전트는 모두 `gpt-6.3-astra`다. 사고 수준은 총괄이 작업 난이도에 맞춰 정한다. 감시와 구현은 서로 다른 에이전트가 맡는다.
+
+- 팀 경계: 스토리 작업은 `story/`만 고친다(`game/` 코드·대본 YAML은 건드리지 않는다). 게임 작업은 김시열이 확정한 `story/장/` 원고를 읽어 `game/대본/`으로 옮기기만 하고 `story/`를 고치지 않는다.
 
 - 에이전트에게는 이슈 번호만 준다. 지시서는 이슈 본문에 있다. 첫 지시는 한 줄: "AGENTS.md를 읽고 `gh issue view N --comments`대로 작업한다."
 - 구현 Astra는 총괄에게 보고하지 않는다. 구현 Astra와 감시 Astra는 PR 댓글로 주고받고, 서로 알릴 때만 Paseo 메시지로 PR 번호를 보낸다. 감시 Astra가 통과시키면 총괄에게 PR 번호와 판정을 보낸다. 예외: 사람의 결정이 필요한 질문은 감시 Astra가 바로 총괄에게 보낸다.

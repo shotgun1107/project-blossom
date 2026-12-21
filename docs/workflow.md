@@ -141,7 +141,7 @@ PR마다 `게임 실행` 검사가 `game/`을 두 번 복사한다. 각 복사�
 
 | 구역 | 주인 |
 |---|---|
-| 코드, 스토리 파일(GDScript, 시험 `game/tests/`, 대사 화면 씬, 타이틀 씬 `game/scenes/title/*.tscn`, `project.godot`, 대본, 대사 도구, 기능 설계 문서 `game/docs/design/*.md`, 웹 서비스 `web/`의 그림 외 파일, 스토리 원고 `game/docs/story/*.md`, 공용 UI 테마·부품 `game/scenes/common/`의 코드·씬·테마) | 김시열 |
+| 코드, 스토리 파일(GDScript, 시험 `game/tests/`, 대사 화면 씬, 타이틀 씬 `game/scenes/title/*.tscn`, `project.godot`, 대본, 대사 도구, 기능 설계 문서 `game/docs/design/*.md`, 웹 서비스 `web/`의 그림 외 파일, 스토리 원고 `story/*.md`, 공용 UI 테마·부품 `game/scenes/common/`의 코드·씬·테마) | 김시열 |
 | 그림 파일(.png .jpg .jpeg .webp .svg). 어느 폴더에 있어도 다른 구역보다 먼저 판정한다 | 이채운 |
 | 공용: 작업 방식 문서, AI 규칙 파일(`AGENTS.md`), 자동 검사 설정 | 없음. 누가 고치든 상대 승인 |
 
