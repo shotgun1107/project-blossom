@@ -7,5 +7,6 @@
   "index.icon.png": "image/png",
   "index.apple-touch-icon.png": "image/png",
   "index.audio.worklet.js": "text/javascript",
-  "index.audio.position.worklet.js": "text/javascript"
+  "index.audio.position.worklet.js": "text/javascript",
+  "ProjectBlossom.exe": "application/vnd.microsoft.portable-executable"
 }

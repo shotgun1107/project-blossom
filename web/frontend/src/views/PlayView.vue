@@ -7,6 +7,7 @@ import gameFiles from '../../game-files.json'
 const frame = ref(null)
 const phase = ref('checking')
 const error = ref('')
+const downloadable = ref(false)
 let controller
 let timeout
 let monitor
@@ -23,19 +24,22 @@ function fail(message) {
   phase.value = 'failed'
 }
 
+// 없는 파일에 HTML 대체 응답을 주는 서버도 있어 형식까지 확인한다.
+async function requireFile(file, signal) {
+  const response = await fetch('/game/' + file, { method: 'HEAD', cache: 'no-store', signal })
+  if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== gameFiles[file]) {
+    throw new Error(file)
+  }
+}
+
 async function start() {
   phase.value = 'checking'
   controller = new AbortController()
   const { signal } = controller
   timeout = setTimeout(() => fail('게임을 불러오는 데 시간이 너무 오래 걸려요.'), 90000)
   try {
-    // HTML 대체 응답과 일부 파일만 배포된 경우도 구분한다. 큰 팩은 iframe만 내려받는다.
-    await Promise.all(['index.html', 'index.js', 'index.wasm', 'index.pck'].map(async file => {
-      const response = await fetch('/game/' + file, { method: 'HEAD', cache: 'no-store', signal })
-      if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== gameFiles[file]) {
-        throw new Error(file)
-      }
-    }))
+    // 일부 파일만 배포된 경우도 구분한다. 큰 팩은 iframe만 내려받는다.
+    await Promise.all(['index.html', 'index.js', 'index.wasm', 'index.pck'].map(file => requireFile(file, signal)))
     if (!signal.aborted) phase.value = 'loading'
   } catch {
     if (!signal.aborted) fail('웹 게임 파일을 불러올 수 없어요.')
@@ -61,7 +65,10 @@ function onLoad() {
   checkEngine()
 }
 
-onMounted(start)
+onMounted(() => {
+  start()
+  requireFile('ProjectBlossom.exe').then(() => { downloadable.value = true }, () => {})
+})
 onBeforeUnmount(() => {
   controller.abort()
   clearTimers()
@@ -102,9 +109,11 @@ onBeforeUnmount(() => {
       <h3><HardDrive />저장 위치</h3>
       <p>진행 기록은 이 브라우저에 저장돼요. 사이트 데이터를 지우면 기록도 사라져요.</p>
       <div class="download">
-        <a class="button" href="https://github.com/shotgun1107/project-blossom/actions/workflows/release-build.yml?query=branch%3Amain+status%3Asuccess"
+        <a v-if="downloadable" class="button" href="/game/ProjectBlossom.exe" download><Download />Windows 실행 파일 받기</a>
+        <a v-else class="button" href="https://github.com/shotgun1107/project-blossom/actions/workflows/release-build.yml?query=branch%3Amain+status%3Asuccess"
           target="_blank" rel="noopener"><Download />Windows 실행 파일 받기</a>
-        <p>GitHub 로그인 후 최근 성공한 빌드의 Artifacts에서 ProjectBlossom-windows 압축 파일을 받아 풀어 주세요.</p>
+        <p v-if="downloadable">설치 없이 받은 파일을 바로 실행하세요.</p>
+        <p v-else>GitHub 로그인 후 최근 성공한 빌드의 Artifacts에서 ProjectBlossom-windows 압축 파일을 받아 풀어 주세요.</p>
       </div>
     </aside>
   </div>

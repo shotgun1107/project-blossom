@@ -15,32 +15,26 @@ npm run dev
 
 ## 게임 페이지
 
-`/play`는 같은 출처의 `/game/index.html`을 16:9 iframe으로 연다. 게임 파일이 없거나 로딩이 실패하면 재시도와 [Windows 실행 파일 안내](https://github.com/shotgun1107/project-blossom/actions/workflows/release-build.yml)를 보여 준다. GitHub 로그인 후 성공한 배포 빌드의 Artifacts에서 `ProjectBlossom-windows-…`를 받아 압축을 푼다.
+`/play`는 같은 출처의 `/game/index.html`을 16:9 iframe으로 연다. 게임 파일이 없거나 로딩이 실패하면 재시도 버튼을 보여 준다. Windows 실행 파일을 함께 배치했으면 페이지에서 바로 내려받고, 없으면 [배포 빌드](https://github.com/shotgun1107/project-blossom/actions/workflows/release-build.yml)의 Artifacts를 안내한다. Artifacts는 GitHub 로그인이 필요하고 보관 기한이 있다.
 
 ### 빌드와 배치
 
-Python 3.11 이상과 `tools/dialogue/requirements.txt`의 의존성을 준비한다. 저장소 루트에서 Git Bash로 실행한다. Windows에서는 `HIDDEN`을 로컬 숨은 실행 래퍼의 절대 경로로 지정한다. 예를 들어 주 작업 폴더에서는 `HIDDEN="$PWD/build/pi-quality/hidden"`이다.
+Windows에서 Python 3.11 이상과 `tools/dialogue/requirements.txt`의 의존성을 준비한다. 저장소 루트에서 Git Bash로 실행한다. `HIDDEN`은 로컬 숨은 실행 래퍼의 절대 경로다. 예를 들어 주 작업 폴더에서는 `HIDDEN="$PWD/build/pi-quality/hidden"`이다.
 
 ```bash
 set -eo pipefail
-args=()
-# Web 프리셋이 아직 합쳐지지 않은 브랜치에서만 #208의 설정을 읽는다.
-if ! grep -q '^name="Web"' game/export_presets.cfg; then
-  mkdir -p build/tmp
-  git fetch origin refs/pull/208/head
-  git show FETCH_HEAD:game/export_presets.cfg > build/tmp/web-presets.cfg
-  args=(--presets build/tmp/web-presets.cfg)
-fi
-"C:/Program Files/Git/bin/bash.exe" "$HIDDEN" python -B -m web.build_game "${args[@]}"
+"C:/Program Files/Git/bin/bash.exe" "$HIDDEN" python -B tools/check_game.py --release
+"C:/Program Files/Git/bin/bash.exe" "$HIDDEN" python -B -m web.build_game --windows build/release-build/ProjectBlossom.exe
 cd web/frontend
 npm ci
 npm run build
 npm run preview
 ```
 
-- 스크립트는 게임 사본에 대본을 배치하고 Godot 4.7.2의 단일 스레드 출시판을 만든다. 처음에는 편집기와 내보내기 템플릿을 `build/toolchain/`에 받는다. `--presets`는 사본에만 적용한다. 로그는 `build/web-export.log`에 있다.
-- `web/frontend/public/game/`에는 생성된 파일만 둔다. 이 경로와 `dist/`는 Git에서 제외한다. 게임이 바뀌면 배치 후 `npm run build`를 다시 실행한다. 개발 중에는 `npm run dev`로 `public/game/`을 직접 제공한다.
-- `/play`에서 [타이틀 화면](frontend/screenshots/play.png)을 확인하고 첫 버튼으로 새 게임을 시작한다. 저장은 해당 브라우저의 IndexedDB에 남는다. [웹 내보내기 검증](https://github.com/shotgun1107/project-blossom/pull/208)에서 확인한 한글 글꼴 문제는 남아 있다.
+- 첫 명령은 Windows 실행 파일을 만들고 검사한다. 웹 플레이만 필요하면 이 명령과 `--windows`를 뺀다.
+- 둘째 명령은 게임 사본에 대본을 배치하고 Godot 4.7.2의 단일 스레드 출시판을 만든다. 처음에는 편집기와 내보내기 템플릿을 `build/toolchain/`에 받는다. 로그는 `build/web-export.log`에 있다.
+- `web/frontend/public/game/`에는 배치한 파일만 둔다. 이 경로와 `dist/`는 Git에서 제외한다. 게임이 바뀌면 배치 후 `npm run build`를 다시 실행한다. 개발 중에는 `npm run dev`로 `public/game/`을 직접 제공한다.
+- `/play`에서 타이틀 화면을 확인하고 첫 버튼으로 새 게임을 시작한다. 저장은 해당 브라우저의 IndexedDB에 남는다. 웹 빌드에는 아직 한글 글꼴이 없어 게임 안의 한글이 네모로 보인다. [웹 내보내기 설계](../game/docs/design/web-export.md#남은-문제와-근거)를 참고한다.
 
 ### Django와 함께 배포하기
 
