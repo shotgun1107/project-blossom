@@ -45,6 +45,10 @@ func _run() -> void:
 	const SERIF = preload("res://fonts/NotoSerifKR/NotoSerifKR-590.ttf")
 	_check(menu_font != null and menu_font.base_font == SANS, "메뉴 본고딕 500")
 	_check(_proof.kit.voice.base_font == SERIF, "대사 본명조 590")
+	const PEN = preload("res://fonts/NanumPenScript/NanumPenScript-Regular.ttf")
+	var hand: FontVariation = _proof.kit.hand
+	_check(hand.base_font == PEN and hand.fallbacks == [_proof.kit.voice], "메모 나눔손글씨 펜")
+	_check(not PEN.has_char(0x3008) and SERIF.has_char(0x3008), "펜에 없는 〈는 본명조로 표시")
 	var line := _proof.line
 	var answers := _proof.answers
 	var slider := _proof.slider

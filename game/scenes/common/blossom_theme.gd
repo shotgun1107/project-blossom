@@ -4,6 +4,7 @@ extends Theme
 # proof.html과 game.html이 공유하는 list/tokens.css 및 견본의 글자 단계
 const SANS := "res://fonts/NotoSansKR/NotoSansKR-500.ttf"
 const SERIF := "res://fonts/NotoSerifKR/NotoSerifKR-590.ttf"
+const HAND := "res://fonts/NanumPenScript/NanumPenScript-Regular.ttf"
 const FACE := ["Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR"]
 const VOICE := ["Noto Serif KR", "Batang", "Nanum Myeongjo", "Noto Serif CJK KR"]
 const BACKGROUND := Color("#0b0d11")
@@ -150,6 +151,7 @@ var right := false:
 		emit_changed()
 
 var voice := _font(SERIF, VOICE, 590)
+var hand := _written()
 
 
 static func _font(path: String, names: PackedStringArray, weight: int) -> FontVariation:
@@ -159,6 +161,15 @@ static func _font(path: String, names: PackedStringArray, weight: int) -> FontVa
 	var font := FontVariation.new()
 	font.base_font = load(path)
 	font.fallbacks = [fallback]
+	return font
+
+
+# 주드가 손으로 적은 글. 펜 글꼴에 없는 글자는 본명조로 읽힌다.
+func _written() -> FontVariation:
+	var font := FontVariation.new()
+	font.base_font = load(HAND)
+	font.variation_embolden = .2
+	font.fallbacks = [voice]
 	return font
 
 

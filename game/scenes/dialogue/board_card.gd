@@ -36,7 +36,7 @@ static func tilt(id: String) -> float:
 	return deg_to_rad((id.hash() % 73) / 10.0 - 3.6)
 
 
-func setup(id: String, image: String, turned: bool, observation: String, fields: int) -> void:
+func setup(id: String, image: String, turned: bool, observation: String, memos: Array) -> void:
 	_seed = id.hash()
 	_suit = SUITS.get(id, ["", T.FLOOR])
 	tarot = not image.is_empty()
@@ -51,7 +51,10 @@ func setup(id: String, image: String, turned: bool, observation: String, fields:
 	)
 	_next_y = ceilf(_read_y + maxf(read.y, 62) + 18)
 	_rule_y = _next_y - 6
-	size = Vector2(width, _next_y + (MEMO.y + 2) * fields + (52.0 if tarot else 32.0))
+	var stack := 0.0
+	for memo: Dictionary in memos:
+		stack += memo.height + 2
+	size = Vector2(width, _next_y + stack + (52.0 if tarot else 32.0))
 	pivot_offset = size / 2
 	rotation = tilt(id)
 	pin = Vector2(width * (.32 + (_seed / 73 % 37) / 100.0), 9)
@@ -65,14 +68,24 @@ func setup(id: String, image: String, turned: bool, observation: String, fields:
 
 
 # 엔진은 한글을 글자마다 끊는다. 어절이 갈라지지 않게 띄어쓰기에서 먼저 줄을 바꾼다.
-func _wrap(text: String, width: float, px: int) -> String:
+func _wrap(text: String, width: float, px: int, font: Font = _kit.voice) -> String:
 	var lines := PackedStringArray([""])
 	for word: String in text.split(" "):
 		var line := (lines[-1] + " " + word).strip_edges()
-		if _kit.voice.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 			lines.append(word)
 		else:
 			lines[-1] = line
+		# 띄어쓰기 없이 폭을 넘는 말만 글자에서 끊는다.
+		while font.get_string_size(lines[-1], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+			var whole := lines[-1]
+			var cut := whole.length() - 1
+			while (
+				font.get_string_size(whole.left(cut), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width
+			):
+				cut -= 1
+			lines[-1] = whole.left(cut)
+			lines.append(whole.substr(cut))
 	return "\n".join(lines).strip_edges()
 
 
@@ -283,49 +296,91 @@ func manage(button: Button) -> void:
 	button.tooltip_text = "실 잇기 · 끊기"
 
 
-# 관찰은 인쇄된 서류에, 해석은 그 위에 붙인 주드의 메모지에 적는다.
-func note(button: Button, value: String, source: String, recent: bool) -> void:
+# 메모 한 장의 글과 높이. 긴 글은 읽을 크기까지만 줄이고 줄을 나눠 메모지를 늘린다.
+func memo(field: String, value: String, source: String, recent: bool) -> Dictionary:
+	var title := field + ("  〈변경됨〉" if recent else "")
+	var blocks := [_block(title, 19, 17), _block(value, 25, 19), _block(source, 17, 17)]
+	# 긴 출처는 자료 이름과 칸 이름 사이에서 먼저 나눈다.
+	if blocks[2].grow > 0 and "." in source:
+		var dot := source.rfind(".") + 1
+		var from := _block(source.left(dot), 17, 17)
+		var cell := _block(source.substr(dot), 17, 17)
+		from.text += "\n" + cell.text
+		from.grow += cell.grow + 19
+		blocks[2] = from
+	return {
+		"blocks": blocks,
+		"height": MEMO.y + blocks[0].grow + blocks[1].grow + blocks[2].grow,
+		"name": " ".join([title, value, source]),
+		"recent": recent,
+	}
+
+
+func _block(text: String, px: int, smallest: int) -> Dictionary:
+	var width := MEMO.x - 18
+	while (
+		px > smallest
+		and _kit.hand.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width
+	):
+		px -= 1
+	if _kit.hand.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		text = _wrap(text, width, px, _kit.hand)
+	return {"text": text, "px": px, "grow": text.count("\n") * (px + 2)}
+
+
+# 관찰은 인쇄된 활자, 해석은 그 위에 붙인 주드의 손글씨다.
+func note(button: Button, memo: Dictionary) -> void:
 	_style(button, 2)
-	var ink := Color("#8b2714") if recent else Color("#573823")
+	var blocks: Array = memo.blocks
+	var recent: bool = memo.recent
 	button.position = Vector2(-10.0 if tarot else size.x - MEMO.x - 14, _next_y)
-	button.size = MEMO
-	button.pivot_offset = MEMO / 2
+	button.size = Vector2(MEMO.x, memo.height)
+	button.pivot_offset = button.size / 2
 	button.rotation_degrees = [-4.5, 3.5, 5.0, -2.5][(_seed / 7 + int(_next_y)) % 4]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.add_theme_font_override("font", _kit.voice)
-	button.add_theme_font_size_override("font_size", 12)
+	button.text = blocks[0].text
+	button.accessibility_name = memo.name
+	_write(button, blocks[0].px)
 	for state: String in [
 		"font_color", "font_hover_color", "font_focus_color", "font_pressed_color"
 	]:
-		button.add_theme_color_override(state, ink)
+		button.add_theme_color_override(state, Color("#8b2714") if recent else Color("#573823"))
 	for state: String in ["normal", "hover", "pressed", "focus"]:
 		var box := button.get_theme_stylebox(state)
 		box.content_margin_left = 9
-		box.content_margin_bottom = 48
-	if recent:
-		button.text += "  〈변경됨〉"
-	button.accessibility_name = " ".join([button.text, value, source])
-	var strong := Color("#872314") if recent else Color("#20292b")
-	var lines := [
-		_letter(button, value, Rect2(9, 26, MEMO.x - 14, 24), 17, strong),
-		_letter(button, source, Rect2(9, 52, MEMO.x - 14, 17), 11, Color("#292520")),
-	]
-	for line: Label in lines:
+		box.content_margin_bottom = 48 + blocks[1].grow + blocks[2].grow
+	var inks := [Color("#872314") if recent else Color("#20292b"), Color("#292520")]
+	var top: float = 22 + blocks[0].grow
+	for i in 2:
+		var block: Dictionary = blocks[i + 1]
+		var place := Rect2(9, top, MEMO.x - 14, [30, 25][i] + block.grow)
+		var line := _letter(button, block.text, place, block.px, inks[i])
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		line.autowrap_mode = TextServer.AUTOWRAP_OFF
-		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_write(line, block.px)
+		line.size = place.size
+		top += 28 + block.grow
 	var sheet := Paper.new()
 	button.add_child(sheet)
 	sheet.setup(
-		MEMO, MEMOS[_seed / 5 % MEMOS.size()], _seed + int(_next_y), {"fold": 0.0, "stain": .4}
+		button.size,
+		MEMOS[_seed / 5 % MEMOS.size()],
+		_seed + int(_next_y),
+		{"fold": 0.0, "stain": .4}
 	)
 	button.draw.connect(_dress.bind(button, recent))
-	_next_y += MEMO.y + 2
+	_next_y += button.size.y + 2
+
+
+func _write(control: Control, px: int) -> void:
+	control.add_theme_font_override("font", _kit.hand)
+	control.add_theme_font_size_override("font_size", px)
+	control.add_theme_constant_override("line_spacing", px + 2 - int(_kit.hand.get_height(px)))
 
 
 func _dress(button: Button, recent: bool) -> void:
 	if recent:
-		_border(Rect2(Vector2.ZERO, MEMO).grow(-2), Color("#a04e22"), 2, button)
+		_border(Rect2(Vector2.ZERO, button.size).grow(-2), Color("#a04e22"), 2, button)
 	Paper.tape(button, Vector2(MEMO.x * .52, 0), 62, .06)
 
 

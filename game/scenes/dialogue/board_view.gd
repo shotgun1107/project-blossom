@@ -166,16 +166,7 @@ func _render() -> void:
 		_panels[id] = panel
 		var back := _backs.has(id)
 		var image: String = _board._cards[id].get("그림", "")
-		panel.setup(id, image, back, card.observation, card.cells.size())
-		panel.position = (
-			_mirror(Vector2(saved[id][0], saved[id][1]), panel)
-			if saved.has(id)
-			else Vector2(-512, 0)
-		)
-		_buttons[id] = _button(panel, "", _flip.bind(id))
-		panel.face(_buttons[id], _names[id])
-		if panel.back:
-			panel.manage(_button(panel, "···", _select_card.bind(id)))
+		var memos := {}
 		for key: String in card.cells:
 			var address := id + "." + key
 			var cell: Dictionary = card.cells[key]
@@ -188,8 +179,23 @@ func _render() -> void:
 				source = "직접 지정"
 				if cell.choice.has("참조"):
 					source = _address_text(cell.choice["참조"]) + " 참조"
-			_buttons[address] = _button(panel, key, _select_cell.bind(address, cell.options))
-			panel.note(_buttons[address], value, source, address in _changed)
+			memos[key] = panel.memo(key, value, source, address in _changed)
+		panel.setup(id, image, back, card.observation, memos.values())
+		panel.position = (
+			_mirror(Vector2(saved[id][0], saved[id][1]), panel)
+			if saved.has(id)
+			else Vector2(-512, 0)
+		)
+		_buttons[id] = _button(panel, "", _flip.bind(id))
+		panel.face(_buttons[id], _names[id])
+		if panel.back:
+			panel.manage(_button(panel, "···", _select_card.bind(id)))
+		for key: String in card.cells:
+			var address := id + "." + key
+			_buttons[address] = _button(
+				panel, key, _select_cell.bind(address, card.cells[key].options)
+			)
+			panel.note(_buttons[address], memos[key])
 	var tarots := _tarots()
 	$Flip.text = "모두 앞면  F" if _backs.size() == tarots.size() else "모두 뒷면  F"
 	var empty := _panels.is_empty()
