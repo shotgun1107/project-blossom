@@ -6,7 +6,13 @@ from .models import EndingRecord
 
 class EndingSerializer(serializers.ModelSerializer):
     user = serializers.HiddenField(default=serializers.CurrentUserDefault())
-    ending_code = serializers.RegexField(r"^[\w-]+\Z", max_length=100)
+    # 게임이 발급하는 PB1 형식. game/docs/design/ending-code.md "코드 형식 PB1"
+    ending_code = serializers.RegexField(
+        r"^PB1-[0-9a-f]{32}\Z",
+        error_messages={
+            "invalid": "게임 엔딩 화면의 PB1-로 시작하는 코드를 그대로 입력하세요."
+        },
+    )
 
     class Meta:
         model = EndingRecord
