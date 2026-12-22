@@ -510,6 +510,13 @@ func _portrait() -> AspectRatioContainer:
 	return frame
 
 
+func speaker_position(id: Variant) -> float:
+	if not _actors.has(id):
+		return .5
+	var actor: Control = _actors[id]["label"]
+	return (actor.anchor_left + actor.anchor_right) / 2
+
+
 func _place_actors() -> void:
 	var spacing := 1.0 / (_order.size() + 1)
 	for index in range(_order.size()):
