@@ -2,6 +2,7 @@ from accounts.views import Signup, follow, profile
 from ai.views import summary
 from community.views import ArticleDetail, Articles, CommentDelete, Comments, like
 from dj_rest_auth.views import LoginView, LogoutView
+from django.contrib import admin
 from django.urls import include, path
 from endings.views import Endings
 from novels.views import Novels, novel_detail, wish
@@ -26,4 +27,4 @@ api = [
     path("endings/", Endings.as_view()),
     path("ai/articles/<int:pk>/summary/", summary),
 ]
-urlpatterns = [path("api/v1/", include(api))]
+urlpatterns = [path("admin/", admin.site.urls), path("api/v1/", include(api))]
