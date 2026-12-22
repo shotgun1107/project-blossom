@@ -40,6 +40,11 @@ func _run() -> void:
 	root.add_child(_proof)
 	await process_frame
 	await process_frame
+	var menu_font := _proof.kit.default_font as FontVariation
+	const SANS = preload("res://fonts/NotoSansKR/NotoSansKR-500.ttf")
+	const SERIF = preload("res://fonts/NotoSerifKR/NotoSerifKR-590.ttf")
+	_check(menu_font != null and menu_font.base_font == SANS, "메뉴 본고딕 500")
+	_check(_proof.kit.voice.base_font == SERIF, "대사 본명조 590")
 	var line := _proof.line
 	var answers := _proof.answers
 	var slider := _proof.slider
