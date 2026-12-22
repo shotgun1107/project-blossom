@@ -532,21 +532,23 @@ func _handwriting() -> void:
 	_view.play_file("res://tests/dialogue/fixtures/view/program.json")
 	_window = _view.get_node("Board")
 	var long := "가장 긴 시험 해석이 메모지 폭을 한참 넘어가는 경우"
-	var first := _card("이름이 긴 시험 자료", "관찰", [{"고정": "짧음"}, {"고정": long}])
+	var first := _card("이름이 긴 시험 자료 하나", "관찰", [{"고정": "짧음"}, {"고정": long}])
 	first.erase("그림")
-	var board := Board.new({"A": first, "B": _card("상대", "관찰", [{"참조": "A.색"}])})
+	first["칸"]["아주 긴 시험 칸의 이름"] = first["칸"]["색"]
+	first["칸"].erase("색")
+	var board := Board.new({"A": first, "B": _card("상대", "관찰", [{"참조": "A.아주 긴 시험 칸의 이름"}])})
 	_view.board = board
 	for id: String in ["A", "B"]:
 		board.acquire(id)
 	board.set_thread("A", "B", true)
-	board.choose("B.색", {"참조": "A.색"})
+	board.choose("B.색", {"참조": "A.아주 긴 시험 칸의 이름"})
 	_key(KEY_B)
 	var kit: BlossomTheme = _window.theme
 	var canvas := _window.get_node("Content")
 	for value: String in ["짧음", long]:
-		board.choose("A.색", {"고정": value})
+		board.choose("A.아주 긴 시험 칸의 이름", {"고정": value})
 		await process_frame
-		for address: String in ["A.색", "B.색"]:
+		for address: String in ["A.아주 긴 시험 칸의 이름", "B.색"]:
 			var memo: Button = canvas._buttons[address]
 			_check(memo.get_theme_font("font") == kit.hand, "손글씨 칸 이름")
 			for line: Label in memo.find_children("*", "Label", false, false):
@@ -559,11 +561,28 @@ func _handwriting() -> void:
 					line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, line.get_theme_font_size("font_size")
 				)
 				_check(width.x <= line.size.x, "잘리지 않는 폭 " + line.text)
+				_check(line.get_theme_font_size("font_size") >= 17, "작은 창에서도 읽을 크기")
+			_check(memo.get_theme_font_size("font_size") >= 17, "작은 창에서도 읽을 칸 이름")
+			_check(memo.get_minimum_size().y <= memo.size.y, "메모지 안의 칸 이름")
 			var shown: Label = memo.get_child(0)
+			var source: Label = memo.get_child(1)
 			_check(shown.text.replace("\n", " ") == value, "줄을 나눠도 같은 해석")
+			_check(_ink(shown).y <= _ink(source).x, "해석과 출처가 겹치지 않음")
+			var card: Control = memo.get_parent()
+			_check(card.size.y >= memo.position.y + memo.size.y, "자료 안의 메모")
+		var from: Label = canvas._buttons["B.색"].get_child(1)
+		_check(from.text == "이름이 긴 시험 자료 하나.\n아주 긴 시험 칸의 이름 참조", "긴 출처를 모두 표시")
 	var body: Label = canvas._buttons.A.get_child(1)
 	_check(body.get_theme_font("font") == kit.voice, "관찰은 활자 유지")
 	_view.free()
+
+
+# 글자가 실제로 놓이는 위아래. 줄 상자의 빈 여백은 뺀다.
+func _ink(line: Label) -> Vector2:
+	var px := line.get_theme_font_size("font_size")
+	var half := ((line.get_line_count() - 1) * (px + 2) + px) / 2.0
+	var middle := line.position.y + line.size.y / 2
+	return Vector2(middle - half, middle + half)
 
 
 func _pointer(point: Vector2, state: int, touch: bool) -> void:
