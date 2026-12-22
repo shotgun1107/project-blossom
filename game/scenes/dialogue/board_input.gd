@@ -134,6 +134,8 @@ func _route_input(event: InputEvent, viewport: Viewport) -> void:
 
 
 func _move_focus(viewport: Viewport, step: int) -> void:
-	var buttons := find_children("*", "Button", true, false)
+	var buttons := find_children("*", "Button", true, false).filter(
+		func(button: Button) -> bool: return button.is_visible_in_tree() and not button.disabled
+	)
 	var index := buttons.find(viewport.gui_get_focus_owner())
 	buttons[posmod(index + step, buttons.size())].grab_focus()

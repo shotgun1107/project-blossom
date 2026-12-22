@@ -41,8 +41,6 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_resize_cards)
 	$Flip.pressed.connect(_flip)
 	$Find.pressed.connect(_find_card)
-	for button: Button in [$Flip, $Find]:
-		button.focus_entered.connect(_focus_card_action)
 	_editor.add_theme_stylebox_override("panel", T.box(T.PANEL, T.LINE, 14, 12))
 	$"../Title".add_theme_font_override("font", _kit.voice)
 	$"../Title".add_theme_font_size_override("font_size", 30)
@@ -95,12 +93,6 @@ func _header() -> void:
 		button.size = Vector2(width, 44)
 		button.global_position = Vector2(x, 10)
 		x += width
-
-
-func _focus_card_action() -> void:
-	# 부모의 Tab 순회는 숨은 버튼에도 초점을 요청한다.
-	if _panels.is_empty():
-		$"../Close".grab_focus()
 
 
 func _find_card() -> void:

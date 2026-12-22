@@ -646,6 +646,11 @@ func _demo() -> void:
 		_check(_has("관찰") and not flip.visible, "그림 없는 서류는 처음부터 관찰을 보임")
 		_key(KEY_F)
 		_check(_has("관찰") and canvas._backs.is_empty(), "서류는 뒤집지 않음")
+		_view.get_node("Board/Close").grab_focus()
+		_key(KEY_TAB)
+		_check(canvas.get_node("Find").has_focus(), "닫기에서 숨은 뒤집기를 건너 카드 찾기로")
+		_key(KEY_TAB, true)
+		_check(_view.get_node("Board/Close").has_focus(), "카드 찾기에서 닫기로 되돌아감")
 		var ordered: Array[float] = []
 		for id: String in canvas.DEMO:
 			var rect: Rect2 = canvas._panels[id].area()
