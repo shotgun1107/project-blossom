@@ -19,3 +19,7 @@ Desktop.ini
 # AI 도구의 개인 설정
 /.claude/settings.local.json
 CLAUDE.local.md
+
+# Python 바이트코드
+__pycache__/
+*.pyc
