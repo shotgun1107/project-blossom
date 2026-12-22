@@ -65,11 +65,11 @@ func setup(id: String, image: String, turned: bool, observation: String, fields:
 
 
 # 엔진은 한글을 글자마다 끊는다. 어절이 갈라지지 않게 띄어쓰기에서 먼저 줄을 바꾼다.
-func _wrap(text: String, width: float, px: int) -> String:
+func _wrap(text: String, width: float, px: int, font: Font = _kit.voice) -> String:
 	var lines := PackedStringArray([""])
 	for word: String in text.split(" "):
 		var line := (lines[-1] + " " + word).strip_edges()
-		if _kit.voice.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 			lines.append(word)
 		else:
 			lines[-1] = line
@@ -283,7 +283,7 @@ func manage(button: Button) -> void:
 	button.tooltip_text = "실 잇기 · 끊기"
 
 
-# 관찰은 인쇄된 서류에, 해석은 그 위에 붙인 주드의 메모지에 적는다.
+# 관찰은 인쇄된 활자, 해석은 그 위에 붙인 주드의 손글씨다.
 func note(button: Button, value: String, source: String, recent: bool) -> void:
 	_style(button, 2)
 	var ink := Color("#8b2714") if recent else Color("#573823")
@@ -292,8 +292,7 @@ func note(button: Button, value: String, source: String, recent: bool) -> void:
 	button.pivot_offset = MEMO / 2
 	button.rotation_degrees = [-4.5, 3.5, 5.0, -2.5][(_seed / 7 + int(_next_y)) % 4]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.add_theme_font_override("font", _kit.voice)
-	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_font_override("font", _kit.hand)
 	for state: String in [
 		"font_color", "font_hover_color", "font_focus_color", "font_pressed_color"
 	]:
@@ -304,16 +303,24 @@ func note(button: Button, value: String, source: String, recent: bool) -> void:
 		box.content_margin_bottom = 48
 	if recent:
 		button.text += "  〈변경됨〉"
+	button.add_theme_font_size_override("font_size", _fit(button.text, 19))
 	button.accessibility_name = " ".join([button.text, value, source])
 	var strong := Color("#872314") if recent else Color("#20292b")
 	var lines := [
-		_letter(button, value, Rect2(9, 26, MEMO.x - 14, 24), 17, strong),
-		_letter(button, source, Rect2(9, 52, MEMO.x - 14, 17), 11, Color("#292520")),
+		_letter(button, value, Rect2(9, 22, MEMO.x - 14, 30), _fit(value, 25), strong),
+		_letter(button, source, Rect2(9, 50, MEMO.x - 14, 25), _fit(source, 17), Color("#292520")),
 	]
 	for line: Label in lines:
+		line.add_theme_font_override("font", _kit.hand)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		line.autowrap_mode = TextServer.AUTOWRAP_OFF
 		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# 가장 작게 써도 넘치는 해석은 어절에서 두 줄로 나눈다.
+	if _written(value, _fit(value, 25)) > MEMO.x - 18:
+		lines[0].text = _wrap(value, MEMO.x - 18, 15, _kit.hand)
+		lines[0].max_lines_visible = 2
+		lines[0].add_theme_font_size_override("font_size", 15)
+		lines[0].add_theme_constant_override("line_spacing", 15 - int(_kit.hand.get_height(15)))
 	var sheet := Paper.new()
 	button.add_child(sheet)
 	sheet.setup(
@@ -321,6 +328,18 @@ func note(button: Button, value: String, source: String, recent: bool) -> void:
 	)
 	button.draw.connect(_dress.bind(button, recent))
 	_next_y += MEMO.y + 2
+
+
+# 긴 글은 메모지 폭에 들어올 때까지 작게 쓴다.
+func _fit(text: String, px: int) -> int:
+	var smallest := px * 2 / 3
+	while px > smallest and _written(text, px) > MEMO.x - 18:
+		px -= 1
+	return px
+
+
+func _written(text: String, px: int) -> float:
+	return _kit.hand.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
 func _dress(button: Button, recent: bool) -> void:

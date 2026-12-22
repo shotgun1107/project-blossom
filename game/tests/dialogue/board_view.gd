@@ -3,6 +3,7 @@ extends SceneTree
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const View = preload("res://scenes/dialogue/view.gd")
 const Board = preload("res://dialogue/board.gd")
+const BlossomTheme = preload("res://scenes/common/blossom_theme.gd")
 const Card = preload("res://scenes/dialogue/board_card.gd")
 
 var _view: View
@@ -27,6 +28,7 @@ func _run() -> void:
 	for touch: bool in [false, true]:
 		await _small(touch)
 	await _demo()
+	await _handwriting()
 	await create_timer(0.15).timeout
 	if _failures == 0:
 		print("추리 보드 마우스·키보드 편집 검사 통과")
@@ -519,6 +521,48 @@ func _module() -> void:
 	_key(KEY_B)
 	_check(_view.board.snapshot().choices.has("A.색"), "모듈 도중 편집")
 	_check(_view._module_call == call and call.can_play() and call.scene.has_focus(), "조사 재개")
+	_view.free()
+
+
+# 관찰은 활자, 해석은 손글씨. 긴 해석과 출처도 메모지 밖으로 나가지 않는다.
+func _handwriting() -> void:
+	_view = ViewScene.instantiate()
+	_view.autostart = false
+	root.add_child(_view)
+	_view.play_file("res://tests/dialogue/fixtures/view/program.json")
+	_window = _view.get_node("Board")
+	var long := "가장 긴 시험 해석이 메모지 폭을 한참 넘어가는 경우"
+	var first := _card("이름이 긴 시험 자료", "관찰", [{"고정": "짧음"}, {"고정": long}])
+	first.erase("그림")
+	var board := Board.new({"A": first, "B": _card("상대", "관찰", [{"참조": "A.색"}])})
+	_view.board = board
+	for id: String in ["A", "B"]:
+		board.acquire(id)
+	board.set_thread("A", "B", true)
+	board.choose("B.색", {"참조": "A.색"})
+	_key(KEY_B)
+	var kit: BlossomTheme = _window.theme
+	var canvas := _window.get_node("Content")
+	for value: String in ["짧음", long]:
+		board.choose("A.색", {"고정": value})
+		await process_frame
+		for address: String in ["A.색", "B.색"]:
+			var memo: Button = canvas._buttons[address]
+			_check(memo.get_theme_font("font") == kit.hand, "손글씨 칸 이름")
+			for line: Label in memo.find_children("*", "Label", false, false):
+				_check(line.get_theme_font("font") == kit.hand, "손글씨 해석과 출처")
+				_check(line.get_line_count() == line.get_visible_line_count(), "메모 글을 모두 표시")
+				var area := Rect2(line.position, line.size)
+				var paper := Rect2(Vector2.ZERO, memo.size)
+				_check(paper.encloses(area), "메모지 안의 글 %s" % area)
+				var width := kit.hand.get_multiline_string_size(
+					line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, line.get_theme_font_size("font_size")
+				)
+				_check(width.x <= line.size.x, "잘리지 않는 폭 " + line.text)
+			var shown: Label = memo.get_child(0)
+			_check(shown.text.replace("\n", " ") == value, "줄을 나눠도 같은 해석")
+	var body: Label = canvas._buttons.A.get_child(1)
+	_check(body.get_theme_font("font") == kit.voice, "관찰은 활자 유지")
 	_view.free()
 
 
