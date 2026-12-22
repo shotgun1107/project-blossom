@@ -63,6 +63,13 @@ func _read(stage: Control, panel: Control) -> void:
 		_check(wall.get_global_rect().encloses(button.get_global_rect()), "초점 항목을 판 안에 표시")
 		_check(choices.rows[button.get_index()].current, "초점과 밑줄 일치")
 	panel.cancel_options()
+	panel.present_regression({"current_checkpoint": "시연수문"}, {"시연수문방향": true}, [])
+	panel.run_options(["첫째", "둘째"])
+	await process_frame
+	await process_frame
+	var edge: float = wall.position.y - wall.SHUTTER * wall.em
+	_check(panel._regression.get_rect().end.y < edge, "차음선이 회귀 안내를 가리지 않는다")
+	panel.cancel_options()
 
 
 func _check(ok: bool, message: String) -> void:

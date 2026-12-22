@@ -79,8 +79,6 @@ func _ready() -> void:
 	_options.resized.connect(_update_shade)
 	_context_panel.resized.connect(_update_shade)
 	_options.visibility_changed.connect(_update_shade)
-	_options.resized.connect(_position_regression)
-	_options.visibility_changed.connect(_position_regression)
 	_regression.visibility_changed.connect(
 		func() -> void: regression_visibility_changed.emit(_regression.is_visible_in_tree())
 	)
@@ -172,6 +170,8 @@ func _update_shade() -> void:
 		wall.offset_top = top - size.y - roundi(Wall.LEAD * wall.em)
 		wall.source = -1
 	wall.queue_redraw()
+	if _regression.visible:
+		_position_regression()
 
 
 func _input(event: InputEvent) -> void:
@@ -466,7 +466,8 @@ func _show_regression(destination: String, memory: String, is_failure: bool) -> 
 
 
 func _position_regression() -> void:
-	var bottom: float = _options.position.y - size.y - 8.0 if _options.visible else -175.0
+	var wall: Wall = $Shade
+	var bottom := wall.offset_top - Wall.SHUTTER * wall.em - 8 if wall.visible else -175.0
 	_regression.offset_top = bottom
 	_regression.offset_bottom = bottom
 

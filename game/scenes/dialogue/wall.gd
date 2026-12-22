@@ -13,6 +13,7 @@ const WORDS := 19  # --words 2.02cqw
 const LABEL := 12  # --label 1.19cqw
 const SIDE := .087
 const TOOLBAR := 40
+const SHUTTER := .41
 const LEAD := 1.5
 const READING := 3.8
 const GAP := .46
@@ -37,7 +38,7 @@ func _draw() -> void:
 			draw_polyline_colors(
 				[foot, foot + Vector2(2, -3.76) * em], [tint, Color(tint, 0)], .03 * em, true
 			)
-	var shutter := .41 * em
+	var shutter := SHUTTER * em
 	for band: Vector2 in [Vector2(0, .16), Vector2(.36, .59), Vector2(.89, 1)]:
 		draw_rect(Rect2(0, -band.y * shutter, size.x, (band.y - band.x) * shutter), SHEET)
 	if source >= 0:
