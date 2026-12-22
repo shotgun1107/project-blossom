@@ -3,6 +3,7 @@ extends SceneTree
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const View = preload("res://scenes/dialogue/view.gd")
 const Board = preload("res://dialogue/board.gd")
+const Card = preload("res://scenes/dialogue/board_card.gd")
 
 var _view: View
 var _window: Panel
@@ -33,7 +34,13 @@ func _run() -> void:
 
 
 func _card(title: String, text: String, options: Array) -> Dictionary:
-	return {"이름": title, "관찰": text, "칸": {"색": {"종류": "색", "선지": options}}}
+	# 그림이 있는 자료만 앞뒤가 있다.
+	return {
+		"이름": title,
+		"관찰": text,
+		"그림": "res://tests/dialogue/fixtures/stage_art/neutral.tres",
+		"칸": {"색": {"종류": "색", "선지": options}}
+	}
 
 
 func _exercise() -> void:
@@ -73,7 +80,8 @@ func _exercise() -> void:
 		_click(_view.get_node("Dialogue/QuickControls/OpenBoard"))
 		await process_frame
 		_check(not _has("봉투의 밀랍"), "앞면에서는 관찰을 가림")
-		_click(_window.get_node("Content")._buttons.A)
+		_check(_note("A.색", "미선택", ""), "앞면에서도 메모를 보임")
+		_click(_window.get_node("Content")._buttons.A.get_child(0))
 		_check(_has("봉투의 밀랍") and not _has("소매에 묻은 자국"), "한 장 뒤집기")
 		_click(_window.get_node("Content/Flip"))
 	await process_frame
@@ -157,10 +165,10 @@ func _new_card(board: Board) -> void:
 	board.acquire("D")
 	await process_frame
 	await process_frame
-	var added: Control = canvas._panels.D
+	var added: Card = canvas._panels.D
 	for id: String in before:
 		_check(before[id] == board.snapshot().positions[id], "새 카드가 기존 위치 보존")
-		_check(not added.get_rect().intersects(canvas._panels[id].get_rect()), "빈 자리에 새 카드 배치")
+		_check(not added.area().intersects(canvas._panels[id].area()), "빈 자리에 새 카드 배치")
 	for i in range(16):
 		if canvas._buttons.D.has_focus():
 			break
@@ -191,11 +199,11 @@ func _key_move(board: Board) -> void:
 	_key(KEY_F)
 	_check(canvas._buttons.A.has_focus() and _has("봉투의 밀랍"), "F로 뒷면에 초점 유지")
 	var anchor: Vector2 = canvas._panels.B.position
-	var end: Vector2 = canvas._endpoint("A", "B")
+	var end: Vector2 = canvas._pin("A")
 	_key(KEY_DOWN)
 	var moved: Vector2 = canvas._panels.A.position
 	_check(moved.y > initial.y and canvas._panels.B.position == anchor, "방향키로 한 장만 이동")
-	_check(canvas._endpoint("A", "B") != end, "키보드 이동 후 실 끝점 갱신")
+	_check(canvas._pin("A") != end, "키보드 이동 후 실 끝점 갱신")
 	var saved := board.snapshot()
 	_check(saved.positions.A == [moved.x, moved.y], "키보드로 옮긴 위치 저장")
 	var origin: Vector2 = canvas._cards.position
@@ -226,14 +234,11 @@ func _drag_threads(board: Board) -> void:
 	_motion(space + pan)
 	_mouse(space + pan, false)
 	_check(canvas._cards.position == pan, "실 편집 전 판 이동")
-	var start: Vector2 = (
-		canvas._panels.A.get_global_rect().get_center()
-		+ Vector2.RIGHT * canvas._panels.A.size.x / 2
-	)
-	var target: Vector2 = canvas._panels.B.get_global_rect().get_center()
+	var start: Vector2 = canvas._cards.global_position + canvas._pin("A")
+	var target := _middle(canvas._panels.B)
 	var blank := Vector2(320, 240)
 	var preview: Line2D = canvas.get_node("Plane/Preview")
-	for point: Vector2 in [blank, canvas._buttons.A.get_global_rect().get_center(), target]:
+	for point: Vector2 in [blank, _middle(canvas._buttons.A.get_child(0)), target]:
 		_mouse(start, true)
 		_motion(blank)
 		_check(
@@ -254,13 +259,16 @@ func _drag_threads(board: Board) -> void:
 	_check(board.snapshot().threads == [["A", "B"]], "손잡이에서 끌어 잇기")
 	await process_frame
 	await process_frame
-	var unused: Vector2 = (
-		canvas._cards.global_position
-		+ (canvas._endpoint("A", "B") + canvas._endpoint("B", "A")) / 2
-	)
+	var unused: Vector2 = canvas._cards.global_position + (canvas._pin("A") + canvas._pin("B")) / 2
 	_mouse(unused, true)
 	_mouse(unused, false)
 	_check(_has("끊기") and not _has("직접 참조"), "메모용 실은 예고 없이 끊기")
+	await _cancel()
+	var over := start + start.direction_to(unused) * 40
+	_check(canvas._card_at(over) == "A", "자료 위로 지나는 실")
+	_mouse(over, true)
+	_mouse(over, false)
+	_check(_has("끊기") and canvas._backs.has("A"), "자료 위의 실을 눌러도 자료는 뒤집지 않음")
 	await _cancel()
 	_check(board.snapshot().threads == [["A", "B"]], "선택 취소 후 실 보존")
 	await _press("색", false, 1)
@@ -269,8 +277,8 @@ func _drag_threads(board: Board) -> void:
 	await _press("참조 소매.색", true)
 	await process_frame
 	await process_frame
-	var a: Vector2 = canvas._endpoint("A", "B")
-	var b: Vector2 = canvas._endpoint("B", "A")
+	var a: Vector2 = canvas._pin("A")
+	var b: Vector2 = canvas._pin("B")
 	var mid: Vector2 = canvas._cards.global_position + (a + b) / 2
 	_mouse(mid, true)
 	_mouse(mid, false)
@@ -289,13 +297,13 @@ func _move(board: Board) -> void:
 	_check(_has("봉투의 밀랍"), "옮기기 전 봉투 뒷면")
 	var initial := card.position
 	var anchor := other.position
-	var end: Vector2 = canvas._endpoint("A", "B")
-	var start: Vector2 = canvas._buttons.A.get_global_rect().get_center()
+	var end: Vector2 = canvas._pin("A")
+	var start: Vector2 = _middle(canvas._buttons.A.get_child(0))
 	var delta := Vector2(40, 70)
 	_mouse(start, true)
 	_motion(start + delta)
 	_check(card.position == initial + delta and other.position == anchor, "한 장만 끌기")
-	_check(canvas._endpoint("A", "B") != end, "끌고 있는 동안 실 끝점 이동")
+	_check(canvas._pin("A") != end, "끌고 있는 동안 실 끝점 이동")
 	_mouse(start + delta, false)
 	_check(
 		not _has("취소") and _has("봉투의 밀랍") and canvas._panels.A.position == initial + delta,
@@ -303,7 +311,8 @@ func _move(board: Board) -> void:
 	)
 	var saved := board.snapshot()
 	_check(saved.positions.A == [card.position.x, card.position.y], "놓은 위치 저장")
-	var blank := Vector2(300, 120)
+	# 실은 자료 사이를 곧게 지난다. 실이 없는 벽을 짚는다.
+	var blank := Vector2(300, 330)
 	_mouse(blank, true)
 	_motion(blank + delta)
 	_mouse(blank + delta, false)
@@ -319,7 +328,7 @@ func _move(board: Board) -> void:
 	await process_frame
 	_check(canvas._panels.A.position == initial, "이전 사본은 기본 배치")
 	_check(canvas._panels.B.position == anchor, "같은 획득 순서의 배치 유지")
-	_close_gap(canvas)
+	_follow_pins(canvas)
 	_check(board.restore(saved).is_empty(), "끝점 검사 뒤 기본 배치")
 	await process_frame
 	await process_frame
@@ -332,29 +341,29 @@ func _move(board: Board) -> void:
 	_check(board.restore(saved).is_empty(), "기본 배치로 복귀")
 
 
-func _close_gap(canvas: Node) -> void:
-	var a: Rect2 = canvas._panels.A.get_rect()
-	var b: Rect2 = canvas._panels.B.get_rect()
-	_check(a.size.y > b.size.y, "위 카드가 더 높음")
-	var start: Vector2 = canvas._buttons.B.get_global_rect().get_center()
-	var below := Vector2(a.position.x, a.end.y + 4)
-	var target := start + below - b.position
+func _follow_pins(canvas: Node) -> void:
+	var a: Card = canvas._panels.A
+	var b: Card = canvas._panels.B
+	var start := _middle(canvas._buttons.B.get_child(0))
+	var beside := a.position + Vector2(a.size.x + 4, 0)
+	var target := start + beside - b.position
+	for id: String in ["A", "B"]:
+		var card: Card = canvas._panels[id]
+		_check(is_equal_approx(card.rotation, Card.tilt(id)) and card.rotation != 0, "자료마다 정해진 기울기")
 	_mouse(start, true)
-	_motion(start + a.get_center() - b.get_center())
-	_check(canvas._endpoint("A", "B") == a.get_center(), "중심이 일치하는 카드")
+	_motion(start + a.position - b.position)
+	_check(b.position == a.position, "두 자료를 같은 자리에 겹침")
+	_check(canvas._pin("B") == b.get_transform() * b.pin, "겹쳐도 저마다의 핀")
 	_motion(target)
 	for released: bool in [false, true]:
 		if released:
 			_mouse(target, false)
-		_check(canvas._panels.B.position == below, "두 카드의 세로 간격 4px")
-		_check(
-			canvas._endpoint("A", "B").is_equal_approx(Vector2(a.get_center().x, a.end.y)),
-			"위 카드 아래 테두리"
-		)
-		_check(
-			canvas._endpoint("B", "A").is_equal_approx(Vector2(a.get_center().x, below.y)),
-			"아래 카드 위 테두리"
-		)
+		_check(b.position == beside, "두 자료의 가로 간격 4px")
+		for card: Card in [a, b]:
+			var id: String = canvas._panels.find_key(card)
+			var seat := card.get_transform().affine_inverse() * (canvas._pin(id) as Vector2)
+			_check(seat.is_equal_approx(card.pin), "기운 종이 위 핀 자리")
+			_check(seat.y < 20 and Rect2(Vector2.ZERO, card.size).has_point(seat), "핀은 종이 위쪽")
 
 
 func _motion(point: Vector2) -> void:
@@ -432,9 +441,14 @@ func _key(code: Key, shift := false) -> void:
 		root.push_input(event, true)
 
 
-func _click(button: Button) -> void:
+# 자료가 기울어 있어 get_global_rect()의 가운데는 실제 가운데와 어긋난다.
+func _middle(node: Control) -> Vector2:
+	return (node.get_global_transform() * (node.size / 2)).round()
+
+
+func _click(button: Control) -> void:
 	for down: bool in [true, false]:
-		_mouse(button.get_global_rect().get_center(), down)
+		_mouse(_middle(button), down)
 
 
 func _check(ok: bool, message: String) -> void:
@@ -550,60 +564,57 @@ func _small(touch: bool) -> void:
 	await process_frame
 	var canvas := _window.get_node("Content")
 	var scale := root.get_screen_transform().get_scale().x
-	var start: Vector2 = canvas._panels.A.get_global_rect().get_center()
+	var start: Vector2 = _middle(canvas._panels.A)
 	start.y += canvas._panels.A.size.y / 2 - 30
 	var delta := Vector2(40, 42)
 	var before: Vector2 = canvas._panels.A.position
 	_gesture(start, start + delta, touch)
 	await process_frame
 	_check(canvas._panels.A.position == before + delta and not _has("밀랍"), "이름을 끌어 이동")
-	var rect: Rect2 = canvas._panels.A.get_global_rect()
+	var pin: Vector2 = canvas._cards.global_position + canvas._pin("A")
 	var radius := 36 if touch else 30
 	var inset := 12 if touch else 10
-	for side: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-		var pin := rect.get_center() + rect.size * side / 2
-		for d: int in [-inset - 1, -inset + 1, radius - 1, radius + 1]:
-			var at := pin + side * d / scale
-			_pointer(at, 1, touch)
-			_check(
-				(canvas._link == "A") == (d >= -inset and d <= radius), "연결점 경계 %s %d" % [side, d]
-			)
-			_key(KEY_ESCAPE)
-			_pointer(at, -1, touch)
-	var bottom := rect.get_center() + Vector2.DOWN * rect.size.y / 2
-	var target: Rect2 = canvas._panels.B.get_global_rect()
-	var end := target.get_center() + Vector2.UP * target.size.y / 2
+	for d: int in [-inset - 1, -inset + 1, radius - 1, radius + 1]:
+		var at := pin + Vector2.UP * d / scale
+		_pointer(at, 1, touch)
+		_check((canvas._link == "A") == (d >= -inset and d <= radius), "핀 경계 %d" % d)
+		_key(KEY_ESCAPE)
+		_pointer(at, -1, touch)
+	var end: Vector2 = canvas._cards.global_position + canvas._pin("B")
 	var drop := end + Vector2(1, 1) * (radius - 1) / scale
 	var pos: Dictionary = board.snapshot().positions
-	var outside := end + Vector2.RIGHT * (radius + 1) / scale + Vector2.UP * 2
-	_gesture(bottom, outside, touch)
+	var outside := end + Vector2.RIGHT * (radius + 1) / scale + Vector2.UP * 20
+	_gesture(pin, outside, touch)
 	_check(board.snapshot().threads.is_empty(), "놓기 폭 바깥은 연결하지 않음")
-	_gesture(bottom, drop, touch)
-	_check(board.snapshot().threads == [["A", "B"]], "아래 점에서 상대 점으로 연결")
+	_gesture(pin, drop, touch)
+	_check(board.snapshot().threads == [["A", "B"]], "핀에서 상대 핀으로 연결")
 	_check(board.snapshot().positions == pos and canvas._cards.position == Vector2.ZERO, "판·카드 고정")
 	_pointer(start + delta, 1, touch)
 	_pointer(start + delta, -1, touch)
 	_check(_has("밀랍") and not _has("얼룩"), "이름 눌러 한 장 뒤집기")
 	var origin: Vector2 = canvas._cards.global_position
-	_check(canvas._endpoint("A", "B") + origin == bottom, "뒤집어도 시작점 유지")
-	_check(canvas._endpoint("B", "A") + origin == end, "뒤집어도 끝점 유지")
+	_check(canvas._pin("A") + origin == pin, "뒤집어도 시작점 유지")
+	_check(canvas._pin("B") + origin == end, "뒤집어도 끝점 유지")
 	board.set_thread("A", "B", false)
-	var overlap := bottom + Vector2(27, -17)
-	_gesture(overlap, overlap, touch)
-	_check(canvas._source == "A.색", "아래 점과 겹친 칸 탭")
+	# 메모를 다른 자료의 핀 가까이 겹친다. 메모를 누르면 메모, 핀 머리를 누르면 핀이다.
+	var other: Card = canvas._panels.B
+	other.move_to_front()
+	var memo: Button = canvas._buttons["B.색"]
+	other.position += pin - _middle(memo) + Vector2(18, 0) / scale
+	_gesture(_middle(memo), _middle(memo), touch)
+	_check(canvas._source == "B.색", "핀과 가까운 메모 탭")
 	_key(KEY_ESCAPE)
-	if touch:
-		_gesture(overlap, end, touch)
-		_check(board.snapshot().threads == [["A", "B"]], "같은 곳에서 끌면 실 잇기")
-	var corner: Vector2 = canvas.get_node("Plane").size - target.size
-	canvas._panels.B.position = corner
-	for side: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
-		var at := origin + corner + target.size * (Vector2.ONE + side) / 2 - side * 4 / scale
-		_pointer(at, 1, touch)
-		_pointer(at - side * 32, 0, touch)
-		_check(canvas._link == "B" and canvas._moving == null, "판 경계에서는 실만 잡음")
-		_key(KEY_ESCAPE)
-		_pointer(at, -1, touch)
+	_pointer(pin, 1, touch)
+	_check(canvas._link == "A", "메모 위로 나온 핀 머리")
+	_key(KEY_ESCAPE)
+	_pointer(pin, -1, touch)
+	other.position = Vector2(500, 4 - other.pin.y)
+	var top: Vector2 = origin + canvas._pin("B")
+	_pointer(top, 1, touch)
+	_pointer(top + Vector2.DOWN * 32, 0, touch)
+	_check(canvas._link == "B" and canvas._moving == null, "판 경계에서는 실만 잡음")
+	_key(KEY_ESCAPE)
+	_pointer(top, -1, touch)
 	_view.free()
 
 
@@ -613,10 +624,12 @@ func _demo() -> void:
 	root.add_child(_view)
 	_view.play_file("res://tests/dialogue/fixtures/view/program.json")
 	var kit: Theme = _view.get_node("Board").theme
+	_window = _view.get_node("Board")
 	var canvas := _view.get_node("Board/Content")
 	var cards := {}
 	for id: String in canvas.DEMO:
 		cards[id] = _card(id.trim_prefix("임시_"), "관찰", [{"고정": "은제식기"}])
+		cards[id].erase("그림")
 	var board := Board.new(cards)
 	_view.board = board
 	for id: String in cards:
@@ -629,9 +642,18 @@ func _demo() -> void:
 		_key(KEY_B)
 		await process_frame
 		await process_frame
+		var flip: Button = canvas.get_node("Flip")
+		_check(_has("관찰") and not flip.visible, "그림 없는 서류는 처음부터 관찰을 보임")
+		_key(KEY_F)
+		_check(_has("관찰") and canvas._backs.is_empty(), "서류는 뒤집지 않음")
+		_view.get_node("Board/Close").grab_focus()
+		_key(KEY_TAB)
+		_check(canvas.get_node("Find").has_focus(), "닫기에서 숨은 뒤집기를 건너 카드 찾기로")
+		_key(KEY_TAB, true)
+		_check(_view.get_node("Board/Close").has_focus(), "카드 찾기에서 닫기로 되돌아감")
 		var ordered: Array[float] = []
 		for id: String in canvas.DEMO:
-			var rect: Rect2 = canvas._panels[id].get_rect()
+			var rect: Rect2 = canvas._panels[id].area()
 			ordered.append(rect.position.x)
 			if right:
 				_check(rect.end.x + left[id][0] == canvas.get_node("Plane").size.x, "좌우 반전")
@@ -658,7 +680,6 @@ func _demo() -> void:
 		)
 		_key(KEY_F)
 		var find: Button = canvas.get_node("Find")
-		var flip: Button = canvas.get_node("Flip")
 		var close: Button = _view.get_node("Board/Close")
 		_check(
 			(
