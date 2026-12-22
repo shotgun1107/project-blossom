@@ -40,6 +40,8 @@ var _choices: VBoxContainer
 var _options: ScrollContainer
 var _context_panel: ScrollContainer
 var _choice_question: Label
+var _choice_range := Label.new()
+var _return_range := Label.new()
 var _choice_previous: Label
 var _choice_index := 0
 var _before_regression: Array
@@ -156,7 +158,7 @@ func _fit_reading() -> void:
 			return
 		# 여섯 갈래까지 있는 견본에서도 인물을 가리지 않고 각 답을 누를 수 있게 한다.
 		# 문맥을 함께 보일 때는 긴 답이 두 줄이 되는 여유를 남긴다.
-		var room := (_options.get_rect().end.y - size.y * CHOICE_TOP) / (2.4 * maxi(count, 1))
+		var room := (_options.get_rect().end.y - _choice_min_top(count)) / (2.4 * maxi(count, 1))
 		for row: Control in _choices.rows:
 			row.em = clampi(floori(room), Tokens.DETAIL, speech.em)
 
@@ -406,6 +408,7 @@ func show_investigation_summary(site: String, checked: Array[String]) -> void:
 
 
 func clear_progress_notice() -> void:
+	_return_range.hide()
 	_regression.hide()
 	_hide_investigation_summary()
 
@@ -510,6 +513,12 @@ func _build_choice_layout() -> void:
 	_choice_question = Label.new()
 	_choice_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_choice_question.theme_type_variation = &"ScreenHeading"
+	_return_range.theme_type_variation = &"RecordMark"
+	_return_range.hide()
+	$Regression/Details.add_child(_return_range)
+	_choice_range.theme_type_variation = &"RecordMark"
+	_choice_range.hide()
+	text.add_child(_choice_range)
 	text.add_child(_choice_question)
 	_choice_previous = Label.new()
 	_choice_previous.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -556,6 +565,22 @@ func _show_choice_context() -> Dictionary:
 	return context["badges"]
 
 
+func _show_range(first: int, last: int, total: int) -> void:
+	var indicator := _return_range if _regression.visible else _choice_range
+	indicator.visible = total > 4 or first > 1 or last < total
+	indicator.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_RIGHT if _kit.right else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	indicator.text = "%d–%d / %d%s" % [first, last, total, "  ↓" if last < total else ""]
+
+
+func _choice_min_top(count: int) -> float:
+	# 확대된 답을 줄이지 않고 줄바꿈으로 필요한 만큼만 판을 위로 늘린다.
+	if count <= 4 and get_parent()._system_settings.large:
+		return ceilf(Wall.LEAD * $Line/Margin/Text.em) + Tokens.MD
+	return size.y * CHOICE_TOP
+
+
 func _layout_replies(count: int) -> void:
 	if _regression.visible:
 		_options.offset_bottom = -Wall.toolbar(size)
@@ -588,7 +613,7 @@ func _layout_replies(count: int) -> void:
 		$Options/Margin.add_theme_constant_override("margin_" + side, 16 if context else 0)
 	$Options/Margin.add_theme_constant_override("margin_bottom", 0)
 	$Options/Margin.add_theme_constant_override("margin_top", 0)
-	_choices.fit_window(_options, size.y * CHOICE_TOP)
+	_choices.fit_window(_options, _choice_min_top(count))
 
 
 func run_options(options: Array) -> int:
@@ -598,6 +623,9 @@ func run_options(options: Array) -> int:
 	var choices := Replies.new()
 	$Options/Margin.add_child(choices)
 	_choices = choices
+	_choice_range.hide()
+	_return_range.hide()
+	choices.page_changed.connect(_show_range)
 	var returned := _regression.visible
 	_layout_options(returned)
 	var badges := {} if returned else _show_choice_context()
@@ -666,6 +694,7 @@ func _finish_options(index: int, choices: VBoxContainer) -> void:
 	if index >= 0 and (playback_blocked or not _options.is_visible_in_tree()):
 		return
 	_choices = null
+	_return_range.hide()
 	_regression.hide()
 	_hide_investigation_summary()
 	_options.hide()
