@@ -78,6 +78,13 @@ static func use_boards(view: Control, store: BoardStore) -> void:
 	view.board.changed.connect(record)
 
 
+# 보드는 첫 자료를 얻을 때 해금된다. 자료는 회귀와 새 게임에도 남으므로 따로 저장하지 않는다.
+static func board_ready(view: Control) -> bool:
+	return (
+		view._running and not view._waiting_for_clue_retry and not view.board.acquired().is_empty()
+	)
+
+
 static func _record_edit(edit: Dictionary, view: Control) -> void:
 	# 모듈 중에는 진입 사본과 직전 대본 대기점을 모두 고정한다.
 	if view._module_call != null or view._history.current.is_empty():

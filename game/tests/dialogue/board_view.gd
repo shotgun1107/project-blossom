@@ -67,6 +67,7 @@ func _exercise() -> void:
 	_view.board = board
 	for id: String in ["A", "B", "C"]:
 		board.acquire(id)
+	_view._update_history_controls()
 	await process_frame
 	var body: Label = _view.get_node("Dialogue")._body
 	var count := body.visible_characters
@@ -468,6 +469,10 @@ func _empty_board() -> void:
 	_view.board = Board.new({"A": _card("봉투", "밀랍", [{"고정": "빨강"}])})
 	await process_frame
 	_key(KEY_B)
+	_check(not _window.visible, "자료를 얻기 전에는 열리지 않음")
+	# 게임에서는 잠겨 닿지 않는 빈 화면을 버튼만 켜서 확인한다.
+	_view.get_node("Dialogue/QuickControls/OpenBoard").show()
+	_key(KEY_B)
 	await process_frame
 	var content := _window.get_node("Content")
 	var empty: Label = content.get_node("Empty")
@@ -512,6 +517,7 @@ func _module() -> void:
 	_window = _view.get_node("Board")
 	_view.board = Board.new({"A": _card("봉투", "밀랍", [{"고정": "빨강"}])})
 	_view.board.acquire("A")
+	_view._update_history_controls()
 	await process_frame
 	var call := _view._module_call
 	_key(KEY_B)
@@ -540,6 +546,7 @@ func _handwriting() -> void:
 	_view.board = board
 	for id: String in ["A", "B"]:
 		board.acquire(id)
+	_view._update_history_controls()
 	board.set_thread("A", "B", true)
 	board.choose("B.색", {"참조": "A.아주 긴 시험 칸의 이름"})
 	_key(KEY_B)
@@ -620,6 +627,7 @@ func _small(touch: bool) -> void:
 	var board := _view.board
 	board.acquire("A")
 	board.acquire("B")
+	_view._update_history_controls()
 	board.place("B", Vector2(600, 60))
 	await process_frame
 	_key(KEY_B)
@@ -697,6 +705,7 @@ func _demo() -> void:
 	_view.board = board
 	for id: String in cards:
 		board.acquire(id)
+	_view._update_history_controls()
 	var left := {}
 	for right: bool in [false, true]:
 		kit.right = right

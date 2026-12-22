@@ -3,6 +3,7 @@ extends SceneTree
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const DialoguePanel = preload("res://scenes/dialogue/panel.gd")
+const Board = preload("res://dialogue/board.gd")
 const OPEN := "Dialogue/QuickControls/OpenBoard"
 const CLOSE := "Board/Close"
 
@@ -38,6 +39,12 @@ func _start(fixture: String) -> void:
 	_panel = _view.get_node("Dialogue")
 	_view.play_file("res://tests/dialogue/%s" % fixture)
 	await process_frame
+	_tap(KEY_B)
+	_check(not _view._board.visible and not _view.get_node(OPEN).visible, "첫 자료를 얻기 전에는 잠겨 있다")
+	_view.board = Board.new({"A": {"이름": "봉투", "관찰": "밀랍", "칸": {}}})
+	_view.board.acquire("A")
+	_view._update_history_controls()
+	_check(not _view._board.visible and _view.get_node(OPEN).visible, "해금해도 저절로 열리지 않는다")
 
 
 func _dialogue() -> void:

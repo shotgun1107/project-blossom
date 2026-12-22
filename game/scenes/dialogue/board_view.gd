@@ -173,14 +173,15 @@ func _render() -> void:
 			if cell.choice != null and cell.choice.has("참조"):
 				var flow := [cell.choice["참조"].get_slice(".", 0), id]
 				_flows[flow] = _flows.get(flow, 0) + 1
-			var value: String = "미선택" if cell.value == null else cell.value
+			var value: String = "미선택" if cell.value == null else _words(cell.value)
 			var source := ""
 			if cell.choice != null:
 				source = "직접 지정"
 				if cell.choice.has("참조"):
 					source = _address_text(cell.choice["참조"]) + " 참조"
-			memos[key] = panel.memo(key, value, source, address in _changed)
-		panel.setup(id, image, back, card.observation, memos.values())
+			memos[key] = panel.memo(_words(key), value, source, address in _changed)
+		# 종이의 줄바꿈과 높이는 글 키가 아니라 표시할 문장으로 정한다.
+		panel.setup(id, image, back, tr(card.observation), memos.values())
 		panel.position = (
 			_mirror(Vector2(saved[id][0], saved[id][1]), panel)
 			if saved.has(id)
@@ -684,7 +685,7 @@ func _select_cell(address: String, options: Array) -> void:
 			var ref: String = option["참조"]
 			var card: Dictionary = cards[ref.get_slice(".", 0)]
 			var value: Variant = card.cells[ref.get_slice(".", 1)].value
-			var caption := _label(action, "지금은 " + ("미선택" if value == null else value))
+			var caption := _label(action, "지금은 " + ("미선택" if value == null else _words(value)))
 			caption.add_theme_font_size_override("font_size", 12)
 			caption.add_theme_color_override("font_color", T.MUTED)
 			caption.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -706,7 +707,12 @@ func _choose(address: String, option: Variant, status: Label) -> void:
 
 
 func _address_text(address: String) -> String:
-	return _names[address.get_slice(".", 0)] + "." + address.get_slice(".", 1)
+	return _names[address.get_slice(".", 0)] + "." + _words(address.get_slice(".", 1))
+
+
+# 칸과 고정값의 ID에는 띄어쓰기를 쓸 수 없어 밑줄로 적는다.
+func _words(id: String) -> String:
+	return id.replace("_", " ")
 
 
 func _option(option: Variant) -> String:
@@ -714,7 +720,7 @@ func _option(option: Variant) -> String:
 		return "미선택"
 	if option.has("참조"):
 		return "참조 " + _address_text(option["참조"])
-	return "고정 " + option["고정"]
+	return "고정 " + _words(option["고정"])
 
 
 func _clear(parent: Control) -> void:

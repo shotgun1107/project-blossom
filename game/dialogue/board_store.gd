@@ -1,6 +1,8 @@
 extends "res://dialogue/global_ids.gd"
 
 const Board = preload("res://dialogue/board.gd")
+# 대본에서 뺀 카드. 기록에 남아 있어도 읽을 때 건너뛰고 다음 획득을 저장할 때 지운다.
+const RETIRED := ["감정가표", "감정서", "숟가락"]
 
 var board: Board
 
@@ -29,6 +31,14 @@ func acquire(id: String) -> Dictionary:
 	next[id] = true
 	var error := save_ids(current, next)
 	return board.acquire(id) if error.is_empty() else {"error": error}
+
+
+func _validate_ids(fields: Dictionary) -> Dictionary:
+	if fields["cards"] is Array:
+		fields["cards"] = fields["cards"].filter(
+			func(id: Variant) -> bool: return _definitions.has(id) or id not in RETIRED
+		)
+	return super(fields)
 
 
 func _acquired() -> Dictionary:

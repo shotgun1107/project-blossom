@@ -257,7 +257,9 @@ func set_playback_available(available: bool) -> void:
 
 
 func _link_quick_controls(available: bool) -> void:
-	var row := [$QuickControls/OpenBoard, $QuickControls/Backlog, _auto, _skip, $QuickControls/Menu]
+	var row := [$QuickControls/Backlog, _auto, _skip, $QuickControls/Menu]
+	if $QuickControls/OpenBoard.visible:
+		row.push_front($QuickControls/OpenBoard)
 	_advance.focus_neighbor_bottom = _advance.get_path_to(row.front())
 	_advance.focus_next = _advance.focus_neighbor_bottom
 	_advance.focus_previous = _advance.get_path_to(row.back())
