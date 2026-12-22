@@ -38,6 +38,8 @@ func _run() -> void:
 	var program: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
 	if _check(program is Dictionary, "되감기 시험 대본을 읽을 수 있다"):
 		await _branches(program)
+		await _log_input(program)
+		await _long_speaker(program)
 	await _backlog_position()
 	await _limit()
 	await create_timer(0.3).timeout
@@ -108,9 +110,9 @@ func _branches(program: Dictionary) -> void:
 	focused_choice.grab_focus()
 	backlog.pressed.emit()
 	var entries: VBoxContainer = view.get_node("Backlog/Layout/Scroll/Entries")
-	var rows := entries.get_children().filter(func(node: Node) -> bool: return node is Label)
+	var rows := entries.get_children().filter(func(node: Node) -> bool: return node is BaseButton)
 	_check(
-		rows.map(func(row: Label) -> String: return row.text) == ["구간 · 시작", "A\nScore 1"],
+		rows.map(func(row: BaseButton) -> String: return row.text) == ["구간 · 시작", "A\nScore 1"],
 		"되감기 이후 대사·선택을 버리고 열 때 화자와 대사를 번역한다"
 	)
 	_choice(view, 0).pressed.emit()
@@ -178,29 +180,29 @@ func _backlog_position() -> void:
 	var lines: Array[Dictionary] = []
 	for index in range(16):
 		lines.append({"text_key": "기록 %d" % index, "name_key": "", "substitutions": {}})
-	var latest := "첫소리가 그친 뒤에도 종이는 문틈에 단단히 물려 있다. ".repeat(5)
+	var latest := "수문에 걸린 작은 손잡이 아래로 왼쪽 화살표가 보인다. ".repeat(5)
 	lines.append({"text_key": latest, "name_key": "", "substitutions": {}})
 	view._history.current = {
 		"backlog": lines,
 		"backlog_marks":
 		[
 			{"row": "0", "kind": "choice", "text": "첫 선택"},
-			{"row": str(lines.size()), "kind": "section", "text": "시험문앞"},
+			{"row": str(lines.size()), "kind": "section", "text": "시연수문앞"},
 		],
 	}
 	view._open_backlog()
 	await process_frame
 	await process_frame
-	var first_choice: Label = entries.get_child(0)
-	var last_line: Label = entries.get_child(-3)
-	var last_section: Label = entries.get_child(-1)
+	var first_choice: BaseButton = entries.get_child(0)
+	var last_line: BaseButton = entries.get_child(-3)
+	var last_section: BaseButton = entries.get_child(-1)
 	_check(
 		(
 			scroll.scroll_vertical > 0
 			and scroll.get_global_rect().encloses(last_line.get_global_rect())
 			and scroll.get_global_rect().encloses(last_section.get_global_rect())
 			and last_line.text == latest
-			and last_section.text == "구간 · 문 앞"
+			and last_section.text == "구간 · 수문 앞"
 		),
 		"긴 최신 문장과 그 뒤의 마지막 구간이 처음부터 보인다"
 	)
@@ -294,3 +296,76 @@ func _check(condition: bool, message: String) -> bool:
 		_failures += 1
 		push_error(message)
 	return condition
+
+
+func _key(code: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+	await process_frame
+
+
+func _log_input(program: Dictionary) -> void:
+	var view := _new_view()
+	var panel: Control = view.get_node("Dialogue")
+	panel.instant_text = true
+	view.play(program)
+	var first := view._history.current
+	await _key(KEY_ENTER)
+	var choice := view._history.current
+	await _key(KEY_ENTER)
+	var line := view._history.current
+	await _key(KEY_J)
+	_check(view.get_node("Backlog").visible and not view.get_node("Board").visible, "J로 대사 기록만 연다")
+	await _key(KEY_ESCAPE)
+	_check(not view.get_node("Backlog").visible and view._history.current == line, "같은 대사 복귀")
+	var open: Button = panel.get_node("QuickControls/Backlog")
+	open.grab_focus()
+	await _key(KEY_ENTER)
+	await _key(KEY_UP)
+	var selected := root.gui_get_focus_owner()
+	if not _check(selected != null and "first" in selected.text, "이전 행은 실제로 선택한 답이다"):
+		view.queue_free()
+		return
+	await _key(KEY_ENTER)
+	await _key(KEY_ESCAPE)
+	_check(selected.has_focus() and view._history.current == line, "취소하면 답으로 돌아가고 이력을 보존한다")
+	await _key(KEY_UP)
+	await _key(KEY_ENTER)
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	_check(view._history.current == first and panel.visible, "확인하면 선택 전 첫 대사까지 되감는다")
+	await _key(KEY_ENTER)
+	await _key(KEY_ENTER)
+	await _key(KEY_PAGEUP)
+	_check(view._history.current == choice, "Page Up은 한 대기점만 되감는다")
+	view.queue_free()
+
+
+func _long_speaker(program: Dictionary) -> void:
+	var locale := TranslationServer.get_locale()
+	var speaker := "야간 기록 보관소 담당자"
+	var translation := _install_translation("ko", speaker, "네.")
+	TranslationServer.set_locale("ko")
+	var view := _new_view()
+	view.play(program)
+	view._open_backlog()
+	var row := view.get_node("Backlog/Layout/Scroll/Entries").get_child(-1)
+	var original: bool = row.kit.right
+	for right in [false, true]:
+		row.kit.right = right
+		await process_frame
+		await process_frame
+		var name_column: TextParagraph = row._speaker_paragraph()
+		_check(row.speaker == speaker and row.words == "네.", "긴 번역 이름과 짧은 본문을 읽는다")
+		_check(name_column.get_line_count() > 1, "긴 이름을 화자 열 안에서 줄바꿈한다")
+		for i in name_column.get_line_count():
+			_check(row.SPEAKER_X + name_column.get_line_size(i).x < row.BODY_X, "화자와 본문이 겹치지 않는다")
+		_check(row.size.y >= name_column.get_size().y + 32, "화자 문단 높이와 위아래 여백을 확보한다")
+	row.kit.right = original
+	view.queue_free()
+	TranslationServer.set_locale(locale)
+	TranslationServer.remove_translation(translation)

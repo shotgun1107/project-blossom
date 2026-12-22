@@ -2,7 +2,6 @@ extends Node
 
 const TITLE := preload("res://scenes/title/title.tscn")
 const VIEW := preload("res://scenes/dialogue/view.gd")
-const BOARD := preload("res://scenes/dialogue/modules/deduction/board.gd")
 const SITE := preload("res://scenes/dialogue/modules/investigation/investigation.gd")
 const SIZE := Vector2i(1920, 1080)
 const LINE := "Dialogue/Line/Margin/Text"
@@ -77,8 +76,13 @@ func _wait(ready: Callable) -> bool:
 
 func _step(op: String, arg: Variant) -> bool:
 	match op:
+		"restore_start":
+			var error := preload("res://tests/dialogue/main_route.gd").restore_start(_view())
+			return error.is_empty() and await _line(arg, false)
 		"line", "advance":
 			return await _line(arg, op == "advance")
+		"saved":
+			return preload("res://dialogue/slots.gd").has_slot(_view().slots_path, int(arg))
 		"key":
 			await _key(OS.find_keycode_from_string(arg))
 			return true
@@ -110,9 +114,18 @@ func _line(id: String, advance: bool) -> bool:
 	return true
 
 
+func _control(path: String) -> Node:
+	# 설정 탭과 콘텐츠는 실행 중 이름 없는 컨테이너 아래에 배치된다.
+	var parts := path.split("/**/", true, 1)
+	var parent := _title.get_node_or_null(NodePath(parts[0]))
+	if parent == null or parts.size() == 1:
+		return parent
+	return parent.find_child(parts[1], true, false)
+
+
 func _control_step(op: String, id: String) -> bool:
 	var choice := op in ["choose", "choice"]
-	var find := _choice.bind(id) if choice else _title.get_node_or_null.bind(NodePath(id))
+	var find := _choice.bind(id) if choice else _control.bind(id)
 	var ready := func() -> bool:
 		var node: Node = find.call()
 		if node is Window:
@@ -121,7 +134,7 @@ func _control_step(op: String, id: String) -> bool:
 			return false
 		return (
 			op not in ["choose", "choice", "click", "enabled"]
-			or (node is Button and not node.disabled)
+			or (node is BaseButton and not node.disabled)
 		)
 	if not await _wait(ready):
 		return false
@@ -156,25 +169,12 @@ func _module_step(op: String, arg: Variant) -> bool:
 				)
 			"checked":
 				return scene is SITE and scene.get_checked_ids() == ([] if arg == "" else [arg])
-			"board_click":
-				return scene is BOARD and BOARD.TARGETS.has(arg)
-			"board_state":
-				return (
-					scene is BOARD
-					and scene.can_save()
-					and scene.threads == arg["threads"]
-					and scene.slots() == arg["slots"]
-					and scene.can_register() == arg["register"]
-				)
 		return false
 	if not await _wait(ready):
 		return false
 	var scene := _module()
 	if op == "area":
 		await _mouse(scene.get_area_rect(arg).get_center())
-	elif op == "board_click":
-		var local: Vector2 = BOARD.TARGETS[arg].get_center()
-		await _mouse(scene.get_global_transform_with_canvas() * local)
 	return true
 
 
@@ -189,7 +189,7 @@ func _key(code: Key) -> void:
 		await get_tree().process_frame
 
 
-func _click_button(button: Button) -> void:
+func _click_button(button: BaseButton) -> void:
 	var point := button.get_global_transform_with_canvas() * (button.size * 0.5)
 	var window := button.get_window()
 	if window != _root:

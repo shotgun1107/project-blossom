@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Search = preload("res://dialogue/search.gd")
 const View = preload("res://scenes/dialogue/view.gd")
 const ViewScene = preload("res://scenes/dialogue/view.tscn")
 const TitleScene = preload("res://scenes/title/title.tscn")
@@ -122,6 +123,8 @@ func _run() -> void:
 	await _capture_failure()
 	await _confirm_checkpoint()
 	await _revisit_checkpoint()
+	await _run_state()
+	await _line_notice()
 	await _resume_checkpoint_notice()
 	_remove_tree(_root)
 	if _failures == 0:
@@ -231,6 +234,7 @@ func _failure_path(case_name: String) -> void:
 		)
 		_view.free()
 		return
+	a["regression_notice"] = ["표식"]
 	a["checkpoint_refs"] = refs
 	a["event"]["options"] = ["기억"]
 	_check(
@@ -267,10 +271,26 @@ func _failure_path(case_name: String) -> void:
 		_view._history.current == a and root.gui_get_focus_owner() == option,
 		"복귀 직후 Enter는 선택지로만 이동하고 선택을 실행하지 않는다"
 	)
+	var replies: Control = panel._choices
+	# 복귀 직후에는 새 컨테이너가 아직 버튼을 배치하지 않았다.
+	await process_frame
+	await process_frame
+	var motion := InputEventMouseMotion.new()
+	motion.position = retry.get_global_rect().get_center()
+	root.push_input(motion, true)
+	_check(
+		retry.has_focus() and not replies._dial.visible and not replies.rows[0].current,
+		"마우스로 안내에 돌아가면 답 표시를 지운다"
+	)
+	_tap(root, KEY_ENTER)
+	_check(
+		option.has_focus() and replies._dial.visible and replies.rows[0].current,
+		"답에 다시 가면 바늘과 강조가 되살아난다"
+	)
 	_choose()
 	_check(
 		(
-			_view._history.current == b
+			_view._history.current == b.merged({"regression_notice": ["표식"]})
 			and _same_saved_history(b_history)
 			and _stage.snapshot() == b["stage"]
 		),
@@ -289,6 +309,83 @@ func _failure_path(case_name: String) -> void:
 		)
 	_view.free()
 	_restart(auto_bytes, b)
+
+
+func _run_state() -> void:
+	var program := PROGRAM.duplicate(true)
+	program["variables"] = {
+		"부상": {"타입": "논리", "기본값": false},
+		"사망": {"타입": "논리", "기본값": false, "범위": "회차"},
+		"횟수": {"타입": "정수", "기본값": 0, "최소": 0, "최대": 2, "범위": "회차"},
+	}
+	program["scenes"] = {
+		"시작":
+		[
+			{"op": "대사", "인물": null, "글": "처음"},
+			{"op": "복귀점", "값": "A"},
+			{
+				"op": "선택",
+				"값":
+				[
+					{"글": "진입", "조건": ["==", "사망", false]},
+					{"글": "우회", "조건": ["==", "사망", true], "더함": {"횟수": 1}},
+				],
+			},
+			{"op": "분기", "값": [{"조건": ["==", "횟수", 2], "이동": "탈출"}, {"이동": "사망"}]},
+		],
+		"사망":
+		[
+			{"op": "대사", "인물": null, "글": "익사"},
+			{"op": "단서획득", "값": "표식"},
+			{"op": "설정", "값": {"사망": true, "부상": true}},
+			{"op": "더함", "값": {"횟수": 1}},
+			{"op": "강제회귀", "값": {"구간": "A", "과거": false}},
+		],
+		"탈출": [{"op": "대사", "인물": null, "글": "생존"}, {"op": "엔딩", "값": "끝"}],
+	}
+	# 두 번째 게임은 회귀 전후 단서와 복귀점이 같다. 회차 값으로만 탈출할 수 있다.
+	var report := Search.explore(program)
+	_check(report["ok"] and report["complete"], "회차가 구별되는 순환 탐색: " + str(report))
+	var initial := {"부상": false, "사망": false, "횟수": 0}
+	var returned := {"부상": false, "사망": true, "횟수": 1}
+	for attempt in range(2):
+		if not _new_game("run_state", program):
+			return
+		_check(_view._clues.has("표식") == (attempt == 1), "두 번째 새 게임에만 표식이 있다")
+		await _advance()
+		var first := _view._history.current
+		if not _check(
+			first["state"] == initial and first["event"].get("options") == ["진입"],
+			"새 게임마다 회차를 초기화한다"
+		):
+			_view.free()
+			return
+		_choose()
+		_check(_view._history.current["event"].get("글") == "익사", "표식이 있어도 처음에는 사망한다")
+		await _advance()
+		var landing := _view._history.current
+		if not _check(
+			(
+				landing["state"] == returned
+				and landing["event"].get("options") == ["우회"]
+				and _view._history.previous.size() == 1
+			),
+			"회귀는 일반 상태와 이력을 복원하고 직전 회차 값으로 선택지를 다시 계산한다"
+		):
+			_view.free()
+			return
+		_choose()
+		_check(_view._history.current["event"].get("글") == "생존", "회귀 뒤 다른 분기로 탈출한다")
+		_check(_view._write_slot(1).is_empty(), "회차 값이 다른 현재와 이력을 저장한다")
+		_view.free()
+	var saved := View.read_slot_start(_directory.path_join("program.json"), _slot_directory(), 1)
+	if not _check(saved.has("history"), "회차 슬롯 읽기: " + saved.get("error", "")):
+		return
+	_open_view(saved)
+	_check(_view._history.current["state"]["횟수"] == 2, "저장 당시 회차를 복원한다")
+	_check(_view.rewind() and _view._history.current["state"] == returned, "회귀 직후 회차로 되감는다")
+	_check(_view.rewind() and _view._history.current["state"] == initial, "최초 대기점의 회차로 되감는다")
+	_view.free()
 
 
 func _revisit_checkpoint() -> void:
@@ -358,6 +455,7 @@ func _revisit_checkpoint() -> void:
 			_choose()
 			_check(_view._history.current["state"]["부상"] == 5, "회귀 전에 부상이 달라진다")
 			await _advance()
+			expected["regression_notice"] = ["표식"]
 			_check(
 				(
 					_view._history.current == expected
@@ -591,6 +689,26 @@ func _read_once_each(reads: Array[String], hashes: Array[String]) -> bool:
 	)
 
 
+func _line_notice() -> void:
+	const Fixture = preload("res://tests/dialogue/fixtures/line_notice.gd")
+	if not _new_game("line-notice", Fixture.PROGRAM):
+		return
+	var notice: Control = _view.get_node("Dialogue/Regression")
+	_check(_view._write_slot(1).is_empty(), "첫 방문을 저장한다")
+	await _advance()
+	await _advance()
+	_check(Fixture.matches(notice, "선택 실패   ·   15:14에 돌아왔다"), "서술 복귀점과 남은 기억을 원고의 표시 이름으로 보여 준다")
+	_check(_view._write_slot(2).is_empty(), "회귀 직후 서술을 저장한다")
+	_view._load_slot(1)
+	_check(not notice.visible, "안내 필드 없는 첫 방문은 같은 대사여도 안내가 없다")
+	_view._load_slot(2)
+	_check(Fixture.matches(notice), "불러온 서술 대기점에서 복귀점과 기억을 복원한다")
+	await _advance()
+	_check(not notice.visible, "다음 서술에는 안내가 이어지지 않는다")
+	_check(_view.rewind() and Fixture.matches(notice), "서술 대기점으로 되감아도 안내를 복원한다")
+	_view.free()
+
+
 func _resume_checkpoint_notice() -> void:
 	var program := {
 		"entry": "수문",
@@ -683,7 +801,12 @@ func _resume_checkpoint_notice() -> void:
 			_tap(_view._confirm, KEY_TAB)
 			_tap(_view._confirm, KEY_ENTER)
 			await process_frame
-			if slot == 3:
+			if slot == 2:
+				_check(
+					not notice.visible and panel._choices.get_child_count() == 2,
+					"첫 방문 슬롯은 새 선택지가 열려도 회귀 안내를 띄우지 않는다"
+				)
+			elif slot == 3:
 				_check(
 					not notice.visible and panel._choices.get_child(0).has_focus(),
 					"같은 구간이라도 복귀점 이후의 일반 선택에는 안내가 없다"

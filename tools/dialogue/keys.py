@@ -8,6 +8,13 @@ from .loader import DialogueError, SourceLocation, load_yaml
 from .schema import validate_texts
 
 
+def section_title_key(scene: str) -> str | None:
+    parts = scene.split("_")
+    if len(parts) == 3 and parts[0] == "제0장" and parts[1] and parts[2] == "시작":
+        return f"{scene}_편제목"
+    return None
+
+
 def yaml_files(directory: Path) -> list[Path]:
     def report_error(error: OSError) -> None:
         path = Path(error.filename) if error.filename else directory
