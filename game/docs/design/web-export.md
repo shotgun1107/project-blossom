@@ -1,6 +1,6 @@
 # Godot 웹 내보내기와 Vue 게임 페이지
 
-**같은 출처의 Vue `/play`에서 단일 스레드로 실행하고 이어하기까지 할 수 있다. 다만 현재 게임에는 한글 글꼴이 없어 그대로 공개하면 대사를 읽을 수 없다.** [#198](https://github.com/shotgun1107/project-blossom/issues/198)의 검증 범위는 Windows x64, Godot 4.7.2 stable 공식 출시 템플릿, 숨은 Chrome 158.0.8127.108(헤드리스, SwiftShader), Vue 3.5.47로 만든 최소 페이지다. 실제 서비스와 다른 브라우저는 미확인이다.
+**같은 출처의 Vue `/play`에서 단일 스레드로 실행하고 이어하기까지 할 수 있다.** [#198](https://github.com/shotgun1107/project-blossom/issues/198)의 검증 범위는 Windows x64, Godot 4.7.2 stable 공식 출시 템플릿, 숨은 Chrome 158.0.8127.108(헤드리스, SwiftShader), Vue 3.5.47로 만든 최소 페이지다. 실제 서비스와 다른 브라우저는 미확인이다.
 
 ## 무엇을 확인했나
 
@@ -14,9 +14,14 @@
 
 기본판 `index.wasm`은 39,514,754 B, `index.pck`는 4,998,892 B, `index.js`는 279,815 B다. 0장 대본을 넣으면 팩은 5,023,796 B다. 기본판 wasm과 팩을 각각 gzip 레벨 6으로 압축한 크기는 약 10.24 MB와 3.05 MB다. 실제 망에서의 전송량·로딩 시간은 미확인이다.
 
-### 남은 문제와 근거
+### 한글 표시
 
-- **한글 표시**. 기본판과 0장 사본 모두 영어·숫자·그림 속 글자는 보이지만 메뉴와 대사 글자는 코드값이 든 네모로 나온다. 0장 시험 사본에 [Noto Sans KR](https://github.com/google/fonts/tree/main/ofl/notosanskr)을 넣고 `project.godot`의 `[gui]` 아래 `theme/custom_font.web="res://NotoSansKR.ttf"`를 지정하자 같은 대사가 읽혔다. 배포 전에 한글 글꼴·굵기·라이선스 표기와 [Godot 기본 글꼴](https://docs.godotengine.org/en/stable/classes/class_projectsettings.html#class-projectsettings-property-gui-theme-custom-font)을 정해 게임에 포함하고 줄바꿈을 확인한다. 이 프리셋에는 대조용 글꼴과 설정이 없다.
+[테마](../../scenes/common/blossom_theme.gd)는 웹과 데스크톱에서 [Noto Sans KR 500](../../fonts/NotoSansKR/)과 [Noto Serif KR 590](../../fonts/NotoSerifKR/)을 먼저 사용한다. 각 폴더에 SIL OFL 1.1 전문이 있다. 내장 글꼴에 없는 문자는 기존 시스템 글꼴 목록으로 대체한다. 웹 전용 글꼴 설정은 필요 없다.
+
+위 표의 네모 표시는 글꼴을 포함하기 전의 결과다. 내장 글꼴을 포함한 출시판을 로컬 Vue 서비스의 `/play`에서 Chrome으로 실행해 타이틀의 ‘새로 시작’, 0장 첫 대사와 ‘감정서 제402호’ 선택지의 한글을 확인했다. 재검사할 때는 [서비스 빌드 절차](../../../web/README.md)에 따라 `/game/`에 배치한다.
+
+### 저장과 시험 근거
+
 - **저장**. 개발자 도구의 IndexedDB `/userfs` → `FILE_DATA` → `/userfs/godot/app_userdata/Project Blossom/saves/`에 `auto.json`(빈방 명령 6), `quick.json`(팝업 뒤 명령 8)이 생겼다. 빠른 저장 내용이 반영된 뒤 Chrome을 완전히 닫고 같은 프로필·출처로 다시 열었다. ‘이어하기 → 빠른 불러오기’로 복원한 화면은 저장 전과 PNG 해시가 같았다. 다음 줄로 넘기자 `read.json`에 `감정서_빈방_방머리`가 추가됐다.
 - 저장은 브라우저 로컬에 남는다. 사이트 데이터 삭제·차단, 비공개 탐색, 다른 출처의 iframe, 쓰기 직후 탭 닫기에서는 유지 여부를 보장할 수 없다. 동일 출처에서 다른 판을 함께 시험할 때는 별도 프로필로 분리한다. [슬롯의 대본 해시 검사](dialogue-engine.md#세이브와-되감기) 때문에 대본이 바뀌면 옛 슬롯을 못 열 수 있다.
 - 로컬 증거는 해당 작업 폴더의 `build/godot-web-spike/`에 있다. `export.log`·`font.log`는 내보내기, `browser.log`·`browser-font.log`는 요청·엔진·저장 키, `evidence.log`는 크기와 복원 비교다. `chapter-start.png`와 `font-start.png`로 글꼴 차이를, `chapter-body.png`와 `chapter-loaded.png`로 복원 상태를, `font-finish.png`로 엔딩을 확인할 수 있다. 생성물은 Git에서 제외한다.

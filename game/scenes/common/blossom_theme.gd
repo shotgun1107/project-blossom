@@ -2,6 +2,8 @@ extends Theme
 
 # 960×540 논리 해상도에서는 시안의 1920×1080 치수를 절반으로 쓴다.
 # proof.html과 game.html이 공유하는 list/tokens.css 및 견본의 글자 단계
+const SANS := "res://fonts/NotoSansKR/NotoSansKR-500.ttf"
+const SERIF := "res://fonts/NotoSerifKR/NotoSerifKR-590.ttf"
 const FACE := ["Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR"]
 const VOICE := ["Noto Serif KR", "Batang", "Nanum Myeongjo", "Noto Serif CJK KR"]
 const BACKGROUND := Color("#0b0d11")
@@ -147,18 +149,21 @@ var right := false:
 		right = value
 		emit_changed()
 
-var voice := _font(VOICE, 590)
+var voice := _font(SERIF, VOICE, 590)
 
 
-static func _font(names: PackedStringArray, weight: int) -> SystemFont:
-	var font := SystemFont.new()
-	font.font_names = names
-	font.font_weight = weight
+static func _font(path: String, names: PackedStringArray, weight: int) -> FontVariation:
+	var fallback := SystemFont.new()
+	fallback.font_names = names
+	fallback.font_weight = weight
+	var font := FontVariation.new()
+	font.base_font = load(path)
+	font.fallbacks = [fallback]
 	return font
 
 
 func _init() -> void:
-	default_font = _font(FACE, 500)
+	default_font = _font(SANS, FACE, 500)
 	default_font_size = BODY
 	set_color("font_color", &"Label", TEXT)
 	_label(&"GameLogo", LOGO, TEXT)
