@@ -467,12 +467,22 @@ func _empty_board() -> void:
 	_check(_window.visible, "빈 보드 다시 열기")
 	_key(KEY_B)
 	_check(not _window.visible, "빈 보드 B로 닫기")
+	for shift: bool in [true, false]:
+		_key(KEY_B)
+		_key(KEY_TAB, shift)
+		_check(_window.get_node("Close").has_focus(), "빈 보드 양방향 Tab은 닫기에 유지")
+		_key(KEY_ENTER)
+		_check(not _window.visible, "빈 보드 Tab 뒤 Enter로 닫기")
 	_key(KEY_B)
 	_view.board.acquire("A")
 	await process_frame
 	_check(not empty.visible, "카드 획득 후 안내 숨김")
 	for control: String in ["Flip", "Find", "Status"]:
 		_check(content.get_node(control).is_visible_in_tree(), "첫 카드 획득 후 복귀 " + control)
+	for control: String in ["Flip", "Find"]:
+		_key(KEY_TAB)
+		var button: Button = content.get_node(control)
+		_check(button.has_focus() and not button.disabled, "첫 카드 획득 후 Tab 복귀 " + control)
 	_key(KEY_F)
 	_check(_has("밀랍"), "첫 카드 뒤집기")
 	_view.free()
