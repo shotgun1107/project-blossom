@@ -21,6 +21,7 @@ func _run() -> void:
 		_keyboard = keyboard
 		await _exercise()
 		_view.free()
+	await _empty_board()
 	await _module()
 	for touch: bool in [false, true]:
 		await _small(touch)
@@ -440,6 +441,51 @@ func _check(ok: bool, message: String) -> void:
 	if not ok:
 		_failures += 1
 		push_error(("키보드 " if _keyboard else "마우스 ") + message)
+
+
+func _empty_board() -> void:
+	_view = ViewScene.instantiate()
+	_view.autostart = false
+	root.add_child(_view)
+	_view.play_file("res://tests/dialogue/fixtures/view/program.json")
+	_window = _view.get_node("Board")
+	_view.board = Board.new({"A": _card("봉투", "밀랍", [{"고정": "빨강"}])})
+	await process_frame
+	_key(KEY_B)
+	await process_frame
+	var content := _window.get_node("Content")
+	var empty: Label = content.get_node("Empty")
+	_check(empty.is_visible_in_tree() and empty.text == "획득한 카드가 없습니다.", "빈 보드 안내")
+	var center := _window.get_global_rect().get_center()
+	_check(empty.get_global_rect().get_center() == center, "안내 중앙 배치")
+	for control: String in ["Flip", "Find", "Status"]:
+		_check(not content.get_node(control).visible, "빈 보드 숨김 " + control)
+	_key(KEY_F)
+	_click(_window.get_node("Close"))
+	_check(not _window.visible, "빈 보드 닫기 버튼")
+	_key(KEY_B)
+	_check(_window.visible, "빈 보드 다시 열기")
+	_key(KEY_B)
+	_check(not _window.visible, "빈 보드 B로 닫기")
+	for shift: bool in [true, false]:
+		_key(KEY_B)
+		_key(KEY_TAB, shift)
+		_check(_window.get_node("Close").has_focus(), "빈 보드 양방향 Tab은 닫기에 유지")
+		_key(KEY_ENTER)
+		_check(not _window.visible, "빈 보드 Tab 뒤 Enter로 닫기")
+	_key(KEY_B)
+	_view.board.acquire("A")
+	await process_frame
+	_check(not empty.visible, "카드 획득 후 안내 숨김")
+	for control: String in ["Flip", "Find", "Status"]:
+		_check(content.get_node(control).is_visible_in_tree(), "첫 카드 획득 후 복귀 " + control)
+	for control: String in ["Flip", "Find"]:
+		_key(KEY_TAB)
+		var button: Button = content.get_node(control)
+		_check(button.has_focus() and not button.disabled, "첫 카드 획득 후 Tab 복귀 " + control)
+	_key(KEY_F)
+	_check(_has("밀랍"), "첫 카드 뒤집기")
+	_view.free()
 
 
 func _module() -> void:
