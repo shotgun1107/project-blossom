@@ -458,7 +458,10 @@ func _river() -> void:
 		if route[i] == "사건":
 			await _investigate_pavilion()
 	await _key(KEY_ENTER)
-	_check(_view.status.text == "엔딩 · 시연강호결전", "강호 지도 마지막까지 키보드로 진행한다")
+	_check(
+		_view.status.text == "엔딩" and _view._history.current["event"]["값"] == "시연강호결전",
+		"강호 지도 마지막까지 키보드로 진행한다"
+	)
 
 
 func _investigate_pavilion() -> void:

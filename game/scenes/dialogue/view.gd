@@ -618,7 +618,6 @@ func _run(error: String, restored := false) -> Dictionary:
 		if event["op"] == "엔딩":
 			_skip.set_pressed_no_signal(false)
 			_running = false
-			status.text = "엔딩 · %s" % event["값"]
 			$Dialogue/QuickControls/OpenBoard.hide()
 			_ending.present(event["값"], current["state"])
 			return {"ending": event["값"]}

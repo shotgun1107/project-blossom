@@ -97,7 +97,10 @@ func _round_trip() -> bool:
 	_choice(view, 0).pressed.emit()
 	_slot_button(view, 3, "Save")
 	_close_slots(view)
-	_check(view.status.text == "엔딩 · 우회", "두 번째 슬롯의 대사를 확인한 뒤 엔딩에 도착한다")
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "우회",
+		"두 번째 슬롯의 대사를 확인한 뒤 엔딩에 도착한다"
+	)
 	var read_before := FileAccess.get_file_as_string(_path.path_join("read.json"))
 	var settings_before := FileAccess.get_file_as_string(_path.path_join("settings.json"))
 	view.queue_free()
@@ -202,7 +205,7 @@ func _round_trip() -> bool:
 	await process_frame
 	_check(_choice(view, 0) != null, "이전 슬롯에서도 다른 슬롯에서 읽은 대사를 스킵한다")
 	_slot_button(view, 3, "Load")
-	_check(view.status.text == "엔딩 · 우회", "엔딩 슬롯을 복원한다")
+	_check(view.status.text == "엔딩" and view._history.current["event"]["값"] == "우회", "엔딩 슬롯을 복원한다")
 	_check(not view.get_node("Dialogue/PlaybackControls/Skip").button_pressed, "엔딩 복원에서도 스킵을 끈다")
 	for reply in probe.requests:
 		reply.sent.emit(-1)
@@ -410,7 +413,8 @@ func _corruption_cases(view: View) -> void:
 		(
 			view._history.current == current
 			and view._history.previous == previous
-			and view.status.text == "엔딩 · 우회"
+			and view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "우회"
 		),
 		"잘못된 슬롯은 현재 게임을 바꾸지 않는다"
 	)
@@ -461,7 +465,10 @@ func _check_overwrite(view: View) -> void:
 	_slot_button(view, 1, "Load")
 	_check(view._history.current["event"].get("글") == "history_intro", "복원 시험 전에 다른 대사로 이동한다")
 	_slot_button(view, 2, "Load")
-	_check(view.status.text == "엔딩 · 우회", "교체된 슬롯을 다시 읽을 수 있다")
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "우회",
+		"교체된 슬롯을 다시 읽을 수 있다"
+	)
 	_check(
 		(
 			_same_snapshot(view._history.current, ending)

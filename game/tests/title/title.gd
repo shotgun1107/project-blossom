@@ -80,7 +80,9 @@ func _exercise_menu(directory: String) -> void:
 	await process_frame
 	_advance(view)
 	_choose_first(view)
-	_check(view.status.text == "엔딩 · 우회", "새 게임에서 엔딩에 도착한다")
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "우회", "새 게임에서 엔딩에 도착한다"
+	)
 	_confirm_return(view)
 	await process_frame
 	_check(

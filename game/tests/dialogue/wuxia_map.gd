@@ -135,7 +135,10 @@ func _route(route: Array) -> void:
 	if investigate and not train:
 		await _regress_and_reload(route.slice(0, 3))
 	_pick("강호시연_마침")
-	_check(_view.status.text == "엔딩 · 시연강호결전", "네 곳을 지나 결전에 도착한다")
+	_check(
+		_view.status.text == "엔딩" and _view._history.current["event"]["값"] == "시연강호결전",
+		"네 곳을 지나 결전에 도착한다"
+	)
 
 
 func _check_progress(scene: MapScene, passed: Array, response := "미선택") -> void:
@@ -208,7 +211,10 @@ func _win_showdown() -> void:
 	for key in [KEY_ENTER, KEY_DOWN, KEY_RIGHT, KEY_ENTER, KEY_ENTER]:
 		_tap(key)
 	await _read("시연_비무승리")
-	_check(_view.status.text == "엔딩 · 시연비무승리", "실제 결전에서 승리 엔딩까지 간다")
+	_check(
+		_view.status.text == "엔딩" and _view._history.current["event"]["값"] == "시연비무승리",
+		"실제 결전에서 승리 엔딩까지 간다"
+	)
 
 
 func _save_and_load(scene: MapScene) -> void:

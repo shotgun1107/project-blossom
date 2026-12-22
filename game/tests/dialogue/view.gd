@@ -110,12 +110,16 @@ func _demo(index: int, ending: String) -> void:
 	advance.pressed.emit()
 	await process_frame
 	advance.pressed.emit()
-	_check(view.status.text == "엔딩 · " + ending, "시험 대본의 엔딩 " + ending)
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == ending,
+		"시험 대본의 엔딩 " + ending
+	)
 
 
 func _race_and_stage(program: Dictionary) -> void:
 	var translation := Translation.new()
 	translation.locale = "ko"
+	translation.add_message("엔딩제목_정답", "먼 길")
 	translation.add_message("view_name_a", "가의 이름")
 	translation.add_message("view_line", "표시 시험 대사입니다.")
 	TranslationServer.add_translation(translation)
@@ -186,6 +190,7 @@ func _race_and_stage(program: Dictionary) -> void:
 			button.pressed.emit()
 			rival.pressed.emit()
 			slow.requests[1].given.emit(1)
+			_check(view.status.text == "엔딩 · 먼 길", "엔딩 ID 대신 번역한 제목을 표시한다")
 			_check(
 				stage.snapshot()["order"] == ["나", "가"] and _at(stage, -1, 2.0 / 3.0),
 				"재등장한 인물을 맨 뒤에 배치한다"

@@ -172,7 +172,8 @@ func _keyboard_route(with_optional: bool) -> void:
 		(
 			view._module_call == null
 			and view._history.current.get("state") == bundle
-			and view.status.text == ("엔딩 · 둘다확인" if with_optional else "엔딩 · 필수확인")
+			and view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == ("둘다확인" if with_optional else "필수확인")
 		),
 		"키보드만으로 선언된 후속 엔딩에 도착한다: " + view.status.text
 	)

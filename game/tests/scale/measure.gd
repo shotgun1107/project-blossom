@@ -82,7 +82,8 @@ func _run() -> void:
 
 func _report(start_us: int) -> void:
 	if (
-		_view.status.text != "엔딩 · 규모완주"
+		_view.status.text != "엔딩"
+		or _view._history.current["event"]["값"] != "규모완주"
 		or _line != 3300
 		or _choices != 66
 		or _modules != 5

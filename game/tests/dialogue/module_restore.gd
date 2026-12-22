@@ -584,7 +584,10 @@ func _failed_historical_entry(view: View) -> void:
 	for quick: bool in [true, false]:
 		await process_frame
 		_advance(view)
-		_check(view.status.text == "엔딩 · 끝", "복귀 대사가 아니라 엔딩에서 불러온다")
+		_check(
+			view.status.text == "엔딩" and view._history.current["event"]["값"] == "끝",
+			"복귀 대사가 아니라 엔딩에서 불러온다"
+		)
 		var history := view._history
 		var point := history.current.duplicate(true)
 		var previous := history.previous.duplicate(true)
@@ -600,7 +603,8 @@ func _failed_historical_entry(view: View) -> void:
 				(
 					"history[1]" in message.text
 					and "진입 사본을 복원할 수 없습니다" in message.text
-					and view.status.text == "엔딩 · 끝"
+					and view.status.text == "엔딩"
+					and view._history.current["event"]["값"] == "끝"
 					and view._history == history
 					and history.current == point
 					and history.previous == previous

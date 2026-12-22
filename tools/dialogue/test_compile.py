@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from .compiler import compile_dialogue
+from .compiler import compile_dialogue, compile_with_texts
 from .loader import DialogueError
 
 VALID = Path(__file__).parent / "fixtures" / "compile" / "valid"
@@ -34,6 +34,13 @@ class CompileTests(unittest.TestCase):
         self.assertEqual(caught.exception.location.file, self.script / file)
         self.assertEqual(caught.exception.location.field, field)
         return str(caught.exception)
+
+    def test_ending_title_only_changes_translations(self):
+        before, _ = compile_with_texts(self.game)
+        self._write("글/ko/엔딩.yml", "엔딩제목_여정: 먼 길\n")
+        after, texts = compile_with_texts(self.game)
+        self.assertEqual(before, after)
+        self.assertEqual(texts["엔딩제목_여정"].value, "먼 길")
 
     def test_emits_the_v0_contract_and_preserves_order(self):
         actual = json.loads(compile_dialogue(self.game))

@@ -82,7 +82,10 @@ func _return_once() -> void:
 		)
 		_check(not is_instance_valid(stub), "성공한 씬을 닫는다")
 		panel._process(view.playback_settings.auto_delay)
-		_check(view.status.text == "엔딩 · 끝", "재개한 타이머가 다음 대사를 넘긴다")
+		_check(
+			view.status.text == "엔딩" and view._history.current["event"]["값"] == "끝",
+			"재개한 타이머가 다음 대사를 넘긴다"
+		)
 	view.free()
 
 

@@ -122,7 +122,11 @@ func _skip_all_and_auto(program: Dictionary) -> void:
 	_check(_at(view, 3), "마지막 글자를 표시한 뒤 2초를 기다린다")
 	_tick(view, 0.02)
 	_check(
-		view.status.text == "엔딩 · 도착" and _reads_are(view, ["playback_branch"]),
+		(
+			view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "도착"
+			and _reads_are(view, ["playback_branch"])
+		),
 		"선택 뒤 자동 진행을 재개하고 표시한 대사를 읽음으로 저장한다"
 	)
 	var path := view.read_path
@@ -157,7 +161,10 @@ func _restore_and_race(program: Dictionary) -> void:
 	_choose(view)
 	await process_frame
 	_advance(view)
-	_check(view.status.text == "엔딩 · 도착", "복원 경로에 넘길 이력을 만든다")
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "도착",
+		"복원 경로에 넘길 이력을 만든다"
+	)
 	# 슬롯 구현이 호출할 복원 진입점에 이전 스냅샷을 넘긴다.
 	view._history.current = view._history.previous.front()
 	_skip(view).button_pressed = true

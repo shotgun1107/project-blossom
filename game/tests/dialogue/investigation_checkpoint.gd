@@ -159,7 +159,10 @@ func _finish_and_rewind(anchor: Dictionary) -> void:
 	await _read_focused_area()
 	if _check(_at_followup("필수후속글", 2), "되감은 조사에서 필수 영역만 읽어 다른 결과를 받는다"):
 		_advance()
-		_check(_view.status.text == "엔딩 · 필수엔딩", "두 번째 진행도 엔딩까지 끝낸다")
+		_check(
+			_view.status.text == "엔딩" and _view._history.current["event"]["값"] == "필수엔딩",
+			"두 번째 진행도 엔딩까지 끝낸다"
+		)
 
 
 func _reject_damaged(saved: Dictionary) -> void:

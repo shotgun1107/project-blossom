@@ -96,7 +96,10 @@ func _format_scene() -> void:
 	if _check(button != null, "포맷 시험의 선택지가 보인다"):
 		_check(button.text == "채운으로 검색한다.", "선택지에 이름과 조사를 표시한다")
 		button.pressed.emit()
-		_check(view.status.text == "엔딩 · 완료", "치환된 선택지도 원래 글 키로 선택된다")
+		_check(
+			view.status.text == "엔딩" and view._history.current["event"]["값"] == "완료",
+			"치환된 선택지도 원래 글 키로 선택된다"
+		)
 	translation.add_message("format_second", "구름")
 	view.get_node("HistoryControls/OpenBacklog").pressed.emit()
 	var rows: VBoxContainer = view.get_node("Backlog/Layout/Scroll/Entries")
@@ -183,7 +186,10 @@ func _check_demo_fit(index: int) -> void:
 			if _check_line_fit(view):
 				view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 				var ending: String = ["함께도착", "혼자도착"][index]
-				_check(view.status.text == "엔딩 · " + ending, "시험 대본의 두 갈래를 끝까지 검사한다")
+				_check(
+					view.status.text == "엔딩" and view._history.current["event"]["값"] == ending,
+					"시험 대본의 두 갈래를 끝까지 검사한다"
+				)
 	view.queue_free()
 	await process_frame
 
