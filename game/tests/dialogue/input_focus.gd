@@ -43,7 +43,7 @@ func _run() -> void:
 				_check(DirAccess.remove_absolute(path.path_join(file)) == OK, "파일 정리")
 			_check(DirAccess.remove_absolute(path) == OK, "시험 폴더 정리")
 	if not _failed:
-		print("키보드로 타이틀·메뉴·갈림길·조사·비무·이어하기·강호 지도·추리 보드 확인")
+		print("키보드로 타이틀·메뉴·갈림길·조사·비무·이어하기·강호 지도·누각 조사 확인")
 	quit(1 if _failed else 0)
 
 
@@ -112,27 +112,25 @@ func _title_settings() -> void:
 	await _key(KEY_DOWN)
 	_check(button.has_focus(), "빈 이어하기를 건너뛴다")
 	await _key(KEY_ENTER)
-	var reading := settings.find_child("읽기", true, false) as Button
+	var reading := settings.find_child("읽기", true, false) as BaseButton
 	_check(reading.has_focus(), "설정 첫 초점은 읽기 분류에 둔다")
-	await _key(KEY_DOWN)
-	_check(settings.find_child("자동·넘기기", true, false).has_focus(), "↓로 다음 분류에 도달한다")
-	await _key(KEY_UP)
 	await _key(KEY_RIGHT)
+	_check(settings.find_child("진행", true, false).has_focus(), "→로 다음 분류에 도달한다")
+	await _key(KEY_LEFT)
 	await _tab_to(settings._instant)
 	await _key(KEY_ENTER)
 	_check(settings._instant.button_pressed, "즉시 출력을 켠다")
 	await _tab_to(reading)
-	await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
 	await _tab_to(settings._skip)
 	await _key(KEY_ENTER)
 	_check(settings._skip.get_popup().visible, "설정 목록을 연다")
 	await _key(KEY_ESCAPE)
 	_check(settings.visible and not settings._skip.get_popup().visible, "목록만 닫는다")
-	await _tab_to(settings.find_child("자동·넘기기", true, false))
-	for category in 5:
-		await _key(KEY_DOWN)
-	await _key(KEY_RIGHT)
+	await _tab_to(settings.find_child("진행", true, false))
+	await _key(KEY_END)
+	await _key(KEY_ENTER)
 	var reset: Button = _title._clue_reset.get_node("Reset")
 	await _tab_to(reset)
 	await _key(KEY_ENTER)
@@ -144,16 +142,33 @@ func _title_settings() -> void:
 	await _key(KEY_UP)
 	await _key(KEY_ENTER)
 	_view = _title.get_node("DialogueView")
+	var error := preload("res://tests/dialogue/main_route.gd").restore_start(_view)
+	_check(error.is_empty(), "이전 시작 슬롯 복원 · " + error)
+	await process_frame
+
+
+func _focus_choice(key: String) -> Button:
+	var options: Array = _view._history.current["event"]["options"]
+	var index := options.find(key)
+	if index < 0:
+		_check(false, "선택지 없음 · " + key)
+		return null
+	var choices: Control = _view.get_node("Dialogue")._choices
+	var target: Button = choices.get_child(index)
+	for _step in options.size():
+		if target.has_focus():
+			return target
+		await _key(KEY_DOWN)
+	_check(false, "방향키로 선택지에 도달하지 못함 · " + key)
+	return null
 
 
 func _menus() -> void:
 	await _mouse_menu_restores(_view.get_node(ADVANCE))
 	await _line("시험_시작")
-	await _key(KEY_DOWN)
-	var second: Button = _view.get_node("Dialogue")._choices.get_child(1)
-	await _mouse_menu_restores(second)
-	await _key(KEY_DOWN)
-	var choice: Button = _view.get_node("Dialogue")._choices.get_child(2)
+	var solo := await _focus_choice("시험_혼자선택")
+	await _mouse_menu_restores(solo)
+	var choice := await _focus_choice("시연_선택")
 	_check(choice.has_focus(), "시연 선택지에 도달")
 	for menu in ["OpenSettings", "OpenBacklog", "OpenSlots"]:
 		await _key(KEY_ESCAPE)
@@ -164,18 +179,22 @@ func _menus() -> void:
 			var slots: Window = _view.get_node("Slots")
 			_check(slots.get_node("Margin/Layout/Auto/Load").has_focus(), "자동 슬롯부터 불러올 수 있다")
 			_check(slots.get_node(ROW + "Load").disabled, "빈 1번 슬롯은 불러올 수 없다")
+			await _key(KEY_S)
 			await _tab_to(slots.get_node(ROW + "Save"))
 			_check(slots.get_node(ROW + "Save").has_focus(), "저장할 슬롯을 직접 고른다")
 			await _key(KEY_ENTER)
 			_check(not slots.get_node(ROW + "Load").disabled, "저장 직후 같은 창에서 불러올 수 있다")
-			await _key(KEY_RIGHT)
+			await _key(KEY_L)
 			await _key(KEY_ENTER)
 			_check(_view._confirm.visible, "불러오기 확인")
 			await _key(KEY_ESCAPE)
 			_check(slots.visible and slots.get_node(ROW + "Load").has_focus(), "슬롯만 남긴다")
 		await _key(KEY_ESCAPE)
+		_check(_view.get_node(MENU + menu).has_focus(), "닫으면 출발한 메뉴로 돌아온다 " + menu)
+		await _key(KEY_ESCAPE)
 		_check(choice.has_focus(), "닫으면 같은 선택지로 돌아온다: " + menu)
-	await _click(_view.get_node("Dialogue/QuickControls/Save"))
+	await _click(_view.get_node("Dialogue/QuickControls/Menu"))
+	await _click(_view.get_node(MENU + "QuickSave"))
 	var quick_path := _view.slots_path.path_join("quick.json")
 	_check(FileAccess.file_exists(quick_path), "빠른 저장 버튼으로 저장한다")
 	await _key(KEY_ESCAPE)
@@ -183,7 +202,7 @@ func _menus() -> void:
 	await _key(KEY_ENTER)
 	_check(_view._confirm.visible, "시스템 메뉴의 빠른 불러오기로 확인창을 연다")
 	await _key(KEY_ESCAPE)
-	_check(DirAccess.remove_absolute(quick_path) == OK, "다음 모듈의 첫 빠른 저장을 위해 시험 슬롯을 비운다")
+	_check(DirAccess.remove_absolute(quick_path) == OK, "모듈 진입 전 빠른 슬롯을 비운다")
 	await _tab_to(choice)
 	await _key(KEY_ENTER)
 
@@ -245,6 +264,10 @@ func _fork(branch: int) -> void:
 	_check(map.has_focus(), "메뉴에서 갈림길로 복귀")
 	if branch == 4:
 		await _key(KEY_F5)
+		_check(
+			not FileAccess.file_exists(_view.slots_path.path_join("quick.json")), "지도에서 F5 저장 거절"
+		)
+		_check(_view._write_slot(View.SlotStore.QUICK).is_empty(), "F9로 복원할 지도 사본을 준비한다")
 		await _key(KEY_LEFT)
 		await _key(KEY_F9)
 		await _key(KEY_TAB)
@@ -374,6 +397,8 @@ func _duel() -> void:
 		await _key(KEY_UP)
 	_check(scroll.scroll_vertical == 0, "위 키로 처음까지 돌아온다")
 	await _key(KEY_ESCAPE)
+	_check(_view.get_node(MENU + "OpenBacklog").has_focus(), "기록을 닫으면 대사 기록에 돌아온다")
+	await _key(KEY_ESCAPE)
 	var copied: Array[String] = []
 	_view._ending._copy_text = func(text: String) -> bool:
 		copied.append(text)
@@ -408,7 +433,7 @@ func _continue() -> void:
 	await _key(KEY_ENTER)
 	var slots: Window = _title.get_node("Slots")
 	_check(slots.get_node("Margin/Layout/Auto/Load").has_focus(), "최신 자동 슬롯에 초점을 둔다")
-	await _key(KEY_UP)
+	await _key(KEY_RIGHT)
 	_check(slots.get_node(ROW + "Load").has_focus(), "빈 슬롯과 숨긴 저장 버튼을 건너뛰어 1번에 초점을 둔다")
 	await _key(KEY_ENTER)
 	_view = _title.get_node("DialogueView")
@@ -416,8 +441,7 @@ func _continue() -> void:
 
 
 func _river() -> void:
-	await _key(KEY_DOWN)
-	await _key(KEY_DOWN)
+	await _focus_choice("시연_선택")
 	await _key(KEY_ENTER)
 	await _fork(3)
 	var route := ["객잔", "수련", "사건", "결전"]
@@ -432,35 +456,27 @@ func _river() -> void:
 		await _key(KEY_ENTER)
 		await _line("강호시연_" + route[i])
 		if route[i] == "사건":
-			await _register_hypothesis()
+			await _investigate_pavilion()
 	await _key(KEY_ENTER)
 	_check(_view.status.text == "엔딩 · 시연강호결전", "강호 지도 마지막까지 키보드로 진행한다")
 
 
-func _register_hypothesis() -> void:
-	for key in ["문_안내", "문_울림", "문_조사"]:
-		await _line(key)
-	for id in ["문고리", "문틈"]:
-		await _module("시험문틈조사")
+func _investigate_pavilion() -> void:
+	await _line("강호시연_누각")
+	for id: String in ["문고리", "문틈"]:
+		await _module("시연누각조사")
 		var investigation: Control = _view._module_call.scene
 		if id == "문틈":
 			await _key(KEY_RIGHT)
 		_check(investigation.has_focus() and investigation.get_focus_id() == id, "조사 대상 " + id)
 		await _key(KEY_ENTER)
-		var line := "문_문고리" if id == "문고리" else "문_끼인종이"
+		var line := "강호시연_" + id
 		var body: Label = _view.get_node("Dialogue/Line/Margin/Text/Body")
 		_check(_view.get_node(ADVANCE).has_focus() and body.text == _view.tr(line), "조사 대사 " + line)
 		await _key(KEY_ENTER)
-	await _until(func() -> bool: return _view.get_node("Dialogue/Options").visible, "문 앞")
-	_check(_view.get_node("Dialogue")._choices.get_child(0).has_focus(), "실 엮기 선택지에 포커스")
+	await _until(func() -> bool: return _view.get_node("Dialogue/Options").visible, "결전 준비")
+	var choices: Control = _view.get_node("Dialogue")._choices
+	_check(choices.get_child(0).has_focus(), "조사 뒤 첫 대응에 포커스")
+	await _key(KEY_DOWN)
+	_check(choices.get_child(1).has_focus(), "반격 선택지에 포커스")
 	await _key(KEY_ENTER)
-	await _module("시험문")
-	var board: Control = _view._module_call.scene
-	# A에서 B로 실을 묶은 뒤 B를 다시 골라 C까지 잇는다.
-	for id in ["A", "B", "B", "C", "첫소리", "등록"]:
-		for attempt in board.TARGETS.size():
-			if board.focus_id == id:
-				break
-			await _key(KEY_RIGHT)
-		_check(board.has_focus() and board.focus_id == id, "추리 보드 선택 대상 " + id)
-		await _key(KEY_ENTER)

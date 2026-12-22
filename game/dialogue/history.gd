@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LIMIT := 128
+const EMPTY_BOARD := {"threads": [], "choices": {}}
 
 var current: Dictionary = {}
 var previous: Array[Dictionary] = []
@@ -41,6 +42,7 @@ static func append_line(backlog: Array, line: Dictionary) -> void:
 
 static func checkpoint_context(point: Dictionary) -> Dictionary:
 	return {
+		"board": point.get("board", EMPTY_BOARD).duplicate(true),
 		"current_checkpoint": point.get("current_checkpoint"),
 		"checkpoint_refs": point.get("checkpoint_refs", {}).duplicate(),
 	}

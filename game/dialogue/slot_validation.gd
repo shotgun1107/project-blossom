@@ -2,15 +2,18 @@ extends RefCounted
 
 ## 한 작업에서 슬롯의 형식과 참조를 검증한다. 사본의 원문은 호출자가 읽어서 제공한다.
 
+const BoardStore = preload("res://dialogue/board_store.gd")
 const Condition = preload("res://dialogue/condition.gd")
 const History = preload("res://dialogue/history.gd")
 const Snapshots = preload("res://dialogue/slot_snapshots.gd")
 const VERSION := 2
+const BOARD_VERSION := 1
 const RESUME := "resume"
 const CHECKPOINT := "checkpoint"
 const SELF := "self"
 const LINK_CACHE_LIMIT := 128
 
+var _draft: Dictionary
 var _snapshots: Snapshots
 var _script_hash: String
 var _read_checkpoint: Callable
@@ -21,12 +24,14 @@ var _completed: Dictionary[String, String] = {}
 
 
 func _init(
+	draft: Dictionary,
 	snapshots: Snapshots,
 	script_hash: String,
 	read_checkpoint: Callable,
 	checkpoint_links: Dictionary[Array, Array] = {},
 	verify_checkpoint := Callable()
 ) -> void:
+	_draft = draft
 	_snapshots = snapshots
 	_script_hash = script_hash
 	_read_checkpoint = read_checkpoint
@@ -110,8 +115,32 @@ func _decode(
 	if result.has("error"):
 		return result
 	var legacy := int(data["save_version"]) == 1
+	reason = _migrate_board(data, legacy)
+	if not reason.is_empty():
+		return {"error": reason}
 	reason = _restore_history_refs(result["history"], legacy, pending, id, digest)
 	return result if reason.is_empty() else {"error": reason}
+
+
+func _migrate_board(data: Dictionary, legacy: bool) -> String:
+	if data.has("board_version"):
+		if (
+			not Condition.is_script_integer(data.board_version)
+			or data.board_version != BOARD_VERSION
+		):
+			return "보드 저장 버전이 다릅니다."
+		return ""
+	for point: Dictionary in data["history"] + [data["current"]]:
+		var module: Dictionary = point.get("module", {})
+		if (
+			module.has("entry_board")
+			or (point.has("board") and not (legacy and point.board == History.EMPTY_BOARD))
+		):
+			return "보드 저장 버전이 없습니다."
+		point["board"] = History.EMPTY_BOARD.duplicate(true)
+		if module.has("current"):
+			module["entry_board"] = History.EMPTY_BOARD.duplicate(true)
+	return ""
 
 
 func _validate_header(data: Dictionary, kind: String, id: String) -> String:
@@ -154,10 +183,12 @@ func _restore_history_refs(
 func _restore_references(
 	point: Dictionary, legacy: bool, pending: Array[Array], owner := "", digest := ""
 ) -> String:
-	if legacy:
-		point["current_checkpoint"] = null
-		point["checkpoint_refs"] = {}
-		return ""
+	var error := BoardStore.validate(_draft, point)
+	if legacy or not error.is_empty():
+		if legacy:
+			point["current_checkpoint"] = null
+			point["checkpoint_refs"] = {}
+		return error
 	var refs: Variant = point.get("checkpoint_refs")
 	var current: Variant = point.get("current_checkpoint")
 	if not refs is Dictionary or not point.has("current_checkpoint"):

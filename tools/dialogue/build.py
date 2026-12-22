@@ -11,10 +11,12 @@ from tempfile import mkdtemp
 from time import sleep
 
 from .compiler import compile_with_texts
+from .search import compile_search
 
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAM = "program.json"
 TEXTS = "texts.csv"
+SEARCH = "search.json"
 GENERATED = Path("generated/dialogue")
 
 
@@ -25,6 +27,9 @@ def build_dialogue(game_dir: Path, output: Path) -> Path:
     bundle = Path(mkdtemp(prefix="run-", dir=output))
     try:
         (bundle / PROGRAM).write_bytes(program)
+        search = compile_search(program)
+        if search is not None:
+            (bundle / SEARCH).write_bytes(search)
         with (bundle / TEXTS).open("w", encoding="utf-8", newline="") as stream:
             stream.write("keys,ko\n")
             csv.writer(stream, lineterminator="\n", quoting=csv.QUOTE_ALL).writerows(
@@ -98,6 +103,8 @@ def place_dialogue(bundle: Path, game_dir: Path) -> Path:
         staged.mkdir()
         for name in (PROGRAM, TEXTS):
             shutil.copyfile(bundle / name, staged / name)
+        if (bundle / SEARCH).is_file():
+            shutil.copyfile(bundle / SEARCH, staged / SEARCH)
         if destination.exists():
             _rename_with_retry(destination, previous)
             needs_restore = True

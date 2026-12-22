@@ -6,6 +6,7 @@ const Condition = preload("res://dialogue/condition.gd")
 ## 컴파일된 format 0 대본의 명령 하나를 실행한다. 입력 자료를 수정하지 않는다.
 ## 커서는 {scene, index}다. 성공 시 다음 커서, 상태, 단서 집합, 이벤트를 반환한다.
 ## 단서 집합은 획득한 ID만 키로 가진다. 파일 저장은 호출자가 맡는다.
+## 카드획득은 이벤트만 반환한다. 선조회가 끝나고 실제 명령을 소비할 때 보드에 반영한다.
 ## 선택·플레이 대기 때는 같은 커서를, 엔딩 때는 null을 돌려준다.
 ## 선택은 options의 글 키, 플레이는 값의 모듈·인자를 내고 각각 글 키·결과 묶음을 받는다.
 ## 분기 이벤트의 index는 간선 순번이다. 실패 시 현재 커서와 상태, 오류 원인을 반환한다.
@@ -52,6 +53,11 @@ static func step(
 		"설정", "더함":
 			changes = value
 			add = op == "더함"
+		"카드획득":
+			var cards: Variant = program.get("cards")
+			if not value is String or not cards is Dictionary or not cards.has(value):
+				return _failure(cursor, state, "선언되지 않은 카드입니다: %s" % str(value))
+			event = command.duplicate(true)
 		"단서획득":
 			if not value is String or not definitions.has(value):
 				return _failure(cursor, state, "선언되지 않은 전역 단서입니다: %s" % str(value))
@@ -65,7 +71,7 @@ static func step(
 				return _failure(cursor, state, "복귀점에는 ID와 바로 뒤 대사 또는 선택이 필요합니다.")
 			event = command.duplicate(true)
 		"강제회귀":
-			return _regress(scenes, cursor, state, value, clues, current_checkpoint, checkpoints)
+			return _regress(program, cursor, state, value, clues, current_checkpoint, checkpoints)
 		"이동":
 			destination = value
 		"분기":
@@ -174,7 +180,7 @@ static func step(
 
 
 static func _regress(
-	scenes: Dictionary,
+	program: Dictionary,
 	cursor: Dictionary,
 	state: Dictionary,
 	value: Variant,
@@ -203,13 +209,17 @@ static func _regress(
 	):
 		return _failure(cursor, state, context + "복귀점 사본에 대기 커서 또는 일반 상태가 없습니다.")
 	var landing: Dictionary = point["cursor"]
-	if not _matches_checkpoint(scenes, landing, target):
+	if not _matches_checkpoint(program["scenes"], landing, target):
 		return _failure(cursor, state, context + "사본의 커서가 대상 복귀점의 대기 위치가 아닙니다.")
+	var restored: Dictionary = point["state"].duplicate()
+	var variables: Dictionary = program.get("variables", {})
+	for id: String in variables:
+		if variables[id].get("범위") == "회차":
+			if not state.has(id):
+				return _failure(cursor, state, context + "회귀 직전 회차 상태가 없습니다. (%s)" % id)
+			restored[id] = state[id]
 	var result := _success(
-		landing.duplicate(),
-		point["state"].duplicate(),
-		{"op": "강제회귀", "값": value.duplicate()},
-		clues.duplicate()
+		landing.duplicate(), restored, {"op": "강제회귀", "값": value.duplicate()}, clues.duplicate()
 	)
 	result["current_checkpoint"] = target
 	return result

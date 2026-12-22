@@ -115,7 +115,7 @@ func forward_input(event: InputEvent, button_focused: bool) -> void:
 
 func _accepts_input(event: InputEvent, button_focused: bool) -> bool:
 	# 메뉴에서 시작한 누름의 해제·반복은 창이 닫혀도 플레이 입력이 아니다.
-	var press := _press_id(event)
+	var press := press_id(event)
 	# BaseButton은 확인 키를 처리해도 누름이 unhandled로 올 수 있다.
 	if event.is_action(&"ui_accept") and button_focused:
 		input_presses.erase(press)
@@ -130,7 +130,7 @@ func _accepts_input(event: InputEvent, button_focused: bool) -> bool:
 	return input_presses.erase(press)
 
 
-func _press_id(event: InputEvent) -> Vector3i:
+static func press_id(event: InputEvent) -> Vector3i:
 	if event is InputEventKey:
 		var key: int = (
 			event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode

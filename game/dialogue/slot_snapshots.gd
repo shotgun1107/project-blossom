@@ -162,11 +162,28 @@ func _validate_snapshot_format(snapshot: Variant, is_current: bool) -> String:
 	if command["op"] == "엔딩" and not is_current:
 		return "이력에는 대사·선택·플레이 대기점만 저장할 수 있습니다."
 	var reason := ""
-	if command["op"] == "플레이":
+	if snapshot.has("regression_notice") and not _valid_notice(snapshot):
+		reason = "회귀 안내의 복귀점 또는 기억 글 키가 잘못되었습니다."
+	elif command["op"] == "플레이":
 		reason = _validate_module(snapshot, command["값"]["모듈"], is_current)
 	elif snapshot.has("module"):
 		reason = "플레이 대기점이 아닌 곳에 모듈 사본이 있습니다."
 	return reason
+
+
+func _valid_notice(snapshot: Dictionary) -> bool:
+	var id: Variant = snapshot.get("current_checkpoint")
+	var keys: Variant = snapshot["regression_notice"]
+	if not id is String or not keys is Array:
+		return false
+	if not Runner._matches_checkpoint(_program["scenes"], snapshot["cursor"], id):
+		return false
+	var seen := {}
+	for key: Variant in keys:
+		if not key is String or not _program.get("clues", {}).has(key) or seen.has(key):
+			return false
+		seen[key] = true
+	return true
 
 
 func _validate_module(snapshot: Dictionary, id: String, is_current: bool) -> String:
@@ -333,7 +350,14 @@ func _validate_snapshot_backlog(backlog: Variant, event: Dictionary) -> String:
 
 func _validate_state(state: Variant) -> String:
 	var variables: Dictionary = _program["variables"]
-	if not state is Dictionary or state.size() != variables.size():
+	if not state is Dictionary:
+		return "상태 형식이 잘못되었습니다."
+	# 기존 슬롯의 현재·이력·복귀점에는 회차 상태가 없다. 일반 상태 누락은 여전히 오류다.
+	if state.size() < variables.size():
+		for id: String in variables:
+			if not state.has(id) and variables[id].get("범위") == "회차":
+				state[id] = variables[id]["기본값"]
+	if state.size() != variables.size():
 		return "상태 형식이 잘못되었습니다."
 	for id: String in variables:
 		var definition: Dictionary = variables[id]

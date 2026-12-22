@@ -1,6 +1,7 @@
 extends SceneTree
 
-const Board = preload("res://scenes/dialogue/modules/deduction/board.gd")
+const Controls = preload("res://tests/dialogue/module_save_controls.gd")
+
 const Duel = preload("res://scenes/dialogue/modules/duel/duel.gd")
 const MapScene = preload("res://scenes/dialogue/modules/wuxia_map/map.gd")
 const Search = preload("res://dialogue/search.gd")
@@ -20,7 +21,7 @@ func _run() -> void:
 	if not _check(not data.has("error"), "실행 대본을 읽는다"):
 		quit(1)
 		return
-	var report := Search.explore(data.program)
+	var report := Search.explore_pack(data.program)
 	_check(report.ok and report.complete, "전체 분기 검사 통과: %s" % [report.diagnostics])
 	var args := OS.get_cmdline_user_args()
 	var parent := (
@@ -63,12 +64,14 @@ func _route(route: Array) -> void:
 		if not _check(_view._module_call != null, "다음 층을 부른다: %d" % (i + 1)):
 			return
 		var scene: MapScene = _view._module_call.scene
-		var hypothesis := ""
+		_check(Controls.matches(_view, false), "모듈 입력 중 빠른 버튼을 숨긴다")
+		_check(Controls.checks_quick_keys(_view), "저장 가능 단계에서 F5는 슬롯을 보존하고 F9 확인 취소는 호출을 유지한다")
+		var response := "미선택"
 		if i == 3 and investigate:
-			hypothesis = "메아리가 울릴 때까지 기다린다" if train else "첫소리에 바로 건넌다"
-		_check_progress(scene, route.slice(0, i), hypothesis)
+			response = "반격" if train else "선공"
+		_check_progress(scene, route.slice(0, i), response)
 		if i == 3 and investigate and not train:
-			_check(_view._write_slot(1).is_empty(), "가설이 등록된 4층 지도를 저장한다")
+			_check(_view._write_slot(1).is_empty(), "선공을 고른 4층 지도를 저장한다")
 		var index := int((i == 1 and train) or (i == 2 and investigate))
 		var use_mouse := train == investigate
 		if i == 1 and train and investigate:
@@ -99,16 +102,18 @@ func _route(route: Array) -> void:
 			_tap(KEY_ENTER)
 		_tap(KEY_ENTER)
 		_check(results == [{"노드": route[i]}] and not scene.can_save(), "결과는 한 번만 반환한다")
+		_check(Controls.rejects_save(_view, "플레이 모듈"), "저장 불가 단계에서 F5로 거절 이유를 알린다")
 		await process_frame
 		var current := _view._history.current
 		if not _check(current.event.get("글") == "강호시연_" + route[i], "고른 노드 대본을 연다"):
 			return
+		_check(Controls.matches(_view, true), "대사로 돌아오면 빠른 버튼을 다시 표시한다")
 		for previous in i + 1:
 			_check(current.state["강호.층%d" % (previous + 1)] == route[previous], "층별 선택을 유지한다")
 		if i == 3 and investigate and not train:
 			if not _check(_view.rewind(), "결전에서 4층 지도 진입으로 되감는다"):
 				return
-			_check_progress(_view._module_call.scene, route.slice(0, i), hypothesis)
+			_check_progress(_view._module_call.scene, route.slice(0, i), response)
 			_tap(KEY_ENTER)
 			await process_frame
 		if i == 2 and investigate:
@@ -126,16 +131,16 @@ func _route(route: Array) -> void:
 		if route[i] == "비무":
 			await _duel(train)
 		elif route[i] == "사건":
-			await _register_hypothesis(train)
+			await _prepare(train)
 	if investigate and not train:
 		await _regress_and_reload(route.slice(0, 3))
 	_pick("강호시연_마침")
 	_check(_view.status.text == "엔딩 · 시연강호결전", "네 곳을 지나 결전에 도착한다")
 
 
-func _check_progress(scene: MapScene, passed: Array, hypothesis := "") -> void:
+func _check_progress(scene: MapScene, passed: Array, response := "미선택") -> void:
 	var trail: Label = scene.get_node_or_null("Route/Trail")
-	var preparation: Label = scene.get_node_or_null("Route/Hypothesis")
+	var preparation: Label = scene.get_node_or_null("Route/Response")
 	if passed.is_empty():
 		_check(trail == null, "아직 지난 곳이 없으면 경로를 표시하지 않는다")
 	else:
@@ -144,8 +149,7 @@ func _check_progress(scene: MapScene, passed: Array, hypothesis := "") -> void:
 			"지난 층의 노드만 차례로 표시한다: %s" % [passed]
 		)
 	if scene.snapshot()["층"] == 4:
-		var text := "등록된 가설 없음" if hypothesis.is_empty() else "등록한 가설  ·  " + hypothesis
-		_check(preparation != null and preparation.text == "결전 준비  ·  " + text, text)
+		_check(preparation != null and preparation.text == "결전 준비  ·  " + response, response)
 	else:
 		_check(preparation == null, "결전 준비는 4층에서 표시한다")
 
@@ -154,26 +158,69 @@ func _regress_and_reload(passed: Array) -> void:
 	_pick("강호시연_도전")
 	for i in 3:
 		_tap(KEY_ENTER)
-	await _read("문_밀려나다")
-	_check(_view._history.current.state["시험.가설"] == "미등록", "회귀 지점에 도착하면 직전에 등록한 가설이 사라진다")
-	_pick("문_되짚기")
-	for id in ["메아리", "등록"]:
-		_click(Board.TARGETS[id].get_center())
+	await process_frame
+	_check(_view._history.current.state["강호.판정"] == "막힘", "선공은 첫 강공에 막힌다")
+	await _read("강호시연_봉쇄")
+	var state: Dictionary = _view._history.current.state
+	_check(
+		(
+			state["강호.층2"] == passed[1]
+			and state["강호.층3"] == passed[2]
+			and state["강호.층4"] == "미선택"
+			and state["강호.판정"] == "미결"
+		),
+		"봉쇄 뒤 지도와 판정은 3층 복귀점으로 돌아간다"
+	)
+	_check(state["강호.대응"] == "미선택", "회귀하면 직전에 고른 대응이 사라진다")
+	_check(_view._clues.has("시연강공박자"), "회귀해도 강공의 박자는 기억한다")
+	_pick("강호시연_반격")
 	await process_frame
 	if not _check(
 		_view._module_call != null and _view._module_call.scene is MapScene, "회귀 후 4층으로 다시 간다"
 	):
 		return
-	_check_progress(_view._module_call.scene, passed, "메아리가 울릴 때까지 기다린다")
+	_check_progress(_view._module_call.scene, passed, "반격")
+	await _win_showdown()
 	var error := _view._restore_slot(1)
 	if not _check(error.is_empty(), "회귀 전에 저장한 4층으로 복원한다: " + error):
 		return
-	_check_progress(_view._module_call.scene, passed, "첫소리에 바로 건넌다")
+	_check_progress(_view._module_call.scene, passed, "선공")
 	_tap(KEY_ENTER)
 	await _read("강호시연_결전")
 
 
+func _win_showdown() -> void:
+	_tap(KEY_ENTER)
+	await _read("강호시연_결전")
+	_check(
+		_view._history.current.event.options == ["강호시연_마침", "강호시연_도전"], "결전 진입 때는 대응을 다시 고르지 않는다"
+	)
+	_pick("강호시연_도전")
+	var duel := _view._module_call.scene as Duel
+	_check(duel.snapshot()["인자"]["간파"], "회귀 뒤 고른 반격을 결전에 넘긴다")
+	if not duel.timing_enabled:
+		_tap(KEY_T)
+	for key in [KEY_ENTER, KEY_ENTER, KEY_DOWN, KEY_RIGHT, KEY_ENTER]:
+		_tap(key)
+	duel._process(0.45)
+	_tap(KEY_ENTER)
+	_check(duel.can_save() and duel.snapshot()["기록"][1]["보정"] == 2, "강공을 실제로 쳐낸다")
+	for key in [KEY_ENTER, KEY_DOWN, KEY_RIGHT, KEY_ENTER, KEY_ENTER]:
+		_tap(key)
+	await _read("시연_비무승리")
+	_check(_view.status.text == "엔딩 · 시연비무승리", "실제 결전에서 승리 엔딩까지 간다")
+
+
 func _save_and_load(scene: MapScene) -> void:
+	var settings := _view._system_settings
+	var old: bool = settings.value("reduce_shake_flash")
+	_check(settings.change("reduce_shake_flash", true), "동작 줄이기를 켠다")
+	_tap(KEY_DOWN)
+	_check_dial(scene, 1, "키보드")
+	var move := InputEventMouseMotion.new()
+	move.position = scene._candidate_rect(0).get_center()
+	root.push_input(move, true)
+	_check_dial(scene, 0, "마우스")
 	_tap(KEY_RIGHT)
 	var saved := scene.snapshot()
 	_check(_view._write_slot(1).is_empty(), "둘째 후보에서 저장한다")
@@ -192,6 +239,8 @@ func _save_and_load(scene: MapScene) -> void:
 	var restored: MapScene = _view._module_call.scene
 	_check(not scene.can_save() and restored.snapshot() == saved, "기존 입력을 취소하고 수련으로 복원한다")
 	_check_progress(restored, ["객잔"])
+	_check_dial(restored, 1, "두 번째 후보 복원")
+	_check(settings.change("reduce_shake_flash", old), "동작 줄이기를 되돌린다")
 	for patch: Dictionary in [{"초점": "비무"}, {"층": 1}, {"단계": "반환"}, {"층": 2.5}, {"추가": 0}]:
 		var wrong := saved.merged(patch, true)
 		_check(
@@ -247,30 +296,23 @@ func _duel(win: bool) -> void:
 	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 
 
-# 발자국을 본 사건 경로와 대련 뒤 결전 경로 모두 문소리를 따로 확인한다.
-func _register_hypothesis(seen: bool) -> void:
-	await _read("문_안내")
-	await _read("문_울림")
-	await _read("문_조사")
+func _prepare(seen: bool) -> void:
+	await _read("강호시연_누각")
 	var investigation := _view._module_call
 	_tap(KEY_ENTER)
-	await _read("문_문고리")
+	await _read("강호시연_문고리")
 	await investigation.scene.area_checked
 	await process_frame
 	_tap(KEY_RIGHT)
 	_tap(KEY_ENTER)
-	await _read("문_끼인종이")
+	await _read("강호시연_문틈")
 	await investigation.completed
 	await process_frame
-	_pick("문_엮기")
-	var board := _view._module_call.scene as Board
-	if not _check(board != null and board.page == 0, "실제 초행 보드를 연다"):
-		return
-	for id: String in ["A", "B", "B", "C", "메아리" if seen else "첫소리", "등록"]:
-		_click(Board.TARGETS[id].get_center())
+	_check(_view._history.current.state["강호.누각조사완료"], "두 곳을 확인하고 대응을 고른다")
+	var response := "반격" if seen else "선공"
+	_pick("강호시연_" + response)
 	await process_frame
-	var hypothesis := "기다렸다넘기" if seen else "바로넘기"
-	_check(_view._module_call.entry.state["시험.가설"] == hypothesis, "등록한 가설을 다음 모듈로 넘긴다")
+	_check(_view._module_call.entry.state["강호.대응"] == response, "고른 대응을 다음 모듈로 넘긴다")
 
 
 func _read(key: String) -> void:
@@ -287,15 +329,27 @@ func _encounter(program: Dictionary, directory: String, seen: bool) -> void:
 	_view.playback_settings.instant_text = true
 	_view.slots_path = directory
 	root.add_child(_view)
+	# 이전 시연에서 발자국을 기억해도 누각 조사를 건너뛸 수 없다.
+	_view.clues_path = directory.path_join("clues.json")
+	var old := '{"clues":["시연강호흔적","시연수문방향","시연표식"],"version":1}'
+	var clues := FileAccess.open(_view.clues_path, FileAccess.WRITE)
+	_check(clues.store_string(old), "이전 시연의 단서 파일을 준비한다")
+	clues.close()
 	_view.play(program, JSON.stringify(program).sha256_text())
+	_check(
+		_view._clues.size() == 3 and _view._clues.has_all(["시연강호흔적", "시연수문방향", "시연표식"]),
+		"기존 단서를 읽는다"
+	)
 	_check_progress(_view._module_call.scene, [])
 	_tap(KEY_ENTER)
 	await process_frame
 	_view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 	_pick("강호시연_도전")
-	await _register_hypothesis(seen)
+	_check(not _view._history.current.state["강호.누각조사완료"], "발자국만으로 조사를 마치지 않는다")
+	await _prepare(seen)
+	_check(FileAccess.get_file_as_string(_view.clues_path) == old, "조사로 기존 단서 파일을 바꾸지 않는다")
 	var args: Dictionary = _view._module_call.entry.event["값"]["인자"]
-	_check(args["상대"] == 2 and args["간파"] == seen, "보드 가설에 맞는 결전 인자를 사용한다")
+	_check(args["상대"] == 2 and args["간파"] == seen, "선택한 대응에 맞는 결전 인자를 사용한다")
 	if not (_view._module_call.scene as Duel).timing_enabled:
 		_tap(KEY_T)
 	_tap(KEY_ENTER)
@@ -329,6 +383,7 @@ func _encounter(program: Dictionary, directory: String, seen: bool) -> void:
 		await process_frame
 		_check(_view._history.current.state["강호.판정"] == "막힘", "첫 강공에서 봉쇄된다")
 	_check(FileAccess.get_file_as_bytes(path) == bytes, "검증으로 슬롯을 바꾸지 않는다")
+	_check(DirAccess.remove_absolute(_view.clues_path) == OK, "시험 단서 파일을 지운다")
 
 
 func _nested_pause(path: String) -> void:
@@ -365,4 +420,15 @@ func _nested_pause(path: String) -> void:
 			and FileAccess.get_file_as_bytes(path) == before
 		),
 		"불러오기를 확정하면 이전 시계를 버린다"
+	)
+
+
+func _check_dial(scene: MapScene, index: int, source: String) -> void:
+	var dial := scene._answers._dial
+	_check(
+		(
+			dial.angles == Vector2(6, 30) * (1 if index else -1)
+			and (dial._motion == null or not dial._motion.is_running())
+		),
+		source + "에서 동작을 줄이면 이동 후보 바늘이 즉시 멈춘다"
 	)

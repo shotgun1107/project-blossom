@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Controls = preload("res://tests/dialogue/module_save_controls.gd")
+
 const Investigation = preload("res://scenes/dialogue/modules/investigation/investigation.gd")
 const Search = preload("res://dialogue/search.gd")
 const ProgramSource = preload("res://scenes/dialogue/slot_restore.gd")
@@ -57,6 +59,8 @@ func _exercise() -> void:
 		"저장판이 있는 실제 등록이 첫 영역의 빈 조사로 시작한다: " + _view.status.text
 	):
 		return
+	_check(Controls.matches(_view, false), "모듈 입력 중 빠른 버튼을 숨긴다")
+	_check(Controls.checks_quick_keys(_view), "저장 가능 단계에서 F5는 슬롯을 보존하고 F9 확인 취소는 호출을 유지한다")
 	_tap(KEY_RIGHT)
 	await _read_focused_area()
 	if not _check(
@@ -96,6 +100,7 @@ func _exercise() -> void:
 
 	_tap(KEY_LEFT)
 	_tap(KEY_ENTER)
+	_check(Controls.rejects_save(_view, "대사 조각"), "저장 불가 단계에서 F5로 거절 이유를 알린다")
 	_view._save_slot(1)
 	var message: Label = _view.get_node("Slots/Margin/Layout/Message")
 	_check(
@@ -136,6 +141,7 @@ func _finish_and_rewind(anchor: Dictionary) -> void:
 	_tap(KEY_LEFT)
 	await _read_focused_area()
 	_check(_at_followup("둘다후속글", 5), "복원 뒤 필수 영역까지 읽으면 두 영역 결과를 받는다")
+	_check(Controls.matches(_view, true), "대사로 돌아오면 빠른 버튼을 다시 표시한다")
 	_check(_view._history.previous.size() == 2, "영역마다가 아니라 호출 진입점만 이력에 둔다")
 	if not _check(_view.rewind(), "결과 직후 돌아갈 수 있다"):
 		return

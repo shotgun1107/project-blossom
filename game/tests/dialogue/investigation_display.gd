@@ -1,5 +1,6 @@
 extends SceneTree
 
+const T = preload("res://scenes/common/blossom_theme.gd")
 const Investigation = preload("res://scenes/dialogue/modules/investigation/investigation.gd")
 const ModuleScene = preload("res://scenes/dialogue/modules/investigation/investigation.tscn")
 const Display = preload("res://scenes/dialogue/modules/investigation/investigation_display.gd")
@@ -17,6 +18,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check(T.ACCENT != T.TEXT, "포커스와 기본 윤곽의 색은 달라야 한다")
 	await _check_layout()
 	for tall: bool in [false, true]:
 		await _check_canvas_move(false, tall)
@@ -237,8 +239,8 @@ func _play_route(use_stub: bool) -> Dictionary:
 	if not use_stub:
 		_check(
 			(
-				_style(display, "A").border_color == Color.GOLD
-				and _style(display, "B").border_color == Color.WHITE
+				_style(display, "A").border_color == T.ACCENT
+				and _style(display, "B").border_color == T.TEXT
 				and _style(display, "A").bg_color.a == 0
 				and _style(display, "B").bg_color.a == 0
 			),
@@ -251,8 +253,8 @@ func _play_route(use_stub: bool) -> Dictionary:
 		normal_a = _style(display, "A")
 		_check(
 			(
-				normal_a.border_color == Color.WHITE
-				and _style(display, "B").border_color == Color.GOLD
+				normal_a.border_color == T.TEXT
+				and _style(display, "B").border_color == T.ACCENT
 				and _style(display, "B").bg_color.a == 0
 			),
 			"포커스 신호만으로 확인하지 않고 강조 위치만 옮긴다"
@@ -268,7 +270,7 @@ func _play_route(use_stub: bool) -> Dictionary:
 		display = DisplayScene.instantiate()
 		scene.add_child(display)
 		_check(
-			_style(display, "B").border_color == Color.GOLD and _style(display, "B").bg_color.a > 0,
+			_style(display, "B").border_color == T.ACCENT and _style(display, "B").bg_color.a > 0,
 			"나중에 붙인 표시도 현재 포커스와 이미 확인된 영역을 읽는다"
 		)
 
@@ -276,8 +278,8 @@ func _play_route(use_stub: bool) -> Dictionary:
 	if not use_stub:
 		_check(
 			(
-				_style(display, "A").border_color == Color.GOLD
-				and _style(display, "B").border_color == Color.WHITE
+				_style(display, "A").border_color == T.ACCENT
+				and _style(display, "B").border_color == T.TEXT
 				and _style(display, "B").bg_color.a > 0
 			),
 			"포커스가 떠나도 확인 표시는 남는다"

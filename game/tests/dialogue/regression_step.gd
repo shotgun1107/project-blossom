@@ -41,6 +41,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	_test_regression()
+	_test_past_run_state()
 	_test_unavailable_checkpoints()
 	_test_invalid_current_checkpoint()
 	_test_lookahead()
@@ -62,6 +63,22 @@ func _capture(scene: String, injury: int, visits: Dictionary) -> void:
 	if result.get("ok"):
 		# 연결자가 해당 대기점을 준비한 뒤 ID별 사본을 확정하는 부분의 시험 대역.
 		visits[id] = {"cursor": result["cursor"], "state": result["state"]}
+
+
+func _test_past_run_state() -> void:
+	var program := PROGRAM.duplicate(true)
+	program["variables"] = {
+		"경로": {"타입": "문자열열거", "허용값": ["처음", "복귀"], "기본값": "처음", "범위": "회차"},
+	}
+	var visits := {"A": {"cursor": A_WAIT, "state": {"경로": "처음"}}}
+	var cursor := {"scene": "명시형A", "index": 0}
+	var past := Runner.step(program, cursor, {"경로": "복귀"}, null, LEARNED, "B", visits)
+	_expect(
+		past["ok"] and past["state"] == {"경로": "복귀"} and visits["A"]["state"] == {"경로": "처음"},
+		"명시형은 과거 A의 사본을 바꾸지 않고 현재 회차의 문자열열거를 유지한다"
+	)
+	var missing := Runner.step(program, cursor, {}, null, LEARNED, "B", visits)
+	_expect(not missing["ok"] and "경로" in missing["error"], "현재 회차가 누락되면 사본으로 대체하지 않는다")
 
 
 func _test_regression() -> void:
