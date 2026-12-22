@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/board_view.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/dialogue/board_strings.gd" id="2"]
 
 [node name="Content" type="Control"]
 anchor_right = 1.0
@@ -21,14 +22,14 @@ offset_bottom = -6.0
 text = "모두 뒷면  F"
 
 [node name="Find" type="Button" parent="."]
-text = "카드 찾기  ▾"
+text = "카드 찾기"
 
 [node name="Status" type="Label" parent="."]
 anchor_right = 1.0
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_top = -6.0
-offset_bottom = 16.0
+offset_top = 13.0
+offset_bottom = 29.0
 offset_left = 40.0
 offset_right = -40.0
 theme_override_font_sizes/font_size = 11
@@ -52,6 +53,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="Cards" type="Control" parent="Plane"]
+
+[node name="Strings" type="Control" parent="Plane"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2")
 
 [node name="Preview" type="Line2D" parent="Plane"]
 width = 2.0

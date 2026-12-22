@@ -2,7 +2,9 @@ extends Control
 
 const T = preload("res://scenes/common/blossom_theme.gd")
 const DEMO := ["임시_숟가락", "임시_감정가표", "임시_감정서"]
-const Ports = preload("res://scenes/dialogue/board_ports.gd")
+const Paper = preload("res://scenes/dialogue/board_paper.gd")
+const Strings = preload("res://scenes/dialogue/board_strings.gd")
+const WALL := preload("res://scenes/dialogue/board_wall.gdshader")
 const Card = preload("res://scenes/dialogue/board_card.gd")
 const Board = preload("res://dialogue/board.gd")
 
@@ -17,10 +19,9 @@ var _flows: Dictionary = {}
 var _buttons: Dictionary[String, Button] = {}
 var _source := ""
 
-var _panels: Dictionary[String, Control] = {}
-var _pins: Dictionary[Array, Vector2] = {}
-var _side: Vector2
-var _picked := Vector2.ZERO
+var _panels: Dictionary[String, Card] = {}
+var _hot := ["", ""]
+var _wall := ShaderMaterial.new()
 var _touch := -1
 var _link := ""
 var _selected: Array = []
@@ -30,6 +31,7 @@ var _origin: Vector2
 var _dragged := false
 
 @onready var _cards: Control = $Plane/Cards
+@onready var _strings: Strings = $Plane/Strings
 @onready var _preview: Line2D = $Plane/Preview
 @onready var _editor: Control = $Editor
 @onready var _actions: VBoxContainer = $Editor/Scroll/Actions
@@ -44,7 +46,14 @@ func _ready() -> void:
 	_editor.add_theme_stylebox_override("panel", T.box(T.PANEL, T.LINE, 14, 12))
 	$"../Title".add_theme_font_override("font", _kit.voice)
 	$"../Title".add_theme_font_size_override("font_size", 30)
-	$"../Background".add_theme_stylebox_override("panel", T.box(T.BACKGROUND))
+	_wall.shader = WALL
+	$"../Background".add_theme_stylebox_override("panel", T.box(Color.WHITE))
+	$"../Background".material = _wall
+	var slip := Paper.new()
+	$Empty.add_child(slip)
+	slip.setup(Vector2(320, 92), Card.STOCKS[0], 5)
+	slip.set_anchors_and_offsets_preset(PRESET_CENTER, PRESET_MODE_KEEP_SIZE)
+	$Empty.add_theme_color_override("font_color", Card.PRINT)
 	get_parent().add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	for button: Button in [$Flip, $Find, $"../Close"]:
 		button.add_theme_font_size_override("font_size", 14)
@@ -52,7 +61,8 @@ func _ready() -> void:
 			button.add_theme_stylebox_override(state, T.box(Color.TRANSPARENT))
 		button.add_theme_color_override("font_pressed_color", T.ACCENT)
 		button.add_theme_color_override("font_hover_color", T.ACCENT)
-	_cards.draw.connect(_draw_threads)
+	_strings.draw.connect(_draw_strings)
+	_cards.item_rect_changed.connect(_follow_pan)
 	_actions.minimum_size_changed.connect(_fit_editor)
 
 
@@ -62,12 +72,17 @@ func _resize_cards() -> void:
 		_render()
 
 
-func _draw() -> void:
-	for y: float in [5.0, size.y - 18]:
-		draw_line(Vector2(40, y), Vector2(size.x - 40, y), T.LINE)
+# 실과 코르크 결은 자료를 따라 움직이고, 나무 틀은 창에 붙어 있다.
+func _follow_pan() -> void:
+	_strings.queue_redraw()
+	_wall.set_shader_parameter("pan", _cards.position)
 
 
 func _header() -> void:
+	var cork: Rect2 = $Plane.get_global_rect()
+	cork.position -= $"../Background".global_position
+	var inner := Vector4(cork.position.x, cork.position.y, cork.size.x, cork.size.y)
+	_wall.set_shader_parameter("inner", inner)
 	$"../Title".size = Vector2(184, 64)
 	$"../Title".position.x = 56 if not _kit.right else size.x + 32 - 56 - 184
 	$"../Title".horizontal_alignment = (
@@ -105,7 +120,7 @@ func _center(id: String) -> void:
 		$Find.grab_focus()
 	else:
 		_cards.move_child(_panels[id], -1)
-		_cards.position = $Plane.size / 2 - _panels[id].get_rect().get_center()
+		_cards.position = $Plane.size / 2 - _panels[id].area().get_center()
 		_buttons[id].grab_focus()
 
 
@@ -120,7 +135,6 @@ func display(board: Board) -> void:
 		if _board != null:
 			_board.changed.disconnect(_update)
 		_backs.clear()
-		_pins.clear()
 		_board = board
 		_board.changed.connect(_update)
 		_changed = []
@@ -135,8 +149,6 @@ func display(board: Board) -> void:
 func _update(edit: Dictionary) -> void:
 	if edit.has("positions"):
 		return
-	if edit.has("restored"):
-		_pins.clear()
 	if edit.has("changed") or edit.has("restored"):
 		_changed = edit.get("changed", [])
 	if is_visible_in_tree():
@@ -147,9 +159,6 @@ func _render() -> void:
 	_moving = null
 	var data := _board.view()
 	_threads = data.threads
-	for pair: Array in _pins.keys():
-		if not _threads.has(pair) and not _threads.has([pair[1], pair[0]]):
-			_pins.erase(pair)
 	_clear(_cards)
 	_buttons.clear()
 	_panels.clear()
@@ -164,16 +173,16 @@ func _render() -> void:
 		_cards.add_child(panel)
 		_panels[id] = panel
 		var back := _backs.has(id)
-		panel.setup(id, _board._cards[id].get("그림", ""), back, card.cells.size())
+		var image: String = _board._cards[id].get("그림", "")
+		panel.setup(id, image, back, card.observation, card.cells.size())
 		panel.position = (
 			_mirror(Vector2(saved[id][0], saved[id][1]), panel)
 			if saved.has(id)
 			else Vector2(-512, 0)
 		)
 		_buttons[id] = _button(panel, "", _flip.bind(id))
-		var recent := _changed.any(func(key: String) -> bool: return key.begins_with(id + "."))
-		panel.face(_buttons[id], _names[id], card.observation, recent)
-		if back:
+		panel.face(_buttons[id], _names[id])
+		if panel.back:
 			panel.manage(_button(panel, "···", _select_card.bind(id)))
 		for key: String in card.cells:
 			var address := id + "." + key
@@ -181,8 +190,6 @@ func _render() -> void:
 			if cell.choice != null and cell.choice.has("참조"):
 				var flow := [cell.choice["참조"].get_slice(".", 0), id]
 				_flows[flow] = _flows.get(flow, 0) + 1
-			if not back:
-				continue
 			var value: String = "미선택" if cell.value == null else cell.value
 			var source := ""
 			if cell.choice != null:
@@ -191,11 +198,12 @@ func _render() -> void:
 					source = _address_text(cell.choice["참조"]) + " 참조"
 			_buttons[address] = _button(panel, key, _select_cell.bind(address, cell.options))
 			panel.note(_buttons[address], value, source, address in _changed)
-	$Flip.text = "모두 앞면  F" if _backs.size() == _panels.size() else "모두 뒷면  F"
+	var tarots := _tarots()
+	$Flip.text = "모두 앞면  F" if _backs.size() == tarots.size() else "모두 뒷면  F"
 	var empty := _panels.is_empty()
 	for button: Button in [$Flip, $Find]:
-		button.visible = not empty
-		button.disabled = empty
+		button.visible = not (tarots if button == $Flip else _panels.keys()).is_empty()
+		button.disabled = not button.visible
 	$Status.visible = not empty
 	$Empty.visible = empty
 	if not get_tree().process_frame.is_connected(_arrange):
@@ -203,14 +211,22 @@ func _render() -> void:
 	cancel()
 
 
+# 앞뒤가 있는 자료는 그림이 있는 타로 카드뿐이다.
+func _tarots() -> Array:
+	return _panels.keys().filter(func(id: String) -> bool: return _panels[id].tarot)
+
+
 func _flip(id := "") -> void:
 	if _moving != null or not _link.is_empty():
 		return
+	var tarots := _tarots()
+	if tarots.is_empty() or not id.is_empty() and id not in tarots:
+		return
 	if id.is_empty():
-		var show_back := _backs.size() < _panels.size()
+		var show_back := _backs.size() < tarots.size()
 		_backs.clear()
 		if show_back:
-			for key: String in _panels:
+			for key: String in tarots:
 				_backs[key] = true
 		_source = ""
 		var focus := get_viewport().gui_get_focus_owner()
@@ -250,19 +266,19 @@ func _arrange() -> void:
 	var saved: Dictionary = _board.snapshot().get("positions", {})
 	var taken: Array[Rect2] = []
 	for id: String in saved:
-		var occupied := _panels[id].get_rect()
+		var occupied := _panels[id].area()
 		occupied.size.y = maxf(184, occupied.size.y)
 		taken.append(occupied)
 	var index := 0
 	for id: String in _panels:
 		if saved.has(id):
 			continue
-		var rect := _panels[id].get_rect()
+		var rect := _panels[id].area()
 		rect.size.y = maxf(184, rect.size.y)
 		var demo := id in DEMO
 		while true:
 			var slot := index % 3
-			rect.position = Vector2([24, 360, 696][slot], 10 + floori(index / 3.0) * 452)
+			rect.position = Vector2([18, 346, 674][slot], 10 + floori(index / 3.0) * 148)
 			if slot == 1:
 				rect.position.y += 64
 			if demo:
@@ -276,7 +292,7 @@ func _arrange() -> void:
 		taken.append(rect)
 		_panels[id].position = rect.position
 		_board.place(id, _mirror(rect.position, _panels[id]))
-	_cards.queue_redraw()
+	_strings.queue_redraw()
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is Button:
 		_reveal(focus, true)
@@ -334,16 +350,16 @@ func _input(event: InputEvent) -> void:
 				_limit_pan()
 			else:
 				_limit_card(_moving)
-			_cards.queue_redraw()
+			_strings.queue_redraw()
 	elif event is InputEventMouseMotion and not _editor.visible:
 		_light(_port_at(event.position))
 
 
 func _light(spot: Dictionary) -> void:
-	for id: String in _panels:
-		var card: Card = _panels[id]
-		var side := _side if _link == id else Vector2.ZERO
-		card.hot = spot.side if spot.get("id") == id else side
+	var hot := [_link, spot.get("id", "")]
+	if _hot != hot:
+		_hot = hot
+		_strings.queue_redraw()
 
 
 # 첫 손가락만 마우스와 같은 GUI 경로를 거치게 한다.
@@ -375,28 +391,29 @@ func _distance(point: Vector2) -> float:
 	return ((point - _start) * get_viewport().get_screen_transform().get_scale()).length()
 
 
+func _pin(id: String) -> Vector2:
+	return _panels[id].get_transform() * _panels[id].pin
+
+
+# 핀 위쪽 벽에서는 넉넉히, 종이 안쪽에서는 이름과 메모를 가리지 않게 좁게 잡는다.
 func _port_at(point: Vector2, drop := false) -> Dictionary:
 	var plane: Rect2 = $Plane.get_global_rect()
 	if not get_parent().get_global_rect().has_point(point):
 		return {}
-	var face := _card_at(point)
+	var radius := 36 if _touch >= 0 else 30
+	var inset := radius if drop else (12 if _touch >= 0 else 10)
+	var covered := _note_at(point)
 	var nearest := {}
 	var best := INF
 	for id: String in _panels:
-		if not face.is_empty() and id != face:
+		var pin := _cards.global_position + _pin(id)
+		var delta := (point - pin) * get_viewport().get_screen_transform().get_scale()
+		var held := maxf(absf(delta.x), absf(delta.y)) <= radius and delta.y <= inset
+		if not held or not plane.has_point(pin) or covered and delta.length() > inset:
 			continue
-		var rect := _panels[id].get_global_rect()
-		for side: Vector2 in Ports.SIDES:
-			var pin := Ports.pin(rect, side)
-			var delta := (point - pin) * get_viewport().get_screen_transform().get_scale()
-			if (
-				pin != pin.clamp(plane.position, plane.end)
-				or not Ports.hit(delta, side, _touch >= 0, drop)
-			):
-				continue
-			if delta.length() < best and _card_at(pin - side) == id:
-				best = delta.length()
-				nearest = {"id": id, "side": side, "point": pin}
+		if delta.length() < best:
+			best = delta.length()
+			nearest = {"id": id, "point": pin}
 	return nearest
 
 
@@ -409,28 +426,19 @@ func _drop(point: Vector2) -> void:
 	_light({})
 	_preview.clear_points()
 	if not _dragged and _distance(point) < 5:
-		if distance > 10:
-			for child: Node in _panels[source].get_children():
-				if (
-					child is Button
-					and child != _buttons[source]
-					and child.get_global_rect().has_point(_start)
-				):
-					child.pressed.emit()
-					return
-		if _card_at(point).is_empty() and _select_thread(point - _cards.global_position):
+		if (
+			distance > 10
+			and _card_at(point).is_empty()
+			and _select_thread(point - _cards.global_position)
+		):
 			return
 		_source = source
-		_picked = _side
 		_open_editor(source)
 		_targets(source, true)
 	elif not target.is_empty() and target != source:
 		var pair := [source, target]
 		pair.sort()
 		if not _threads.has(pair):
-			_pins[[source, target]] = _side
-			if not spot.is_empty():
-				_pins[[target, source]] = spot.side
 			_connect_cards(source, target, true)
 	_dragged = false
 
@@ -470,7 +478,7 @@ func _key_move(event: InputEventKey) -> void:
 	_board.place(id, _mirror(panel.position, panel))
 	if _editor.visible:
 		_open_editor(id)
-	_cards.queue_redraw()
+	_strings.queue_redraw()
 
 
 func _reveal(button: Button, arranged := false) -> void:
@@ -486,8 +494,8 @@ func _reveal(button: Button, arranged := false) -> void:
 
 func _limit_pan() -> void:
 	var bounds := Rect2(Vector2.ZERO, $Plane.size)
-	for panel: Control in _panels.values():
-		bounds = bounds.merge(panel.get_rect())
+	for panel: Card in _panels.values():
+		bounds = bounds.merge(panel.area())
 	var margin := Vector2(160, 120)
 	_cards.position = _cards.position.clamp(
 		$Plane.size - bounds.end - margin, margin - bounds.position
@@ -508,21 +516,19 @@ func _begin(point: Vector2) -> void:
 	if not spot.is_empty():
 		get_viewport().set_input_as_handled()
 		_link = spot.id
-		_side = spot.side
 		_light(spot)
-		_preview.default_color = Card.BRASS
+		_preview.default_color = T.FOCUS
 		_preview.add_point(spot.point - _preview.global_position)
 		_preview.add_point(point - _preview.global_position)
 		return
 	if not $Plane.get_global_rect().has_point(point):
 		return
 	var id := _card_at(point)
-	if id.is_empty():
-		if _select_thread(point - _cards.global_position):
-			return
-		_moving = _cards
-	else:
-		_moving = _panels[id]
+	# 자료 위를 지나는 실도 눌러 끊는다. 메모와 버튼이 먼저고, 실은 가늘게 잡는다.
+	if not _note_at(point) and _select_thread(point - _cards.global_position, not id.is_empty()):
+		get_viewport().set_input_as_handled()
+		return
+	_moving = _cards if id.is_empty() else _panels[id]
 	_origin = _moving.position
 
 
@@ -530,22 +536,24 @@ func _card_at(point: Vector2) -> String:
 	if $Plane.get_global_rect().has_point(point):
 		for i in range(_cards.get_child_count() - 1, -1, -1):
 			var panel: Control = _cards.get_child(i)
-			if panel.get_global_rect().has_point(point):
+			if panel.holds(point):
 				return _panels.find_key(panel)
 	return ""
 
 
-func _select_thread(point: Vector2) -> bool:
-	var distance := (
-		(18.0 if _touch >= 0 else 12.0) / get_viewport().get_screen_transform().get_scale().x
-	)
+func _note_at(point: Vector2) -> bool:
+	var id := _card_at(point)
+	return not id.is_empty() and _panels[id].covers(point)
+
+
+func _select_thread(point: Vector2, narrow := false) -> bool:
+	var distance := 18.0 if _touch >= 0 else 12.0
+	distance /= get_viewport().get_screen_transform().get_scale().x * (2.0 if narrow else 1.0)
 	for pair: Array in _threads:
-		var path := _path(pair)
-		for i in range(1, path.size()):
-			var closest := Geometry2D.get_closest_point_to_segment(point, path[i - 1], path[i])
-			if point.distance_to(closest) < distance:
-				distance = point.distance_to(closest)
-				_selected = pair
+		var closest := Geometry2D.get_closest_point_to_segment(point, _pin(pair[0]), _pin(pair[1]))
+		if point.distance_to(closest) < distance:
+			distance = point.distance_to(closest)
+			_selected = pair
 	if _selected.is_empty():
 		return false
 	var a: String = _selected[0]
@@ -560,43 +568,20 @@ func _select_thread(point: Vector2) -> bool:
 	_label(_actions, _relation(_selected))
 	_button(_actions, _cut_text("끊기", a, b), _connect_cards.bind(a, b, false)).grab_focus()
 	_button(_actions, "취소", cancel)
-	_cards.queue_redraw()
+	_strings.queue_redraw()
 	return true
 
 
-func _path(pair: Array) -> PackedVector2Array:
-	var a := _endpoint(pair[0], pair[1])
-	var b := _endpoint(pair[1], pair[0])
-	return Ports.route(a, b, _panels.values())
-
-
-func _draw_threads() -> void:
-	for card: Card in _panels.values():
-		card.linked.clear()
-		card.queue_redraw()
+func _draw_strings() -> void:
+	_strings.draw_set_transform(_cards.position)
+	var linked := {}
 	for pair: Array in _threads:
-		var path := _path(pair)
-		for index in 2:
-			var card: Card = _panels[pair[index]]
-			card.linked.append(Ports.facing(card.get_rect(), path[0 if index == 0 else -1]))
-		_cards.draw_polyline(path, T.ACCENT if pair == _selected else T.MUTED, 2, true)
-		if _flows.has(pair):
-			_arrow(path[-1], path[-2].direction_to(path[-1]))
-		if _flows.has([pair[1], pair[0]]):
-			_arrow(path[0], path[1].direction_to(path[0]))
-
-
-func _arrow(tip: Vector2, direction: Vector2) -> void:
-	var base := tip - direction * 12
-	var side := direction.orthogonal() * 6
-	var points := PackedVector2Array([base + side, tip, base - side])
-	_cards.draw_polyline(points, get_theme_color("font_color", "Label"), 2.0)
-
-
-func _endpoint(id: String, other: String) -> Vector2:
-	var rect := _panels[id].get_rect()
-	var side := Ports.facing(rect, _panels[other].get_rect().get_center())
-	return Ports.pin(rect, _pins.get([id, other], side))
+		var back := _flows.has([pair[1], pair[0]])
+		_strings.cord(_pin(pair[0]), _pin(pair[1]), pair == _selected, _flows.has(pair), back)
+		linked[pair[0]] = true
+		linked[pair[1]] = true
+	for id: String in _panels:
+		_strings.pin(_pin(id), linked.has(id), id in _hot)
 
 
 func _relation(pair: Array) -> String:
@@ -616,7 +601,6 @@ func _shade(active: Array) -> void:
 
 
 func cancel() -> void:
-	_picked = Vector2.ZERO
 	_dragged = _moving != null
 	if _moving != null:
 		_moving.position = _origin
@@ -625,12 +609,13 @@ func cancel() -> void:
 	_light({})
 	_preview.clear_points()
 	_selected = []
-	_cards.queue_redraw()
+	_strings.queue_redraw()
 	_clear(_actions)
 	_editor.hide()
 	_shade([])
 	if not _buttons.is_empty():
-		$Status.text = "눌러 뒤집기     끌어 이동     점에서 끌어 실 잇기     실 눌러 끊기     방향키 이동 · Shift 판 이동"
+		$Status.text = "" if _tarots().is_empty() else "눌러 뒤집기     "
+		$Status.text += "끌어 이동     핀에서 끌어 실 잇기     실 눌러 끊기     방향키 이동 · Shift 판 이동"
 		for pair: Array in _threads:
 			$Status.text += "      실   " + _relation(pair)
 	if _buttons.has(_source):
@@ -680,8 +665,6 @@ func _targets(id: String, link: bool) -> void:
 
 
 func _connect_cards(id: String, other: String, link: bool) -> void:
-	if link and _picked != Vector2.ZERO:
-		_pins[[id, other]] = _picked
 	var result := _board.set_thread(id, other, link)
 	if result.has("error"):
 		_label(_actions, result.error)
