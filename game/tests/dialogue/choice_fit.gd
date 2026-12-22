@@ -23,14 +23,21 @@ func _run() -> void:
 	root.add_child(view)
 	var panel: Control = view.get_node("Dialogue")
 	var scroll: ScrollContainer = panel.get_node("Options")
-	for group: Array in GROUPS:
-		panel.run_options(group)
-		await process_frame
-		await process_frame
-		_check(panel._choices.rows[0].text != group[0], "본편 번역")
-		for button: Button in panel._choices.get_children():
-			_check(scroll.get_global_rect().encloses(button.get_global_rect()), button.text)
-		panel.cancel_options()
+	for large: bool in [false, true]:
+		view._system_settings.large = large
+		for group: Array in GROUPS:
+			panel.run_options(group)
+			await process_frame
+			await process_frame
+			_check(panel._choices.rows[0].text != group[0], "본편 번역")
+			if large:
+				_check(panel._choices.rows[0].em > 21, "확대 크기 유지")
+			_check(root.get_visible_rect().encloses(scroll.get_global_rect()), "판 안에 목록 표시")
+			_check(not scroll.get_v_scroll_bar().visible, "첫 화면에 모든 답 표시")
+			for button: Button in panel._choices.get_children():
+				_check(scroll.get_global_rect().encloses(button.get_global_rect()), button.text)
+			panel.cancel_options()
+	view._system_settings.large = false
 	panel.run_options(GROUPS[0] + GROUPS[1] + GROUPS[2])
 	await process_frame
 	await process_frame

@@ -158,7 +158,7 @@ func _fit_reading() -> void:
 			return
 		# 여섯 갈래까지 있는 견본에서도 인물을 가리지 않고 각 답을 누를 수 있게 한다.
 		# 문맥을 함께 보일 때는 긴 답이 두 줄이 되는 여유를 남긴다.
-		var room := (_options.get_rect().end.y - size.y * CHOICE_TOP) / (2.4 * maxi(count, 1))
+		var room := (_options.get_rect().end.y - _choice_min_top(count)) / (2.4 * maxi(count, 1))
 		for row: Control in _choices.rows:
 			row.em = clampi(floori(room), Tokens.DETAIL, speech.em)
 
@@ -574,6 +574,13 @@ func _show_range(first: int, last: int, total: int) -> void:
 	indicator.text = "%d–%d / %d%s" % [first, last, total, "  ↓" if last < total else ""]
 
 
+func _choice_min_top(count: int) -> float:
+	# 확대된 답을 줄이지 않고 줄바꿈으로 필요한 만큼만 판을 위로 늘린다.
+	if count <= 4 and get_parent()._system_settings.large:
+		return ceilf(Wall.LEAD * $Line/Margin/Text.em) + Tokens.MD
+	return size.y * CHOICE_TOP
+
+
 func _layout_replies(count: int) -> void:
 	if _regression.visible:
 		_options.offset_bottom = -Wall.toolbar(size)
@@ -606,7 +613,7 @@ func _layout_replies(count: int) -> void:
 		$Options/Margin.add_theme_constant_override("margin_" + side, 16 if context else 0)
 	$Options/Margin.add_theme_constant_override("margin_bottom", 0)
 	$Options/Margin.add_theme_constant_override("margin_top", 0)
-	_choices.fit_window(_options, size.y * CHOICE_TOP)
+	_choices.fit_window(_options, _choice_min_top(count))
 
 
 func run_options(options: Array) -> int:
