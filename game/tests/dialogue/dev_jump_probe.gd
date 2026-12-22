@@ -76,9 +76,42 @@ func _run() -> void:
 	view.free()
 	if OS.is_debug_build():
 		await _after_slot_confirmation(dir)
+		await _story_routes()
 	if not _failures:
 		print("개발 이동 검사 통과 · debug=", OS.is_debug_build())
 	get_tree().quit(0 if not _failures else 1)
+
+
+func _story_routes() -> void:
+	var view := ViewScene.instantiate() as View
+	add_child(view)
+	await get_tree().process_frame
+	var panel := view.get_node("DevJump")
+	var scenes: OptionButton = panel._scenes
+	var routes := {
+		"시작": "시험_시작",
+		"안내길": "시험_안내길",
+		"혼잣길": "시험_혼잣길",
+		"시연무대": "시연_무대인사",
+	}
+	for scene: String in routes:
+		_key(KEY_F12)
+		_check(panel.visible, "본편에서 F12 열기")
+		for index in range(1, scenes.item_count):
+			if scenes.get_item_text(index) == scene:
+				scenes.select(index)
+				break
+		panel._apply()
+		# 시연무대의 전환 연출이 끝나야 첫 대기점이 생긴다.
+		var deadline := Time.get_ticks_msec() + 4000
+		while view._history.current.is_empty() and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
+		_check(
+			not panel.visible and view._history.current.get("event", {}).get("글") == routes[scene],
+			"개발 이동 첫 대사 · " + scene
+		)
+	view.free()
+	await get_tree().create_timer(0.3).timeout  # 오디오 스레드가 시연 음악을 해제할 때까지 기다린다.
 
 
 func _exercise(view: View, panel: Node) -> void:

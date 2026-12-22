@@ -1,6 +1,8 @@
 extends "res://scenes/dialogue/part.gd"
 
 const SystemSettings = preload("res://scenes/dialogue/settings.runtime.gd")
+const PORTRAIT_TOP := 0.05
+const PORTRAIT_HEIGHT := 1.3
 const DEBUG_UI := "blossom/debug_ui"
 const LEGACY_MUSIC_VOLUME := 100
 const FILTER_CHANNEL_PREFIX := "filter:"
@@ -25,6 +27,8 @@ class EffectPlayback:
 	var group: RefCounted
 
 
+var assets: Dictionary = {}
+var _characters: Dictionary = {}
 var _background := ""
 var _shown_background := ""
 var _music := ""
@@ -48,6 +52,7 @@ var _reduce_shake_flash := false
 
 
 func _ready() -> void:
+	resized.connect(_place_actors)
 	_stage_label.visible = OS.is_debug_build() and ProjectSettings.get_setting(DEBUG_UI, false)
 	# 내부 뒤쪽 자식은 나중에 들어오는 인물 위, 전환막과 번쩍임 아래에 그린다.
 	_filters = Control.new()
@@ -253,8 +258,9 @@ func _reset_stage(stage: Dictionary, characters: Dictionary) -> void:
 
 
 func _draw_stage(stage: Dictionary, characters: Dictionary) -> void:
+	_characters = characters
 	for id in _order:
-		var actor: Label = _actors[id]["label"]
+		var actor: Control = _actors[id]["label"]
 		remove_child(actor)
 		actor.queue_free()
 	_actors.clear()
@@ -325,12 +331,23 @@ func _finish_transition(id: String) -> void:
 
 func _draw_background(id: String) -> void:
 	_shown_background = id
+	var path: String = assets.get(id, {}).get("경로", "")
+	# 시연·0장이 공유하는 임시 자원은 그림 연결 전까지 기존 배경색을 유지한다.
+	if path in ["res://대본/정의/시연/ferry.tres", "res://대본/정의/채광소/placeholder.tres"]:
+		path = ""
+	$Backdrop/Picture.texture = _texture(path)
 	_backdrop.color = (
 		_initial_color
 		if id.is_empty()
 		else Color.from_hsv(posmod(hash(id), 360) / 360.0, 0.42, 0.30)
 	)
 	_update_stage_label()
+
+
+func _texture(path: String) -> Texture2D:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 func _sync_effect_settings() -> void:
@@ -400,7 +417,7 @@ func _play_actor(
 	var id: String = effect["인물"]
 	var entering: bool = effect["종류"] == "등장"
 	var existing := _actors.has(id)
-	var actor: Label
+	var actor: Control
 	if entering:
 		_show_actor(id, effect["표정"], characters[id]["이름"])
 		actor = _actors[id]["label"]
@@ -424,54 +441,98 @@ func _play_actor(
 		playback.settle = slide.bind(0.0)
 
 
-func _slide_actor(progress: float, actor: Label, left: bool) -> void:
+func _slide_actor(progress: float, actor: Control, left: bool) -> void:
 	var anchor_x := actor.anchor_left * size.x
 	var outside := -actor.size.x if left else size.x
 	actor.position.x = lerpf(anchor_x, outside, progress)
 
 
-func _remove_actor(id: String) -> Label:
+func _remove_actor(id: String) -> Control:
 	if not _actors.has(id):
 		return null
-	var actor: Label = _actors[id]["label"]
+	var actor: Control = _actors[id]["label"]
 	_actors.erase(id)
 	_order.erase(id)
 	_place_actors()
 	return actor
 
 
-func _discard_actor(actor: Label) -> void:
+func _discard_actor(actor: Control) -> void:
 	actor.hide()
 	actor.queue_free()
 
 
 func _show_actor(id: String, expression: String, name_key: String) -> void:
-	if not _actors.has(id):
-		var label := Label.new()
-		label.visible = _actors_visible
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var rectangle := StyleBoxFlat.new()
-		rectangle.bg_color = Color.from_hsv(posmod(hash(id), 360) / 360.0, 0.28, 0.45)
-		label.add_theme_stylebox_override("normal", rectangle)
-		add_child(label)
-		label.set_anchor_and_offset(SIDE_TOP, 0.3, 0.0, true)
-		label.set_anchor_and_offset(SIDE_BOTTOM, 0.6, 0.0)
-		_actors[id] = {"label": label}
-		_order.append(id)
-		_place_actors()
+	var pictures: Dictionary = _characters.get(id, {}).get("그림", {})
+	var texture := _texture(pictures.get(expression, ""))
+	var actor: Control = _actors.get(id, {}).get("label")
+	if actor == null or (actor is Label) != (texture == null):
+		var previous := actor
+		actor = _actor_box(id) if texture == null else _portrait()
+		actor.visible = _actors_visible
+		add_child(actor)
+		if previous == null:
+			_order.append(id)
+		else:
+			move_child(actor, previous.get_index())
+			_discard_actor(previous)
+		_actors[id] = {"label": actor}
 	_actors[id]["expression"] = expression
-	if _stage_label.visible:
-		_actors[id]["label"].text = "%s\n%s" % [tr(name_key), expression]
+	if actor is AspectRatioContainer:
+		actor.ratio = texture.get_size().aspect()
+		actor.get_child(0).texture = texture
+	elif _stage_label.visible:
+		actor.text = "%s\n%s" % [tr(name_key), expression]
+	_place_actors()
+
+
+func _actor_box(id: String) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var rectangle := StyleBoxFlat.new()
+	rectangle.bg_color = Color.from_hsv(posmod(hash(id), 360) / 360.0, 0.28, 0.45)
+	label.add_theme_stylebox_override("normal", rectangle)
+	label.anchor_top = 0.3
+	label.anchor_bottom = 0.6
+	return label
+
+
+func _portrait() -> AspectRatioContainer:
+	var frame := AspectRatioContainer.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.alignment_vertical = AspectRatioContainer.ALIGNMENT_END
+	frame.anchor_top = PORTRAIT_TOP
+	var picture := TextureRect.new()
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame.add_child(picture)
+	return frame
+
+
+func speaker_position(id: Variant) -> float:
+	if not _actors.has(id):
+		return .5
+	var actor: Control = _actors[id]["label"]
+	return (actor.anchor_left + actor.anchor_right) / 2
 
 
 func _place_actors() -> void:
 	var spacing := 1.0 / (_order.size() + 1)
 	for index in range(_order.size()):
-		var label: Label = _actors[_order[index]]["label"]
+		var actor: Control = _actors[_order[index]]["label"]
 		var center := spacing * (index + 1)
-		label.set_anchor_and_offset(SIDE_LEFT, center - spacing * 0.42, 0.0, true)
-		label.set_anchor_and_offset(SIDE_RIGHT, center + spacing * 0.42, 0.0)
+		var left := center - spacing * 0.42
+		var right := center + spacing * 0.42
+		if actor is AspectRatioContainer:
+			# 기존 자리 사이의 중점을 경계로 삼고 양 끝은 화면 가장자리까지 쓴다.
+			left = 0.0 if index == 0 else center - spacing * 0.5
+			right = 1.0 if index == _order.size() - 1 else center + spacing * 0.5
+			# 폭 때문에 줄어든 그림도 화면 아래에서 뜨지 않게 한다.
+			var height: float = (right - left) * size.aspect() / actor.ratio
+			actor.anchor_bottom = maxf(1.0, PORTRAIT_TOP + minf(PORTRAIT_HEIGHT, height))
+		actor.set_anchor_and_offset(SIDE_LEFT, left, 0.0, true)
+		actor.set_anchor_and_offset(SIDE_RIGHT, right, 0.0)
 
 
 func _play_tone(player: AudioStreamPlayer, id: String, loop: bool) -> void:

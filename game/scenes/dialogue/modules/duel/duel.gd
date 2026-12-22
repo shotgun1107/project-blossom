@@ -15,18 +15,17 @@ const TIMEOUT := 0.8
 const CONFIRM := Rect2(668, 265, 228, 158)
 const TOGGLE := Rect2(548, 464, 348, 48)
 const STRIP := Rect2(64, 282, 832, 160)
-const INK := Color("10222b")
-const PAPER := Color("fff4dd")
-const SOFT := Color("bad1d6")
-const JADE := Color("76e1bf")
-const CORAL := Color("ff9986")
-const GOLD := Color("f5ca86")
+const T = preload("res://scenes/common/blossom_theme.gd")
+const Entry = preload("res://scenes/dialogue/modules/module_entry.gd")
+const Command = preload("res://scenes/dialogue/modules/module_command.gd")
 
 # 슬롯에는 지난 합의 보정만 남기고, 다음 합은 현재 설정으로 진행한다.
 var timing_enabled: bool:
 	get:
 		return _system_settings.value("duel_timing")
 
+var _kit: T = preload("res://scenes/common/blossom_theme.tres")
+var _cards: Array[Entry] = []
 var _rules := Rules.new()
 var _phase := Phase.CLOSED
 var _elapsed := 0.0
@@ -35,10 +34,23 @@ var _row := 0
 var _choice: Array[int] = [0, 0]
 var _pressed: int = Target.NONE
 
+@onready var _command := Command.new()
 @onready var _system_settings := get_node("/root/DialogueSystemSettings") as SystemSettings
 
 
 func _ready() -> void:
+	theme = _kit
+	_kit.changed.connect(queue_redraw)
+	add_child(_command)
+	_command.hide()
+	for index in Target.CONFIRM:
+		var entry := Entry.new()
+		_cards.append(entry)
+		add_child(entry)
+		entry.hide()
+		var box := _card_rect(index)
+		entry.position = box.position
+		entry.size = Vector2(box.size.x, 44)
 	_system_settings.settings_changed.connect(queue_redraw)
 	set_process(false)
 	grab_focus()
@@ -182,7 +194,7 @@ func _resolve(bonus: int, parry_note := "") -> void:
 
 func _text(x: float, y: float, width: float, value: String, pixels: int, color: Color) -> void:
 	draw_string(
-		get_theme_default_font(),
+		_kit.voice if pixels >= T.SPEECH else _kit.default_font,
 		Vector2(x, y),
 		value,
 		HORIZONTAL_ALIGNMENT_CENTER,
@@ -193,54 +205,53 @@ func _text(x: float, y: float, width: float, value: String, pixels: int, color: 
 
 
 func _draw() -> void:
+	for entry in _cards:
+		entry.visible = _phase == Phase.PICK
+	_command.visible = _phase in [Phase.PICK, Phase.BETWEEN, Phase.RESULT]
 	if _phase == Phase.CLOSED:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), INK)
-	draw_rect(Rect2(64, 61, 4, 22), GOLD)
-	_text(75, 79, 136, "일대일 비무", 22, GOLD)
-	draw_line(Vector2(64, 101), Vector2(896, 101), Color("36515a"))
-	_health(64, "나", _rules.health, Rules.HEALTH, JADE)
+	draw_rect(Rect2(Vector2.ZERO, size), T.BACKGROUND)
+	_text(749 if _kit.right else 75, 78, 136, "일대일 비무", 22, T.TEXT)
+	_health(64, "나", _rules.health, Rules.HEALTH, T.COPY)
 	var rival: Dictionary = Rules.OPPONENTS[_rules.opponent]
-	_health(558, rival["이름"], _rules.rival, rival["체력"], CORAL)
-	_text(211, 78, 386, _deck_hint(), 16, JADE)
+	_health(558, rival["이름"], _rules.rival, rival["체력"], T.DANGER)
+	_text(211, 78, 538, _deck_hint(), T.LABEL, T.MUTED)
 	var turn := _rules.history.size()
 	var resolved := _phase in [Phase.BETWEEN, Phase.RESULT]
-	_text(405, 156, 150, "제 %d 합" % (turn if resolved else turn + 1), 25, GOLD)
+	_text(405, 156, 150, "제 %d 합" % (turn if resolved else turn + 1), 25, T.TEXT)
 	var context := _match_context()
 	if context != "":
-		_text(64, 195, 832, context, 17, SOFT)
+		_text(64, 195, 832, context, 17, T.MUTED)
 	if _phase == Phase.PARRY:
 		_draw_parry()
 		return
-	draw_rect(CONFIRM, JADE)
 	if resolved:
 		var last: Dictionary = _rules.history.back()
 		var heading := "턴 사이   ·   지금 저장할 수 있습니다"
 		if _phase == Phase.RESULT:
 			heading = _result_text()
-		_text(64, 235, 832, heading, 21, CORAL if _rules.result() == "패배" else GOLD)
-		_text(64, 308, 574, "%s  +  %s" % [last["초식"], last["심법"]], 24, PAPER)
-		_text(64, 354, 574, _rules.report, 22, SOFT)
+		_text(64, 235, 832, heading, 21, T.DANGER if _rules.result() == "패배" else T.TEXT)
+		_text(64, 308, 574, "%s  +  %s" % [last["초식"], last["심법"]], 24, T.TEXT)
+		_text(64, 354, 574, _rules.report, 22, T.MUTED)
 		if _rules.intent(turn - 1) != "일반":
 			var fallback: String = ["방어 보정 +0", "자동 방어 +1", "✓ 성공 · 방어 +2"][int(last["보정"])]
 			var note := fallback if _parry_note.is_empty() else _parry_note
-			_text(64, 398, 574, "합 쳐내기   ·   " + note, 18, CORAL if note.begins_with("×") else JADE)
-		_text(668, 340, 228, "계속" if _phase == Phase.RESULT else "다음 합", 26, INK)
+			_text(
+				64,
+				398,
+				574,
+				"합 쳐내기   ·   " + note,
+				18,
+				T.DANGER if note.begins_with("×") else T.COPY
+			)
+		_command.place("계속" if _phase == Phase.RESULT else "다음 합", Rect2(668, 296, 228, 66))
 	else:
 		_draw_hand(turn)
-	_text(668, 392, 228, "Enter", 18, INK)
+	_text(668, 391, 228, "Enter", T.LABEL, T.MUTED)
 	if _phase == Phase.RESULT:
 		return
-	draw_rect(TOGGLE, Color("1d343f"))
 	var mode := "켜짐" if timing_enabled else "꺼짐 · 강공/필살 자동 방어 +1"
-	_text(
-		TOGGLE.position.x,
-		494,
-		TOGGLE.size.x,
-		"T · 쳐내기 " + mode,
-		17,
-		JADE if timing_enabled else PAPER
-	)
+	_text(TOGGLE.position.x, 485, TOGGLE.size.x, "T · 쳐내기 " + mode, T.LABEL, T.TEXT)
 
 
 func _match_context() -> String:
@@ -256,41 +267,46 @@ func _result_text() -> String:
 
 
 func _health(x: float, who: String, value: int, total: int, color: Color) -> void:
-	_text(x, 139, 338, "%s     %d / %d" % [who, value, total], 21, PAPER)
-	draw_rect(Rect2(x, 154, 338, 9), Color("334a52"))
-	draw_rect(Rect2(x, 154, 338.0 * value / total, 9), color)
+	_text(x, 139, 338, "%s     %d / %d" % [who, value, total], 21, T.TEXT)
+	draw_rect(Rect2(x, 154, 338, 3), T.LINE)
+	draw_rect(Rect2(x, 154, 338.0 * value / total, 3), color)
 
 
 func _draw_hand(turn: int) -> void:
 	var attack := "상대의 수   ·   %s %d" % [_rules.intent(turn), _rules.power()]
 	if _rules.heavy():
 		attack += "    /    확정 뒤 Enter 또는 클릭으로 쳐내기" if timing_enabled else "    /    자동 방어 +1"
-	_text(64, 236, 832, attack, 21, CORAL if _rules.heavy() else PAPER)
+	_text(64, 236, 832, attack, 21, T.DANGER if _rules.heavy() else T.TEXT)
 	for row in 2:
 		var y := 265 + row * 84
-		_text(60, y + 44, 92, "초식" if row == 0 else "심법", 20, GOLD if row == _row else SOFT)
-		if row == _row:
-			draw_colored_polygon(
-				PackedVector2Array([Vector2(64, y + 30), Vector2(76, y + 37), Vector2(64, y + 44)]),
-				GOLD
-			)
+		_text(60, y + 44, 92, "초식" if row == 0 else "심법", 20, T.ACCENT if row == _row else T.MUTED)
 		for col in 2:
-			var box := _card_rect(row * 2 + col)
-			var card: String = _rules.hand[row][col]
-			var hint := _card_hint(card)
-			var chosen: bool = col == _choice[row]
-			draw_rect(box, Color("374544") if chosen else Color("1d343f"))
-			if chosen:
-				draw_rect(box, GOLD, false, 2)
-			_text(box.position.x, y + 30, box.size.x, card, 21, GOLD if chosen else PAPER)
-			_text(box.position.x, y + 58, box.size.x, hint, 16, SOFT)
+			var index := row * 2 + col
+			var entry := _cards[index]
+			entry.text = _rules.hand[row][col]
+			entry.current = col == _choice[row]
+			entry.pointed = entry.current and row == _row
+			var x := entry.position.x
+			var hint := _card_hint(entry.text)
+			var w := (
+				_kit.default_font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, T.LABEL).x
+			)
+			var edge := 1.04 * entry.em
+			_text(
+				x + (entry.size.x - w - edge if _kit.right else edge),
+				y + 61,
+				w,
+				hint,
+				T.LABEL,
+				T.MUTED
+			)
 	var stats := _rules.effect(_rules.hand[0][_choice[0]], _rules.hand[1][_choice[1]])
-	_text(668, 312, 228, "패 확정", 25, INK)
-	_text(668, 351, 228, "공격 %d   방어 %d" % [stats.x, stats.y], 19, INK)
+	_command.place("패 확정", Rect2(668, 268, 228, 60))
+	_text(668, 351, 228, "공격 %d   방어 %d" % [stats.x, stats.y], 19, T.TEXT)
 	if _rules.heavy() and timing_enabled:
-		_text(64, 451, 574, "쳐내기 예시   ·   흰 선이 초록 구간에 닿으면 Enter / 클릭", 16, SOFT)
+		_text(64, 451, 574, "쳐내기 예시   ·   흰 선이 금빛 구간에 닿으면 Enter / 클릭", 16, T.MUTED)
 		_draw_gauge(Rect2(668, 439, 228, 10), HIT_START)
-	_text(64, 494, 472, "방향키 또는 클릭으로 초식과 심법을 고르세요.", 18, SOFT)
+	_text(64, 485, 472, "방향키 또는 클릭으로 초식과 심법을 고르세요.", T.LABEL, T.MUTED)
 
 
 func _deck_hint() -> String:
@@ -322,26 +338,26 @@ func _card_hint(card: String) -> String:
 
 
 func _draw_parry() -> void:
-	_text(64, 237, 832, "합 쳐내기", 25, GOLD)
-	draw_rect(STRIP, Color("1d343f"))
+	_text(64, 237, 832, "합 쳐내기", 25, T.TEXT)
+	draw_rect(STRIP, T.PANEL)
 	_draw_gauge(Rect2(112, 333, 736, 16), _elapsed)
-	_text(64, 406, 832, "흰 선이 초록 구간에 닿으면 Enter 또는 이곳을 클릭", 18, PAPER)
+	_text(64, 406, 832, "흰 선이 금빛 구간에 닿으면 Enter 또는 이곳을 클릭", 18, T.TEXT)
 
 
 func _draw_gauge(bar: Rect2, elapsed: float) -> void:
 	var scale_x := bar.size.x / TIMEOUT
-	draw_rect(bar, Color("405962"))
+	draw_rect(bar, T.LINE)
 	draw_rect(
 		Rect2(
 			bar.position + Vector2(HIT_START * scale_x, 0),
 			Vector2((HIT_END - HIT_START) * scale_x, bar.size.y)
 		),
-		JADE
+		T.ACCENT
 	)
 	draw_rect(
 		Rect2(
 			bar.position + Vector2(elapsed * scale_x - 2, -bar.size.y / 2),
 			Vector2(4, bar.size.y * 2)
 		),
-		PAPER
+		T.TEXT
 	)

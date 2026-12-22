@@ -6,9 +6,10 @@ from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
+from .board_schema import Card, load_cards
 from .condition import Condition, parse_condition
 from .investigation_schema import load_investigations
-from .keys import SourceText, TextKeys, yaml_files
+from .keys import SourceText, TextKeys, section_title_key, yaml_files
 from .loader import (
     DialogueError,
     FieldPath,
@@ -30,9 +31,10 @@ from .schema import (
     _mapping,
     _record,
     _string,
-    load_clues,
+    load_clue_document,
     validate_assets,
     validate_characters,
+    validate_clues,
     validate_variables,
 )
 from .stage_effect import (
@@ -140,6 +142,7 @@ class _SceneCompiler:
         destinations: set[str],
         keys: TextKeys,
         *,
+        cards: dict[str, Card],
         modules: dict[str, Module],
         investigation_numbers: dict[str, int | None],
         stage_defaults: StageDefaults | None,
@@ -150,6 +153,7 @@ class _SceneCompiler:
         self.definitions = definitions
         self.destinations = destinations
         self.keys = keys
+        self.cards = cards
         self.modules = modules
         self.investigation_numbers = investigation_numbers
         self.stage_defaults = stage_defaults
@@ -213,6 +217,13 @@ class _SceneCompiler:
             compiled = self._stage_effect(field, argument)
         elif op in _CHANGES:
             compiled = self._change(field, argument, op)
+        elif op == "카드획득":
+            compiled = _id(self.doc, field, _string(self.doc, field, argument))
+            if compiled not in self.cards:
+                raise DialogueError(
+                    self.doc.location(field),
+                    f"카드 {compiled!r}가 선언되지 않았습니다. 카드.yml에 선언된 ID를 쓰세요.",
+                )
         elif op == "단서획득":
             compiled = self._clue(field, argument)
         elif op == "복귀점":
@@ -479,11 +490,13 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
     script = game_dir / "대본"
     defs_dir = script / "정의"
     characters = load_yaml(defs_dir / "인물.yml")
+    clue_doc = load_clue_document(defs_dir)
+    clues = validate_clues(clue_doc) if clue_doc else {}
     definitions = Definitions(
-        characters=validate_characters(characters),
-        variables=validate_variables(load_yaml(defs_dir / "상태.yml")),
+        characters=validate_characters(characters, game_dir),
+        variables=validate_variables(load_yaml(defs_dir / "상태.yml"), clues),
         assets=validate_assets(load_yaml(defs_dir / "자원.yml"), game_dir),
-        clues=load_clues(defs_dir),
+        clues=clues,
     )
     stage_defaults = load_stage_defaults(defs_dir)
     scene_files = _scene_files(script / "장면")
@@ -516,6 +529,12 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
     }
     for actor, name_key in name_keys.items():
         keys.require(name_key, characters.location((actor, "이름")), name=True)
+    # 기록과 슬롯은 편의 시작 장면에 대응하는 선택적 표시 이름을 읽는다.
+    for scene, file in scene_files.items():
+        title = section_title_key(scene)
+        if title is not None and title in keys.texts:
+            keys.require(title, SourceLocation(file))
+    cards = load_cards(defs_dir, keys)
     checkpoints = _Checkpoints()
     scenes = {
         scene: _SceneCompiler(
@@ -523,6 +542,7 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
             definitions,
             destinations,
             keys,
+            cards=cards,
             modules=modules,
             investigation_numbers=investigation_numbers,
             stage_defaults=stage_defaults,
@@ -532,6 +552,11 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
         for scene, file in scene_files.items()
     }
     checkpoints.check_references()
+    for checkpoint, location in checkpoints.declarations.items():
+        keys.require(checkpoint, location, name=True)
+    if clue_doc:
+        for clue in clues:
+            keys.require(clue, clue_doc.location((clue,), key=True), name=True)
     keys.check_orphans()
     _check_placeholders(keys.texts, name_keys)
     bundle: dict[str, object] = {
@@ -547,6 +572,8 @@ def compile_with_texts(game_dir: Path | str) -> tuple[bytes, dict[str, SourceTex
         bundle["modules"] = modules
     if investigations:
         bundle["investigations"] = investigations
+    if cards:
+        bundle["cards"] = cards
     if definitions.clues:
         bundle["clues"] = definitions.clues
     if stage_defaults is not None:

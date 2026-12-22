@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scenes/dialogue/view.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/stage.gd" id="2"]
@@ -11,29 +11,15 @@
 [ext_resource type="Script" path="res://scenes/dialogue/ending.gd" id="ending"]
 [ext_resource type="Script" path="res://scenes/dialogue/menu_hint.gd" id="menu_hint"]
 [ext_resource type="Script" path="res://scenes/dialogue/system_menu.gd" id="system_menu"]
+[ext_resource type="Script" path="res://scenes/dialogue/board_input.gd" id="board_input"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue/board_view.tscn" id="board_view"]
 [ext_resource type="Theme" path="res://scenes/common/blossom_theme.tres" id="theme"]
 
-[sub_resource type="StyleBoxFlat" id="EndingPanel"]
-content_margin_left = 20.0
-content_margin_top = 12.0
-content_margin_right = 20.0
-content_margin_bottom = 12.0
-bg_color = Color(0.09, 0.075, 0.125, 0.95)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+[ext_resource type="Script" path="res://scenes/dialogue/speech.gd" id="speech"]
 
-[sub_resource type="StyleBoxFlat" id="RegressionPanel"]
-content_margin_left = 12.0
-content_margin_top = 8.0
-content_margin_right = 12.0
-content_margin_bottom = 8.0
-bg_color = Color(0.12, 0.125, 0.17, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+[ext_resource type="Script" path="res://scenes/dialogue/wall.gd" id="wall"]
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
 
 [node name="DialogueView" type="Control"]
 top_level = true
@@ -54,6 +40,13 @@ anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0.15, 0.10, 0.16, 1)
 
+[node name="Picture" type="TextureRect" parent="Stage/Backdrop"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
 [node name="StageLabel" type="Label" parent="Stage"]
 visible = false
 offset_left = 24.0
@@ -63,6 +56,12 @@ offset_top = 62.0
 bus = &"Music"
 
 [node name="Sound" type="Node" parent="Stage"]
+
+[node name="EndingBackdrop" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="ModuleHost" type="Control" parent="."]
 anchor_right = 1.0
@@ -148,21 +147,28 @@ mouse_filter = 2
 theme = ExtResource("theme")
 script = ExtResource("3")
 
-[node name="PlaybackControls" type="HBoxContainer" parent="Dialogue"]
+[node name="Shade" type="Control" parent="Dialogue"]
+visible = false
 anchor_top = 1.0
 anchor_bottom = 1.0
+anchor_right = 1.0
+mouse_filter = 2
+script = ExtResource("wall")
+
+[node name="PlaybackControls" type="Control" parent="Dialogue"]
+mouse_filter = 2
 
 [node name="Skip" type="Button" parent="Dialogue/PlaybackControls"]
 layout_mode = 2
 theme_type_variation = &"MenuItem"
 toggle_mode = true
-text = "넘기기 · 꺼짐"
+text = "넘기기"
 
 [node name="Auto" type="Button" parent="Dialogue/PlaybackControls"]
 layout_mode = 2
 theme_type_variation = &"MenuItem"
 toggle_mode = true
-text = "자동 · 꺼짐"
+text = "자동"
 
 [node name="SkipMode" type="OptionButton" parent="Dialogue/PlaybackControls"]
 visible = false
@@ -173,18 +179,26 @@ popup/item_0/id = 0
 popup/item_1/text = "전체 대사"
 popup/item_1/id = 1
 
-[node name="QuickControls" type="HBoxContainer" parent="Dialogue"]
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-alignment = 2
+[node name="QuickControls" type="Control" parent="Dialogue"]
+mouse_filter = 2
+
+[node name="Menu" type="Button" parent="Dialogue/QuickControls"]
+theme_type_variation = &"MenuItem"
+text = "메뉴"
+tooltip_text = "시스템 메뉴 (Esc)"
 
 [node name="Backlog" type="Button" parent="Dialogue/QuickControls"]
 theme_type_variation = &"MenuItem"
 text = "기록"
 
+[node name="OpenBoard" type="Button" parent="Dialogue/QuickControls"]
+theme_type_variation = &"MenuItem"
+action_mode = 0
+text = "보드"
+tooltip_text = "추리 보드 (B)"
+
 [node name="Save" type="Button" parent="Dialogue/QuickControls"]
+visible = false
 layout_mode = 2
 theme_type_variation = &"MenuItem"
 text = "빠른 저장"
@@ -195,45 +209,37 @@ visible = false
 layout_mode = 2
 text = "빠른 불러오기 (F9)"
 
-[node name="Menu" type="Button" parent="Dialogue/QuickControls"]
-theme_type_variation = &"MenuItem"
-text = "메뉴"
-tooltip_text = "시스템 메뉴 (Esc)"
+[node name="Write" type="Button" parent="Dialogue/QuickControls"]
+visible = false
+text = "저장"
+
+[node name="Read" type="Button" parent="Dialogue/QuickControls"]
+visible = false
+text = "불러오기"
+
+[node name="Preferences" type="Button" parent="Dialogue/QuickControls"]
+visible = false
+text = "설정"
 
 [node name="Line" type="PanelContainer" parent="Dialogue"]
 visible = false
-theme_type_variation = &"DialogueBox"
+theme_override_styles/panel = SubResource("clear")
+anchor_left = 0.087
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.913
 anchor_bottom = 1.0
-offset_left = 32.0
-offset_top = -182.0
-offset_right = -32.0
-offset_bottom = -36.0
 grow_vertical = 0
 
 [node name="Margin" type="MarginContainer" parent="Dialogue/Line"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 12
 
-[node name="Text" type="VBoxContainer" parent="Dialogue/Line/Margin"]
+[node name="Text" type="BaseButton" parent="Dialogue/Line/Margin"]
 layout_mode = 2
-mouse_filter = 2
+script = ExtResource("speech")
 
 [node name="Speaker" type="Label" parent="Dialogue/Line/Margin/Text"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"NamePlate"
-
-[node name="Body" type="Label" parent="Dialogue/Line/Margin/Text"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_type_variation = &"DialogueText"
-autowrap_mode = 3
+mouse_filter = 2
 
 [node name="Advance" type="Button" parent="Dialogue/Line/Margin/Text"]
 layout_mode = 2
@@ -266,7 +272,7 @@ anchor_right = 0.8
 anchor_bottom = 1.0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("RegressionPanel")
+theme_override_styles/panel = SubResource("clear")
 
 [node name="Details" type="VBoxContainer" parent="Dialogue/Regression"]
 layout_mode = 2
@@ -274,7 +280,6 @@ mouse_filter = 2
 
 [node name="Destination" type="Label" parent="Dialogue/Regression/Details"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -300,77 +305,80 @@ visible = false
 anchor_right = 1.0
 offset_top = 99.0
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.0627451, 0.133333, 0.168627, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 
 [node name="Ending" type="PanelContainer" parent="Dialogue"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("clear")
 visible = false
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -320.0
-offset_top = -122.0
-offset_right = 320.0
-offset_bottom = -26.0
-theme_override_styles/panel = SubResource("EndingPanel")
 script = ExtResource("ending")
 
 [node name="Layout" type="VBoxContainer" parent="Dialogue/Ending"]
 layout_mode = 2
-theme_override_constants/separation = 7
+size_flags_vertical = 4
+theme_override_constants/separation = 16
+
+[node name="Caption" type="Label" parent="Dialogue/Ending/Layout"]
+layout_mode = 2
+text = "엔딩 코드"
+horizontal_alignment = 1
 
 [node name="Row" type="HBoxContainer" parent="Dialogue/Ending/Layout"]
 layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Caption" type="Label" parent="Dialogue/Ending/Layout/Row"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.88, 1)
-text = "엔딩 코드"
+theme_override_constants/separation = 18
+alignment = 1
 
 [node name="Code" type="LineEdit" parent="Dialogue/Ending/Layout/Row"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_uneditable_color = Color(1, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 17
 editable = false
 select_all_on_focus = true
+expand_to_text_length = true
 alignment = 1
 
 [node name="Copy" type="Button" parent="Dialogue/Ending/Layout/Row"]
-custom_minimum_size = Vector2(90, 40)
 layout_mode = 2
 text = "복사"
 
 [node name="Message" type="Label" parent="Dialogue/Ending/Layout"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.84, 0.95, 1)
 horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Dialogue/Ending/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 32
+alignment = 1
+
+[node name="Community" type="Button" parent="Dialogue/Ending/Layout/Actions"]
+layout_mode = 2
+text = "커뮤니티"
+
+[node name="Return" type="Button" parent="Dialogue/Ending/Layout/Actions"]
+layout_mode = 2
+text = "타이틀로"
 
 [node name="SystemShade" type="ColorRect" parent="."]
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="HistoryControls" type="VBoxContainer" parent="."]
+[node name="HistoryControls" type="Control" parent="."]
 visible = false
-anchor_top = 0.14
-anchor_bottom = 0.14
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 script = ExtResource("system_menu")
 
 [node name="Resume" type="Button" parent="HistoryControls"]
-text = "돌아가기"
+text = "계속하기"
 
 [node name="Rewind" type="Button" parent="HistoryControls"]
 layout_mode = 2
 text = "되감기"
 
 [node name="OpenBacklog" type="Button" parent="HistoryControls"]
-layout_mode = 2
-text = "기록"
+text = "대사 기록"
 
 [node name="OpenSettings" type="Button" parent="HistoryControls"]
 layout_mode = 2
@@ -378,10 +386,16 @@ text = "설정"
 
 [node name="OpenSlots" type="Button" parent="HistoryControls"]
 layout_mode = 2
-text = "저장 · 불러오기"
+text = "불러오기"
+
+[node name="Write" type="Button" parent="HistoryControls"]
+text = "저장"
+
+[node name="QuickSave" type="Button" parent="HistoryControls"]
+text = "빠른 저장"
 
 [node name="QuickLoad" type="Button" parent="HistoryControls"]
-text = "빠른 불러오기 (F9)"
+text = "빠른 불러오기"
 
 [node name="ReturnToTitle" type="Button" parent="HistoryControls"]
 layout_mode = 2
@@ -392,7 +406,7 @@ text = "게임 종료"
 
 [node name="Keys" type="Label" parent="HistoryControls"]
 theme_type_variation = &"Hint"
-text = "Esc 돌아가기 · F5 빠른 저장 · F9 빠른 불러오기"
+visible = false
 
 [node name="Backlog" type="PanelContainer" parent="."]
 visible = false
@@ -480,3 +494,29 @@ offset_bottom = 40.0
 text = "닫기"
 
 [node name="Confirm" parent="." instance=ExtResource("confirm")]
+
+[node name="Board" type="Panel" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+script = ExtResource("board_input")
+
+[node name="Background" type="PanelContainer" parent="Board"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Title" type="Label" parent="Board"]
+offset_left = 16.0
+offset_bottom = 40.0
+text = "추리 보드"
+vertical_alignment = 1
+
+[node name="Close" type="Button" parent="Board"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -112.0
+offset_bottom = 40.0
+text = "닫기 (B)"
+
+[node name="Content" parent="Board" instance=ExtResource("board_view")]

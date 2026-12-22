@@ -5,8 +5,9 @@ import re
 import sys
 from pathlib import Path
 
+from .keys import yaml_files
 from .loader import DialogueError, SourceLocation, load_yaml
-from .schema import validate_characters, validate_texts
+from .schema import _id, _string, load_clues, validate_characters, validate_texts
 
 Position = tuple[Path, int]
 
@@ -130,7 +131,7 @@ def _read_mapping(
                 )
             if key in name_keys:
                 raise DialogueError(
-                    location, f"인물 이름 키 {key!r}는 표시 문구에 대응할 수 없습니다."
+                    location, f"표시 이름 키 {key!r}는 표시 문구에 대응할 수 없습니다."
                 )
             if (source, number) in references:
                 raise DialogueError(
@@ -143,6 +144,22 @@ def _read_mapping(
             references[source, number] = key
             key_locations[key] = location
     return references
+
+
+def _section_titles(files: list[Path]) -> set[str]:
+    from .keys import section_title_key, yaml_files
+
+    roots = {
+        file.parent.parent.parent
+        for file in files
+        if file.parent.name == "ko" and file.parent.parent.name == "글"
+    }
+    return {
+        title
+        for root in roots
+        for scene in yaml_files(root / "장면")
+        if (title := section_title_key(scene.stem)) is not None
+    }
 
 
 def _read_texts(files: list[Path]) -> dict[str, tuple[str, SourceLocation]]:
@@ -159,6 +176,19 @@ def _read_texts(files: list[Path]) -> dict[str, tuple[str, SourceLocation]]:
     return texts
 
 
+def _notice_keys(definitions: Path) -> set[str]:
+    keys = set(load_clues(definitions))
+    for file in yaml_files(definitions.parent / "장면"):
+        doc = load_yaml(file)
+        if not isinstance(doc.data, list):
+            raise DialogueError(doc.location(), "장면은 명령 배열이어야 합니다.")
+        for index, command in enumerate(doc.data):
+            if isinstance(command, dict) and set(command) == {"복귀점"}:
+                field = (index, "복귀점")
+                keys.add(_id(doc, field, _string(doc, field, command["복귀점"])))
+    return keys
+
+
 def compare(
     manuscripts: list[Path],
     mapping: Path,
@@ -171,12 +201,14 @@ def compare(
     for file in sources.values():
         originals.update(_read_manuscript(file))
 
-    name_keys = set()
+    name_keys = _section_titles(text_files)
     if characters is not None:
-        name_keys = {
+        name_keys |= {
             actor["이름"]
             for actor in validate_characters(load_yaml(characters)).values()
         }
+        if characters.parent.name == "정의":
+            name_keys.update(_notice_keys(characters.parent))
     references = _read_mapping(mapping, sources, name_keys)
     texts = _read_texts(text_files)
 
@@ -219,7 +251,9 @@ def main() -> None:
     parser.add_argument("--mapping", type=Path, required=True, help="글 키 대응표 YAML")
     parser.add_argument("--texts", action="append", type=Path, required=True)
     parser.add_argument(
-        "--characters", type=Path, help="공유 이름 키를 선언한 정의/인물.yml"
+        "--characters",
+        type=Path,
+        help="인물·단서·복귀점 이름을 확인할 대본의 정의/인물.yml",
     )
     args = parser.parse_args()
     try:

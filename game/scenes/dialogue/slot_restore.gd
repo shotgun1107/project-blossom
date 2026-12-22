@@ -1,6 +1,6 @@
 extends RefCounted
 
-const ClueStore = preload("res://dialogue/clues.gd")
+const DemoClues = preload("res://scenes/dialogue/demo_clues.gd")
 const History = preload("res://dialogue/history.gd")
 const ModuleCheckpoint = preload("res://scenes/dialogue/module_checkpoint.gd")
 const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
@@ -20,7 +20,7 @@ static func read_start(path: String, directory: String, slot: int) -> Dictionary
 		return saved
 	# 타이틀과 같은 사용자 데이터 폴더에서 읽고, 검증을 마치기 전에는 화면을 바꾸지 않는다.
 	var clue_path := directory.get_base_dir().path_join("clues.json")
-	var clue_store := ClueStore.new(clue_path, program.get("clues", {}))
+	var clue_store := DemoClues.new(clue_path, program.get("clues", {}))
 	var loaded := clue_store.load_clues()
 	if loaded.has("error"):
 		return loaded
@@ -35,6 +35,14 @@ static func read_start(path: String, directory: String, slot: int) -> Dictionary
 
 static func read_program(path: String) -> Dictionary:
 	return ProgramSource.new().read(path)
+
+
+static func read_new_game(path: String) -> Dictionary:
+	var data := read_program(path)
+	# 본편 새 게임만 0장으로 직행한다. 이전 저장과 제작용 장면의 커서는 그대로 둔다.
+	if not data.has("error") and data.program.scenes.has("제0장_402_시작"):
+		data.program.entry = "제0장_402_시작"
+	return data
 
 
 static func load_resume(
@@ -113,6 +121,7 @@ static func regress(
 	var step := Runner.step(program, cursor, state, null, clues, current, points)
 	if not step["ok"]:
 		return {"error": step["error"]}
+	history.current["state"] = step["state"]
 	var error := validation.validate_visits(refs)
 	if error.is_empty():
 		error = ModuleCheckpoint.validate_history(program, history.previous)

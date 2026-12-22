@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BoardStore = preload("res://dialogue/board_store.gd")
 const History = preload("res://dialogue/history.gd")
 const SaveFile = preload("res://dialogue/save_file.gd")
 const Snapshots = preload("res://dialogue/slot_snapshots.gd")
@@ -14,6 +15,7 @@ const BACKLOG_ERROR := Snapshots.BACKLOG_ERROR
 const AUTO := -1
 const QUICK := -2
 
+var boards: BoardStore
 var _directory: String
 var _script_hash: String
 var _snapshots: Snapshots
@@ -22,6 +24,7 @@ var _checkpoint_links: Dictionary[Array, Array] = {}
 
 
 func _init(directory: String, program: Dictionary, script_hash: String) -> void:
+	boards = BoardStore.new(directory, program)
 	_directory = directory
 	_script_hash = script_hash
 	_snapshots = Snapshots.new(program)
@@ -30,6 +33,7 @@ func _init(directory: String, program: Dictionary, script_hash: String) -> void:
 # 대기 중 디스크가 바뀔 수 있으므로 저장·읽기·확인 승인마다 새로 시작한다.
 func begin_validation() -> Validation:
 	return Validation.new(
+		boards.validation_board(),
 		_snapshots,
 		_script_hash,
 		_load_checkpoint_text,
@@ -160,6 +164,7 @@ static func _read_slot_text(file: FileAccess) -> Dictionary:
 func _encode(current: Dictionary, previous: Array[Dictionary], kind: String, id := "") -> String:
 	var data := {
 		"save_version": VERSION,
+		"board_version": Validation.BOARD_VERSION,
 		"kind": kind,
 		"script_hash": _script_hash,
 		"current": current,

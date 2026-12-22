@@ -511,7 +511,7 @@ func _continue_special(title: Title, row: String, caption: String) -> View:
 	_check(
 		(
 			slot_row.is_visible_in_tree()
-			and slot_row.get_child(0).text == caption
+			and slot_row.identifier == caption
 			and not slot_row.has_node("Save")
 		),
 		"불러오기 창에 읽기 전용 %s 칸을 따로 표시한다" % caption
