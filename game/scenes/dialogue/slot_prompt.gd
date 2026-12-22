@@ -83,14 +83,15 @@ func _show_records(
 	var verb := "덮어쓰기" if saving else "불러오기"
 	var risk := "다른 칸과 읽은 기록은 그대로 남습니다." if saving else "저장하지 않은 진행은 사라집니다. 읽은 기록은 남습니다."
 	if _error:
-		configure("기록을 읽을 수 없습니다", "", _error, "다른 칸과 현재 진행은 그대로 남습니다.")
+		risk = "다른 칸과 현재 진행은 그대로 남습니다."
+		configure("기록을 읽을 수 없습니다", "", _error, "")
 	else:
-		configure(name_text + ("에 덮어쓸까요?" if saving else "에서 이어갈까요?"), verb, "", risk, records)
+		configure(name_text + ("에 덮어쓸까요?" if saving else "에서 이어갈까요?"), verb, "", "", records)
 	_actions.hide()
-	_attach(window, verb)
+	_attach(window, verb, risk)
 
 
-func _attach(window: Confirm, verb: String) -> void:
+func _attach(window: Confirm, verb: String, risk := "") -> void:
 	var layout := window.get_node("Layout") as VBoxContainer
 	var buttons := layout.get_node("Buttons") as HBoxContainer
 	var yes := buttons.get_node("Yes") as Button
@@ -108,6 +109,15 @@ func _attach(window: Confirm, verb: String) -> void:
 	layout.add_child(scroll)
 	layout.move_child(scroll, 0)
 	scroll.add_child(self)
+	# 미리보기만 스크롤하고 마지막 안내는 버튼 바로 위에 둔다.
+	var footer := MarginContainer.new()
+	footer.add_theme_constant_override("margin_left", 37)
+	footer.add_theme_constant_override("margin_right", 37)
+	layout.add_child(footer)
+	layout.move_child(footer, 1)
+	footer.visible = not risk.is_empty()
+	if footer.visible:
+		_paragraph(risk, 13, T.MUTED, footer)
 	size_flags_horizontal = SIZE_EXPAND_FILL
 	var card := get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 	card.border_width_bottom = 0
@@ -129,7 +139,7 @@ func _attach(window: Confirm, verb: String) -> void:
 	cancel_face.attach(no, "닫기" if _error else "취소")
 	confirm_face.attach(yes, verb)
 	_old_size = window.min_size
-	window.min_size = Vector2i(570, 395 if verb == "덮어쓰기" else 310)
+	window.min_size = Vector2i(570, 440 if verb == "덮어쓰기" else 310)
 	_cleanup = func() -> void:
 		window.min_size = _old_size
 		question.show()
@@ -148,6 +158,8 @@ func _attach(window: Confirm, verb: String) -> void:
 		layout.offset_bottom = offsets.w
 		scrim.hide()
 		scrim.queue_free()
+		layout.remove_child(footer)
+		footer.queue_free()
 		layout.remove_child(scroll)
 		scroll.queue_free()
 	window.visibility_changed.connect(_on_visibility.bind(window))

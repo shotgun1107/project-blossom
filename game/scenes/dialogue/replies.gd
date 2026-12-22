@@ -1,5 +1,7 @@
 extends "res://scenes/common/kit/answers.gd"
 
+signal page_changed(first: int, last: int, total: int)
+
 const Wall = preload("res://scenes/dialogue/wall.gd")
 
 var _scroll: ScrollContainer
@@ -23,6 +25,8 @@ func _init() -> void:
 func fit_window(scroll: ScrollContainer, min_top: float) -> void:
 	if _scroll == null:
 		_scroll = scroll
+		# 막대 표시가 줄바꿈을 바꾸면 페이지 높이를 맞출 때마다 막대가 생겼다 사라진다.
+		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		_scroll.get_v_scroll_bar().value_changed.connect(_scrolled)
 		sort_children.connect(_reflow)
 	_top = scroll.position.y
@@ -33,6 +37,18 @@ func fit_window(scroll: ScrollContainer, min_top: float) -> void:
 func _reflow() -> void:
 	# 회귀 안내에 초점이 남아 있을 때도 첫 페이지를 배치한다.
 	if get_child_count() > 0:
+		# 실제 줄바꿈을 반영해 한 단계씩 줄이고, 읽기 어려운 장문은 쪽을 나눈다.
+		# 큰 글자를 선택한 경우에는 확대된 크기를 유지한다.
+		var floor_em := T.DETAIL if rows.size() == 4 else T.LABEL
+		if (
+			rows.size() <= 4
+			and floor_em < rows[0].em
+			and rows[0].em <= Wall.WORDS
+			and _end(rows.size() - 1) > _limit
+		):
+			for row in rows:
+				row.em -= 1
+			return
 		_reveal(maxi(_index, 0))
 
 
@@ -79,6 +95,7 @@ func _show_page() -> void:
 	bar.page = _scroll.size.y
 	_scroll.scroll_vertical = _offset
 	_adjusting = false
+	page_changed.emit(_first + 1, last + 1, get_child_count())
 	_place()
 
 
