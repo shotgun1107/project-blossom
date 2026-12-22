@@ -19,7 +19,7 @@ func _run() -> void:
 	var title := (load(scene) as PackedScene).instantiate() as Title
 	title.data_directory = OS.get_cmdline_user_args()[0]
 	root.add_child(title)
-	if not _archive_labels(title._slots):
+	if not _archive_labels(title._slots) or not await _board_area():
 		quit(1)
 		return
 	var error := await follow(title, CHOICES, ENDING, true)
@@ -29,6 +29,21 @@ func _run() -> void:
 		return
 	print("본편 경로 완주 · " + ENDING)
 	quit()
+
+
+# 내보내기는 편집기 배치 속성이 없는 하위 씬의 앵커를 왼쪽 위로 되돌린다. 팩에서만 판이 사라진다.
+func _board_area() -> bool:
+	var view := Title.ViewScene.instantiate() as View
+	view.autostart = false
+	root.add_child(view)
+	await process_frame
+	var plane: Control = view.get_node("Board/Content/Plane")
+	var area := plane.size
+	view.free()
+	if area.x < 900 or area.y < 400:
+		push_error("팩에서 추리 보드의 판 넓이가 사라졌습니다 · %s" % area)
+		return false
+	return true
 
 
 func _archive_labels(slots: Title.SlotsWindow) -> bool:
