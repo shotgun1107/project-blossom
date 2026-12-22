@@ -21,6 +21,7 @@ jobs:
   clock:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       day: ${{ steps.clock.outputs.day }}
       at: ${{ steps.clock.outputs.at }}
@@ -36,6 +37,7 @@ jobs:
   publish:
     needs: clock
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency:
       group: slack-canvas-announcements
       cancel-in-progress: false
