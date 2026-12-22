@@ -7,6 +7,9 @@ const Strings = preload("res://scenes/dialogue/board_strings.gd")
 const WALL := preload("res://scenes/dialogue/board_wall.gdshader")
 const Card = preload("res://scenes/dialogue/board_card.gd")
 const Board = preload("res://dialogue/board.gd")
+# 선지 창에서 스크롤 막대를 뺀 글 폭과, 참조할 칸의 지금 값을 적는 줄의 높이
+const OPTION := 280
+const CAPTION := 20
 
 var _kit: T = preload("res://scenes/common/blossom_theme.tres")
 var _board: Board
@@ -688,9 +691,18 @@ func _select_cell(address: String, options: Array) -> void:
 			var caption := _label(action, "지금은 " + ("미선택" if value == null else _words(value)))
 			caption.add_theme_font_size_override("font_size", 12)
 			caption.add_theme_color_override("font_color", T.MUTED)
-			caption.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			# 한 줄에 다 들어가지 않으면 단어 안에서 끊기기 전에 자료 이름 뒤에서 나눈다.
+			var px := action.get_theme_font_size("font_size")
+			var line := action.get_theme_font("font").get_string_size(
+				action.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px
+			)
+			if line.x > OPTION:
+				action.text = action.text.replace(".", ".\n")
+			# 긴 칸 이름과 겹치지 않게 버튼 글 아래에 따로 한 줄을 둔다.
+			for state: String in ["normal", "hover", "focus", "pressed"]:
+				action.get_theme_stylebox(state).content_margin_bottom = CAPTION
+			caption.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+			caption.offset_top = -CAPTION
 			action.accessibility_description = caption.text
 	_button(_actions, "취소", cancel)
 
@@ -710,9 +722,9 @@ func _address_text(address: String) -> String:
 	return _names[address.get_slice(".", 0)] + "." + _words(address.get_slice(".", 1))
 
 
-# 칸과 고정값의 ID에는 띄어쓰기를 쓸 수 없어 밑줄로 적는다.
+# 칸과 고정값의 ID에는 띄어쓰기와 물음표를 쓸 수 없어 밑줄로 적는다. 끝의 밑줄은 물음표다.
 func _words(id: String) -> String:
-	return id.replace("_", " ")
+	return (id.trim_suffix("_") + "?" if id.ends_with("_") else id).replace("_", " ")
 
 
 func _option(option: Variant) -> String:

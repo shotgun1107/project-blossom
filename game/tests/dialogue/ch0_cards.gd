@@ -13,11 +13,11 @@ class Route:
 	const PREFIX := "제0장_마지막근무_"
 	const FIRST := "제0장_402_시작_17"
 	const OPENER := "Dialogue/QuickControls/OpenBoard"
-	const KNOT := "매듭그림.봉인이_보증하는_범위"
-	const CHEST := "은행상함.개봉_전_봉인의_보증_범위"
-	const PLATE := "은행원판.인수_전_조합_봉인의_보증_범위"
-	const NAIL := "황동꽃못.구조의_원인"
-	const MARK := "못자국.수리의_성격"
+	const KNOT := "매듭그림.매듭이_증명하는_건_"
+	const CHEST := "은행상함.봉인이_지켜_준_건_"
+	const PLATE := "은행원판.인수_전_그대로였던_건_"
+	const NAIL := "황동꽃못.못이_돌아가는_이유는_"
+	const MARK := "못자국.왜_바닥을_고쳤을까_"
 	# 이 대사를 넘기면 자료를 얻는다. 원판은 고른 갈래의 한 곳만 지난다.
 	const AFTER := {
 		"조합위임_127_1": "매듭그림",
@@ -33,6 +33,13 @@ class Route:
 		"은행원판": "회수한 은행 원판",
 		"황동꽃못": "돌아가는 황동 꽃못",
 		"못자국": "핀이 짚은 못 자국",
+	}
+	const FIELDS := {
+		KNOT: "매듭이 증명하는 건?",
+		CHEST: "봉인이 지켜 준 건?",
+		PLATE: "인수 전 그대로였던 건?",
+		NAIL: "못이 돌아가는 이유는?",
+		MARK: "왜 바닥을 고쳤을까?",
 	}
 	const OBSERVATIONS := {
 		"매듭그림": "넬은 상함을 열기 전에 삼끈이 겹친 방향과 고리가 감긴 횟수, 끈 끝의 길이를 그렸다. 같은 매듭을 그린 종이 한 장을 내게도 건넸다.",
@@ -74,8 +81,23 @@ class Route:
 		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(cards))
 		if saved.cards != ["매듭그림", "은행상함", "은행원판"]:
 			return "이전 카드 기록이 새 자료로 바뀌지 않음 · " + str(saved)
+		error = await _direct()
 		_title.free()
-		return ""
+		return error
+
+	# 원판은 상함을 거치지 않고 매듭 그림을 바로 따라갈 수도 있다.
+	func _direct() -> String:
+		var error := await _open_board()
+		if not error.is_empty():
+			return error
+		if not await _follow(KNOT, PLATE) or not await _press(KNOT, "고정 뚜껑만"):
+			return "원판과 매듭 그림 잇기 실패"
+		if not _note(PLATE, "뚜껑만", _address(KNOT) + " 참조", true) or not _note(CHEST, "미선택", ""):
+			return "원판이 매듭 그림을 바로 따르지 않음"
+		# 두 자료와 모두 이으면 참조 선지도 둘이다.
+		if not await _follow(CHEST, PLATE) or not await _press(PLATE, "참조 " + _address(KNOT)):
+			return "원판의 참조를 상함과 매듭 그림 사이에서 바꾸지 못함"
+		return await _finish("direct", "야경취소_157")
 
 	func _unlock() -> String:
 		_open_title("ch0-cards")
@@ -126,17 +148,17 @@ class Route:
 			error = await _open_board()
 		if not error.is_empty():
 			return error
-		if not await _press(NAIL, "고정 우연한 손상") or not await _follow(NAIL, MARK):
+		if not await _press(NAIL, "고정 고장 때문") or not await _follow(NAIL, MARK):
 			return "꽃못과 못 자국 잇기 실패"
-		var from := "돌아가는 황동 꽃못.구조의 원인 참조"
-		if not _note(MARK, "우연한 손상", from, true):
+		var from := "돌아가는 황동 꽃못.못이 돌아가는 이유는? 참조"
+		if not _note(MARK, "고장 때문", from, true):
 			return "못 자국이 꽃못을 따르지 않음"
 		if (
-			not await _press(NAIL, "고정 의도적인 개조")
-			or not _note(NAIL, "의도적인 개조", "직접 지정", true)
-			or not _note(MARK, "의도적인 개조", from, true)
+			not await _press(NAIL, "고정 일부러 개조")
+			or not _note(NAIL, "일부러 개조", "직접 지정", true)
+			or not _note(MARK, "일부러 개조", from, true)
 		):
-			return "의도적인 개조가 못 자국으로 이어지지 않음"
+			return "일부러 개조가 못 자국으로 이어지지 않음"
 		# 처음 여는 화면에는 위 세 장만 들어온다. 새로 얻은 두 장 쪽으로도 옮겨 찍는다.
 		if not await _capture("five-cards-lower", "못자국"):
 			return "화면 저장 실패 · five-cards-lower"
@@ -283,17 +305,49 @@ class Route:
 					await _pick("잇기")
 					and await _pick(NAMES[to.get_slice(".", 0)])
 					and await _press(to, "참조 " + _address(from))
+					and await _reopened(from, to)
 				)
 		return false
 
 	func _address(address: String) -> String:
-		var cell := address.get_slice(".", 1).replace("_", " ")
-		return NAMES[address.get_slice(".", 0)] + "." + cell
+		return NAMES[address.get_slice(".", 0)] + "." + FIELDS[address]
+
+	# 고른 뒤 다시 열어도 참조할 칸, 현재 표시, 지금 값이 서로 겹치지 않는다.
+	func _reopened(from: String, to: String) -> bool:
+		await _click_button(_canvas()._buttons[to])
+		await _settle()
+		var focus := _root.gui_get_focus_owner() as Button
+		var chosen := _line_text(focus) == "참조 " + _address(from) + "     현재"
+		var shot := "option-%s-%s" % [from.get_slice(".", 0), to.get_slice(".", 0)]
+		if not chosen or not _captions() or not await _capture(shot, "", false):
+			return false
+		_canvas().cancel()
+		await _settle()
+		return true
+
+	# 긴 참조 선지는 자료 이름 뒤에서 줄을 나눈다.
+	func _line_text(button: Button) -> String:
+		return button.text.replace(".\n", ".")
+
+	func _captions() -> bool:
+		for button: Button in _canvas()._actions.find_children("*", "Button", true, false):
+			for caption: Label in button.find_children("*", "Label", true, false):
+				var room := button.get_theme_stylebox("normal").content_margin_bottom
+				if (
+					caption.position.y < button.size.y - room
+					or caption.position.y + caption.size.y > button.size.y
+					or caption.get_line_count() != 1
+					or button.size.y < button.get_minimum_size().y
+				):
+					return false
+		return true
 
 	func _pick(text: String) -> bool:
 		await _settle()
+		if not _captions():
+			return false
 		for button: Button in _canvas()._actions.find_children("*", "Button", true, false):
-			if button.is_visible_in_tree() and button.text.get_slice("     ", 0) == text:
+			if button.is_visible_in_tree() and _line_text(button).get_slice("     ", 0) == text:
 				await _click_button(button)
 				await _settle()
 				return true
@@ -318,7 +372,6 @@ class Route:
 	# 칸 이름, 표시값, 출처가 모두 메모지 안에 온전히 보이는지도 함께 본다.
 	func _note(address: String, value: String, source: String, changed := false) -> bool:
 		var note: Button = _canvas()._buttons[address]
-		var field := address.get_slice(".", 1).replace("_", " ")
 		var texts := []
 		for label: Label in note.find_children("*", "Label", true, false):
 			texts.append(_flat(label.text))
@@ -330,7 +383,7 @@ class Route:
 				return false
 		return (
 			texts == [_flat(value), _flat(source)]
-			and _flat(note.text) == _flat(field) + ("〈변경됨〉" if changed else "")
+			and _flat(note.text) == _flat(FIELDS[address]) + ("〈변경됨〉" if changed else "")
 			and note.get_minimum_size().y <= note.size.y
 		)
 
@@ -338,11 +391,11 @@ class Route:
 	func _flat(text: String) -> String:
 		return text.replace("\n", "").replace(" ", "")
 
-	func _capture(name: String, card := "") -> bool:
+	func _capture(name: String, card := "", move := true) -> bool:
 		var args := OS.get_cmdline_user_args()
 		if args.size() == 1:
 			return true
-		if _view()._board.visible:
+		if move and _view()._board.visible:
 			_canvas()._center(card)
 		await get_tree().create_timer(0.55).timeout
 		await RenderingServer.frame_post_draw
