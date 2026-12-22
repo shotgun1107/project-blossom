@@ -25,6 +25,8 @@ func _init() -> void:
 func fit_window(scroll: ScrollContainer, min_top: float) -> void:
 	if _scroll == null:
 		_scroll = scroll
+		# 막대 표시가 줄바꿈을 바꾸면 페이지 높이를 맞출 때마다 막대가 생겼다 사라진다.
+		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		_scroll.get_v_scroll_bar().value_changed.connect(_scrolled)
 		sort_children.connect(_reflow)
 	_top = scroll.position.y
