@@ -40,6 +40,8 @@ var _choices: VBoxContainer
 var _options: ScrollContainer
 var _context_panel: ScrollContainer
 var _choice_question: Label
+var _choice_range := Label.new()
+var _return_range := Label.new()
 var _choice_previous: Label
 var _choice_index := 0
 var _before_regression: Array
@@ -79,6 +81,8 @@ func _ready() -> void:
 	_options.resized.connect(_update_shade)
 	_context_panel.resized.connect(_update_shade)
 	_options.visibility_changed.connect(_update_shade)
+	_regression.resized.connect(_update_shade, CONNECT_DEFERRED)
+	_regression.visibility_changed.connect(_update_shade)
 	_regression.visibility_changed.connect(
 		func() -> void: regression_visibility_changed.emit(_regression.is_visible_in_tree())
 	)
@@ -102,6 +106,8 @@ func _style_notices() -> void:
 	for label: Label in [heading, _investigation_summary]:
 		label.add_theme_font_override("font", _kit.voice)
 		label.add_theme_font_size_override("font_size", Tokens.SPEECH)
+	heading.add_theme_color_override("font_color", Wall.INK_NAME)
+	memory.add_theme_color_override("font_color", Wall.DIM)
 	_repeat_hint.add_theme_font_size_override("font_size", Tokens.LABEL)
 	_repeat_hint.add_theme_color_override("font_color", Tokens.MUTED)
 	_repeat_hint.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -152,7 +158,7 @@ func _fit_reading() -> void:
 			return
 		# 여섯 갈래까지 있는 견본에서도 인물을 가리지 않고 각 답을 누를 수 있게 한다.
 		# 문맥을 함께 보일 때는 긴 답이 두 줄이 되는 여유를 남긴다.
-		var room := (_options.get_rect().end.y - size.y * CHOICE_TOP) / (2.4 * maxi(count, 1))
+		var room := (_options.get_rect().end.y - _choice_min_top(count)) / (2.4 * maxi(count, 1))
 		for row: Control in _choices.rows:
 			row.em = clampi(floori(room), Tokens.DETAIL, speech.em)
 
@@ -161,17 +167,19 @@ func _update_shade() -> void:
 	var wall: Wall = $Shade
 	wall.visible = $Line.visible or _options.visible
 	wall.em = $Line/Margin/Text.em
-	if $Line.visible:
-		wall.offset_top = $Line.position.y - size.y
-	else:
-		var top := _options.position.y
+	var top: float = $Line.position.y if $Line.visible else _options.position.y
+	if not $Line.visible:
 		if _context_panel.visible:
 			top = minf(top, _context_panel.position.y)
-		wall.offset_top = top - size.y - roundi(Wall.LEAD * wall.em)
 		wall.source = -1
+	if _regression.visible and wall.visible:
+		_position_regression(top, wall.em)
+		top = _regression.position.y
+	# 대사에는 이미 윗여백이 있다. 안내나 선택이 첫 줄이면 판에서 한 번만 더한다.
+	if _regression.visible or not $Line.visible:
+		top -= roundi(Wall.LEAD * wall.em)
+	wall.offset_top = top - size.y
 	wall.queue_redraw()
-	if _regression.visible:
-		_position_regression()
 
 
 func _input(event: InputEvent) -> void:
@@ -400,6 +408,7 @@ func show_investigation_summary(site: String, checked: Array[String]) -> void:
 
 
 func clear_progress_notice() -> void:
+	_return_range.hide()
 	_regression.hide()
 	_hide_investigation_summary()
 
@@ -458,18 +467,24 @@ func _show_regression(destination: String, memory: String, is_failure: bool) -> 
 	$Regression/Details/Memory.text = "남은 기억   ·   %s" % memory
 	_choose_again.hide()
 	_repeat_hint.hide()
-	_position_regression()
 	_regression.show()
 	if is_failure:
 		_regression_cue = create_tween()
 		_regression_cue.tween_property(heading, "self_modulate:a", 1.0, 0.25)
 
 
-func _position_regression() -> void:
-	var wall: Wall = $Shade
-	var bottom := wall.offset_top - Wall.SHUTTER * wall.em - 8 if wall.visible else -175.0
-	_regression.offset_top = bottom
-	_regression.offset_bottom = bottom
+func _position_regression(bottom: float, em: int) -> void:
+	if not $Line.visible and _choices is Replies and not _choices.rows.is_empty():
+		em = _choices.rows[0].em
+	var inset := roundi(Wall.COLUMN * em)
+	_regression.set_anchor_and_offset(SIDE_LEFT, Wall.SIDE, inset)
+	_regression.set_anchor_and_offset(SIDE_RIGHT, 1 - Wall.SIDE, -inset)
+	_regression.offset_bottom = bottom - size.y
+	_regression.offset_top = _regression.offset_bottom
+	var align := HORIZONTAL_ALIGNMENT_RIGHT if _kit.right else HORIZONTAL_ALIGNMENT_LEFT
+	for label: Label in [$Regression/Details/Destination, $Regression/Details/Memory, _repeat_hint]:
+		label.horizontal_alignment = align
+	_choose_again.size_flags_horizontal = SIZE_SHRINK_END if _kit.right else SIZE_SHRINK_BEGIN
 
 
 func _build_choice_layout() -> void:
@@ -498,6 +513,12 @@ func _build_choice_layout() -> void:
 	_choice_question = Label.new()
 	_choice_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_choice_question.theme_type_variation = &"ScreenHeading"
+	_return_range.theme_type_variation = &"RecordMark"
+	_return_range.hide()
+	$Regression/Details.add_child(_return_range)
+	_choice_range.theme_type_variation = &"RecordMark"
+	_choice_range.hide()
+	text.add_child(_choice_range)
 	text.add_child(_choice_question)
 	_choice_previous = Label.new()
 	_choice_previous.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -517,9 +538,9 @@ func _choice_scroll(node_name: String, style: StyleBox) -> ScrollContainer:
 func _layout_options(returned: bool) -> void:
 	# 새 컨테이너는 오른쪽 앵커가 0이므로 왼쪽보다 먼저 확장한다.
 	_options.set_anchor_and_offset(
-		SIDE_RIGHT, 0.8 if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
+		SIDE_RIGHT, 1 - Wall.SIDE if returned else 1.0, 0.0 if returned else -Tokens.GUTTER
 	)
-	_options.set_anchor_and_offset(SIDE_LEFT, 0.2 if returned else CHOICE_SPLIT, 0.0)
+	_options.set_anchor_and_offset(SIDE_LEFT, Wall.SIDE if returned else CHOICE_SPLIT, 0.0)
 	_options.set_anchor_and_offset(SIDE_BOTTOM, 1.0, -Tokens.HUD_CLEARANCE)
 	_options.set_anchor_and_offset(
 		SIDE_TOP,
@@ -528,7 +549,7 @@ func _layout_options(returned: bool) -> void:
 	)
 	var margin: MarginContainer = $Options/Margin
 	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 16)
+		margin.add_theme_constant_override("margin_" + side, 0 if returned else 16)
 	margin.add_theme_constant_override("margin_top", Tokens.XL if returned else Tokens.SM)
 	margin.add_theme_constant_override("margin_bottom", Tokens.XL if returned else Tokens.SM)
 
@@ -542,6 +563,22 @@ func _show_choice_context() -> Dictionary:
 	_context_panel.scroll_vertical = 0
 	_context_panel.show()
 	return context["badges"]
+
+
+func _show_range(first: int, last: int, total: int) -> void:
+	var indicator := _return_range if _regression.visible else _choice_range
+	indicator.visible = total > 4 or first > 1 or last < total
+	indicator.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_RIGHT if _kit.right else HORIZONTAL_ALIGNMENT_LEFT
+	)
+	indicator.text = "%d–%d / %d%s" % [first, last, total, "  ↓" if last < total else ""]
+
+
+func _choice_min_top(count: int) -> float:
+	# 확대된 답을 줄이지 않고 줄바꿈으로 필요한 만큼만 판을 위로 늘린다.
+	if count <= 4 and get_parent()._system_settings.large:
+		return ceilf(Wall.LEAD * $Line/Margin/Text.em) + Tokens.MD
+	return size.y * CHOICE_TOP
 
 
 func _layout_replies(count: int) -> void:
@@ -576,7 +613,7 @@ func _layout_replies(count: int) -> void:
 		$Options/Margin.add_theme_constant_override("margin_" + side, 16 if context else 0)
 	$Options/Margin.add_theme_constant_override("margin_bottom", 0)
 	$Options/Margin.add_theme_constant_override("margin_top", 0)
-	_choices.fit_window(_options, size.y * CHOICE_TOP)
+	_choices.fit_window(_options, _choice_min_top(count))
 
 
 func run_options(options: Array) -> int:
@@ -586,6 +623,9 @@ func run_options(options: Array) -> int:
 	var choices := Replies.new()
 	$Options/Margin.add_child(choices)
 	_choices = choices
+	_choice_range.hide()
+	_return_range.hide()
+	choices.page_changed.connect(_show_range)
 	var returned := _regression.visible
 	_layout_options(returned)
 	var badges := {} if returned else _show_choice_context()
@@ -620,7 +660,7 @@ func run_options(options: Array) -> int:
 			choices.decorate(button, tr("새 선택") if fresh else "")
 			choices.rows[index].em = Tokens.COMMAND
 			if fresh:
-				button.get_child(0).add_theme_color_override("font_color", Tokens.MUTED)
+				button.get_child(0).add_theme_color_override("font_color", Wall.DIM)
 				if next_choice == null:
 					next_choice = button
 	_options.scroll_vertical = 0
@@ -654,6 +694,7 @@ func _finish_options(index: int, choices: VBoxContainer) -> void:
 	if index >= 0 and (playback_blocked or not _options.is_visible_in_tree()):
 		return
 	_choices = null
+	_return_range.hide()
 	_regression.hide()
 	_hide_investigation_summary()
 	_options.hide()

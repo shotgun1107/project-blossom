@@ -30,6 +30,10 @@
     ["visible", "DialogueView/Dialogue/Regression"], ["choice", "시연_수문열기"]
   ],
   "title": [["visible", "Menu/Buttons/NewGame"]],
+  "title-quit": [["click", "Menu/Buttons/Quit"], ["visible", "Confirm"]],
+  "play-quit": ["menu", ["click", "DialogueView/HistoryControls/Quit"], ["visible", "DialogueView/Confirm"]],
+  "return-title": ["menu", ["click", "DialogueView/HistoryControls/ReturnToTitle"], ["visible", "DialogueView/Confirm"]],
+  "reset-clues": ["settings", ["click", "Settings/**/데이터"], ["click", "Settings/**/Reset"], ["visible", "Settings/Confirm"]],
   "settings": [["click", "Menu/Buttons/OpenSettings"], ["visible", "Settings"]],
   "dialogue-narration": ["_start", ["line", "제0장_402_시작_17"], ["hidden", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
   "dialogue-speaker": ["_speaker", ["visible", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],

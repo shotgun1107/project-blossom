@@ -697,11 +697,15 @@ func _line_notice() -> void:
 	_check(_view._write_slot(1).is_empty(), "첫 방문을 저장한다")
 	await _advance()
 	await _advance()
+	await process_frame
+	_check_notice_bounds("Line")
 	_check(Fixture.matches(notice, "선택 실패   ·   15:14에 돌아왔다"), "서술 복귀점과 남은 기억을 원고의 표시 이름으로 보여 준다")
 	_check(_view._write_slot(2).is_empty(), "회귀 직후 서술을 저장한다")
 	_view._load_slot(1)
 	_check(not notice.visible, "안내 필드 없는 첫 방문은 같은 대사여도 안내가 없다")
 	_view._load_slot(2)
+	await process_frame
+	_check_notice_bounds("Line")
 	_check(Fixture.matches(notice), "불러온 서술 대기점에서 복귀점과 기억을 복원한다")
 	await _advance()
 	_check(not notice.visible, "다음 서술에는 안내가 이어지지 않는다")
@@ -812,6 +816,7 @@ func _resume_checkpoint_notice() -> void:
 					"같은 구간이라도 복귀점 이후의 일반 선택에는 안내가 없다"
 				)
 			else:
+				_check_notice_bounds("Options")
 				_check_restored_notice(Slots.slot_label(slot))
 	_view.free()
 
@@ -846,6 +851,23 @@ func _resume_checkpoint_notice() -> void:
 				"단서 초기화 후에는 기억 없이 원래 선택 화면으로 복원한다"
 			)
 	title.free()
+
+
+func _check_notice_bounds(content: String) -> void:
+	var panel := _view.get_node("Dialogue")
+	var wall: Control = panel.get_node("Shade")
+	var notice: Control = panel.get_node("Regression")
+	var below: Control = panel.get_node(content)
+	_check(
+		(
+			wall.visible
+			and panel.get_rect().encloses(wall.get_rect())
+			and wall.get_rect().encloses(notice.get_rect())
+			and wall.get_rect().encloses(below.get_rect())
+			and notice.get_rect().end.y <= below.position.y
+		),
+		"복귀 안내와 %s을 같은 판에 겹치지 않게 표시한다" % content
+	)
 
 
 func _check_restored_notice(route: String) -> void:
