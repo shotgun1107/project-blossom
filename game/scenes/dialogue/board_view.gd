@@ -184,7 +184,11 @@ func _render() -> void:
 			_buttons[address] = _button(panel, key, _select_cell.bind(address, cell.options))
 			panel.note(_buttons[address], value, source, address in _changed)
 	$Flip.text = "모두 앞면  F" if _backs.size() == _panels.size() else "모두 뒷면  F"
-	$Flip.disabled = _panels.is_empty()
+	var empty := _panels.is_empty()
+	$Flip.visible = not empty
+	$Find.visible = not empty
+	$Status.visible = not empty
+	$Empty.visible = empty
 	if not get_tree().process_frame.is_connected(_arrange):
 		get_tree().process_frame.connect(_arrange, CONNECT_ONE_SHOT)
 	cancel()
@@ -270,7 +274,7 @@ func _arrange() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or _panels.is_empty():
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_touch_input(event)
@@ -616,9 +620,7 @@ func cancel() -> void:
 	_clear(_actions)
 	_editor.hide()
 	_shade([])
-	if _buttons.is_empty():
-		$Status.text = "획득한 카드가 없습니다."
-	else:
+	if not _buttons.is_empty():
 		$Status.text = "눌러 뒤집기     끌어 이동     점에서 끌어 실 잇기     실 눌러 끊기     방향키 이동 · Shift 판 이동"
 		for pair: Array in _threads:
 			$Status.text += "      실   " + _relation(pair)
