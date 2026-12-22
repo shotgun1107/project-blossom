@@ -52,7 +52,8 @@ func _replay(view: View) -> Dictionary:
 	_advance(view)
 	if not _check(
 		(
-			view.status.text == "엔딩 · 발견"
+			view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "발견"
 			and view._clues == {"표식": true}
 			and view._history.current["state"]["시험.저장당시"] == false
 		),
@@ -78,7 +79,10 @@ func _replay(view: View) -> Dictionary:
 	while Engine.get_process_frames() == restored_frame:
 		await process_frame
 	_advance(view)
-	if not _check(view.status.text == "엔딩 · 옛기억", "복원한 대사를 진행한 결과: " + view.status.text):
+	if not _check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "옛기억",
+		"복원한 대사를 진행한 결과: " + view.status.text
+	):
 		return {}
 	return point
 

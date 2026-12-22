@@ -57,6 +57,9 @@ func _align() -> void:
 
 
 func present(ending_id: String, state: Dictionary) -> void:
+	var key := "엔딩제목_%s" % ending_id
+	var title := tr(key).strip_edges()
+	_heading.text = "엔딩" if title == key or title.is_empty() else "엔딩 · " + title
 	_code.text = EndingCode.generate(ending_id, state)
 	_code.deselect()
 	_message.text = GUIDE
@@ -73,7 +76,7 @@ func _sync() -> void:
 		_quick.get_node(action).visible = not visible
 	$"../../HistoryControls"._layout()
 	$"../PlaybackControls".visible = not visible
-	# 대사 뷰가 채우는 제목을 그대로 쓰고, 되감으면 오류 안내 자리로 돌려놓는다.
+	# 되감으면 제목 라벨을 대사 뷰의 오류 안내 자리로 돌려놓는다.
 	if visible and _heading.get_parent() != $Layout:
 		_heading.reparent($Layout, false)
 		$Layout.move_child(_heading, 0)

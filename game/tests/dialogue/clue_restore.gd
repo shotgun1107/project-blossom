@@ -63,7 +63,8 @@ func _follows_current_clues(directory: String) -> void:
 	var saved_clues: Variant = JSON.parse_string(clues)
 	_check(
 		(
-			view.status.text == "엔딩 · 실패"
+			view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "실패"
 			and view._history.current["state"] == {"준비": false}
 			and saved_clues is Dictionary
 			and saved_clues.get("version") == 1
@@ -83,7 +84,10 @@ func _follows_current_clues(directory: String) -> void:
 	_load(view, "Slot1")
 	_check_restored(view, checkpoint, "실패 뒤 옛 체크포인트를 불러오는 회귀")
 	_pick(view, 1)
-	_check(view.status.text == "엔딩 · 기억", "복원으로 열린 버튼을 실제로 선택할 수 있다")
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "기억",
+		"복원으로 열린 버튼을 실제로 선택할 수 있다"
+	)
 	view.get_node("Dialogue/QuickControls/Load").pressed.emit()
 	_confirm_load(view)
 	_check_restored(view, checkpoint, "빠른 불러오기")
@@ -160,7 +164,14 @@ func _preserves_progress_when_empty(directory: String) -> void:
 	_save(view, "Slot1")
 	view.get_node("Dialogue/QuickControls/Save").pressed.emit()
 	_pick(view, 0)
-	_check(view.status.text == "엔딩 · 실패" and view._clues.has("표식"), "실패 뒤에는 옛 선택지가 모두 닫힌다")
+	_check(
+		(
+			view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "실패"
+			and view._clues.has("표식")
+		),
+		"실패 뒤에는 옛 선택지가 모두 닫힌다"
+	)
 	var current := view._history.current.duplicate(true)
 	var previous := view._history.previous.duplicate(true)
 	var old_slots := _slot_contents(directory)
@@ -188,7 +199,8 @@ func _preserves_progress_when_empty(directory: String) -> void:
 		(
 			view._history.current == current
 			and view._history.previous == previous
-			and view.status.text == "엔딩 · 실패"
+			and view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "실패"
 			and view._clues == {"표식": true}
 		),
 		"실패한 되감기·불러오기는 현재 진행과 단서를 보존한다"

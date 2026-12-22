@@ -94,7 +94,10 @@ func _run() -> void:
 		_check(panel._options.visible and panel._choices.get_child(0).has_focus(), "답으로 초점 복귀")
 	_click(panel._choices.get_child(1))
 	await process_frame
-	_check(view.status.text == "엔딩 · 직행", "마우스만으로 재개 후 끝까지 진행한다")
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "직행",
+		"마우스만으로 재개 후 끝까지 진행한다"
+	)
 	_title.queue_free()
 	await create_timer(.3).timeout
 	quit(1 if _failed else 0)

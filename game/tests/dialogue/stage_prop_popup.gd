@@ -142,7 +142,10 @@ func _round_trip(mode: Playback.SkipMode) -> void:
 	_view._save_slot(2)
 	_key(KEY_ENTER, true)
 	_key(KEY_ENTER, false)
-	_check(_view.status.text == "엔딩 · 끝", "닫기 직후 별도의 Enter 한 번으로 다음 대사를 확인한다")
+	_check(
+		_view.status.text == "엔딩" and _view._history.current["event"]["값"] == "끝",
+		"닫기 직후 별도의 Enter 한 번으로 다음 대사를 확인한다"
+	)
 	_view._load_slot(2)
 	_check(
 		(

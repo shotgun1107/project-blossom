@@ -180,7 +180,7 @@ func _record() -> void:
 	await _pause()
 	view.get_node("Slots/Margin/Layout/Close").pressed.emit()
 	advance.pressed.emit()
-	if not _expect(view.status.text == "엔딩 · 함께도착", "안내 엔딩"):
+	if not _expect(view.status.text == "엔딩" and view._history.current["event"]["값"] == "함께도착", "안내 엔딩"):
 		return
 	await _pause()
 	open_slots.pressed.emit()
@@ -204,7 +204,7 @@ func _record() -> void:
 		return
 	await _pause()
 	advance.pressed.emit()
-	if _expect(view.status.text == "엔딩 · 혼자도착", "혼자 도착 엔딩"):
+	if _expect(view.status.text == "엔딩" and view._history.current["event"]["값"] == "혼자도착", "혼자 도착 엔딩"):
 		print("대사 → 선택 → 분기 → 저장 → 불러오기 → 되감기 확인")
 
 

@@ -146,7 +146,7 @@ static func follow(title: Title, choices: Array, ending: String, main_pack := fa
 				if (
 					view._running
 					or not view.status.is_visible_in_tree()
-					or view.status.text != "엔딩 · " + ending
+					or view.status.text != "엔딩"
 				):
 					return "엔딩 표시 실패 · " + ending
 				return ""

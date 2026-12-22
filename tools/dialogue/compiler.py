@@ -251,6 +251,9 @@ class _SceneCompiler:
             )
         elif op == "엔딩":
             compiled = _id(self.doc, field, _string(self.doc, field, argument))
+            title = f"엔딩제목_{compiled}"
+            if title in self.keys.texts:
+                self.keys.require(title, self.doc.location(field), name=True)
         else:
             raise DialogueError(
                 self.doc.location(field, key=True),

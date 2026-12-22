@@ -118,7 +118,9 @@ func _round_trip() -> void:
 	_check(_view.rewind() and _at_line("intro"), "연출 전 대사까지 되감는다")
 	_check_restored(INITIAL)
 	_view._load_slot(3)
-	_check(_view.status.text == "엔딩 · 끝", "저장한 엔딩을 복원한다")
+	_check(
+		_view.status.text == "엔딩" and _view._history.current["event"]["값"] == "끝", "저장한 엔딩을 복원한다"
+	)
 	_check_restored(ending)
 	_restore_legacy(choice)
 

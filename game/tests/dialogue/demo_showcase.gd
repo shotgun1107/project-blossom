@@ -354,7 +354,9 @@ func _choose(view: View, index: int, label: String) -> bool:
 
 
 func _ending(view: View, id: String) -> bool:
-	return _check(view.status.text == "엔딩 · " + id, "엔딩에 도착한다: " + id)
+	return _check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == id, "엔딩에 도착한다: " + id
+	)
 
 
 func _until(predicate: Callable) -> bool:

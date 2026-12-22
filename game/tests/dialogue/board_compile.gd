@@ -48,7 +48,9 @@ func _test_acquisition(program: Dictionary) -> void:
 	var edits := view.board.view()
 	view.get_node("Dialogue/Line/Margin/Text/Advance").pressed.emit()
 	await process_frame
-	_expect(view.status.text == "엔딩 · 끝", "재획득 명령을 지나 엔딩 도착")
+	_expect(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "끝", "재획득 명령을 지나 엔딩 도착"
+	)
 	_expect(view.board.acquired() == ["A", "B", "C"], "재획득은 중복되지 않음")
 	_expect(view.board.view() == edits, "재획득해도 선택·표시값·실과 관찰 유지")
 	view.free()

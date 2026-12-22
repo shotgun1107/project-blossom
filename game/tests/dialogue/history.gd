@@ -125,11 +125,16 @@ func _branches(program: Dictionary) -> void:
 	await process_frame
 	advance.pressed.emit()
 	_choice(view, 0).pressed.emit()
-	_check(view.status.text == "엔딩 · 우회", "첫 선택지의 엔딩에 도착한다")
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "우회", "첫 선택지의 엔딩에 도착한다"
+	)
 	for _index in range(3):
 		_check(view.rewind(), "엔딩과 지나간 대기점에서 되감을 수 있다")
 	_choice(view, 1).pressed.emit()
-	_check(view.status.text == "엔딩 · 직행", "선택 직전으로 되감고 다른 엔딩에 도착한다")
+	_check(
+		view.status.text == "엔딩" and view._history.current["event"]["값"] == "직행",
+		"선택 직전으로 되감고 다른 엔딩에 도착한다"
+	)
 	for request in probe.requests:
 		request.sent.emit(-1)
 	await _legacy_backlog(view, program, current)
@@ -241,7 +246,12 @@ func _limit() -> void:
 	view.play(program)
 	var history := view._history
 	_check(
-		view.status.text == "엔딩 · 이력" and history.previous.size() == 128, "이전 대기점을 최대 128개만 보관한다"
+		(
+			view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "이력"
+			and history.previous.size() == 128
+		),
+		"이전 대기점을 최대 128개만 보관한다"
 	)
 	var backlog: Array = history.current["backlog"]
 	_check(

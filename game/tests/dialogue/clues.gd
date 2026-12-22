@@ -165,7 +165,9 @@ func _round_trip(path: String) -> void:
 	if _write(path, formatted):
 		await process_frame
 		_advance(view)
-		_check(view.status.text == "엔딩 · 기억", "획득한 단서로 분기한다")
+		_check(
+			view.status.text == "엔딩" and view._history.current["event"]["값"] == "기억", "획득한 단서로 분기한다"
+		)
 		_check(FileAccess.get_file_as_string(path) == formatted, "두 번째 획득은 파일을 다시 쓰지 않는다")
 	view.free()
 
@@ -308,7 +310,12 @@ func _failed_install(path: String) -> void:
 	await process_frame
 	_press_retry(view)
 	_check(
-		store.attempts == 2 and "동굴" in stage.text and view.status.text == "엔딩 · 기억",
+		(
+			store.attempts == 2
+			and "동굴" in stage.text
+			and view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "기억"
+		),
 		"재시도 버튼으로 쓰기를 복구하고 무대와 엔딩까지 진행한다"
 	)
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -367,7 +374,8 @@ func _retry_music(path: String) -> void:
 			_advance(view)
 			_check(
 				(
-					view.status.text == "엔딩 · 완료"
+					view.status.text == "엔딩"
+					and view._history.current["event"]["값"] == "완료"
 					and music.stream != stream
 					and is_equal_approx(music.volume_linear, gain)
 				),
@@ -418,7 +426,8 @@ func _failed_second_install(path: String) -> void:
 	_check(
 		(
 			store.attempts == 3
-			and view.status.text == "엔딩 · 완료"
+			and view.status.text == "엔딩"
+			and view._history.current["event"]["값"] == "완료"
 			and view._history.current.get("state") == {"조사횟수": 1}
 			and saved is Dictionary
 			and saved.get("clues") == ["시험표식", "옛표식"]
@@ -471,7 +480,10 @@ func _failed_initial_write(directory: String) -> void:
 		_check(probe.backgrounds == ["동굴"], "시작 구간의 무대 명령을 재실행하지 않는다")
 		await process_frame
 		_advance(view)
-		_check(view.status.text == "엔딩 · 기억", "첫 대사 이후에도 정상적으로 진행한다")
+		_check(
+			view.status.text == "엔딩" and view._history.current["event"]["값"] == "기억",
+			"첫 대사 이후에도 정상적으로 진행한다"
+		)
 		_check(DirAccess.remove_absolute(path) == OK, "시작 구간 시험 파일을 정리한다")
 		_check(DirAccess.remove_absolute(directory) == OK, "복구한 시험 경로를 정리한다")
 	view.free()

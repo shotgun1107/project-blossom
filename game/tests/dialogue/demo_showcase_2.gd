@@ -185,7 +185,10 @@ func _regress() -> bool:
 	if not await _repeat_regression(point["cursor"]):
 		return false
 	await _enter()
-	return _check(_view.status.text == "엔딩 · 시연수문통과", "새 선택지로 견본 엔딩에 닿는다")
+	return _check(
+		_view.status.text == "엔딩" and _view._history.current["event"]["값"] == "시연수문통과",
+		"새 선택지로 견본 엔딩에 닿는다"
+	)
 
 
 func _repeat_regression(expected_cursor: Dictionary) -> bool:
