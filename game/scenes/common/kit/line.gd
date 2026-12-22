@@ -15,6 +15,12 @@ var thought := false:
 var history := ""
 var answer := false
 var current := false
+var column_em := 3.65
+var hand_em := 0.0
+var answer_padding := .38
+var underline := Color.TRANSPARENT
+var answer_color := T.TEXT
+var focus_color := T.ACCENT
 var _needle := Dial.new()
 var _name := TextParagraph.new()
 
@@ -54,7 +60,7 @@ func refresh() -> void:
 		start(_column(), copy.size.x), _top() + (1.64 * em - kit.voice.get_height(em)) / 2
 	)
 	_needle.visible = not answer
-	_needle.size = Vector2.ONE * minf(58, _column() - .46 * em)
+	_needle.size = Vector2.ONE * (hand_em * em if hand_em else minf(58, _column() - .46 * em))
 	_needle.position = Vector2(
 		start(0, _needle.size.x), _top() + .82 * em - _needle.size.x * 60 / 162
 	)
@@ -67,22 +73,27 @@ func _note_width() -> float:
 
 
 func _column() -> float:
-	return 3.65 * em
+	return column_em * em
 
 
 func _top() -> float:
-	return (.38 if answer else .5) * em + (_name.get_size().y if speaker else 0.0)
+	return (answer_padding if answer else .5) * em + (_name.get_size().y if speaker else 0.0)
 
 
 func _get_minimum_size() -> Vector2:
-	var height := _top() + copy.get_line_count() * 1.64 * em + (.38 if answer else .5) * em
-	return Vector2(_column() + _note_width() + em, maxf((2.4 if answer else 3.4) * em, height))
+	var height := (
+		_top() + copy.get_line_count() * 1.64 * em + (answer_padding if answer else .5) * em
+	)
+	return Vector2(
+		_column() + _note_width() + em,
+		maxf((1.64 + 2 * answer_padding if answer else 3.4) * em, height)
+	)
 
 
 func _draw() -> void:
 	var color := Color("#e2e4e8") if thought else T.TEXT
 	if answer:
-		color = tone(T.ACCENT if current else T.TEXT)
+		color = tone(focus_color if current else answer_color)
 	else:
 		_needle.modulate = T.TOUCH / T.ACCENT if get_draw_mode() == DRAW_PRESSED else Color.WHITE
 	if copy.get_theme_color("font_color") != color:
@@ -100,7 +111,12 @@ func _draw() -> void:
 			. x
 		)
 		var x := size.x - _column() if kit.right else _column()
-		fade(x, size.y - .26 * em, -width if kit.right else width, Color(color, .68))
+		var length := -width if kit.right else width
+		if underline.a > 0:
+			var point := Vector2(x, size.y - .12 * em)
+			draw_line(point, point + Vector2(length, 0), underline, .06 * em, true)
+		else:
+			fade(x, size.y - .26 * em, length, Color(color, .68))
 	var note := reason if reason else history
 	if note:
 		write(

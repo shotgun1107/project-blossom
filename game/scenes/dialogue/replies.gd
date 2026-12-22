@@ -1,5 +1,7 @@
 extends "res://scenes/common/kit/answers.gd"
 
+const Wall = preload("res://scenes/dialogue/wall.gd")
+
 var _scroll: ScrollContainer
 var _top: float
 var _limit: float
@@ -11,6 +13,7 @@ var _adjusting := false
 func _init() -> void:
 	super()
 	# 대본 경로를 누르는 기존 Button 목록에서 공용 바늘 레이어를 제외한다.
+	_dial.modulate = Wall.CUE / T.ACCENT
 	var layer := _dial.get_parent()
 	remove_child(layer)
 	add_child(layer, false, INTERNAL_MODE_FRONT)
@@ -76,6 +79,7 @@ func _show_page() -> void:
 	bar.page = _scroll.size.y
 	_scroll.scroll_vertical = _offset
 	_adjusting = false
+	_place()
 
 
 func _scrolled(value: float) -> void:
@@ -93,6 +97,11 @@ func _scrolled(value: float) -> void:
 
 func decorate(button: Button, badge: String) -> void:
 	var row := add_answer(button.text)
+	row.column_em = Wall.COLUMN
+	row.answer_padding = .13
+	row.answer_color = Wall.FONT
+	row.focus_color = Wall.FOCUS
+	row.underline = Color(Wall.CUE, .93)
 	remove_child(row)
 	button.add_child(row, false, INTERNAL_MODE_BACK)
 	row.focus_mode = FOCUS_NONE
@@ -107,6 +116,8 @@ func decorate(button: Button, badge: String) -> void:
 		kit.changed.connect(func() -> void: _align(row, mark))
 		_align(row, mark)
 	button.self_modulate = Color.TRANSPARENT
+	for state in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	button.add_theme_font_size_override("font_size", T.DETAIL)
 	button.focus_entered.connect(_aim.bind(rows.size() - 1))
 	button.focus_entered.connect(_reveal.bind(rows.size() - 1))
@@ -140,9 +151,8 @@ func _hover(event: InputEvent, button: Button) -> void:
 func _place() -> void:
 	if rows.is_empty():
 		return
-	super()
-	var pivot := rows[rows.size() >> 1]
-	var width := minf(58, 3.2 * pivot.em)
-	_dial.size.x = width
-	_dial.position.x = size.x - width if kit.right else 0.0
-	_dial.position.y += pivot.get_parent().position.y + (58 - width) * 60 / 162
+	var width := Wall.HAND_WIDTH * rows[0].em
+	var center := _offset + minf(size.y, _scroll.size.y) / 2
+	_dial.size = Vector2(width, 0)
+	_dial.position = Vector2(size.x - width if kit.right else 0.0, center - width * 60 / 162)
+	_dial.queue_redraw()

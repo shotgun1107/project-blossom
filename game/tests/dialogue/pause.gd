@@ -129,14 +129,14 @@ func _quick_controls(panel: Control, menu: Control) -> void:
 		func(a: Button, b: Button) -> bool: return a.global_position.x < b.global_position.x
 	)
 	var labels := row.map(func(button: Button) -> String: return button.text)
-	_check(labels == ["메뉴", "넘기기", "자동", "기록", "보드"], "하단 명령 다섯 개를 순서대로 배치")
+	_check(labels == ["보드", "기록", "자동", "넘기기", "메뉴"], "하단 명령 다섯 개를 순서대로 배치")
 	if row.size() != 5:
 		return
 	var edge := 0.0
 	for i in row.size():
 		var rect := row[i].get_global_rect()
 		_check(rect.position.x >= edge and panel.get_global_rect().encloses(rect), "하단 명령 간격과 경계")
-		if i == 3:
+		if i == 2:
 			_check(rect.position.x - edge > rect.size.x, "재생과 기록 묶음 분리")
 		edge = rect.end.x
 		_tap_pad(JOY_BUTTON_DPAD_DOWN if i == 0 else JOY_BUTTON_DPAD_RIGHT)
@@ -148,8 +148,8 @@ func _quick_controls(panel: Control, menu: Control) -> void:
 		_check(row[i].has_focus(), "Tab으로 " + row[i].text)
 	_key(KEY_TAB)
 	_check(panel._advance.has_focus(), "Tab으로 대사 복귀")
-	for i in [1, 2]:
-		var key := KEY_K if i == 1 else KEY_A
+	for i in [3, 2]:
+		var key := KEY_K if i == 3 else KEY_A
 		_key(key)
 		var button := row[i]
 		var fill := button.get_theme_stylebox("pressed") as StyleBoxFlat
@@ -159,6 +159,7 @@ func _quick_controls(panel: Control, menu: Control) -> void:
 		_key(key)
 		_check(not button.button_pressed, "단축키로 재생 해제")
 	_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	_tap_pad(JOY_BUTTON_DPAD_LEFT)
 	_tap_pad(JOY_BUTTON_A)
 	_check(menu.visible and menu.get_node("Resume").has_focus(), "패드로 메뉴 열기")
 	_tap_pad(JOY_BUTTON_B)
@@ -183,8 +184,6 @@ func _quick_controls(panel: Control, menu: Control) -> void:
 func _pad_return(panel: Control, menu: Control) -> void:
 	var view := panel.get_parent()
 	_tap_pad(JOY_BUTTON_DPAD_DOWN)
-	for i in 4:
-		_tap_pad(JOY_BUTTON_DPAD_RIGHT)
 	_tap_pad(JOY_BUTTON_A)
 	_check(view.get_node("Board/Close").has_focus(), "패드로 보드 열기")
 	_tap_pad(JOY_BUTTON_B)
@@ -195,12 +194,13 @@ func _pad_return(panel: Control, menu: Control) -> void:
 		),
 		"보드를 닫고 하단으로 복귀"
 	)
-	_tap_pad(JOY_BUTTON_DPAD_LEFT)
+	_tap_pad(JOY_BUTTON_DPAD_RIGHT)
 	_tap_pad(JOY_BUTTON_A)
 	_check(view.get_node("Backlog").visible, "패드로 기록 열기")
 	_tap_pad(JOY_BUTTON_B)
 	_check(not view.get_node("Backlog").visible and panel._advance.has_focus(), "기록을 닫고 대사로 복귀")
 	_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	_tap_pad(JOY_BUTTON_DPAD_LEFT)
 	_tap_pad(JOY_BUTTON_A)
 	for page in ["Slots", "Slots", "Backlog", "Settings", "Confirm"]:
 		_tap_pad(JOY_BUTTON_DPAD_DOWN)

@@ -13,6 +13,7 @@ const Runner = preload("res://dialogue/runner.gd")
 const Progress = preload("res://scenes/dialogue/view.progress.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
 const Replies = preload("res://scenes/dialogue/replies.gd")
+const Wall = preload("res://scenes/dialogue/wall.gd")
 const CHOICE_TOP := 0.6
 const CHOICE_SPLIT := 0.365
 const DEMO_MEMORY := {"시연수문": "시연수문방향", "시연강호대응": "시연강공박자"}
@@ -72,9 +73,11 @@ func _ready() -> void:
 	$QuickControls/Save.pressed.connect(quick_save_requested.emit)
 	$QuickControls/Load.pressed.connect(quick_load_requested.emit)
 	_build_choice_layout()
-	resized.connect(_fit_reading)
-	_kit.changed.connect(_fit_reading)
+	$"../Settings".ready.connect(_bind_reading)
 	$Line.visibility_changed.connect(_update_shade)
+	$Line.resized.connect(_update_shade)
+	_options.resized.connect(_update_shade)
+	_context_panel.resized.connect(_update_shade)
 	_options.visibility_changed.connect(_update_shade)
 	_options.resized.connect(_position_regression)
 	_options.visibility_changed.connect(_position_regression)
@@ -127,23 +130,48 @@ func _clear_answer_marker() -> void:
 	replies._dial.hide()
 
 
+func _bind_reading() -> void:
+	# 설정 화면이 공용 크기와 동작 줄이기를 적용한 뒤 대화판 전용 치수로 맞춘다.
+	_kit.changed.connect(_fit_reading)
+	$Line.visibility_changed.connect(_fit_reading)
+	_options.visibility_changed.connect(_fit_reading)
+	get_parent().resized.connect(_fit_reading, CONNECT_DEFERRED)
+
+
 func _fit_reading() -> void:
-	var tall := size.x <= 1.2 * size.y
+	if not $Line.visible and not _options.visible:
+		return
+	var base := 36 if size.x <= 1.2 * size.y else Wall.WORDS
 	var speech: Control = $Line/Margin/Text
-	speech.em = 36 if tall else Tokens.SPEECH
+	speech.em = roundi(base * 1.15) if get_parent()._system_settings.large else base
+	$Line.offset_bottom = -Wall.toolbar(size) - roundi(Wall.GAP * speech.em)
+	$Line.offset_top = $Line.offset_bottom
+	_update_shade()
 	if _choices is Replies:
 		var count := _choices.get_child_count()
 		_layout_replies(count)
 		if _regression.visible:
 			return
 		# 여섯 갈래까지 있는 견본에서도 인물을 가리지 않고 각 답을 누를 수 있게 한다.
-		var room := (size.y * (1 - CHOICE_TOP) - 56) / (2.4 * maxi(count, 1))
+		# 문맥을 함께 보일 때는 긴 답이 두 줄이 되는 여유를 남긴다.
+		var room := (_options.get_rect().end.y - size.y * CHOICE_TOP) / (2.4 * maxi(count, 1))
 		for row: Control in _choices.rows:
 			row.em = clampi(floori(room), Tokens.DETAIL, speech.em)
 
 
 func _update_shade() -> void:
-	$Shade.visible = $Line.visible or _options.visible
+	var wall: Wall = $Shade
+	wall.visible = $Line.visible or _options.visible
+	wall.em = $Line/Margin/Text.em
+	if $Line.visible:
+		wall.offset_top = $Line.position.y - size.y
+	else:
+		var top := _options.position.y
+		if _context_panel.visible:
+			top = minf(top, _context_panel.position.y)
+		wall.offset_top = top - size.y - roundi(Wall.LEAD * wall.em)
+		wall.source = -1
+	wall.queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -221,7 +249,7 @@ func set_playback_available(available: bool) -> void:
 
 
 func _link_quick_controls(available: bool) -> void:
-	var row := [$QuickControls/Menu, _skip, _auto, $QuickControls/Backlog, $QuickControls/OpenBoard]
+	var row := [$QuickControls/OpenBoard, $QuickControls/Backlog, _auto, _skip, $QuickControls/Menu]
 	_advance.focus_neighbor_bottom = _advance.get_path_to(row.front())
 	_advance.focus_next = _advance.focus_neighbor_bottom
 	_advance.focus_previous = _advance.get_path_to(row.back())
@@ -254,7 +282,6 @@ func run_line(line: Dictionary) -> void:
 	_speaker.visible = not name_key.is_empty()
 	_speaker.text = tr(name_key) if _speaker.visible else ""
 	_line_key = line["글"]
-	_fit_reading()
 	$Line/Margin/Text.present(
 		Format.render(tr(_line_key), line.get("substitutions", {})), _speaker.text
 	)
@@ -265,6 +292,11 @@ func run_line(line: Dictionary) -> void:
 	_body.visible_characters = -1 if show_all else 0
 	_advance.text = "펼치기" if not show_all else "계속 ▸"
 	$Line.show()
+	if _speaker.visible:
+		$Shade.source = $"../Stage".speaker_position(line.get("인물"))
+	else:
+		$Shade.source = -1
+	$Line/Margin/Text.queue_redraw()
 	set_playback_available(true)
 	_advance.grab_focus()
 	set_process(true)
@@ -352,6 +384,7 @@ func focus_current() -> bool:
 func _reveal_all() -> void:
 	_body.visible_characters = -1
 	_advance.text = "계속 ▸"
+	$Line/Margin/Text.queue_redraw()
 
 
 func show_investigation_summary(site: String, checked: Array[String]) -> void:
@@ -445,6 +478,7 @@ func _build_choice_layout() -> void:
 	original.replace_by(_options)
 	original.free()
 	var option_margin: MarginContainer = $Options/Margin
+	option_margin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	option_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	_context_panel = _choice_scroll("ChoiceContext", style)
@@ -492,6 +526,8 @@ func _layout_options(returned: bool) -> void:
 		-Tokens.CHOICE_RETURN_HEIGHT if returned else Tokens.MD
 	)
 	var margin: MarginContainer = $Options/Margin
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
 	margin.add_theme_constant_override("margin_top", Tokens.XL if returned else Tokens.SM)
 	margin.add_theme_constant_override("margin_bottom", Tokens.XL if returned else Tokens.SM)
 
@@ -509,12 +545,14 @@ func _show_choice_context() -> Dictionary:
 
 func _layout_replies(count: int) -> void:
 	if _regression.visible:
+		_options.offset_bottom = -Wall.toolbar(size)
 		_options.set_anchor_and_offset(SIDE_TOP, 1.0, -Tokens.CHOICE_RETURN_HEIGHT)
 		_choices.fit_window(_options, size.y * CHOICE_TOP)
 		return
 	# 별도 질문이 있는 견본 분기와 덱 선택은 기존 문맥도 함께 보여 준다.
 	var context := count > 2 or _choice_question.text != tr("어떻게 할까요?")
 	_context_panel.visible = context
+	_context_panel.offset_bottom = -Wall.toolbar(size)
 	if context:
 		var edge := 1.0 - CHOICE_SPLIT if _kit.right else CHOICE_SPLIT
 		_context_panel.set_anchor_and_offset(SIDE_LEFT, edge if _kit.right else 0.0, Tokens.GUTTER)
@@ -526,10 +564,15 @@ func _layout_replies(count: int) -> void:
 		_choice_previous.horizontal_alignment = align
 		_options.set_anchor_and_offset(SIDE_TOP, CHOICE_TOP, Tokens.MD)
 	else:
-		_options.set_anchor_and_offset(SIDE_LEFT, 0, 40)
-		_options.set_anchor_and_offset(SIDE_RIGHT, 1, -40)
-		_options.set_anchor_and_offset(SIDE_TOP, .8, -count * 1.2 * $Line/Margin/Text.em)
-	_options.offset_bottom = -Tokens.HUD_CLEARANCE if count > 3 else -44
+		var em: int = $Line/Margin/Text.em
+		_options.set_anchor_and_offset(SIDE_LEFT, Wall.SIDE, 0)
+		_options.set_anchor_and_offset(SIDE_RIGHT, 1 - Wall.SIDE, 0)
+		_options.set_anchor_and_offset(
+			SIDE_TOP, 1, -Wall.toolbar(size) - roundi((Wall.READING + Wall.GAP) * em)
+		)
+	_options.offset_bottom = -Wall.toolbar(size) - roundi(Wall.GAP * $Line/Margin/Text.em)
+	for side in ["left", "right"]:
+		$Options/Margin.add_theme_constant_override("margin_" + side, 16 if context else 0)
 	$Options/Margin.add_theme_constant_override("margin_bottom", 0)
 	$Options/Margin.add_theme_constant_override("margin_top", 0)
 	_choices.fit_window(_options, size.y * CHOICE_TOP)
@@ -579,7 +622,6 @@ func run_options(options: Array) -> int:
 				button.get_child(0).add_theme_color_override("font_color", Tokens.MUTED)
 				if next_choice == null:
 					next_choice = button
-	_fit_reading()
 	_options.scroll_vertical = 0
 	_options.show()
 	if not returned and not options.is_empty():

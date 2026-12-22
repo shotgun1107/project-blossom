@@ -1,5 +1,6 @@
 extends Control
 
+const Wall = preload("res://scenes/dialogue/wall.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
 const UI_THEME = preload("res://scenes/common/blossom_theme.tres")
 const Backlog = preload("res://scenes/dialogue/backlog.gd")
@@ -107,21 +108,67 @@ func _open_slots(saving: bool) -> void:
 func _style_quick(button: Button) -> void:
 	button.gui_input.connect(_pad_accept.bind(button))
 	button.theme_type_variation = &"MenuItem"
-	button.add_theme_font_size_override("font_size", Tokens.LABEL)
+	button.add_theme_font_size_override("font_size", Wall.LABEL)
+	button.draw.connect(_draw_command.bind(button))
 	for state in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
 		var active: bool = button.toggle_mode and state in ["pressed", "hover_pressed"]
-		var box := Tokens.box(
-			Tokens.ACCENT if active else Color.TRANSPARENT, Color.TRANSPARENT, 12, 4
-		)
+		var box := Tokens.box(Wall.CUE if active else Color.TRANSPARENT, Color.TRANSPARENT, 7, 4)
+		box.content_margin_left += 17
+		var color := Wall.DIM if state == "normal" else Wall.FOCUS
 		if active:
-			button.add_theme_color_override("font_" + state + "_color", Tokens.INK)
-		if state == "focus":
+			color = Wall.SHEET
+		elif state == "disabled":
+			color = Wall.OFF
+		elif state == "focus":
 			box.border_width_bottom = 2
-			box.expand_margin_bottom = 3
-			box.border_color = Tokens.ACCENT
+			box.border_color = Wall.CUE
+		button.add_theme_color_override("font_" + state + "_color", color)
 		button.add_theme_stylebox_override(state, box)
-	for state in ["hover", "focus"]:
-		button.add_theme_color_override("font_" + state + "_color", Tokens.ACCENT)
+
+
+func _draw_command(button: Button) -> void:
+	var origin := Vector2(7, button.size.y / 2 - 5)
+	var color := Wall.DIM if not button.disabled else Wall.OFF
+	if button.button_pressed:
+		color = Wall.SHEET
+	elif button.has_focus() or button.is_hovered():
+		color = Wall.FOCUS
+	button.draw_set_transform(origin)
+	match button.name:
+		&"OpenBoard":
+			button.draw_rect(Rect2(0, 2, 4, 4), color, false)
+			button.draw_rect(Rect2(6, 5, 4, 4), color, false)
+			button.draw_line(Vector2(4, 4), Vector2(6, 7), color)
+		&"Backlog":
+			button.draw_polyline(
+				[
+					Vector2(1, 1),
+					Vector2(9, 1),
+					Vector2(9, 7),
+					Vector2(4, 7),
+					Vector2(1, 9),
+					Vector2(1, 1)
+				],
+				color,
+				1,
+				true
+			)
+			button.draw_line(Vector2(3, 4), Vector2(7, 4), color)
+		&"Auto", &"Skip":
+			var count := 2 if button.name == &"Skip" else 1
+			for i in count:
+				var x := 1 + i * 5
+				button.draw_polyline(
+					[Vector2(x, 1), Vector2(x + 8.0 / count, 5), Vector2(x, 9), Vector2(x, 1)],
+					color,
+					1,
+					true
+				)
+		&"Menu":
+			button.draw_line(Vector2(-9, 0), Vector2(-9, 10), Color(Wall.DIM, .48))
+			for y in [3, 7]:
+				button.draw_line(Vector2(0, y), Vector2(10, y), color)
+	button.draw_set_transform(Vector2.ZERO)
 
 
 func _layout() -> void:
@@ -152,21 +199,22 @@ func _layout() -> void:
 	# 엔딩 복귀 시 Ending._sync가 다시 표시하는 이전 명령은 하단에서 제외한다.
 	for action in ["Save", "Write", "Read", "Preferences"]:
 		_quick.get_node(action).hide()
-	var left := [_quick_menu, _play.get_node("Skip"), _play.get_node("Auto")]
-	var right := [_quick.get_node("Backlog"), _quick.get_node("OpenBoard")]
-	var width_available := maxf(1, size.x - 92)
+	var left := [_quick.get_node("OpenBoard"), _quick.get_node("Backlog")]
+	var right := [_play.get_node("Auto"), _play.get_node("Skip"), _quick_menu]
+	var margin := size.x * Wall.SIDE - 7
+	var width_available := maxf(1, size.x - 2 * margin)
 	var total := 32.0
 	for button: Button in left + right:
 		if button.visible:
 			button.size = Vector2(button.get_combined_minimum_size().x, 33)
-			total += button.size.x + 5
+			total += button.size.x + 8
 	var zoom := minf(1.75 if tall else 1.0, width_available / total)
 	_place_group(left, 0)
 	right.reverse()
 	_place_group(right, width_available / zoom, true)
 	for bar: Control in [_play, _quick]:
 		bar.scale = Vector2.ONE * zoom
-		bar.position = Vector2(46, size.y - 41 * zoom)
+		bar.position = Vector2(margin, size.y - 35 * zoom)
 	queue_redraw()
 
 
@@ -174,7 +222,7 @@ func _place_group(buttons: Array, edge: float, from_right := false) -> void:
 	for button: Button in buttons:
 		if button.visible:
 			button.position = Vector2(edge - button.size.x if from_right else edge, 0)
-			edge += (button.size.x + 5) * (-1 if from_right else 1)
+			edge += (button.size.x + 8) * (-1 if from_right else 1)
 
 
 func _draw() -> void:
