@@ -68,7 +68,44 @@ func _read(stage: Control, panel: Control) -> void:
 	await process_frame
 	await process_frame
 	var edge: float = wall.position.y - wall.SHUTTER * wall.em
-	_check(panel._regression.get_rect().end.y < edge, "차음선이 회귀 안내를 가리지 않는다")
+	var notice: Rect2 = panel._regression.get_rect()
+	_check(edge < notice.position.y and wall.get_rect().encloses(notice), "차음선이 회귀 안내를 가리지 않는다")
+	_check(notice.end.y <= panel._options.position.y, "복귀 안내와 답이 겹치지 않는다")
+	panel.cancel_options()
+	for use_pad in [false, true]:
+		await _check_fresh_focus(panel, wall, use_pad)
+
+
+func _check_fresh_focus(panel: Control, wall: Control, use_pad: bool) -> void:
+	panel.present_regression({"current_checkpoint": "시연수문"}, {"시연수문방향": true}, ["첫째"])
+	panel.run_options(["첫째", "둘째"])
+	await process_frame
+	await process_frame
+	var choices: Control = panel._choices
+	var badge: Label = choices.get_child(1).get_child(0)
+	_check(panel._choose_again.has_focus() and not choices._dial.visible, "안내에서 답 바늘 숨김")
+	for index in [1, 0]:
+		var answer: Button = choices.get_child(index)
+		for down in [true, false]:
+			if use_pad:
+				var pad := InputEventJoypadButton.new()
+				pad.button_index = JOY_BUTTON_DPAD_DOWN if index == 1 else JOY_BUTTON_DPAD_UP
+				pad.pressed = down
+				root.push_input(pad, true)
+			else:
+				var key := InputEventKey.new()
+				key.keycode = KEY_ENTER if index == 1 else KEY_UP
+				key.pressed = down
+				root.push_input(key, true)
+		await process_frame
+		_check(
+			answer.has_focus() and choices._dial.visible and choices.rows[index].current,
+			"초점과 바늘·밑줄 일치"
+		)
+		_check(not choices.rows[1 - index].current, "다른 답에 밑줄 없음")
+		_check(wall.get_global_rect().encloses(answer.get_global_rect()), "회귀 선택을 판 안에 표시")
+		_check(badge.is_visible_in_tree() and badge.text == "새 선택", "초점과 무관하게 새 선택 유지")
+		_check(wall.get_global_rect().encloses(badge.get_global_rect()), "새 선택 표시도 판 안에 유지")
 	panel.cancel_options()
 
 

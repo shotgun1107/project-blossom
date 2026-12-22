@@ -329,8 +329,8 @@ func _check_resumed_checkpoint_layout(stage: Dictionary) -> void:
 		(
 			panel.get_node("Regression").visible
 			and not panel._context_panel.visible
-			and is_equal_approx(rect.position.x, panel.size.x * 0.2)
-			and is_equal_approx(rect.end.x, panel.size.x * 0.8)
+			and is_equal_approx(rect.position.x, panel.size.x * panel.Wall.SIDE)
+			and is_equal_approx(rect.end.x, panel.size.x * (1 - panel.Wall.SIDE))
 		),
 		"수문 복귀점으로 바로 이어 하면 기억 안내와 함께 선택지가 가운데에 놓인다"
 	)
