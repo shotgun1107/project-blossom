@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Scene = preload("res://scenes/title/title.tscn")
+const Board = preload("res://dialogue/board.gd")
 
 var _title := Scene.instantiate()
 var _failed := false
@@ -24,6 +25,7 @@ func _run() -> void:
 	await process_frame
 	var panel: Control = view.get_node("Dialogue")
 	var menu: Control = view.get_node("HistoryControls")
+	_locked_board(view, panel)
 	_quick_controls(panel, menu)
 	var count: int = panel._body.visible_characters
 	_click(panel._body, MOUSE_BUTTON_RIGHT)
@@ -120,6 +122,27 @@ func _check(ok: bool, message: String) -> void:
 	if not ok:
 		push_error(message)
 		_failed = true
+
+
+# 숨은 보드 버튼은 초점 순서에서도 빠진다. 확인한 뒤 자료를 하나 얻어 다섯 명령을 모두 켠다.
+func _locked_board(view: Control, panel: Control) -> void:
+	var opener: Button = panel.get_node("QuickControls/OpenBoard")
+	var backlog: Button = panel.get_node("QuickControls/Backlog")
+	var last: Button = panel.get_node("QuickControls/Menu")
+	_check(not opener.visible, "자료를 얻기 전에는 보드 버튼이 없다")
+	_tap_pad(JOY_BUTTON_DPAD_DOWN)
+	_check(backlog.has_focus(), "잠긴 보드를 건너 기록으로")
+	_tap_pad(JOY_BUTTON_DPAD_LEFT)
+	_check(last.has_focus(), "기록에서 메뉴로 순환")
+	_tap_pad(JOY_BUTTON_DPAD_RIGHT)
+	_tap_pad(JOY_BUTTON_DPAD_UP)
+	_key(KEY_TAB)
+	_check(backlog.has_focus(), "잠긴 보드를 건너 Tab으로 기록까지")
+	panel._advance.grab_focus()
+	view.board = Board.new({"A": {"이름": "봉투", "관찰": "밀랍", "칸": {}}})
+	view.board.acquire("A")
+	view._update_history_controls()
+	panel.set_playback_available(true)
 
 
 func _quick_controls(panel: Control, menu: Control) -> void:

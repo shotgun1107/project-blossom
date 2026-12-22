@@ -36,11 +36,6 @@
   "reset-clues": ["settings", ["click", "Settings/**/데이터"], ["click", "Settings/**/Reset"], ["visible", "Settings/Confirm"]],
   "settings": [["click", "Menu/Buttons/OpenSettings"], ["visible", "Settings"]],
   "dialogue-narration": ["_start", ["line", "제0장_402_시작_17"], ["hidden", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
-  "board-empty": [
-    "dialogue-narration",
-    ["key", "B"],
-    ["visible", "DialogueView/Board/Content/Empty"]
-  ],
   "dialogue-speaker": ["_speaker", ["visible", "DialogueView/Dialogue/Line/Margin/Text/Speaker"]],
   "choices": ["_choices", ["choice", "시연_선택"]],
   "menu": [

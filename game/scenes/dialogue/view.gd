@@ -964,7 +964,7 @@ func _on_effect_completed(point: WaitPoint) -> void:
 
 
 func _update_history_controls() -> void:
-	$Dialogue/QuickControls/OpenBoard.visible = _running and not _waiting_for_clue_retry
+	$Dialogue/QuickControls/OpenBoard.visible = Progress.board_ready(self)
 	_menu.update_actions()
 
 
