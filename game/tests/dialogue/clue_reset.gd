@@ -111,6 +111,8 @@ func _cancel(before: Dictionary) -> void:
 	var title := _open_settings()
 	var confirm := _ask_reset(title)
 	_check(confirm.get_node("Layout/Question").text == QUESTION, "삭제 범위와 보존 대상을 묻는다")
+	_check(confirm.get_node("Layout/Buttons/Yes").text == "초기화", "초기화 동사를 표시한다")
+	_check(confirm.get_node("Layout/Buttons/No").text == "취소", "취소 버튼을 표시한다")
 	_check(confirm.get_node("Layout/Buttons/No").has_focus(), "기본 포커스는 아니요에 둔다")
 	_check(_snapshot() == before, "확인 전에는 모든 파일의 바이트가 같다")
 	_key(confirm, KEY_ENTER)

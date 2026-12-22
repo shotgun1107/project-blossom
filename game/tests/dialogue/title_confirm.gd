@@ -75,6 +75,9 @@ func _expect_question(confirm: Window, expected: String) -> void:
 	var question: Label = confirm.get_node("Layout/Question")
 	var yes: Button = confirm.get_node("Layout/Buttons/Yes")
 	var no: Button = confirm.get_node("Layout/Buttons/No")
+	var verb := "돌아가기" if expected == RETURN_QUESTION else "끝내기"
+	_check(no.text == "취소" and yes.text == verb, "취소와 실행 동사를 표시한다")
+	_check(no.get_index() < yes.get_index(), "취소를 실행 동사 앞에 둔다")
 	_check(confirm.visible and question.text == expected, "확인 문구: " + expected)
 	_check(no.has_focus(), "기본 초점은 아니요에 둔다")
 	_check(
