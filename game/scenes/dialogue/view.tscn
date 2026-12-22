@@ -520,3 +520,5 @@ offset_bottom = 40.0
 text = "닫기 (B)"
 
 [node name="Content" parent="Board" instance=ExtResource("board_view")]
+layout_mode = 1
+anchors_preset = -1
