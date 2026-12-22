@@ -10,11 +10,17 @@ const SlotStore = preload("res://dialogue/slots.gd")
 const SlotsWindow = preload("res://scenes/dialogue/slots.gd")
 const Confirm = preload("res://scenes/common/confirm.gd")
 const Tokens = preload("res://scenes/common/blossom_theme.gd")
+const Pen = preload("res://scenes/title/pen.gd")
+const ProgramSource = preload("res://scenes/dialogue/program_source.gd")
+const BACKGROUND_ID := "제0장_402_공동사무실"
 const RESET_CLUES := &"confirm.reset_demo_clues"
 const COMMUNITY_URL := "blossom/community_url"
 
 var program_path := View.PROGRAM_PATH
 var data_directory := "user://"
+var _kit: Tokens = preload("res://scenes/common/blossom_theme.tres").duplicate()
+var _cancel_down := false
+var _aspect: Window.ContentScaleAspect
 var _settings: Playback.Settings
 var _settings_store: Settings
 var _open_url: Callable = OS.shell_open
@@ -57,27 +63,75 @@ func _ready() -> void:
 	_show_menu()
 
 
+func _set_backdrop(assets: Dictionary) -> void:
+	var path: String = assets.get(BACKGROUND_ID, {}).get("경로", "")
+	var picture: TextureRect = $Backdrop/Picture
+	picture.texture = (
+		load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path) else null
+	)
+
+
 func _style_menu() -> void:
 	$Backdrop.color = Tokens.BACKGROUND
-	$Title.offset_left = Tokens.TITLE_INSET
-	_menu.offset_left = Tokens.TITLE_INSET
-	$Menu/Buttons.custom_minimum_size.x = Tokens.MENU_WIDTH
-	$Menu/Buttons.add_theme_constant_override("separation", Tokens.SM)
+	var source := ProgramSource.new().read(program_path)
+	_set_backdrop(source.get("program", {}).get("assets", {}))
+	_kit.right = true
+	$Menu/Buttons.custom_minimum_size.x = 8 * Tokens.ENTRY
+	$Menu/Buttons.add_theme_constant_override("separation", 0)
 	for button: Button in $Menu/Buttons.get_children():
-		button.theme_type_variation = &"FocusMenuItem"
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size.y = Tokens.MENU_ROW
-		button.gui_input.connect(
-			func(event: InputEvent) -> void:
-				if event is InputEventMouseMotion and not button.disabled:
-					button.grab_focus()
-		)
+		Pen.attach(button, _kit)
+	_kit.changed.connect(_layout_menu)
+	_aspect = get_window().content_scale_aspect
+	get_window().size_changed.connect(_fit_window)
+	resized.connect(_layout_menu)
+	_layout_menu()
+
+
+func _fit_window() -> void:
+	var window := get_window()
+	var view := get_node_or_null("DialogueView") as View
+	var reading := view != null and view._module_call == null
+	var tall := (_menu.visible or reading) and window.size.x <= 1.2 * window.size.y
+	var aspect := Window.CONTENT_SCALE_ASPECT_KEEP_WIDTH if tall else _aspect
+	if window.content_scale_aspect != aspect:
+		window.content_scale_aspect = aspect
+
+
+func _layout_menu() -> void:
+	var tall := size.x <= 1.2 * size.y
+	var width := minf(.68 * size.x, .42 * size.y) if tall else .398 * size.x
+	var x := size.x * (.082 if tall else .096)
+	$Title.scale = Vector2.ONE * width / 382
+	$Title.position = Vector2(
+		size.x - x - width if _kit.right else x, size.y * (.43 if tall else .168)
+	)
+	var em := minf(.0565 * size.x, .0322 * size.y) if tall else float(Tokens.ENTRY)
+	_menu.scale = Vector2.ONE * em / Tokens.ENTRY
+	var edge := x + .0043 * size.x
+	_menu.position = Vector2(
+		size.x - edge - 6.66 * em if _kit.right else edge - .85 * em,
+		size.y * (.62 if tall else .42)
+	)
+
+
+func _input(event: InputEvent) -> void:
+	if not _menu.visible or _confirm.visible or _settings_window.visible or _slots.visible:
+		return
+	var back: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT
+	if event.is_action_pressed("ui_cancel"):
+		_cancel_down = true
+		get_viewport().set_input_as_handled()
+	elif (_cancel_down and event.is_action_released("ui_cancel")) or (back and event.pressed):
+		_cancel_down = false
+		get_viewport().set_input_as_handled()
+		_request_quit()
 
 
 func _show_menu() -> void:
 	$Backdrop.show()
 	$Title.show()
 	_menu.show()
+	_fit_window()
 	_continue.disabled = true
 	var directory := data_directory.path_join("saves")
 	for slot: int in [SlotStore.AUTO, SlotStore.QUICK] + range(1, SlotsWindow.COUNT + 1):
@@ -87,6 +141,8 @@ func _show_menu() -> void:
 	_continue.focus_mode = Control.FOCUS_NONE if _continue.disabled else Control.FOCUS_ALL
 	_resume.disabled = not _slots.has_resumable_slot()
 	_resume.focus_mode = Control.FOCUS_NONE if _resume.disabled else Control.FOCUS_ALL
+	_continue.visible = not _continue.disabled
+	_resume.visible = not _resume.disabled
 	(_new_game if _resume.disabled else _resume).grab_focus()
 
 
@@ -159,9 +215,13 @@ func _load_game(slot: int) -> void:
 func _show_dialogue(view: View) -> void:
 	$Backdrop.hide()
 	$Title.hide()
+	_cancel_down = false
 	_menu.hide()
+	_fit_window()
 	view.title_requested.connect(_return_to_title.bind(view), CONNECT_DEFERRED)
 	add_child(view)
+	view.get_node("Dialogue/Shade").visibility_changed.connect(_fit_window)
+	_fit_window()
 
 
 func _return_to_title(view: View) -> void:

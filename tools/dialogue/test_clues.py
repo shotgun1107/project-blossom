@@ -38,10 +38,14 @@ class ClueTests(unittest.TestCase):
         self.assertEqual(location.field, field)
         return location
 
+    def test_even_unused_clues_need_display_names(self):
+        self._write(CLUES, MARK)
+        self._fails(CLUES, ("시험표식",), "원문 키 '시험표식'가 없습니다")
+
     def test_compiles_acquisition_and_clue_reads_separately_from_variables(self):
         self._write(CLUES, MARK)
         self._write(STATES, MARK)  # 같은 이름도 단서.가 없으면 일반 상태다.
-        self._write("글/ko/첫장.yml", "표식보기: 표식을 살펴본다.\n")
+        self._write("글/ko/첫장.yml", "시험표식: 표식\n표식보기: 표식을 살펴본다.\n")
         self._write(
             ENTRY,
             "- 선택:\n"
@@ -79,6 +83,49 @@ class ClueTests(unittest.TestCase):
             ["and", ["!=", "단서.시험표식", True], ["==", "시험표식", False]],
         )
 
+    def test_run_variables_use_the_existing_assignment_and_condition_syntax(self):
+        self._write(
+            STATES,
+            "사망: {타입: 논리, 기본값: false, 범위: 회차}\n"
+            "횟수: {타입: 정수, 기본값: 0, 최소: 0, 최대: 2, 범위: 회차}\n"
+            "경로: {타입: 문자열열거, 기본값: 처음, 허용값: [처음, 복귀], 범위: 회차}\n",
+        )
+        self._write("글/ko/첫장.yml", "돌아가기: 다시 간다.\n")
+        self._write(
+            ENTRY,
+            "- 설정: {사망: true, 경로: 복귀}\n"
+            "- 선택: [{글: 돌아가기, 조건: 사망 == true, 더함: {횟수: 1}}]\n"
+            '- 분기: [{조건: 횟수 >= 1 and 경로 == "복귀", 이동: 끝}, {이동: 시작}]\n',
+        )
+        self._write("장면/끝.yml", "- 엔딩: 끝\n")
+        program = json.loads(compile_dialogue(self.game))
+        self.assertEqual(program["variables"], load_definitions(self.game).variables)
+        for name in ("사망", "횟수", "경로"):
+            self.assertEqual(program["variables"][name]["범위"], "회차")
+        commands = program["scenes"]["시작"]
+        self.assertEqual(commands[0]["값"], {"사망": True, "경로": "복귀"})
+        self.assertEqual(commands[1]["값"][0]["더함"], {"횟수": 1})
+        self.assertEqual(
+            commands[2]["값"][0]["조건"],
+            ["and", [">=", "횟수", 1], ["==", "경로", "복귀"]],
+        )
+
+    def test_rejects_invalid_scope_and_run_clue_collisions(self):
+        self._write(CLUES, MARK)
+        run = "시험표식: {타입: 논리, 기본값: false, 범위: 회차}\n"
+        self._write(STATES, run)
+        self._fails(STATES, ("시험표식",), "전역 단서와 겹칩니다")
+        with self.assertRaisesRegex(DialogueError, "전역 단서와 겹칩니다"):
+            load_definitions(self.game)
+        self._write(STATES, run.replace("시험표식", "단서.시험표식"))
+        self._fails(STATES, ("단서.시험표식",), "예약 접두어")
+        for scope in ("일반", "전역", "true", "[]", ""):
+            with self.subTest(scope=scope):
+                self._write(
+                    STATES, run.replace("시험표식", "사망").replace("회차", scope)
+                )
+                self._fails(STATES, ("사망", "범위"), "회차만|스칼라")
+
     def test_rejects_bad_declarations_at_the_clue_field(self):
         cases = [
             (MARK * 2, ("시험표식",), "중복 키"),
@@ -97,6 +144,7 @@ class ClueTests(unittest.TestCase):
     def test_five_clues_are_allowed_but_sixth_is_located(self):
         first_five = "".join(MARK.replace("시험표식", f"표식{i}") for i in range(5))
         self._write(CLUES, first_five)
+        self._write("글/ko/첫장.yml", "".join(f"표식{i}: 표식 {i}\n" for i in range(5)))
         bundle = json.loads(compile_dialogue(self.game))
         self.assertEqual(set(bundle["clues"]), {f"표식{i}" for i in range(5)})
         self.assertEqual(bundle["variables"], {})

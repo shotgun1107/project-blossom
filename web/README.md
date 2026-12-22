@@ -81,6 +81,13 @@ mkdir -p ../../build/tmp
 python manage.py spectacular --validate --fail-on-warn --file ../../build/tmp/openapi.yaml
 ~~~
 
+### 관리자 화면
+
+`python manage.py createsuperuser`로 관리자를 만들고 [관리자 화면](http://127.0.0.1:8000/admin/)에 로그인한다.
+회원을 찾아 고치거나 활동을 막고(`활성` 해제), 게시글·댓글을 고치거나 지울 수 있다. 작품 데이터는 위 수집 명령으로 갱신한다.
+관리자 화면만 Django 세션으로 로그인하고 API는 토큰만 받는다. 디버그를 끈 상태라 로컬에서 화면 모양까지 보려면
+`python manage.py runserver --insecure`로 서버를 켠다. 이 선택지는 로컬 확인에만 쓴다.
+
 ### API 사용
 
 모든 경로는 `/api/v1/` 아래에 있다. 요청 본문은 JSON이다.
@@ -100,8 +107,8 @@ python manage.py spectacular --validate --fail-on-warn --file ../../build/tmp/op
   코사인 유사도가 높은 순으로 1~50개를 반환한다. 공개 태그에서 스포일러 및 성인 분류를 제외한다.
   추천 이유는 내적 기여도가 높은 태그 최대 3개다. 동점은 평점·투표 수 순이다.
   비로그인 또는 취향 정보가 없으면 100표 이상 작품을 평점순으로 보여 주며 `score`는 `null`이다.
-- `GET / POST endings/`는 본인 기록 전용이다. `ending_code`는 1~100자의 문자·숫자·밑줄·하이픈을 받고
-  사용자별 중복을 막는다. 게임의 발급 목록과 태그가 미정이라 코드 진위는 확인하지 않는다.
+- `GET / POST endings/`는 본인 기록 전용이다. `ending_code`는 [게임이 발급하는 PB1 형식](../game/docs/design/ending-code.md)
+  (`PB1-`과 소문자 16진수 32자)만 받고 사용자별 중복을 막는다. 게임의 발급 목록과 태그가 미정이라 코드 진위는 확인하지 않는다.
   이름·루트·장은 `null`이며 `ENDING_TAGS`에 연결한 코드만 추천에 반영된다.
 - `POST ai/articles/<id>/summary/`는 로그인한 사용자가 요청하면 글 제목·본문을 GMS로 보내고
   `summary`와 `has_spoiler`를 반환한다. 백엔드 `.env`에 `GMS_API_KEY`, OpenAI 호환

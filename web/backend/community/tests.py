@@ -94,13 +94,16 @@ class CommunityTests(APITestCase):
     def test_endings_are_private_and_user_scoped(self):
         path = "/api/v1/endings/"
         data = {
-            "ending_code": "TEST-01",
+            # ending-code.md의 예시 코드
+            "ending_code": "PB1-8f6ee3abd92a681549e0bba0221b3e75",
             "ending_name": "임의 이름",
             "user": self.other.pk,
         }
-        self.assertEqual(
-            self.client.post(path, {"ending_code": "bad code"}).status_code, 400
-        )
+        code = data["ending_code"]
+        for bad in ("TEST-01", code[4:], code[:-1], code + "0", code.upper()):
+            with self.subTest(bad):
+                response = self.client.post(path, {"ending_code": bad})
+                self.assertEqual(response.status_code, 400)
         record = self.client.post(path, data)
         self.assertEqual(record.status_code, 201, record.data)
         self.assertIsNone(record.data["ending_name"])

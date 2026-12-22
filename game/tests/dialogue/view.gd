@@ -243,7 +243,7 @@ func _add_choice_context_routes(scenes: Dictionary) -> void:
 	var routes: Array = scenes["시연기억길"][1]["값"]
 	routes.resize(3)
 	routes[2]["이동"] = "시연덱선택"
-	for key: String in ["강호시연_선택", "시연_비무장행", "문_추리선택"]:
+	for key: String in ["강호시연_선택", "시연_비무장행", "강호시연_도전"]:
 		routes.append({"글": key})
 	scenes["시연덱선택"] = [
 		{
@@ -318,6 +318,7 @@ func _check_resumed_checkpoint_layout(stage: Dictionary) -> void:
 	var history := View.History.new()
 	var cursor := {"scene": "수문", "index": 1}
 	history.arrive(cursor, cursor, {}, stage, {"op": "선택", "options": keys})
+	history.current["regression_notice"] = ["시연수문방향"]
 	history.current["current_checkpoint"] = "시연수문"
 	history.current["checkpoint_refs"] = {"시연수문": {}}
 	var view := _resume_choice(program, history.current, {"시연수문방향": true})

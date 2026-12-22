@@ -59,7 +59,9 @@ class PlayerJourneyTests(APITestCase):
         self.assertEqual([item["novel"]["title"] for item in picks], ["다음 작품"])
         self.assertEqual(picks[0]["score"], 1.0)
         self.assertEqual(picks[0]["reasons"], ["Mystery"])
-        ending = post("endings", {"ending_code": "TEST-01"}, 201)
+        # ending-code.md의 예시 코드
+        code = "PB1-8f6ee3abd92a681549e0bba0221b3e75"
+        ending = post("endings", {"ending_code": code}, 201)
         self.assertEqual(self.client.get("/api/v1/endings/").json(), [ending])
         post("accounts/logout")
         self.assertEqual(self.client.get("/api/v1/endings/").status_code, 401)

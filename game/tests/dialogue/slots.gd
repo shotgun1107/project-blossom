@@ -53,6 +53,10 @@ func _run() -> void:
 		_cleanup()
 		await _special_slots()
 		_cleanup()
+		await _pages()
+		_cleanup()
+		await _compare()
+		_cleanup()
 	await create_timer(0.3).timeout
 	if _failures == 0:
 		print("세이브 슬롯 검사 통과")
@@ -352,12 +356,13 @@ func _quick_corruption_cases(view: View, path: String, contents: String) -> void
 		)
 
 
-func _press_key(key: Key) -> void:
+func _press_key(key: Key, window: Window = root) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.physical_keycode = key
+		event.keycode = key
 		event.pressed = pressed
-		root.push_input(event, true)
+		window.push_input(event, true)
 
 
 func _restore_in_new_process() -> bool:
@@ -540,3 +545,180 @@ func _check(condition: bool, message: String) -> bool:
 		_failures += 1
 		push_error(message)
 	return condition
+
+
+func _pages() -> void:
+	await process_frame
+	var view := _new_view()
+	view.play_file(FIXTURE)
+	var window: Window = view.get_node("Slots")
+	var row := window.get_node("Margin/Layout/Slot4")
+	_press_key(KEY_S)
+	_check(window.visible and window.title == "저장" and not row.visible, "S는 첫 번호 탭을 연다")
+	_press_key(KEY_RIGHT, window)
+	_check(row.visible and row.save.has_focus() and row.identifier == "04", "다음 탭은 04부터 시작한다")
+	_press_key(KEY_ENTER, window)
+	_check(FileAccess.file_exists(_slot_path(4)) and row.action == "덮어쓰기", "4번 칸 저장 결과를 바로 본다")
+	_press_key(KEY_ESCAPE, window)
+	var before := view._history.current.duplicate(true)
+	var bad: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(4)))
+	bad.current.cursor.index = 999
+	var file := FileAccess.open(_slot_path(5), FileAccess.WRITE)
+	file.store_string(JSON.stringify(bad))
+	file.close()
+	var bytes := FileAccess.get_file_as_bytes(_slot_path(5))
+	_press_key(KEY_L)
+	_check(window.visible and row.restore.has_focus(), "L은 저장된 4번 칸을 연다")
+	var broken := window.get_node("Margin/Layout/Slot5")
+	var empty := window.get_node("Margin/Layout/Slot6")
+	_check(broken.damaged and broken.restore.disabled and broken.reason != "", "읽기 실패와 원인을 표시한다")
+	_press_key(KEY_S, window)
+	_check(row.action == "덮어쓰기" and empty.action == "저장", "기존 칸과 빈 칸을 구별한다")
+	_check(broken.damaged and broken.save.disabled and broken.action == "", "손상 칸을 덮어쓰지 않는다")
+	_press_key(KEY_ESCAPE, window)
+	_check(not window.visible, "Esc로 돌아간다")
+	_check(
+		view._history.current == before and FileAccess.get_file_as_bytes(_slot_path(5)) == bytes,
+		"커서 오류 뒤 진행과 파일을 보존한다"
+	)
+	view.queue_free()
+	await process_frame
+
+
+func _compare() -> void:
+	root.size = Vector2i(960, 540)
+	await process_frame
+	_check(DirAccess.make_dir_recursive_absolute(_path) == OK, "비교용 설정 경로를 만든다")
+	var view := _new_view()
+	view.play_file(FIXTURE)
+	_press_key(KEY_A)
+	_check(view.playback_settings.auto_advance, "A로 자동 진행을 켠다")
+	_press_key(KEY_A)
+	_press_key(KEY_K)
+	_check(view.get_node("Dialogue/PlaybackControls/Skip").button_pressed, "K로 넘기기를 켠다")
+	_press_key(KEY_K)
+	var window: Window = view.get_node("Slots")
+	var question := view._confirm
+	var row := window.get_node("Margin/Layout/Slot1")
+	_press_key(KEY_S)
+	_press_key(KEY_ENTER, window)
+	var old := FileAccess.get_file_as_bytes(_slot_path(1))
+	await _damage_before_prompt(view, window, old)
+	_press_key(KEY_ESCAPE, window)
+	await process_frame
+	_press_key(KEY_ENTER)
+	if view._history.current.event.op == "대사":
+		await process_frame
+		_press_key(KEY_ENTER)
+	var choice := view._history.current
+	_check(choice.event.op == "선택", "두 번째 기록은 선택 대기점이다")
+	_press_key(KEY_S)
+	_press_key(KEY_ENTER, window)
+	await process_frame
+	var texts: Array[String] = []
+	for label in question.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			texts.append(label.text)
+	_check("지워질 기록" in texts and "새로 남길 기록" in texts and "대답을 고르는 중" in texts, "두 기록 비교")
+	_check(question.get_node("Layout/Buttons/No").has_focus(), "취소가 기본 동작이다")
+	var no := question.get_node("Layout/Buttons/No").get_child(0)
+	var yes := question.get_node("Layout/Buttons/Yes").get_child(0)
+	_check(no.hot() and not yes.hot(), "처음에는 취소에만 펜촉을 그린다")
+	_press_key(KEY_RIGHT, question)
+	_check(yes.hot() and not no.hot(), "오른쪽 키는 펜촉 하나를 덮어쓰기로 옮긴다")
+	_press_key(KEY_LEFT, question)
+	_check(no.hot() and not yes.hot(), "왼쪽 키는 펜촉 하나를 취소로 옮긴다")
+	_press_key(KEY_ESCAPE, question)
+	_check(
+		row.save.has_focus() and old == FileAccess.get_file_as_bytes(_slot_path(1)),
+		"취소 뒤 원본과 초점 유지"
+	)
+	_press_key(KEY_ENTER, window)
+	var replaced := old + "\n".to_utf8_buffer()
+	var file := FileAccess.open(_slot_path(1), FileAccess.WRITE)
+	file.store_buffer(replaced)
+	file.close()
+	_press_key(KEY_RIGHT, question)
+	_press_key(KEY_ENTER, question)
+	_check(FileAccess.get_file_as_bytes(_slot_path(1)) == replaced, "비교 중 바뀐 원본은 덮어쓰지 않는다")
+	_check("다시 확인" in window.get_node("Margin/Layout/Message").text, "원본 변경을 안내한다")
+	window.size = Vector2i(960, 540)  # 헤드리스 창을 논리 해상도로 펴서 실제 행을 클릭한다.
+	await process_frame
+	_click_slot(row.save)
+	await process_frame
+	_click_slot(question.get_node("Layout/Buttons/Yes"))
+	_check(row.save.has_focus() and row.excerpt == "대답을 고르는 중", "승인 후 저장한 행을 갱신한다")
+	_press_key(KEY_ESCAPE, window)
+	await process_frame
+	_press_key(KEY_ENTER)
+	_press_key(KEY_L)
+	_press_key(KEY_ENTER, window)
+	_check(question.visible, "불러오기 전 확인한다")
+	_press_key(KEY_RIGHT, question)
+	_press_key(KEY_ENTER, question)
+	_check(not window.visible and _same_snapshot(view._history.current, choice), "선택 대기점을 복원한다")
+	view.get_node("Dialogue/QuickControls/Backlog").grab_focus()
+	_press_key(KEY_ENTER)
+	await process_frame
+	_check(view.get_node("Backlog").visible, "불러온 선택에서 기록을 연다")
+	_press_key(KEY_TAB)
+	_check(view.get_node("Backlog")._step.has_focus(), "기록의 한 줄 되감기를 선택한다")
+	_press_key(KEY_ENTER)
+	_check(view._history.current.event.op == "대사", "기록에서 복원한 선택 앞의 대사로 되감는다")
+	_press_key(KEY_O)
+	var settings: Window = view.get_node("Settings")
+	_check(settings.visible, "O로 설정을 연다")
+	settings.size = Vector2i(960, 540)
+	await process_frame
+	var speed: Range = settings._tuning.characters_per_second
+	var old_speed := speed.value
+	_click_slot(speed._plus)
+	_check(speed.value > old_speed, "마우스로 글자 속도를 조절한다")
+	_press_key(KEY_ESCAPE, settings)
+	_check(not settings.visible and view._history.current.event.op == "대사", "원래 대사로 돌아온다")
+	_check(view.playback_settings.characters_per_second == speed.value, "변경한 글자 속도를 유지한다")
+	view.queue_free()
+	await process_frame
+
+
+func _click_slot(button: Button) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = button.get_global_rect().get_center()
+		var window := button.get_window()
+		while window != root:
+			event.position += Vector2(window.position)
+			window = window.get_parent().get_window()
+		event.global_position = event.position
+		event.pressed = down
+		root.push_input(event, true)
+
+
+func _damage_before_prompt(view: View, window: Window, old: PackedByteArray) -> void:
+	var before := view._history.current.duplicate(true)
+	var bad: Dictionary = JSON.parse_string(old.get_string_from_utf8())
+	bad.current.cursor.index = 999
+	var path := _slot_path(1)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(bad))
+	file.close()
+	var damaged := FileAccess.get_file_as_bytes(path)
+	_press_key(KEY_ENTER, window)
+	await process_frame
+	var prompt := view._confirm
+	var yes: Button = prompt.get_node("Layout/Buttons/Yes")
+	_check(prompt.visible and not yes.visible and yes.disabled, "목록을 연 뒤 손상된 기록은 승인할 수 없다")
+	var reason := false
+	for label in prompt.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree() and "커서" in label.text:
+			reason = true
+	_check(reason, "덮어쓰기 대신 커서 오류를 보인다")
+	_press_key(KEY_RIGHT, prompt)
+	_press_key(KEY_ENTER, prompt)
+	_check(not prompt.visible and window.visible, "닫으면 목록으로 돌아간다")
+	_check(FileAccess.get_file_as_bytes(path) == damaged, "손상된 파일의 바이트를 보존한다")
+	_check(view._history.current == before, "손상된 파일을 확인해도 진행을 보존한다")
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(old)
+	file.close()

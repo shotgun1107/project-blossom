@@ -1,10 +1,19 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/title/title.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/dialogue/settings.gd" id="2"]
 [ext_resource type="Script" path="res://scenes/dialogue/slots.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/common/confirm.tscn" id="confirm"]
 [ext_resource type="Theme" path="res://scenes/common/blossom_theme.tres" id="theme"]
+
+[ext_resource type="Script" path="res://scenes/title/wordmark.gd" id="wordmark"]
+
+[sub_resource type="Gradient" id="Gradient_shade"]
+colors = PackedColorArray(0.025, 0.03, 0.06, 0.12, 0.025, 0.03, 0.06, 0.8)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture_shade"]
+gradient = SubResource("Gradient_shade")
+fill_to = Vector2(0.75, 0)
 
 [sub_resource type="GDScript" id="GDScript_title_confirm"]
 script/source = "extends \"res://scenes/common/confirm.gd\"
@@ -30,16 +39,31 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
+[node name="Picture" type="TextureRect" parent="Backdrop"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="TextureRect" parent="Backdrop"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("GradientTexture_shade")
+expand_mode = 1
+
 [node name="Title" type="Label" parent="."]
-anchor_right = 0.9
-anchor_top = 0.22
-anchor_bottom = 0.22
+anchor_top = 0.168
+anchor_bottom = 0.168
+offset_right = 382.0
+offset_bottom = 107.0
 theme_type_variation = &"GameLogo"
-text = "Project Blossom"
+script = ExtResource("wordmark")
 
 [node name="Menu" type="Control" parent="."]
-anchor_top = 0.43
-anchor_bottom = 0.43
+anchor_top = 0.42
+anchor_bottom = 0.42
 mouse_filter = 2
 
 [node name="Buttons" type="VBoxContainer" parent="Menu"]
@@ -63,7 +87,7 @@ text = "설정"
 
 [node name="Quit" type="Button" parent="Menu/Buttons"]
 layout_mode = 2
-text = "종료"
+text = "끝내기"
 
 [node name="Settings" type="Window" parent="."]
 title = "설정"

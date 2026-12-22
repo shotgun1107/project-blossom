@@ -69,8 +69,12 @@ func _test_ending() -> void:
 	view.autostart = false
 	view.slots_path = "user://ending-code-%d" % Time.get_ticks_usec()
 	view.playback_settings.instant_text = true
+	var returned: Array[bool] = []
+	view.title_requested.connect(func() -> void: returned.append(true))
 	root.add_child(view)
 	var panel := view.get_node("Dialogue/Ending") as Ending
+	var quick: Control = view.get_node("Dialogue/QuickControls")
+	var playback: Control = view.get_node("Dialogue/PlaybackControls")
 	var code: LineEdit = panel.get_node("Layout/Row/Code")
 	var copy: Button = panel.get_node("Layout/Row/Copy")
 	var copied: Array[String] = []
@@ -89,6 +93,7 @@ func _test_ending() -> void:
 		panel.is_visible_in_tree() and code.text == expected and not code.editable, "엔딩 코드를 표시한다"
 	)
 	_check(copy.has_focus() and copied.is_empty(), "복사 버튼에 포커스를 주고 입력을 기다린다")
+	_check(_only_menu(quick) and not playback.visible, "엔딩에서는 진행 조작을 숨긴다")
 	for pressed: bool in [true, false]:
 		var key := InputEventKey.new()
 		key.keycode = KEY_ENTER
@@ -101,9 +106,15 @@ func _test_ending() -> void:
 
 	_check(view._write_slot(1).is_empty(), "엔딩을 저장한다")
 	_check(view.rewind() and not panel.visible, "되감으면 코드를 숨긴다")
+	_check(quick.get_node("Backlog").visible and playback.visible, "되감으면 진행 조작을 되살린다")
+	for name in ["Save", "Write", "Read", "Preferences"]:
+		_check(not quick.get_node(name).visible, "되감아도 메뉴로 옮긴 명령은 하단에 없다 · " + name)
 	_check(view._restore_slot(1).is_empty(), "저장한 엔딩을 복원한다")
 	_check(panel.is_visible_in_tree() and code.text == expected, "복원한 엔딩도 같은 코드를 표시한다")
+	_check(_only_menu(quick) and not playback.visible, "엔딩 슬롯 복원 때도 진행 조작을 숨긴다")
 	var directory := view.slots_path
+	await _test_return(view, panel)
+	_check(returned == [true], "재시도 성공 때만 한 번 타이틀을 요청한다")
 	view.free()
 	_check(DirAccess.remove_absolute(directory.path_join("1.json")) == OK, "시험 슬롯을 정리한다")
 	_check(DirAccess.remove_absolute(directory) == OK, "시험 폴더를 정리한다")
@@ -113,3 +124,41 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failed = true
 		push_error(message)
+
+
+func _only_menu(quick: Control) -> bool:
+	for button: Button in quick.get_children():
+		if button.visible != (button.name == "Menu"):
+			return false
+	return true
+
+
+func _test_return(view: View, panel: Ending) -> void:
+	var path := view.slots_path.path_join("auto.json")
+	view.autosave_enabled = true
+	_check(DirAccess.make_dir_absolute(path) == OK, "자동 슬롯 쓰기만 막는다")
+	for retry in [false, true]:
+		panel._return.pressed.emit()
+		await process_frame
+		var window := root.get_last_exclusive_window()
+		var cancel := window.gui_get_focus_owner() as BaseButton
+		_check(cancel != null and cancel.text == "취소", "타이틀 복귀 기본 초점은 취소다")
+		for code in [KEY_TAB, KEY_ENTER]:
+			for down in [true, false]:
+				var event := InputEventKey.new()
+				event.keycode = code
+				event.pressed = down
+				window.push_input(event, true)
+		await process_frame
+		if retry:
+			_check(view._leaving and FileAccess.file_exists(path), "재시도하면 엔딩을 저장하고 복귀한다")
+		else:
+			var error: Label = view.get_node("SaveMessage")
+			_check(not view._leaving and panel._return.has_focus(), "실패하면 복귀 명령으로 돌아온다")
+			_check("자동" in error.text and error.is_visible_in_tree(), "자동 저장 실패를 안내한다")
+			_check(
+				not error.get_global_rect().intersects(panel.get_node("Layout").get_global_rect()),
+				"오류와 엔딩을 분리한다"
+			)
+			_check(DirAccess.remove_absolute(path) == OK, "자동 저장을 다시 허용한다")
+	_check(DirAccess.remove_absolute(path) == OK, "자동 슬롯을 정리한다")

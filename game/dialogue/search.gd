@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Runner = preload("res://dialogue/runner.gd")
+const PROGRAM := "res://generated/dialogue/program.json"
+const PLAN := "res://generated/dialogue/search.json"
 const DEFAULT_NODE_LIMIT := 50_000
 const DEFAULT_EDGE_LIMIT := 200_000
 
@@ -24,7 +26,10 @@ class CommandCost:
 	var operation := ""
 
 
+var _live: Dictionary = {}
+var _live_mask := -1
 var _ids: Array[String] = []
+var _checkpoint_ids: Array[String] = []
 var _clue_ids: Array[String] = []
 var _entry: Dictionary
 var _defaults: Dictionary = {}
@@ -46,7 +51,41 @@ var _edges := 0
 static func explore(
 	program: Dictionary, node_limit: int = DEFAULT_NODE_LIMIT, edge_limit: int = DEFAULT_EDGE_LIMIT
 ) -> Dictionary:
-	return new()._explore(program, node_limit, edge_limit)
+	return _search(program, node_limit, edge_limit, _load_plan(program))
+
+
+static func _load_plan(program: Dictionary) -> Dictionary:
+	# 팩과 다른 시험 입력이나 예전 산출물에는 전체 키를 쓴다.
+	if not FileAccess.file_exists(PLAN):
+		return {}
+	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
+	if not plan is Dictionary or not plan.get("live") is Dictionary:
+		return {}
+	var live: Dictionary = plan["live"]
+	if not live.get("scenes") is Dictionary or not live.get("clues") is Array:
+		return {}
+	var source := FileAccess.get_file_as_string(PROGRAM)
+	if source.sha256_text() != plan.get("program_sha256") or JSON.parse_string(source) != program:
+		return {}
+	return live
+
+
+static func _search(
+	program: Dictionary, node_limit: int, edge_limit: int, live: Dictionary
+) -> Dictionary:
+	var report: Dictionary = new()._explore(program, node_limit, edge_limit, [], live)
+	# 탈출 불가와 자동 순환은 합치기 전의 모든 상태를 진단에 싣는다.
+	if not live.is_empty() and report["complete"]:
+		for item: Dictionary in report["diagnostics"]:
+			if item["kind"] == "no_ending_path":
+				return new()._explore(program, node_limit, edge_limit)
+	return report
+
+
+## 팩 검사와 본편 전체를 읽는 시험에 같은 시간 예산을 적용한다.
+## 방문 키와 판정은 explore와 같고, 한도를 넘으면 미완료로 실패한다.
+static func explore_pack(program: Dictionary) -> Dictionary:
+	return explore(program, 300_000, 1_200_000)
 
 
 ## 조합은 같은 명령에서 구별한 방문 키 수다. 한도에 걸리면 중단 시점까지의 관측값만 표시한다.
@@ -74,7 +113,11 @@ static func cost_summary(report: Dictionary) -> String:
 
 # CI 진입점은 빈 집합으로 시작한다. 시험만 저장·획득·복원으로 재생한 대기점을 전달한다.
 func _explore(
-	program: Dictionary, node_limit: int, edge_limit: int, restored_points: Array[Dictionary] = []
+	program: Dictionary,
+	node_limit: int,
+	edge_limit: int,
+	restored_points: Array[Dictionary] = [],
+	live: Dictionary = {}
 ) -> Dictionary:
 	var variables: Dictionary = program["variables"]
 	_ids.assign(variables.keys())
@@ -82,8 +125,17 @@ func _explore(
 	var definitions: Dictionary = program.get("clues", {})
 	_clue_ids.assign(definitions.keys())
 	_clue_ids.sort()
+	if not live.is_empty():
+		_live = live["scenes"]
+		_live_mask = 0
+		for bit in range(_clue_ids.size()):
+			if _clue_ids[bit] in live["clues"]:
+				_live_mask |= 1 << bit
 	for id: String in _ids:
 		var definition: Dictionary = variables[id]
+		# 회차 값은 현재 상태에서만 구별한다. 사본에 있던 값은 회귀 때 쓰지 않는다.
+		if definition.get("범위") != "회차":
+			_checkpoint_ids.append(id)
 		var value: Variant = definition["기본값"]
 		# Godot JSON은 정수 리터럴도 float로 읽고, 실행기의 상태 변경은 int를 돌려준다.
 		_defaults[id] = int(value) if definition["타입"] == "정수" else value
@@ -223,7 +275,7 @@ func _queue_restored(program: Dictionary, points: Array[Dictionary], node_limit:
 
 
 func _queue_new_game(mask: int, parent: int, node_limit: int) -> bool:
-	if _started_masks.has(mask):
+	if _started_masks.has(mask & _live_mask):
 		return true
 	var start := _start_point(_nodes[parent].clues)
 	var key := _visit_key(start, mask)
@@ -232,7 +284,7 @@ func _queue_new_game(mask: int, parent: int, node_limit: int) -> bool:
 			return false
 		# 부모는 재현 경로에만 쓴다. 새 게임은 막다른 길의 탈출 간선이 아니다.
 		_register(key, start, parent, _restart(mask))
-	_started_masks[mask] = true
+	_started_masks[mask & _live_mask] = true
 	return true
 
 
@@ -246,22 +298,23 @@ func _restart(mask: int) -> Dictionary:
 
 func _visit_key(point: Dictionary, mask: int) -> Array:
 	var key := _snapshot_key(point)
-	key.append(mask)
+	key.append(mask & _live_mask)
 	key.append(point.get("current_checkpoint"))
 	var checkpoints: Dictionary = point.get("checkpoints", {})
 	var checkpoint_ids := checkpoints.keys()
 	checkpoint_ids.sort()
 	for id: String in checkpoint_ids:
-		key.append([id, _snapshot_key(checkpoints[id])])
+		key.append([id, _snapshot_key(checkpoints[id], true)])
 	return key
 
 
-func _snapshot_key(point: Dictionary) -> Array:
+func _snapshot_key(point: Dictionary, checkpoint: bool = false) -> Array:
 	var cursor: Dictionary = point["cursor"]
 	var state: Dictionary = point["state"]
 	var key := [cursor["scene"], cursor["index"]]
-	for id: String in _ids:
-		key.append(state[id])
+	for id: String in _live.get(cursor["scene"], _ids):
+		if not checkpoint or id in _checkpoint_ids:
+			key.append(state[id])
 	return key
 
 

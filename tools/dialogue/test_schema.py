@@ -45,6 +45,32 @@ class SchemaTests(unittest.TestCase):
             defs.assets["평온"], {"종류": "음악", "경로": "res://소리/시험 파일.txt"}
         )
 
+    def test_expression_pictures(self):
+        file = self._temp_file()
+        path = "res://소리/시험 파일.txt"
+
+        def validate(pictures):
+            file.write_text(
+                "설화: {이름: 이름, 표정: [기본, 웃음], 설명: 설명, 그림: "
+                + pictures
+                + "}",
+                encoding="utf-8",
+            )
+            return validate_characters(load_yaml(file), VALID)
+
+        result = validate("{기본: '" + path + "'}")
+        self.assertEqual(result["설화"]["그림"], {"기본": path})
+        for pictures, reason in [
+            ("[]", "매핑"),
+            ("{울음: '" + path + "'}", "표정 목록"),
+            ("{기본: res://없는.png}", "찾을 수 없"),
+            ("{기본: res://../밖.png}", "경로 형식"),
+            ("{기본: []}", "스칼라"),
+        ]:
+            with self.subTest(pictures=pictures):
+                with self.assertRaisesRegex(DialogueError, reason):
+                    validate(pictures)
+
     def test_text_keeps_strings_and_line_breaks(self):
         doc = load_yaml(VALID / "글.yml")
         texts = validate_texts(doc)
